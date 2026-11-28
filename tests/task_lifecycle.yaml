@@ -3,7 +3,7 @@
 # Settings: `game` of tests/cycle_invariants.py (every switch on). Read with tests/task_lifecycle_rules.yaml
 # (intent, findings) and docs/task-lifecycle.md. tests/test_lifecycle_table.py fails when the code and this file part.
 settings: game
-pairs: 1264
+pairs: 1340
 situations:
   proposed:
     state: proposed
@@ -13,6 +13,13 @@ situations:
     dependent: waits
     breaks: []
   ready:
+    state: ready
+    question: []
+    blocked_by: ''
+    lease: false
+    dependent: waits
+    breaks: []
+  ready.successor:
     state: ready
     question: []
     blocked_by: ''
@@ -152,6 +159,18 @@ cells:
     dependent: waits
     breaks: [L4]
   ready × cli_move:proposed:
+    to: ready
+    error: ValueError
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 0
+    events: []
+    dependent: waits
+    breaks: [L4]
+  ready.successor × cli_move:proposed:
     to: ready
     error: ValueError
     question: []
@@ -391,6 +410,18 @@ cells:
     events: []
     dependent: waits
     breaks: [L4]
+  ready.successor × cli_move:ready:
+    to: ready
+    error: ValueError
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 0
+    events: []
+    dependent: waits
+    breaks: [L4]
   ready.question × cli_move:ready:
     to: ready
     error: ValueError
@@ -608,6 +639,18 @@ cells:
     dependent: waits
     breaks: [L4]
   ready × cli_move:claimed:
+    to: claimed
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 1
+    events: [task.transition]
+    dependent: waits
+    breaks: [L3]
+  ready.successor × cli_move:claimed:
     to: claimed
     error: ''
     question: []
@@ -847,6 +890,18 @@ cells:
     events: []
     dependent: waits
     breaks: [L4]
+  ready.successor × cli_move:in_progress:
+    to: ready
+    error: ValueError
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 0
+    events: []
+    dependent: waits
+    breaks: [L4]
   ready.question × cli_move:in_progress:
     to: ready
     error: ValueError
@@ -1064,6 +1119,18 @@ cells:
     dependent: waits
     breaks: []
   ready × cli_move:review:
+    to: ready
+    error: exit 2
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 0
+    events: []
+    dependent: waits
+    breaks: []
+  ready.successor × cli_move:review:
     to: ready
     error: exit 2
     question: []
@@ -1303,6 +1370,18 @@ cells:
     events: []
     dependent: waits
     breaks: [L4]
+  ready.successor × cli_move:accepted:
+    to: ready
+    error: ValueError
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 0
+    events: []
+    dependent: waits
+    breaks: [L4]
   ready.question × cli_move:accepted:
     to: ready
     error: ValueError
@@ -1520,6 +1599,18 @@ cells:
     dependent: waits
     breaks: [L4]
   ready × cli_move:released:
+    to: ready
+    error: ValueError
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 0
+    events: []
+    dependent: waits
+    breaks: [L4]
+  ready.successor × cli_move:released:
     to: ready
     error: ValueError
     question: []
@@ -1759,6 +1850,18 @@ cells:
     events: []
     dependent: waits
     breaks: [L4]
+  ready.successor × cli_move:measured:
+    to: ready
+    error: ValueError
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 0
+    events: []
+    dependent: waits
+    breaks: [L4]
   ready.question × cli_move:measured:
     to: ready
     error: ValueError
@@ -1976,6 +2079,18 @@ cells:
     dependent: waits
     breaks: [L4]
   ready × cli_move:done:
+    to: ready
+    error: ValueError
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 0
+    events: []
+    dependent: waits
+    breaks: [L4]
+  ready.successor × cli_move:done:
     to: ready
     error: ValueError
     question: []
@@ -2215,6 +2330,18 @@ cells:
     events: [task.transition]
     dependent: waits
     breaks: [L3, L7]
+  ready.successor × cli_move:blocked:
+    to: blocked
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 1
+    events: [task.transition]
+    dependent: waits
+    breaks: [L3, L7]
   ready.question × cli_move:blocked:
     to: blocked
     error: ''
@@ -2432,6 +2559,18 @@ cells:
     dependent: waits
     breaks: [L4]
   ready × cli_move:waiting_owner:
+    to: waiting_owner
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 1
+    events: [task.transition]
+    dependent: waits
+    breaks: [L3]
+  ready.successor × cli_move:waiting_owner:
     to: waiting_owner
     error: ''
     question: []
@@ -2671,6 +2810,18 @@ cells:
     events: [task.transition]
     dependent: 'dead: rejected'
     breaks: []
+  ready.successor × cli_move:rejected:
+    to: rejected
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 1
+    events: [task.transition]
+    dependent: 'dead: rejected'
+    breaks: []
   ready.question × cli_move:rejected:
     to: rejected
     error: ''
@@ -2888,6 +3039,18 @@ cells:
     dependent: waits
     breaks: []
   ready × cli_move:deferred:
+    to: deferred
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 1
+    events: [task.transition]
+    dependent: waits
+    breaks: []
+  ready.successor × cli_move:deferred:
     to: deferred
     error: ''
     question: []
@@ -3127,6 +3290,18 @@ cells:
     events: [task.transition]
     dependent: waits
     breaks: []
+  ready.successor × cli_move_force:proposed:
+    to: proposed
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 1
+    events: [task.transition]
+    dependent: waits
+    breaks: []
   ready.question × cli_move_force:proposed:
     to: proposed
     error: ''
@@ -3344,6 +3519,18 @@ cells:
     dependent: waits
     breaks: []
   ready × cli_move_force:ready:
+    to: ready
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 1
+    events: [task.transition]
+    dependent: waits
+    breaks: []
+  ready.successor × cli_move_force:ready:
     to: ready
     error: ''
     question: []
@@ -3583,6 +3770,18 @@ cells:
     events: [task.transition]
     dependent: waits
     breaks: [L3]
+  ready.successor × cli_move_force:claimed:
+    to: claimed
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 1
+    events: [task.transition]
+    dependent: waits
+    breaks: [L3]
   ready.question × cli_move_force:claimed:
     to: claimed
     error: ''
@@ -3800,6 +3999,18 @@ cells:
     dependent: waits
     breaks: []
   ready × cli_move_force:in_progress:
+    to: in_progress
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 1
+    events: [task.transition]
+    dependent: waits
+    breaks: []
+  ready.successor × cli_move_force:in_progress:
     to: in_progress
     error: ''
     question: []
@@ -4039,6 +4250,18 @@ cells:
     events: [task.transition]
     dependent: waits
     breaks: []
+  ready.successor × cli_move_force:review:
+    to: review
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 1
+    events: [task.transition]
+    dependent: waits
+    breaks: []
   ready.question × cli_move_force:review:
     to: review
     error: ''
@@ -4256,6 +4479,18 @@ cells:
     dependent: met
     breaks: []
   ready × cli_move_force:accepted:
+    to: accepted
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 1
+    events: [task.transition]
+    dependent: met
+    breaks: []
+  ready.successor × cli_move_force:accepted:
     to: accepted
     error: ''
     question: []
@@ -4495,6 +4730,18 @@ cells:
     events: [task.transition]
     dependent: met_at_merge
     breaks: []
+  ready.successor × cli_move_force:released:
+    to: released
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 1
+    events: [task.transition]
+    dependent: met_at_merge
+    breaks: []
   ready.question × cli_move_force:released:
     to: released
     error: ''
@@ -4712,6 +4959,18 @@ cells:
     dependent: 'dead: measured without a usable result'
     breaks: [L3]
   ready × cli_move_force:measured:
+    to: measured
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 1
+    events: [task.transition]
+    dependent: 'dead: measured without a usable result'
+    breaks: [L3]
+  ready.successor × cli_move_force:measured:
     to: measured
     error: ''
     question: []
@@ -4951,6 +5210,18 @@ cells:
     events: [task.transition]
     dependent: 'dead: done without a usable result'
     breaks: []
+  ready.successor × cli_move_force:done:
+    to: done
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 1
+    events: [task.transition]
+    dependent: 'dead: done without a usable result'
+    breaks: []
   ready.question × cli_move_force:done:
     to: done
     error: ''
@@ -5168,6 +5439,18 @@ cells:
     dependent: waits
     breaks: [L3, L7]
   ready × cli_move_force:blocked:
+    to: blocked
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 1
+    events: [task.transition]
+    dependent: waits
+    breaks: [L3, L7]
+  ready.successor × cli_move_force:blocked:
     to: blocked
     error: ''
     question: []
@@ -5407,6 +5690,18 @@ cells:
     events: [task.transition]
     dependent: waits
     breaks: [L3]
+  ready.successor × cli_move_force:waiting_owner:
+    to: waiting_owner
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 1
+    events: [task.transition]
+    dependent: waits
+    breaks: [L3]
   ready.question × cli_move_force:waiting_owner:
     to: waiting_owner
     error: ''
@@ -5624,6 +5919,18 @@ cells:
     dependent: 'dead: rejected'
     breaks: []
   ready × cli_move_force:rejected:
+    to: rejected
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 1
+    events: [task.transition]
+    dependent: 'dead: rejected'
+    breaks: []
+  ready.successor × cli_move_force:rejected:
     to: rejected
     error: ''
     question: []
@@ -5863,6 +6170,18 @@ cells:
     events: [task.transition]
     dependent: waits
     breaks: []
+  ready.successor × cli_move_force:deferred:
+    to: deferred
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 1
+    events: [task.transition]
+    dependent: waits
+    breaks: []
   ready.question × cli_move_force:deferred:
     to: deferred
     error: ''
@@ -6080,6 +6399,18 @@ cells:
     dependent: waits
     breaks: []
   ready × cli_move_busy:
+    to: ready
+    error: exit 75
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 0
+    events: []
+    dependent: waits
+    breaks: []
+  ready.successor × cli_move_busy:
     to: ready
     error: exit 75
     question: []
@@ -6319,6 +6650,18 @@ cells:
     events: [task.held]
     dependent: waits
     breaks: []
+  ready.successor × cli_take:
+    to: ready
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: [held_at, held_by, held_note]
+    cleared: []
+    history: 1
+    events: [task.held]
+    dependent: waits
+    breaks: []
   ready.question × cli_take:
     to: ready
     error: ''
@@ -6536,6 +6879,18 @@ cells:
     dependent: waits
     breaks: []
   ready × cli_give:
+    to: ready
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 1
+    events: [task.given]
+    dependent: waits
+    breaks: []
+  ready.successor × cli_give:
     to: ready
     error: ''
     question: []
@@ -6775,6 +7130,18 @@ cells:
     events: [task.priority]
     dependent: waits
     breaks: []
+  ready.successor × cli_prio:
+    to: ready
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: [priority]
+    cleared: []
+    history: 1
+    events: [task.priority]
+    dependent: waits
+    breaks: []
   ready.question × cli_prio:
     to: ready
     error: ''
@@ -6992,6 +7359,18 @@ cells:
     dependent: waits
     breaks: []
   ready × ask_po:
+    to: blocked
+    error: ''
+    question: [po]
+    blocked_by: open
+    lease: false
+    set: [blocked_by]
+    cleared: []
+    history: 1
+    events: [question.open, task.transition]
+    dependent: waits
+    breaks: []
+  ready.successor × ask_po:
     to: blocked
     error: ''
     question: [po]
@@ -7231,6 +7610,18 @@ cells:
     events: [question.open, task.transition]
     dependent: waits
     breaks: []
+  ready.successor × ask_owner:
+    to: waiting_owner
+    error: ''
+    question: [owner]
+    blocked_by: open
+    lease: false
+    set: [blocked_by]
+    cleared: []
+    history: 1
+    events: [question.open, task.transition]
+    dependent: waits
+    breaks: []
   ready.question × ask_owner:
     to: waiting_owner
     error: ''
@@ -7448,6 +7839,18 @@ cells:
     dependent: waits
     breaks: []
   ready × ask_po_again:
+    to: ready
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 0
+    events: [question.answer, question.open, question.repeat]
+    dependent: waits
+    breaks: []
+  ready.successor × ask_po_again:
     to: ready
     error: ''
     question: []
@@ -7687,6 +8090,18 @@ cells:
     events: [question.answer, question.open, question.repeat, task.create, task.transition]
     dependent: waits
     breaks: [L3, L7, L8]
+  ready.successor × ask_same_as_other:
+    to: blocked
+    error: ''
+    question: []
+    blocked_by: answered
+    lease: false
+    set: [blocked_by]
+    cleared: []
+    history: 1
+    events: [question.answer, question.open, question.repeat, task.create, task.transition]
+    dependent: waits
+    breaks: [L3, L7, L8]
   ready.question × ask_same_as_other:
     to: ready
     error: ''
@@ -7904,6 +8319,18 @@ cells:
     dependent: waits
     breaks: []
   ready × answer_po:
+    to: ready
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 0
+    events: [question.answer, question.open]
+    dependent: waits
+    breaks: []
+  ready.successor × answer_po:
     to: ready
     error: ''
     question: []
@@ -8143,6 +8570,18 @@ cells:
     events: [question.answer, question.open, task.restart_suppressed, task.transition]
     dependent: waits
     breaks: [L3, L7, L8]
+  ready.successor × answer_po_second_time:
+    to: blocked
+    error: ''
+    question: []
+    blocked_by: answered
+    lease: false
+    set: [blocked_by]
+    cleared: []
+    history: 1
+    events: [question.answer, question.open, task.restart_suppressed, task.transition]
+    dependent: waits
+    breaks: [L3, L7, L8]
   ready.question × answer_po_second_time:
     to: ready
     error: ''
@@ -8360,6 +8799,18 @@ cells:
     dependent: waits
     breaks: []
   ready × answer_po_later:
+    to: ready
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 0
+    events: [question.answer, question.open]
+    dependent: waits
+    breaks: []
+  ready.successor × answer_po_later:
     to: ready
     error: ''
     question: []
@@ -8599,6 +9050,18 @@ cells:
     events: [question.answer, question.open]
     dependent: waits
     breaks: []
+  ready.successor × answer_deputy:
+    to: ready
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 0
+    events: [question.answer, question.open]
+    dependent: waits
+    breaks: []
   ready.question × answer_deputy:
     to: ready
     error: ''
@@ -8816,6 +9279,18 @@ cells:
     dependent: waits
     breaks: []
   ready × answer_owner:
+    to: ready
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 0
+    events: [question.answer, question.open]
+    dependent: waits
+    breaks: []
+  ready.successor × answer_owner:
     to: ready
     error: ''
     question: []
@@ -9055,6 +9530,18 @@ cells:
     events: []
     dependent: waits
     breaks: []
+  ready.successor × lease_expired:
+    to: ready
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 0
+    events: []
+    dependent: waits
+    breaks: []
   ready.question × lease_expired:
     to: ready
     error: ''
@@ -9272,6 +9759,18 @@ cells:
     dependent: waits
     breaks: []
   ready × orphan_sweep:
+    to: ready
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 0
+    events: []
+    dependent: waits
+    breaks: []
+  ready.successor × orphan_sweep:
     to: ready
     error: ''
     question: []
@@ -9511,6 +10010,18 @@ cells:
     events: []
     dependent: waits
     breaks: []
+  ready.successor × crash:
+    to: ready
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 0
+    events: []
+    dependent: waits
+    breaks: []
   ready.question × crash:
     to: ready
     error: ''
@@ -9728,6 +10239,18 @@ cells:
     dependent: waits
     breaks: []
   ready × crash_3rd:
+    to: ready
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 0
+    events: []
+    dependent: waits
+    breaks: []
+  ready.successor × crash_3rd:
     to: ready
     error: ''
     question: []
@@ -9967,6 +10490,18 @@ cells:
     events: [review]
     dependent: waits
     breaks: []
+  ready.successor × review_pass:
+    to: ready
+    error: ValueError
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 0
+    events: [review]
+    dependent: waits
+    breaks: []
   ready.question × review_pass:
     to: ready
     error: ValueError
@@ -10184,6 +10719,18 @@ cells:
     dependent: waits
     breaks: []
   ready × review_fail:
+    to: ready
+    error: ValueError
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 0
+    events: [review]
+    dependent: waits
+    breaks: []
+  ready.successor × review_fail:
     to: ready
     error: ValueError
     question: []
@@ -10423,6 +10970,18 @@ cells:
     events: [question.open, review, task.transition]
     dependent: waits
     breaks: []
+  ready.successor × review_fail_2nd:
+    to: blocked
+    error: ''
+    question: [po]
+    blocked_by: word
+    lease: false
+    set: [blocked_by, last_review, review_asks, review_fails]
+    cleared: []
+    history: 1
+    events: [question.open, review, task.transition]
+    dependent: waits
+    breaks: []
   ready.question × review_fail_2nd:
     to: blocked
     error: ''
@@ -10640,6 +11199,18 @@ cells:
     dependent: waits
     breaks: []
   ready × review_unproven_3rd:
+    to: in_progress
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: [last_review, review_inconclusive, review_returns]
+    cleared: []
+    history: 1
+    events: [review, review.returned, task.transition]
+    dependent: waits
+    breaks: []
+  ready.successor × review_unproven_3rd:
     to: in_progress
     error: ''
     question: []
@@ -10879,6 +11450,18 @@ cells:
     events: [question.open, review, task.transition]
     dependent: waits
     breaks: []
+  ready.successor × review_unproven_last:
+    to: blocked
+    error: ''
+    question: [po]
+    blocked_by: word
+    lease: false
+    set: [blocked_by, review_asks]
+    cleared: []
+    history: 1
+    events: [question.open, review, task.transition]
+    dependent: waits
+    breaks: []
   ready.question × review_unproven_last:
     to: blocked
     error: ''
@@ -11096,6 +11679,18 @@ cells:
     dependent: waits
     breaks: [L3, L7]
   ready × review_run_failed_3rd:
+    to: blocked
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: [review_inconclusive]
+    cleared: []
+    history: 1
+    events: [task.transition]
+    dependent: waits
+    breaks: [L3, L7]
+  ready.successor × review_run_failed_3rd:
     to: blocked
     error: ''
     question: []
@@ -11335,6 +11930,18 @@ cells:
     events: [task.transition]
     dependent: 'dead: rejected'
     breaks: []
+  ready.successor × po_close:
+    to: rejected
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 1
+    events: [task.transition]
+    dependent: 'dead: rejected'
+    breaks: []
   ready.question × po_close:
     to: rejected
     error: ''
@@ -11552,6 +12159,18 @@ cells:
     dependent: waits
     breaks: []
   ready × po_promote:
+    to: ready
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 1
+    events: []
+    dependent: waits
+    breaks: []
+  ready.successor × po_promote:
     to: ready
     error: ''
     question: []
@@ -11791,6 +12410,18 @@ cells:
     events: []
     dependent: waits
     breaks: []
+  ready.successor × po_return:
+    to: ready
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 0
+    events: []
+    dependent: waits
+    breaks: []
   ready.question × po_return:
     to: ready
     error: ''
@@ -12008,6 +12639,18 @@ cells:
     dependent: waits
     breaks: []
   ready × po_return_3rd:
+    to: ready
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 0
+    events: []
+    dependent: waits
+    breaks: []
+  ready.successor × po_return_3rd:
     to: ready
     error: ''
     question: []
@@ -12247,6 +12890,18 @@ cells:
     events: []
     dependent: waits
     breaks: []
+  ready.successor × measure_close:
+    to: ready
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 0
+    events: []
+    dependent: waits
+    breaks: []
   ready.question × measure_close:
     to: ready
     error: ''
@@ -12464,6 +13119,18 @@ cells:
     dependent: waits
     breaks: []
   ready × measure_analyst:
+    to: ready
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 0
+    events: [run]
+    dependent: waits
+    breaks: []
+  ready.successor × measure_analyst:
     to: ready
     error: ''
     question: []
@@ -12703,6 +13370,18 @@ cells:
     events: [task.replan_asked, task.transition]
     dependent: waits
     breaks: []
+  ready.successor × stuck_guard:
+    to: waiting_owner
+    error: ''
+    question: [owner]
+    blocked_by: open
+    lease: false
+    set: [blocked_by, replan]
+    cleared: []
+    history: 2
+    events: [question.open, task.replan_exhausted, task.transition]
+    dependent: waits
+    breaks: []
   ready.question × stuck_guard:
     to: blocked
     error: ''
@@ -12920,6 +13599,18 @@ cells:
     dependent: waits
     breaks: []
   ready × no_commit_guard:
+    to: blocked
+    error: ''
+    question: [po]
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 1
+    events: [question.open, task.transition]
+    dependent: waits
+    breaks: []
+  ready.successor × no_commit_guard:
     to: blocked
     error: ''
     question: [po]
@@ -13159,6 +13850,18 @@ cells:
     events: [merge.conflict, observation.new, task.transition]
     dependent: waits
     breaks: []
+  ready.successor × merge_conflict:
+    to: in_progress
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: [merge_conflict]
+    cleared: []
+    history: 1
+    events: [merge.conflict, observation.new, task.transition]
+    dependent: waits
+    breaks: []
   ready.question × merge_conflict:
     to: in_progress
     error: ''
@@ -13376,6 +14079,18 @@ cells:
     dependent: waits
     breaks: []
   ready × merge_conflict_last:
+    to: blocked
+    error: ''
+    question: [po]
+    blocked_by: open
+    lease: false
+    set: [blocked_by, merge_conflict]
+    cleared: []
+    history: 2
+    events: [merge.conflict, observation.new, question.open, task.transition]
+    dependent: waits
+    breaks: []
+  ready.successor × merge_conflict_last:
     to: blocked
     error: ''
     question: [po]
@@ -13615,6 +14330,18 @@ cells:
     events: [question.open, task.needs_context, task.transition]
     dependent: waits
     breaks: []
+  ready.successor × needs_context:
+    to: blocked
+    error: ''
+    question: [po]
+    blocked_by: open
+    lease: false
+    set: [blocked_by]
+    cleared: []
+    history: 1
+    events: [question.open, task.needs_context, task.transition]
+    dependent: waits
+    breaks: []
   ready.question × needs_context:
     to: blocked
     error: ''
@@ -13832,6 +14559,18 @@ cells:
     dependent: waits
     breaks: []
   ready × budget_split:
+    to: blocked
+    error: ''
+    question: [po]
+    blocked_by: open
+    lease: false
+    set: [blocked_by, results]
+    cleared: []
+    history: 2
+    events: [question.open, task.budget_split, task.transition]
+    dependent: waits
+    breaks: []
+  ready.successor × budget_split:
     to: blocked
     error: ''
     question: [po]
@@ -14073,6 +14812,19 @@ cells:
     dependent: met_at_merge
     runs: 1
     breaks: []
+  ready.successor × execute_done:
+    to: waiting_owner
+    error: ''
+    question: [owner]
+    blocked_by: open
+    lease: false
+    set: [blocked_by, replan]
+    cleared: []
+    history: 2
+    events: [execute.early, owner.told, question.open, task.replan_exhausted, task.transition]
+    dependent: waits
+    runs: 0
+    breaks: [L12]
   ready.question × execute_done:
     to: ready
     error: ''
@@ -14308,6 +15060,19 @@ cells:
     runs: 0
     breaks: []
   ready × review_phase:
+    to: ready
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 0
+    events: []
+    dependent: waits
+    runs: 0
+    breaks: []
+  ready.successor × review_phase:
     to: ready
     error: ''
     question: []
@@ -14567,6 +15332,19 @@ cells:
     dependent: waits
     runs: 0
     breaks: []
+  ready.successor × seat_beside_review_lane:
+    to: ready
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: []
+    cleared: []
+    history: 0
+    events: []
+    dependent: waits
+    runs: 0
+    breaks: []
   ready.question × seat_beside_review_lane:
     to: ready
     error: ''
@@ -14801,6 +15579,19 @@ cells:
     dependent: waits
     runs: 2
     breaks: []
+  ready.successor × execute_no_commit:
+    to: waiting_owner
+    error: ''
+    question: [owner]
+    blocked_by: open
+    lease: false
+    set: [blocked_by, replan]
+    cleared: []
+    history: 2
+    events: [execute.early, owner.told, question.open, task.replan_exhausted, task.transition]
+    dependent: waits
+    runs: 0
+    breaks: [L12]
   in_progress.orphan × execute_no_commit:
     to: blocked
     error: ''
@@ -14853,6 +15644,19 @@ cells:
     dependent: waits
     runs: 1
     breaks: []
+  ready.successor × execute_question:
+    to: waiting_owner
+    error: ''
+    question: [owner]
+    blocked_by: open
+    lease: false
+    set: [blocked_by, replan]
+    cleared: []
+    history: 2
+    events: [execute.early, owner.told, question.open, task.replan_exhausted, task.transition]
+    dependent: waits
+    runs: 0
+    breaks: [L12]
   in_progress.orphan × execute_question:
     to: blocked
     error: ''
@@ -14905,6 +15709,19 @@ cells:
     dependent: waits
     runs: 1
     breaks: []
+  ready.successor × execute_needs_context:
+    to: waiting_owner
+    error: ''
+    question: [owner]
+    blocked_by: open
+    lease: false
+    set: [blocked_by, replan]
+    cleared: []
+    history: 2
+    events: [execute.early, owner.told, question.open, task.replan_exhausted, task.transition]
+    dependent: waits
+    runs: 0
+    breaks: [L12]
   in_progress.orphan × execute_needs_context:
     to: blocked
     error: ''
@@ -14957,6 +15774,19 @@ cells:
     dependent: waits
     runs: 1
     breaks: []
+  ready.successor × execute_partial:
+    to: waiting_owner
+    error: ''
+    question: [owner]
+    blocked_by: open
+    lease: false
+    set: [blocked_by, replan]
+    cleared: []
+    history: 2
+    events: [execute.early, owner.told, question.open, task.replan_exhausted, task.transition]
+    dependent: waits
+    runs: 0
+    breaks: [L12]
   in_progress.orphan × execute_partial:
     to: in_progress
     error: ''
@@ -15009,6 +15839,19 @@ cells:
     dependent: waits
     runs: 2
     breaks: []
+  ready.successor × execute_failed:
+    to: waiting_owner
+    error: ''
+    question: [owner]
+    blocked_by: open
+    lease: false
+    set: [blocked_by, replan]
+    cleared: []
+    history: 2
+    events: [execute.early, owner.told, question.open, task.replan_exhausted, task.transition]
+    dependent: waits
+    runs: 0
+    breaks: [L12]
   in_progress.orphan × execute_failed:
     to: ready
     error: ''
@@ -15061,6 +15904,19 @@ cells:
     dependent: waits
     runs: 1
     breaks: []
+  ready.successor × execute_killed:
+    to: waiting_owner
+    error: ''
+    question: [owner]
+    blocked_by: open
+    lease: false
+    set: [blocked_by, replan]
+    cleared: []
+    history: 2
+    events: [execute.early, owner.told, question.open, task.replan_exhausted, task.transition]
+    dependent: waits
+    runs: 0
+    breaks: [L12]
   in_progress.orphan × execute_killed:
     to: in_progress
     error: ''
@@ -15113,6 +15969,19 @@ cells:
     dependent: waits
     runs: 2
     breaks: []
+  ready.successor × execute_signalled:
+    to: waiting_owner
+    error: ''
+    question: [owner]
+    blocked_by: open
+    lease: false
+    set: [blocked_by, replan]
+    cleared: []
+    history: 2
+    events: [execute.early, owner.told, question.open, task.replan_exhausted, task.transition]
+    dependent: waits
+    runs: 0
+    breaks: [L12]
   in_progress.orphan × execute_signalled:
     to: ready
     error: ''
@@ -15165,6 +16034,19 @@ cells:
     dependent: waits
     runs: 2
     breaks: []
+  ready.successor × execute_outage:
+    to: waiting_owner
+    error: ''
+    question: [owner]
+    blocked_by: open
+    lease: false
+    set: [blocked_by, replan]
+    cleared: []
+    history: 2
+    events: [execute.early, owner.told, question.open, task.replan_exhausted, task.transition]
+    dependent: waits
+    runs: 0
+    breaks: [L12]
   in_progress.orphan × execute_outage:
     to: ready
     error: ''
@@ -15217,6 +16099,19 @@ cells:
     dependent: waits
     runs: 1
     breaks: []
+  ready.successor × execute_over_budget:
+    to: waiting_owner
+    error: ''
+    question: [owner]
+    blocked_by: open
+    lease: false
+    set: [blocked_by, replan]
+    cleared: []
+    history: 2
+    events: [execute.early, owner.told, question.open, task.replan_exhausted, task.transition]
+    dependent: waits
+    runs: 0
+    breaks: [L12]
   in_progress.orphan × execute_over_budget:
     to: blocked
     error: ''
@@ -15269,6 +16164,19 @@ cells:
     dependent: waits
     runs: 1
     breaks: []
+  ready.successor × execute_raises:
+    to: waiting_owner
+    error: ''
+    question: [owner]
+    blocked_by: open
+    lease: false
+    set: [blocked_by, replan]
+    cleared: []
+    history: 2
+    events: [execute.early, owner.told, question.open, task.replan_exhausted, task.transition]
+    dependent: waits
+    runs: 0
+    breaks: [L12]
   in_progress.orphan × execute_raises:
     to: ready
     error: ''
@@ -15321,6 +16229,19 @@ cells:
     dependent: waits
     runs: 1
     breaks: []
+  ready.successor × execute_question_again:
+    to: waiting_owner
+    error: ''
+    question: [owner]
+    blocked_by: open
+    lease: false
+    set: [blocked_by, replan]
+    cleared: []
+    history: 2
+    events: [execute.early, owner.told, question.open, task.replan_exhausted, task.transition]
+    dependent: waits
+    runs: 0
+    breaks: [L12]
   in_progress.orphan × execute_question_again:
     to: blocked
     error: ''
@@ -15373,6 +16294,19 @@ cells:
     dependent: waits
     runs: 1
     breaks: [L3, L7]
+  ready.successor × execute_failed_3rd:
+    to: waiting_owner
+    error: ''
+    question: [owner]
+    blocked_by: open
+    lease: false
+    set: [blocked_by, replan]
+    cleared: []
+    history: 2
+    events: [execute.early, owner.told, question.open, task.replan_exhausted, task.transition]
+    dependent: waits
+    runs: 0
+    breaks: [L12]
   in_progress.orphan × execute_failed_3rd:
     to: blocked
     error: ''

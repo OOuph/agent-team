@@ -4,7 +4,7 @@ invariants L1–L11 on every pair, and random sequences of events on two tasks a
 Why (owner 28.11): in one night the live team met a run of defects of one kind — holes in the life cycle of a task
 (accepted → done read as a dead dependency, a seat taking a task its review lane held, «ready → ready is not allowed»,
 refill closed by a run another process killed). Two audits and ~970 tests had not found them: the tests were written
-for known cases. Here nothing is picked by hand: 19 situations × every event, as tests/lifecycle_model.py lists them.
+for known cases. Here nothing is picked by hand: every situation × every event, as tests/lifecycle_model.py lists them.
 
 What turns red and what it means:
   test_pair                the code no longer does what the table says for this pair. Meant? Run
@@ -69,7 +69,7 @@ def _observed(key: str, tmp_path_factory: pytest.TempPathFactory) -> dict[str, A
 def test_the_table_lists_every_pair_and_nothing_else():
     want = {f"{s} × {e}" for s, e in M.pairs()}
     assert set(TABLE) == want, f"missing: {sorted(want - set(TABLE))[:5]}, extra: {sorted(set(TABLE) - want)[:5]} — run `python3 tests/lifecycle_model.py --write`"
-    assert len(TABLE) >= 1200 and len(M.SITUATIONS) == 19
+    assert len(TABLE) >= 1300 and len(M.SITUATIONS) == 20
 
 
 def test_the_document_is_the_table_and_the_rules_as_they_are_now():
