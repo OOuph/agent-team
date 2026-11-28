@@ -49,6 +49,7 @@ QUESTION_STATES = ("open", "answered", "expired")
 _ID = re.compile(r"^(T|Q|OBS|R)-(\d{4})")
 
 
+REASK_TO_OWNER_AFTER = 2            # `cycle.escalation.reask_blocks`: from this repeat of an answered question on, the new question goes to the owner
 QUESTION_DEDUPE_H = 72
 
 
@@ -170,6 +171,7 @@ class Store:
         for sub in ("backlog", "questions", "observations", "reviews", "digests", "metrics"):
             (self.dir / sub).mkdir(parents=True, exist_ok=True)
         self.db_path = db_path or (self.dir / "team.db")
+        self.reask_blocks = False             # `cycle.escalation.reask_blocks`, set by the cycle that opens the store
         # Thread safety (parallel lanes of one cycle, team/lanes.py invariant 4): every writing method holds `lock`
         # (re-entrant: ask → transition → event), so taking an id and writing its file is one step and two lanes never
         # interleave inside a method; every thread has its own SQLite connection (`db`), so a lane may also read with
@@ -442,6 +444,12 @@ class Store:
         for prev in self.questions(["open", "answered"]):
             if prev.get("to") == to and " ".join(str(prev.get("question", "")).lower().split())[:300] == norm \
                     and str(prev.get("created") or "") >= _iso_hours_ago(QUESTION_DEDUPE_H):
+                if prev.get("state") == "answered" and task_id and self.reask_blocks:
+                    # the lifecycle table's F-02 (28.11): the role asks again what was answered — the answer did not help.
+                    # Returning the answered question left the task unblocked and it ran again every cycle, with no end
+                    again = self._asked_again(task_id, prev, from_, to, question)
+                    if again is not None:
+                        return again
                 self.event("question.repeat", prev["id"], from_, {"to": to, "question": question[:200]})
                 if task_id and prev.get("state") == "open":
                     try:
@@ -461,6 +469,21 @@ class Store:
             except ValueError:
                 pass
         return q
+
+    def _asked_again(self, task_id: str, prev: dict[str, Any], from_: str, to: str, question: str) -> dict[str, Any] | None:
+        """`cycle.escalation.reask_blocks`: a question the task repeats after it was answered becomes a NEW question that
+        blocks the task — to the same addressee the first time, to the owner from the second (REASK_TO_OWNER_AFTER)."""
+        t = self.task(task_id)
+        if t is None:
+            return None
+        n = int((t.get("asked_again") or {}).get(prev["id"], 0)) + 1
+        t.setdefault("asked_again", {})[prev["id"]] = n
+        self.save_task(t)
+        whom = "owner" if n >= REASK_TO_OWNER_AFTER and to != "owner" else to
+        text = (f"Task {task_id} asks again (time {n}) what {prev['id']} answered: «{' '.join(str(prev.get('answer') or '').split())[:300]}». "
+                f"The answer did not unblock it. Say what is missing in other words, re-scope the task, or close it. The question: {question}")
+        self.event("question.asked_again", prev["id"], from_, {"task": task_id, "times": n, "to": whom})
+        return self.ask(from_=from_, to=whom, question=text, task_id=task_id, blocks=[task_id])
 
     @_locked
     def mark_question(self, qid: str, fields: dict[str, Any]) -> dict[str, Any]:
