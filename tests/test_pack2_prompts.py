@@ -66,6 +66,7 @@ def test_the_reviewer_is_given_the_files_the_commit_changed(tmp_path: Path) -> N
     """28.11: reviewers and testers of the game spent 13 turns in three cycles on `git show --stat`, which they may not run."""
     prompt = _review_prompt(tmp_path / "on", {"cycle": {"review_tests": {"changed_files": True}}})
     assert "# FILES THE MERGED COMMIT CHANGED" in prompt and "src/tower.ts" in prompt and "1 file changed" in prompt
+    assert "«the diff touches only …») is judged from this list" in prompt        # the toy product, 28.11: «unproven 3×» on such a criterion
     assert "# FILES THE MERGED COMMIT CHANGED" not in _review_prompt(tmp_path / "off", {})
 
 
@@ -132,3 +133,29 @@ def test_the_po_is_told_about_wait_for_only_when_the_switch_is_on(tmp_path: Path
         seen[name] = (r.prompts.get("po") or [""])[0]
     assert seen["on"] and seen["off"]
     assert "# WAIT FOR A TASK" in seen["on"] and "# WAIT FOR A TASK" not in seen["off"]
+
+
+def test_the_tester_of_a_playtest_gets_the_list_of_files_too(tmp_path: Path, monkeypatch) -> None:
+    """28.11, the toy product with real roles: the tester's request is built anew by `start_playtest`, and the list added to
+    the reviewer's request was lost — «the diff touches only …» was «unproven» three times and the tester tried `git -C`."""
+    st = _settings(tmp_path, {"cycle": {"review_tests": {"changed_files": True}}})
+    p = _product(st)
+    _commit(p.repo_dir, "src/tower.ts", "export const floors = 10\n", "T: tower floors")
+    tid = _released(p)
+
+    class Server:
+        local, base_url, dest, log_path = True, "http://127.0.0.1:1", tmp_path / "pt", tmp_path / "pt.log"
+
+        def stop(self) -> None:
+            pass
+    monkeypatch.setattr(Cycle, "playtest_due", lambda self, t: True)
+    monkeypatch.setattr(Cycle, "start_playtest", lambda self, t, result, sha, prompt, tests="", force_local=False: (Server(), "# PLAY-TEST request\n", ["Read"], {}))
+    r = LaneRunner()
+    cyc = Cycle(st, p, r, "c1")
+    try:
+        cyc.review_task(cyc.store.task(tid))
+    except Exception:  # noqa: BLE001 — the stand-in server is not a real one; what is checked is the request that was sent
+        pass
+    cyc.store.close()
+    sent = (r.prompts.get("tester") or [""])[0]
+    assert sent.startswith("# PLAY-TEST request") and "# FILES THE MERGED COMMIT CHANGED" in sent and "src/tower.ts" in sent

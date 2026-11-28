@@ -4,7 +4,7 @@ invariants L1–L11 on every pair, and random sequences of events on two tasks a
 Why (owner 28.11): in one night the live team met a run of defects of one kind — holes in the life cycle of a task
 (accepted → done read as a dead dependency, a seat taking a task its review lane held, «ready → ready is not allowed»,
 refill closed by a run another process killed). Two audits and ~970 tests had not found them: the tests were written
-for known cases. Here nothing is picked by hand: 19 situations × every event, as tests/lifecycle_model.py lists them.
+for known cases. Here nothing is picked by hand: every situation × every event, as tests/lifecycle_model.py lists them.
 
 What turns red and what it means:
   test_pair                the code no longer does what the table says for this pair. Meant? Run
@@ -69,7 +69,7 @@ def _observed(key: str, tmp_path_factory: pytest.TempPathFactory) -> dict[str, A
 def test_the_table_lists_every_pair_and_nothing_else():
     want = {f"{s} × {e}" for s, e in M.pairs()}
     assert set(TABLE) == want, f"missing: {sorted(want - set(TABLE))[:5]}, extra: {sorted(set(TABLE) - want)[:5]} — run `python3 tests/lifecycle_model.py --write`"
-    assert len(TABLE) >= 1200 and len(M.SITUATIONS) == 19
+    assert len(TABLE) >= 1300 and len(M.SITUATIONS) == 20
 
 
 def test_the_document_is_the_table_and_the_rules_as_they_are_now():
@@ -251,29 +251,43 @@ def test_the_role_alone_decides_how_a_task_is_executed(tmp_path: Path):
         w.close()
 
 
-@pytest.mark.xfail(strict=True, reason="F-12 (medium): a role and a type that cannot be executed together are not refused at creation")
+@BOTH
+def test_a_tester_task_that_is_not_a_load_task_waits_for_the_po_where_the_switch_is_on(name: str, tmp_path: Path):
+    """The part of F-12 that #599 closed, behind `cycle.guards.tester_load_only`: with the switch the task is blocked with a
+    question bound to it and breaks no invariant; without it (the defaults) it still goes into a load run."""
+    w = M.World(tmp_path, name)
+    try:
+        assert _dispatch(w, "tester", "feature") == ("blocked" if w.p.guards_cfg["tester_load_only"] else "exec_tester")
+        tid = w.store.tasks()[-1]["id"]
+        if w.p.guards_cfg["tester_load_only"]:
+            assert M.bound_questions(w, tid) == ["po"] and M.broken(w, tid) == []
+    finally:
+        w.close()
+
+
+@pytest.mark.xfail(strict=True, reason="F-12 (low): a role nobody can run and a type that does not exist are accepted when a task is created")
 def test_a_role_and_type_that_cannot_be_executed_are_refused_at_creation(tmp_path: Path):
+    """What is left of F-12 after #599: nothing looks at the role and the type when a task is CREATED."""
     w = M.World(tmp_path)
     try:
         problems = []
-        for type_ in [t for t in TASK_TYPES if t not in cycle_mod.LOAD_TASK_TYPES]:
-            made = M.cli_task(w, "new", title=f"tester {type_}", type=type_, role="tester", ready=True)
-            if made["rc"] == 0:
-                problems.append(f"CLI: tester + {type_} created as {made['msg']}: it will run as a load test")
         made = M.cli_task(w, "new", title="bogus type", type="bogus", role="developer")
         if made["rc"] == 0:
             problems.append(f"CLI: type `bogus` accepted and stored as `{w.store.task(made['msg'])['type']}`")
         cyc = w.cycle()
         try:
-            for role, type_ in (("tester", "feature"), ("reviewer", "defect")):
+            for role, type_ in (("reviewer", "defect"), ("developer", "bogus")):
                 before = len(w.store.tasks())
                 cyc.apply_po({"decisions": [], "answers": [], "owner_questions": [], "digest_md": "ok", "ready_tasks": [
                     {"title": f"PO {role} {type_}", "type": type_, "problem": "p", "scope": "s", "acceptance": ["a"], "goal": "G1", "priority": "P2",
                      "size": "S", "role": role}]}, [])
                 if len(w.store.tasks()) != before:
-                    problems.append(f"PO: {role} + {type_} created ready")
+                    problems.append(f"PO: {role} + {type_} created ready as type `{w.store.tasks()[-1]['type']}`")
         finally:
             cyc.store.close()
+        made = w.store.create_task(title="a check", type_="check", problem="p", scope="s", acceptance=["a"], goal="G1", created_by="po")
+        if made["type"] != "check":
+            problems.append(f"type `check`, which `exec_developer` tests for, cannot be created: stored as `{made['type']}`")
         assert not problems, problems
     finally:
         w.close()
