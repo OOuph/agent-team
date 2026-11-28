@@ -132,3 +132,36 @@ def test_the_po_is_told_about_wait_for_only_when_the_switch_is_on(tmp_path: Path
         seen[name] = (r.prompts.get("po") or [""])[0]
     assert seen["on"] and seen["off"]
     assert "# WAIT FOR A TASK" in seen["on"] and "# WAIT FOR A TASK" not in seen["off"]
+
+
+# ------------------------------------------------------------------ the lifecycle table's F-02
+
+def test_a_question_repeated_after_its_answer_blocks_the_task_instead_of_running_it_again(tmp_path: Path) -> None:
+    """F-02 (28.11): the role asks again what the PO answered within 72 hours. `store.ask` returned the answered question
+    and left the task unblocked: it ran again every cycle, with no end."""
+    from test_parallel_lanes import _events
+    for name, on in (("on", True), ("off", False)):
+        st = _settings(tmp_path / name, {"cycle": {"escalation": {"reask_blocks": True}}} if on else {})
+        p = _product(st)
+        cyc = Cycle(st, p, LaneRunner(), "c1")
+        s = cyc.store
+        t = s.create_task(title="needs a document", type_="defect", problem="p", scope="s", acceptance=["a"], goal="G1", created_by="po", state="ready")
+        tid = t["id"]
+        first = s.ask(from_="developer", to="po", question="Where is the text of OBS-1?", task_id=tid)
+        s.answer(first["id"], "It is in the README.", "po")
+        assert s.task(tid)["state"] == "ready"
+        s.transition(tid, "in_progress", "dispatcher", force=True)
+        again = s.ask(from_="developer", to="po", question="Where is the text of OBS-1?", task_id=tid)
+        if not on:
+            assert again["id"] == first["id"] and s.task(tid)["state"] == "in_progress"      # known and kept while the switch is off
+            cyc.store.close()
+            continue
+        assert again["id"] != first["id"] and again["to"] == "po" and again["state"] == "open" and tid in again["blocks"]
+        assert "asks again (time 1)" in again["question"] and "It is in the README." in again["question"]
+        assert s.task(tid)["state"] == "blocked" and s.task(tid)["blocked_by"] == again["id"]
+        s.answer(again["id"], "Read the README, section 2.", "po")
+        s.transition(tid, "in_progress", "dispatcher", force=True)
+        third = s.ask(from_="developer", to="po", question="Where is the text of OBS-1?", task_id=tid)
+        assert third["to"] == "owner" and s.task(tid)["state"] == "waiting_owner"            # the second repeat is the owner's
+        assert [e["detail"]["times"] for e in reversed(_events(p, "question.asked_again"))] in ([1, 2], [2, 1])
+        cyc.store.close()

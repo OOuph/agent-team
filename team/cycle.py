@@ -369,6 +369,7 @@ class Cycle:
     def __init__(self, st: Settings, product: Product, runner: Runner | None, cycle_id: str, *, dry_run: bool = False):
         self.st, self.p, self.runner, self.cycle_id, self.dry_run = st, product, runner, cycle_id, dry_run
         self.store = Store(product.dir)
+        self.store.reask_blocks = bool(product.escalation_cfg["reask_blocks"])
         self.run_dir = product.runs_dir / cycle_id
         self.run_dir.mkdir(parents=True, exist_ok=True)
         self.phases_done: list[str] = []

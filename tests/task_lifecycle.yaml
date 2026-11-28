@@ -15309,57 +15309,57 @@ cells:
     runs: 1
     breaks: []
   ready × execute_question_again:
-    to: in_progress
+    to: blocked
     error: ''
-    question: []
-    blocked_by: ''
+    question: [po]
+    blocked_by: open
     lease: false
-    set: [assignee_run, results]
-    cleared: []
-    history: 2
-    events: [execute.early, question.repeat, run, task.needs_context, task.transition, worktree.created]
-    dependent: waits
-    runs: 1
-    breaks: [L11]
-  in_progress.orphan × execute_question_again:
-    to: in_progress
-    error: ''
-    question: []
-    blocked_by: ''
-    lease: false
-    set: [assignee_run, results]
+    set: [asked_again, assignee_run, blocked_by, results]
     cleared: []
     history: 3
-    events: [execute.early, question.repeat, run, task.needs_context, task.run_orphaned, task.transition, worktree.created]
+    events: [execute.early, question.asked_again, question.open, run, task.needs_context, task.transition, worktree.created]
     dependent: waits
     runs: 1
-    breaks: [L11]
+    breaks: []
+  in_progress.orphan × execute_question_again:
+    to: blocked
+    error: ''
+    question: [po]
+    blocked_by: open
+    lease: false
+    set: [asked_again, assignee_run, blocked_by, results]
+    cleared: []
+    history: 4
+    events: [execute.early, question.asked_again, question.open, run, task.needs_context, task.run_orphaned, task.transition, worktree.created]
+    dependent: waits
+    runs: 1
+    breaks: []
   in_progress.returned × execute_question_again:
-    to: in_progress
+    to: blocked
     error: ''
-    question: []
-    blocked_by: ''
+    question: [po]
+    blocked_by: open
     lease: false
-    set: [assignee_run, results]
+    set: [asked_again, assignee_run, blocked_by, results]
     cleared: []
-    history: 0
-    events: [execute.early, question.repeat, run, task.needs_context, worktree.created]
+    history: 1
+    events: [execute.early, question.asked_again, question.open, run, task.needs_context, task.transition, worktree.created]
     dependent: waits
     runs: 1
-    breaks: [L11]
+    breaks: []
   in_progress.partial × execute_question_again:
-    to: in_progress
+    to: blocked
     error: ''
-    question: []
-    blocked_by: ''
+    question: [po]
+    blocked_by: open
     lease: false
-    set: [assignee_run, results]
+    set: [asked_again, assignee_run, blocked_by, results]
     cleared: []
-    history: 0
-    events: [execute.early, question.repeat, run, task.needs_context, worktree.created]
+    history: 1
+    events: [execute.early, question.asked_again, question.open, run, task.needs_context, task.transition, worktree.created]
     dependent: waits
     runs: 1
-    breaks: [L11]
+    breaks: []
   ready × execute_failed_3rd:
     to: blocked
     error: ''
