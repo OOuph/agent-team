@@ -109,6 +109,7 @@ class Situation:
 SITUATIONS: dict[str, Situation] = {s.name: s for s in [
     Situation("proposed", "proposed", "идея: ждёт, пока PO её поднимет или закроет"),
     Situation("ready", "ready", "готова к работе, ничего её не держит"),
+    Situation("ready.successor", "ready", "замена: PO завёл её вместо застрявшей задачи, по которой владелец уже ответил; своих запусков нет"),
     Situation("ready.question", "ready", "возвращена в ready, а её вопрос ещё открыт (`blocked_by` указывает на открытый вопрос)"),
     Situation("claimed", "claimed", "место взяло задачу, аренда жива (миг между ready и in_progress)"),
     Situation("in_progress.running", "in_progress", "запуск роли идёт: `assignee_run` и живая аренда"),
@@ -154,6 +155,25 @@ def put(w: World, sit: str, *, role: str = "developer", type_: str = "defect", t
 
     if sit in ("proposed", "ready"):
         pass
+    elif sit == "ready.successor":
+        # ai-battles 28.11, T-0871 → T-0888 → T-0916: the first task failed until it was stuck, the second continued it and
+        # went to the owner («stuck again after a replan»), the owner answered, the PO closed the second as «split» and
+        # made this one to continue it. It has not run once.
+        first, second = put(w, "ready", title="the goal, first try"), put(w, "ready", title="the goal, second try")
+        for old, why in ((first, "stuck: 3 failed attempts on this goal; the PO replans it with 3 alternatives"), (second, "stuck again after a replan")):
+            for i in range(int(replan.settings(w.st.raw.get("replan"))["threshold"]) if old == first else 1):
+                s.add_result(old, {"run_id": f"old-{old}-{i}", "status": "error", "summary": f"run failed: attempt {i}"})
+            s.transition(old, "blocked", "dispatcher", why, force=True, replan={"state": "asked" if old == first else "exhausted", "failures": 3})
+        cur = s.task(second)
+        cur["continues"] = [first]
+        s.save_task(cur)
+        s.transition(first, "rejected", "po", "closed by PO: replaced", force=True)
+        q = s.ask(from_="dispatcher", to="owner", question=f"Task {second} is stuck again after a replan. Decide.", task_id=second)
+        s.answer(q["id"], "split it in two halves", "owner")
+        s.transition(second, "rejected", "po", f"closed by PO: split, the first half is {tid}", force=True)
+        cur = s.task(tid)
+        cur["continues"] = [second]
+        s.save_task(cur)
     elif sit == "ready.question":
         start()
         s.ask(from_=role, to="po", question=f"Where is the text {tid} needs?", task_id=tid)
@@ -495,7 +515,7 @@ def _cli_move_busy(w: World, tid: str) -> dict[str, Any]:
             w.store.unmark_working(tid)
 
 
-PICKABLE = ("ready", "in_progress.orphan", "in_progress.returned", "in_progress.partial")     # what a seat may start
+PICKABLE = ("ready", "ready.successor", "in_progress.orphan", "in_progress.returned", "in_progress.partial")     # what a seat may start
 
 
 def _events() -> dict[str, Event]:
@@ -687,6 +707,7 @@ INVARIANTS: dict[str, str] = {
     "L9": "закрытая задача (done, rejected) не меняет состояние без явного решения человека",
     "L10": "когда задача закрывается, привязанные к ней открытые вопросы закрываются вместе с ней",
     "L11": "если роль остановилась с вопросом, задача ждёт ответа: она в blocked или waiting_owner с открытым привязанным вопросом",
+    "L12": "задачу без единой собственной неудачи диспетчер не останавливает как застрявшую за неудачи других задач цепочки",
 }
 STATIC = ("L1", "L2", "L3", "L7")      # hold or do not hold for a task as it stands; an event is blamed only for what it adds
 CLI_REFUSALS = ("exit 2", "exit 75")
@@ -748,6 +769,11 @@ def broken(w: World, tid: str, *, before: dict[str, Any] | None = None, cell: di
         bad.append("L9")
     if before is not None and state in ("done", "rejected") and before.get("state") not in ("done", "rejected") and bound_questions(w, tid):
         bad.append("L10")
+    if before is not None and state in ("blocked", "waiting_owner") and before.get("state") not in ("blocked", "waiting_owner"):
+        note = str((t.get("history") or [{}])[-1].get("note") or "")
+        if any(str(h.get("note") or "").startswith("stuck") for h in (t.get("history") or [])[len(before.get("history") or []):]) or note.startswith("stuck"):
+            if replan.failures(t) == 0:
+                bad.append("L12")                   # stopped as stuck, and not one failed attempt is its own
     if before is not None and len(t.get("results") or []) > len(before.get("results") or []):
         asked = str((t.get("results") or [{}])[-1].get("status") or "") in ("blocked", cycle_mod.NEEDS_CONTEXT)
         if asked and state not in ("blocked", "waiting_owner"):
@@ -893,6 +919,7 @@ NOT_COVERED = [
 NIGHT_CHECK = [
     ("Мёртвая зависимость после `accepted → done` (до PR 572)", "`proven()` возвращает False", "179 красных: все пары положений accepted, measured, done (столбец «для зависимой» стал «dead: … without a usable result») и `test_a_task_accepted_or_merged_is_a_met_dependency…` на двух наборах"),
     ("Место берёт задачу, которую держит дорожка ревью (до PR 565)", "проверка `lanes.busy` в `seat_lane` снята", "19 красных: все пары события `seat_beside_review_lane` (в клетке появляется `RuntimeError`)"),
+    ("Замена уходит владельцу до первого запуска (живая игра 28.11, T-0916; не исправлено)", "—", "положение `ready.successor` и находка F-15: 13 пар фазы исполнения нарушают L12"),
     ("Убитый сигналом запуск закрывает пополнение (до PR 565)", "проверка `SIGNALLED_RE` в `is_outage` снята", "5 красных: четыре пары `execute_signalled` (в клетке появляется событие `flow.refill_closed`) и `test_a_run_another_process_killed…`"),
 ]
 
@@ -954,7 +981,7 @@ def render_doc(rules: dict[str, Any], cells: dict[str, dict[str, Any]], situatio
     add("## Положения задачи")
     add("")
     add("Состояний в хранилище тринадцать (`store.TASK_STATES`). Код различает внутри них больше: задача в `in_progress` бывает четырёх видов, "
-        "в `blocked`, `ready` и `review` двух. Таблица ведётся по положениям.")
+        "в `ready` трёх, в `blocked` и `review` двух. Таблица ведётся по положениям.")
     add("")
     add("| Положение | Состояние | Что это | Вопрос | Аренда | Для зависимой задачи | Само по себе нарушает |")
     add("|---|---|---|---|---|---|---|")

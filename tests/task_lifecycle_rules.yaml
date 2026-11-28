@@ -21,6 +21,7 @@ reach:
   - {event: "crash*", situation: "in_progress.*", reach: normal}
   - {event: "crash*", situation: "*", reach: guarded, why: "`crash_release` сам проверяет in_progress и номер запуска"}
   - {event: "*_guard", situation: "ready", reach: normal}
+  - {event: "*_guard", situation: "ready.successor", reach: normal}
   - {event: "*_guard", situation: "in_progress.*", reach: normal}
   - {event: "*_guard", situation: "*", reach: guarded, why: "сторожа зовёт `startable` и `execute_task`: только ready и in_progress"}
   - {event: "merge_conflict*", situation: "in_progress.*", reach: normal}
@@ -65,6 +66,7 @@ intent:
   # the dispatcher -----------------------------------------------------------------------------------------------------
   - {event: "review_*", error: true, intent: emerged, note: "переход без force не из таблицы: исключение в дорожке ревью"}
   - {event: "po_return", situation: "blocked.question", intent: emerged, note: "PO вернул задачу, её вопрос остался открытым"}
+  - {event: "execute_*", situation: "ready.successor", intent: emerged, note: "замена унаследовала неудачи цепочки и ушла владельцу до первого запуска"}
   - {event: "execute_raises", intent: emerged, note: "исключение в коде диспетчера считается отказом сервиса и закрывает пополнение"}
   - {event: "execute_question_again", intent: emerged, note: "вопрос склеен с уже отвеченным: задача остаётся в работе"}
   - {event: "*", intent: designed}
@@ -86,6 +88,11 @@ findings:
     severity: high
     invariants: [L11]
     cells: [{breaks: L11, event: "execute_question_again"}]
+  F-15:
+    title: "Задача-замена уходит владельцу как застрявшая до первого запуска: она наследует неудачи цепочки"
+    severity: medium
+    invariants: [L12]
+    cells: [{breaks: L12, event: "*"}]
   F-03:
     title: "Задача встаёт на вопросе, открытом от другой задачи: её нет в `blocks`, ответ её не двигает"
     severity: medium
@@ -269,3 +276,9 @@ details:
     should: "Подавленный перезапуск открывает вопрос владельцу, привязанный к задаче, или оставляет исходный вопрос открытым."
     likely: "Низкая: нужен дословный повтор через трое суток."
     night: "Не найдено. В аудите 27.11 это З6."
+  F-15:
+    steps: "Первая задача цели провалилась три раза. Вторая её продолжила (`continues`) и ушла владельцу: «stuck again after a replan». Владелец ответил. PO закрыл вторую как разделённую и завёл третью с `continues` на вторую. Третья стоит в ready и ни разу не запускалась."
+    now: "`guard_replan` считает неудачи по всей цепочке (`replan.chain_failures`). `replan.chain` останавливается только на предшественнице с `replan.state` done или owner, а у закрытой второй задачи состояние осталось exhausted: в owner оно переходит лишь при её следующем запуске, которого не было. Третья задача получает три чужие неудачи, `replanned_before` истинно, и она уходит в waiting_owner с вопросом владельцу до первого запуска. Так кончаются все 13 пар «замена × фаза исполнения»."
+    should: "Счёт неудач цепочки останавливается на предшественнице, по вопросу о застревании которой уже ответили, и на предшественнице, закрытой PO с заменой. Задача без собственных неудач запускается хотя бы раз; правило «один круг перепланирования, потом владелец» (решение владельца 11.11) остаётся для неудач, случившихся после ответа."
+    likely: "Высокая для застрявших целей: разделить задачу после ответа владельца — обычный ход PO."
+    night: "Да, на живой игре 28.11 около 21:1x UTC: T-0871 → T-0888 → T-0916; T-0916 ушла в waiting_owner, не запустившись ни разу. Оператор обошёл ответом на вопрос."
