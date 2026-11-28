@@ -56,13 +56,16 @@ def _one_cycle(tmp_path: Path, n_done: int, n_obs: int):
         _task(p, role, f"the {role}'s task of this cycle")
     r = LaneRunner()
     cyc = Cycle(st, p, r, "c1")
-    res = run_cycle(cyc, PHASES, limit_s=150)
+    # 300 s: the cycle on the big store takes ~60 s on the Mac and went over 150 s once on the GitHub runner (28.11) — the
+    # store reads every task file on each listing, which is slow with 600 of them; the contract here is the size of the
+    # requests, not the speed of the store
+    res = run_cycle(cyc, PHASES, limit_s=300)
     cyc.store.close()
     assert violations(cyc, p, res, r) == []
     return {role: max(len(x) for x in ps) for role, ps in r.prompts.items()}, r
 
 
-@pytest.mark.timeout_s(400)
+@pytest.mark.timeout_s(700)
 def test_no_request_is_over_its_limit_or_grows_with_the_backlog(tmp_path: Path):
     small, _ = _one_cycle(tmp_path / "small", 5, 5)
     big, _ = _one_cycle(tmp_path / "big", BIG, BIG_OBS)
