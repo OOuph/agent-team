@@ -134,3 +134,31 @@ def test_a_private_repository_gives_every_review_the_checkout(tmp_path: Path):
         seen[name] = (r.prompts["reviewer"][0], r.cwds["reviewer"][0])
     assert "is PRIVATE" in seen["private"][0] and "# READ-ONLY CHECKOUT" in seen["private"][0] and seen["private"][1].name == "checkout"
     assert "is PRIVATE" not in seen["public"][0] and "# READ-ONLY CHECKOUT" not in seen["public"][0]
+
+
+# ------------------------------------------------------------------ the toy product's run with real roles, 28.11
+
+def test_a_role_without_a_shell_is_not_told_to_use_team_heavy(tmp_path: Path):
+    """The game designer was told «heavy commands go through team-heavy», typed it twice, got «This command requires
+    approval», answered needs_context, and the PO closed the task. It has no shell: the block is not its."""
+    over = {"cycle": {"heavy_runs": {"queue": ["Bash(npm run sim:*)"], "deny": ["Bash(npm run load:*)"], "roles": ["developer", "game-designer"]}}}
+    st = _settings(tmp_path, over)
+    p = _product(st)
+    cyc = Cycle(st, p, LaneRunner(), "c1")
+    gd, dev, des = cyc.heavy_prompt("game-designer"), cyc.heavy_prompt("developer"), cyc.heavy_prompt("designer")
+    cyc.store.close()
+    assert "team-heavy npm" not in gd and "# YOU RUN NOTHING" in gd and "name the exact command" in gd
+    assert "team-heavy" in dev and "# YOU RUN NOTHING" not in dev
+    assert des == ""                                                   # not a role the rule names: nothing, as before
+    st2 = _settings(tmp_path / "b")
+    cyc = Cycle(st2, _product(st2), LaneRunner(), "c1")
+    assert cyc.heavy_prompt("game-designer") == ""                     # no rule for heavy runs: nothing at all
+    cyc.store.close()
+
+
+def test_an_analyst_task_that_asks_for_the_repository_gets_the_warning():
+    task = {"title": "How many specs are tagged @live", "problem": "count them from the files of the repository under tests/e2e", "acceptance": ["a number"]}
+    assert "no shell and no checkout" in taskcheck.toolless_warning("analyst", task)
+    assert taskcheck.toolless_warning("developer", task) == ""
+    card = (REPO / "team" / "roles" / "po.md").read_text(encoding="utf-8")
+    assert "The analyst has no shell, no network and no checkout of the repository" in card

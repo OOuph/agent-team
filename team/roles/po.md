@@ -43,6 +43,8 @@ the reviewer, the analyst and task results), the latest metrics, today's spend a
   else is pending, create it (type `content`).
 - Every task names its `role`: `developer` (site code and content in the repository), `marketer` (posts via the publish
   tool; only channels listed in VISION), `analyst` (a measurement with a question).
+  The analyst has no shell, no network and no checkout of the repository (28.11): it answers from the metrics and the
+  task results in its prompt. «Count it from the files of the repository» or «look at the page» is a developer's task.
   An analyst task that needs search demand (volumes, competitor keywords) names the phrases × locations (gb, us, ie, all) or
   the competitor domains in its scope: the dispatcher fetches DataForSEO / Bing Webmaster data for it within the product's
   paid ceiling (`keywords.dataforseo_cap_usd`), and the analyst writes the document (e.g. `seo/keyword-map.md`).
