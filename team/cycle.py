@@ -201,6 +201,11 @@ SECRET_ENV_PREFIXES = ("TELEGRAM_", "BLUESKY_", "DEVTO_", "MASTODON_", "THREADS_
                        "ANTHROPIC_API_KEY", "GSC_", "DATAFORSEO_", "BING_WEBMASTER_")
 REVIEW_TEST_TIMEOUT_S = 900                               # the tests before a review, one command; product.yaml `review: {tests_timeout_s: N}` overrides
 REVIEW_TEST_TIMEOUT_RANGE = (60, 7200)                    # … within these seconds
+NO_SHELL_ROLES = ("game-designer",)                # roles that never get a shell: the blocks about commands are not theirs
+NO_SHELL_HEAVY_PROMPT = ("\n\n# YOU RUN NOTHING\nYou have no shell in this run: you read, and your answer carries the files. `team-heavy`, "
+                         "the tests and the simulations are not yours to start, and asking for them is refused. When the task cannot be "
+                         "decided without a run (a simulation, a test), do what the documents and the numbers already in the repository "
+                         "allow, and name the exact command and what its result would decide in `proposed_tasks` for a developer.\n")
 GD_CHECKOUT_TOOLS = ["Read", "Glob", "Grep"]      # the game designer with `cycle.game_designer.checkout`: reads, never writes
 GD_CHECKOUT_TURNS = 24                     # turns of such a run (8 without tools)
 GD_CHECKOUT_PROMPT = (
@@ -487,6 +492,10 @@ class Cycle:
         cfg = self.p.heavy_runs_cfg
         if not self.heavy_deny(role):
             return ""
+        if role in NO_SHELL_ROLES:
+            # 28.11, found on the toy product with real roles: the game designer was told «heavy commands go through team-heavy»,
+            # typed it twice, got «This command requires approval», answered needs_context, and the PO closed the task
+            return NO_SHELL_HEAVY_PROMPT if (cfg["queue"] or cfg["deny"]) and (not cfg["roles"] or role in cfg["roles"]) else ""
         out = NAME_KILL_PROMPT if self.p.guards_cfg["no_name_kill"] else ""
         if cfg["roles"] and role not in cfg["roles"]:
             return out
@@ -1207,6 +1216,7 @@ class Cycle:
             return                                # the lane waited for its slot and the request came meanwhile
         result = (t.get("results") or [None])[-1]
         prompt = prompts.reviewer_prompt(self.p, t, result, t.get("released_sha"))
+        files_block = ""
         if self.p.review_tests_cfg["changed_files"] and t.get("released_sha"):
             try:                                  # the reviewer has no shell: what `git show --stat` would say is given to it
                 stat = gitops.commit_stat(self.p.repo_dir, str(t["released_sha"])).strip()
@@ -1214,8 +1224,10 @@ class Cycle:
                 stat = ""
                 log.debug("%s: files of %s not listed for the review of %s: %s", self.p.slug, str(t["released_sha"])[:12], t["id"], str(exc)[:200])
             if stat:
-                prompt += ("\n# FILES THE MERGED COMMIT CHANGED (`git show --stat`; you cannot run git, and need not)\n"
-                           + stat[:CHANGED_FILES_CHARS] + "\n")
+                files_block = ("\n# FILES THE MERGED COMMIT CHANGED (`git show --stat`; you cannot run git, and need not)\n"
+                               "A criterion about which files the change touches («the diff touches only …») is judged from this list.\n"
+                               + stat[:CHANGED_FILES_CHARS] + "\n")
+                prompt += files_block
         work = self.p.work_dir / self.cycle_id / f"review-{t['id']}"
         tools = env = None
         sha = t.get("released_sha")
@@ -1258,6 +1270,7 @@ class Cycle:
         if self.playtest_due(t) and sha and not docs_only:
             server, prompt, tools, env = self.start_playtest(t, result, sha, prompt, tests_out, force_local=pre_merge)
             if server is not None:
+                prompt += files_block             # the tester's request is built anew: the list goes into it too (the toy product, 28.11)
                 role, schema_name, cap, turns = "tester", "test-report", TESTER_CAP_USD, TESTER_MAX_TURNS
         if pre_merge:
             prompt += PRE_MERGE_PROMPT.format(sha=sha)

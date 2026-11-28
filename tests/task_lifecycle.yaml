@@ -15265,7 +15265,7 @@ cells:
     set: [crashes, not_before]
     cleared: []
     history: 3
-    events: [execute.early, execute.left, flow.refill_closed, phase.error, task.run_crashed, task.transition, worktree.created]
+    events: [execute.early, execute.idle, execute.left, flow.retake, flow.run_failed, phase.error, task.run_crashed, task.transition, worktree.created]
     dependent: waits
     runs: 1
     breaks: []
@@ -15278,7 +15278,7 @@ cells:
     set: [crashes, not_before]
     cleared: [assignee_run]
     history: 4
-    events: [execute.early, execute.left, flow.refill_closed, phase.error, task.run_crashed, task.run_orphaned, task.transition, worktree.created]
+    events: [execute.early, execute.idle, execute.left, flow.retake, flow.run_failed, phase.error, task.run_crashed, task.run_orphaned, task.transition, worktree.created]
     dependent: waits
     runs: 1
     breaks: []
@@ -15291,7 +15291,7 @@ cells:
     set: [crashes, not_before]
     cleared: [assignee_run]
     history: 1
-    events: [execute.early, execute.left, flow.refill_closed, phase.error, task.run_crashed, task.transition, worktree.created]
+    events: [execute.early, execute.idle, execute.left, flow.retake, flow.run_failed, phase.error, task.run_crashed, task.transition, worktree.created]
     dependent: waits
     runs: 1
     breaks: []
@@ -15304,7 +15304,7 @@ cells:
     set: [crashes, not_before]
     cleared: [assignee_run]
     history: 1
-    events: [execute.early, execute.left, flow.refill_closed, phase.error, task.run_crashed, task.transition, worktree.created]
+    events: [execute.early, execute.idle, execute.left, flow.retake, flow.run_failed, phase.error, task.run_crashed, task.transition, worktree.created]
     dependent: waits
     runs: 1
     breaks: []
