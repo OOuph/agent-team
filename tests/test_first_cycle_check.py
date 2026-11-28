@@ -239,6 +239,19 @@ def test_the_thresholds_of_the_guard_plan(tmp_path: Path, monkeypatch):
     cyc.store.close()
 
 
+def test_the_servers_load_is_not_held_against_a_cycle_that_ran_nothing(tmp_path: Path, monkeypatch):
+    """28.11 17:55: an idle cycle of pokerbr (0 runs) was RED for a load of 22.5 that the game's cycle had made."""
+    st, p = _cycle(tmp_path, monkeypatch, ON, ["bbb"])
+    monkeypatch.setattr(fc, "server_load", lambda: (2.8, 22.5, 8))
+    cyc = Cycle(st, p, LaneRunner(), "c1")
+    res = cyc.run(["measure"])
+    cfg = fc.settings(st.raw, p.raw)
+    assert fc.findings(cyc, res, cfg) == []
+    cyc.store.event("run", "c1-dev-T-9001", "developer", {"ok": True, "cost": 1.0, "turns": 5, "error": ""})
+    assert "the server's 5-minute load is 22.5" in " | ".join(fc.findings(cyc, res, cfg))
+    cyc.store.close()
+
+
 def test_a_change_of_the_products_settings_opens_the_window_again(tmp_path: Path):
     """28.11: a deny rule added to product.yaml cost the developers their tests for four hours. The code had not changed,
     so no cycle was checked."""

@@ -241,8 +241,8 @@ def findings(cyc: Any, result: dict[str, Any], cfg: dict[str, Any]) -> list[str]
             out.append(f"the last executor run ended {tail / 60:.0f} minutes before the cycle did — {tail / length:.0%} of the cycle with "
                        f"no seat at work (limit {cfg['idle_tail_share']:.0%})")
     # 11. the load of the server
-    load = server_load()
-    if load is not None and load[0] > cfg["load_per_core"]:
+    load = server_load()                         # the server's, not the product's: a cycle that started no run did not make it
+    if load is not None and load[0] > cfg["load_per_core"] and runs:
         out.append(f"the server's 5-minute load is {load[1]:.1f} on {load[2]} cores = {load[0]:.1f} per core (limit {cfg['load_per_core']:g})")
     return out
 
