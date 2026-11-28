@@ -53,7 +53,7 @@ def scope_env(env: dict[str, str] | None = None) -> dict[str, str]:
     return out
 
 
-def scope_prefix(quota: int, env: dict[str, str] | None = None) -> tuple[list[str], str]:
+def scope_prefix(quota: int, env: dict[str, str] | None = None, weight: int = 0) -> tuple[list[str], str]:
     """(what to put in front of a command so that it runs in SLICE, "") — or ([], why not). Tried with a start of
     `true`: a prefix that does not work would otherwise look like a failed test run."""
     if int(quota or 0) <= 0:
@@ -61,7 +61,8 @@ def scope_prefix(quota: int, env: dict[str, str] | None = None) -> tuple[list[st
     exe = shutil.which("systemd-run", path=(env or os.environ).get("PATH"))
     if not exe:
         return [], "systemd-run is not on this machine"
-    prefix = [exe, "--user", "--scope", "--quiet", "--collect", f"--slice={SLICE}", "--"]
+    prefix = [exe, "--user", "--scope", "--quiet", "--collect", f"--slice={SLICE}",
+              *(["-p", f"CPUWeight={int(weight)}"] if int(weight or 0) > 0 else []), "--"]     # this run's share inside the slice
     try:
         cp = subprocess.run(prefix + ["true"], env=scope_env(env), capture_output=True, text=True, timeout=PROBE_TIMEOUT_S)
     except (OSError, subprocess.SubprocessError) as exc:
@@ -133,7 +134,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"team-heavy: no place came free in {wait_s}s — starting all the same.", file=sys.stderr, flush=True)
     waited = time.monotonic() - t0
     quota = _num("TEAM_HEAVY_CPU_QUOTA", 0, 0, 6400)
-    prefix, why = scope_prefix(quota)
+    prefix, why = scope_prefix(quota, weight=_num("TEAM_HEAVY_CPU_WEIGHT", 0, 0, 10000))
     if quota and not prefix:
         print(f"team-heavy: the shared processor limit is not in use ({why}); the command runs without it.", file=sys.stderr, flush=True)
     print(f"team-heavy: started after {waited:.0f}s of waiting, at nice {nice}"
