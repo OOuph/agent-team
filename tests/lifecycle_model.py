@@ -1109,8 +1109,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--log-level", default="INFO")
     a = ap.parse_args(argv)
     logging.basicConfig(level=a.log_level.upper(), format=LOG_FORMAT, stream=sys.stderr)
-    logging.getLogger("team").setLevel(logging.ERROR)
-    logging.getLogger("lanes").setLevel(logging.ERROR)
+    # The events `execute_raises` and `crash*` make the dispatcher's code raise on purpose («the lane broke»), and the
+    # dispatcher logs that with a traceback: silenced here, or whoever rebuilds the table takes it for a failure of the tool.
+    logging.getLogger("team").setLevel(logging.CRITICAL + 1)
+    logging.getLogger("lanes").setLevel(logging.CRITICAL + 1)
+    log.info("the dispatcher's own log is silenced: some events make its code raise on purpose")
     if a.show:
         print(yaml.safe_dump(observe_all(only=a.show), sort_keys=False, allow_unicode=True, width=200, default_flow_style=None))
         return 0
