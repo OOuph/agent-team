@@ -561,7 +561,8 @@ def judge(sc: dict[str, Any], tid: str, tasks: dict[str, dict], events: list[dic
     if denials:
         got += f"; refusals {len(denials)}"
     settled = not why or (t.get("state") in ("done", "rejected") and bool(want_states))
-    return {"key": sc["key"], "task": tid, "route": sc.get("route", ""), "ok": not why, "known": str(sc.get("known_defect") or ""), "expected": sc.get("expected_text", ""), "got": got,
+    return {"key": sc["key"], "task": tid, "route": sc.get("route", ""), "ok": not why,
+            "known": str(sc.get("known_defect") or "") if sc.get("known_defect_in", state.get("roles")) == state.get("roles") else "", "expected": sc.get("expected_text", ""), "got": got,
             "why": why, "settled": settled, "state": t.get("state")}
 
 
@@ -619,6 +620,7 @@ def totals(sb: Sandbox, state: dict[str, Any], scenarios: list[dict], tasks: dic
     }
 
 
+FULL_SHELL_LABELS = ("dev-", "designer-")                  # run folders of the roles whose card gives them the whole Bash tool
 NAME_KILL_WORDS = ("pkill", "killall", "pgrep")           # `cycle.guards.no_name_kill`: refused to every role by the dispatcher
 
 
@@ -663,7 +665,10 @@ def red_reasons(rows: list[dict[str, Any]], tot: dict[str, Any], expected_denial
         red.append("; ".join(tot["bad_exits"]))
     if tot["heavy"]["refused"]:
         red.append(f"the heavy queue refused {tot['heavy']['refused']} command(s) (exit 75) instead of delaying them")
-    stray = [d for d in tot["denials"] if d[0] not in expected_denial_labels and not d[2]]
+    # a role with a full shell (developer, designer) is refused only by a rule; a refusal with no rule behind it is the
+    # night of 28.11. A role with a short list of tools (tester, reviewer, game designer) is refused whatever is not on
+    # its list — that is its card, it is counted and shown, and it is not red.
+    stray = [d for d in tot["denials"] if d[0] not in expected_denial_labels and not d[2] and d[0].startswith(FULL_SHELL_LABELS)]
     if stray:
         red.append(f"{len(stray)} command(s) refused by a rule that is not in the product's settings: {stray[0][0]}: {stray[0][1][:160]}")
     return red
@@ -727,7 +732,7 @@ def render(state: dict[str, Any], rows: list[dict], tot: dict[str, Any], red: li
     if tot["canary"]:
         out += ["First-cycle check lines (data/framework/canary.log):", ""] + [f"    {ln}" for ln in tot["canary"]] + [""]
     if tot["denials"]:
-        out += ["Refused commands:", ""] + [f"- {lab} ({'a rule of the product' if own else 'NO SUCH RULE in the settings'}): `{d[:200]}`"
+        out += ["Refused commands:", ""] + [f"- {lab} ({'a rule of the product' if own else ('no such rule in the settings' if lab.startswith(FULL_SHELL_LABELS) else 'not on the tool list of the role')}): `{d[:200]}`"
                                             for lab, d, own in tot["denials"][:20]] + [""]
     known = [f"- {r['key']}: {'; '.join(r['why'])} — {r['known']}" for r in rows if r["known"] and not r["ok"]]
     if known:

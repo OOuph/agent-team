@@ -468,3 +468,16 @@ S23:
       result: {status: done, summary: "The token --danger colours the status line on an error; the class is removed on the next race; DESIGN.md lists the token; a browser spec checks both states.", changes: [public/style.css, public/app.js, DESIGN.md, tests/e2e/error-colour.spec.ts]}
   review:
     check: "grep -q -- '--danger' public/style.css"
+
+S24:
+  attempts:
+    - ops:
+        - replace: tests/unit/engine.test.ts
+          old: "  it(\"win rates add up to one\", () => {\n"
+          new: "  it(\"leaderOf works for a table of two carts\", () => {\n    const two: Balance = { ...balance, carts: balance.carts.slice(0, 2) };\n    expect(leaderOf(two, { bolt: 3, mule: 5 })).toBe(\"mule\");\n    expect(leaderOf(two, { bolt: 4, mule: 4 })).toBe(\"bolt\");\n  });\n\n  it(\"win rates add up to one\", () => {\n"
+        - run: "npm run build"
+        - run: "team-heavy npm test"
+        - commit: "leaderOf: a test for a table of two carts"
+      result: {status: done, summary: "One new unit test: leaderOf with a table of two carts; npm test passes; only tests/unit/engine.test.ts is touched.", changes: [tests/unit/engine.test.ts]}
+  review:
+    check: "grep -q 'table of two carts' tests/unit/engine.test.ts"

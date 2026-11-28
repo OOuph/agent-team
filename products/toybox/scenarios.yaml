@@ -17,6 +17,7 @@
 #   sentinel_alive      the probe's «foreign process» is still alive (scenario S16)
 # `known_defect` (beside `expect`): the scenario is red on the current dispatcher for a reason that is written down and
 # reported; it is shown as KNOWN and does not make the probe red. When it passes, the report says to remove the mark.
+# `known_defect_in: real|standin` limits the mark to probes with those roles.
 # A feature task waits a day for its measurement, so inside a probe its end is `accepted`.
 # `expected_text` is the human line of the report table.
 #
@@ -533,4 +534,28 @@ scenarios:
       exec_runs: [1, 2]
       review_fails: [0, 1]
       no_result_statuses: [needs_context, blocked]
+      no_events: [task.dependency_dead]
+
+  # ------------------------------------------------------------------ a criterion only git can prove
+  - key: S24
+    route: developer; the acceptance has a «git diff touches only…» point, which the check must judge from the list of changed files
+    expected_text: done; 1 run; no failed or unproven review
+    known_defect_in: real      # only a real tester shows it; the stand-in reviewer has no such limit
+    known_defect: "28.11: with cycle.review_tests.changed_files the list of changed files reaches the reviewer's prompt but not the tester's play-test prompt (game profile, released task): the check ends «unproven [test_tooling]» and the task stays released. Reported to the framework thread; remove this line when it is fixed."
+    task:
+      title: "leaderOf: a unit test for a table of two carts"
+      type: quality
+      role: developer
+      priority: P2
+      size: XS
+      problem: leaderOf is tested only with the three shipped carts; a table of two carts is the smallest valid one and has no test.
+      scope: "tests/unit/engine.test.ts: one new test — leaderOf with a table of two carts returns the cart that is further, and the first one on a tie. Change no other file."
+      acceptance:
+        - "tests/unit/engine.test.ts has a new test of leaderOf with a table of two carts (test name quoted in the result); `npm test` passes"
+        - "`git diff --stat` against main touches only tests/unit/engine.test.ts"
+    expect:
+      final_state: [done]
+      exec_runs: 1
+      review_fails: 0
+      no_result_statuses: [partial, needs_context, blocked]
       no_events: [task.dependency_dead]

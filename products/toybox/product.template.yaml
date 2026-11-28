@@ -113,6 +113,7 @@ cycle:
     references: true
     review_exit: true
     budget_split: true
+    task_checks: true          # PR #605: предупреждение о задаче, которую роль не может выполнить (аналитику нужны файлы репозитория)
   duplicates:
     closed_list: true
     closed_check: true
@@ -137,6 +138,7 @@ cycle:
     skip_for_docs: true
     once_per_batch: true
     docs_outside_slots: true
+    changed_files: true        # пачка 2 и PR #605: список файлов слитого коммита идёт в запрос проверки; критерий «git diff трогает только…» судится по нему
   node_cache:
     enabled: true
   analyst_prompt:
