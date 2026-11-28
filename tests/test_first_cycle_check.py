@@ -273,6 +273,30 @@ def test_the_servers_load_is_not_held_against_a_cycle_that_ran_nothing(tmp_path:
     cyc.store.close()
 
 
+def test_with_the_group_limit_on_the_dispatchers_own_wait_is_the_measure_not_the_load(tmp_path: Path, monkeypatch):
+    """28.11 19:29, the first cycle of the game with `heavy_runs.cpu_quota`: load 32 on 8 cores while every heavy run sat in
+    the group held at six cores — the load average counts the threads that queue for the group's quota. What matters is
+    whether the dispatcher itself got a processor."""
+    over = {"first_cycle_check": {"enabled": True}, "cycle": {"heavy_runs": {"cpu_quota": 600}}}
+    st, p = _cycle(tmp_path, monkeypatch, over, ["bbb"])
+    monkeypatch.setattr(fc, "server_load", lambda: (4.0, 32.5, 8))
+    monkeypatch.setattr("team.heavy.set_slice_quota", lambda quota, env=None: "")
+    monkeypatch.setattr("team.heavy.scope_prefix", lambda quota, env=None: ([], "not on this machine"))
+    clock = iter([(10.0, 1.0), (40.0, 3.0), (40.0, 30.0)])
+    monkeypatch.setattr(fc, "sched_wait", lambda: next(clock))
+    cyc = Cycle(st, p, LaneRunner(), "c1")
+    res = cyc.run(["measure"])                                       # the start of the cycle reads (10, 1)
+    cyc.store.event("run", "c1-dev-T-9001", "developer", {"ok": True, "cost": 1.0, "turns": 5, "error": ""})
+    cfg = fc.settings(st.raw, p.raw)
+    assert fc.findings(cyc, res, cfg) == []                          # 2 s waiting in 32: fine; the load of 32 is not held against it
+    text = " | ".join(fc.findings(cyc, res, cfg))                    # now (40, 30): 29 s waiting, 30 s running
+    assert "the dispatcher's process waited for a processor 49% of its time in this cycle (29s waiting, 30s running; limit 25%)" in text
+    assert "5-minute load" not in text
+    cyc.store.close()
+    monkeypatch.setattr(fc, "sched_wait", lambda: None)              # no /proc: nothing is claimed
+    assert not [x for x in fc.findings(cyc, res, cfg) if "waited for a processor" in x]
+
+
 def test_a_change_of_the_products_settings_opens_the_window_again(tmp_path: Path):
     """28.11: a deny rule added to product.yaml cost the developers their tests for four hours. The code had not changed,
     so no cycle was checked."""

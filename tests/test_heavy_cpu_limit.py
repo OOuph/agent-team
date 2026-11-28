@@ -139,3 +139,21 @@ def test_the_dispatchers_own_suite_runs_inside_the_slice_too(tmp_path: Path, fak
     out = cycle_mod.run_tests_for_review(repo, sha, tmp_path / "clone", "echo suite-ran && exit 4", wrap=prefix)
     assert "suite-ran" in out and "exit code 4" in out.replace("exit 4", "exit code 4")
     assert any(c.endswith("-- sh -c echo suite-ran && exit 4") for c in _log(fake, "systemd-run.log"))
+
+
+def test_a_products_weight_inside_the_shared_slice(tmp_path: Path, fake: Path):
+    """28.11: the toy product and pokerbr share the slice with the game; with `cpu_weight: 20` their heavy runs get a fifth
+    of what the game's get when both want the processor."""
+    over = {"cycle": {"heavy_runs": {**QUEUE["cycle"]["heavy_runs"], "cpu_weight": 20}}}
+    st = _settings(tmp_path, over)
+    p = _product(st)
+    cyc = Cycle(st, p, LaneRunner(), "c1")
+    env = cyc.heavy_env()
+    cyc.store.close()
+    assert env["TEAM_HEAVY_CPU_WEIGHT"] == "20" and p.heavy_runs_cfg["cpu_weight"] == 20
+    run = subprocess.run([sys.executable, "-m", "team.heavy", sys.executable, "-c", "print('ran')"], cwd=tmp_path, capture_output=True, text=True, timeout=120,
+                         env={**os.environ, **env, "PYTHONPATH": str(REPO), "TEAM_HEAVY_WAIT_S": "5"})
+    assert run.returncode == 0 and "ran" in run.stdout
+    last = _log(fake, "systemd-run.log")[-1]
+    assert f"--slice={heavy.SLICE} -p CPUWeight=20 --" in last
+    assert "CPUWeight" not in " ".join(heavy.scope_prefix(600)[0])                 # without the setting: the system's default
