@@ -35,7 +35,10 @@ DEFAULTS: dict[str, Any] = {
     "review_wait_s": 1800,        # a review waited longer than this for a run slot
     "execute_wait_s": 1800,       # a seat lane waited longer than this for a run slot
     "no_result_share": 0.5,       # share of executor runs that carried no task through, above which the cycle is red (from min_runs)
-    "partial_share": 0.3,         # share of executor runs that ended «partial — continues next cycle» (28.11: 7 % before a deny
+    "partial_blocked_share": 0.15,  # share of executor runs that ended «partial» AND had a shell command denied to them — the sign of
+                                  # «could not check its work» (28.11 morning: a deny rule; the same day 4 of 13 honest partial
+                                  # results of large tasks made a healthy cycle red by `partial_share` alone)
+    "partial_share": 0.5,         # share of executor runs that ended «partial — continues next cycle» (28.11: 7 % before a deny
                                   # rule that kept the roles from their tests, 36–40 % with it — and nothing said so for four hours)
     "churn_per_task": 1,          # a task went in_progress → ready without a run more often than this
     "signalled_runs": 0,          # more runs of the cycle ended by a signal than this (28.11: one designer run killed three others
@@ -49,7 +52,7 @@ DEFAULTS: dict[str, Any] = {
 }
 _RANGES = {"cycles": (1, 20, int), "refusals_per_task": (1, 1000, int), "picks_per_task": (1, 1000, int), "idle_picks": (0, 100000, int),
            "fail_share": (0.0, 1.0, float), "min_runs": (1, 1000, int), "main_wait_s": (1, 86400, float), "review_wait_s": (1, 86400, float),
-           "execute_wait_s": (1, 86400, float), "no_result_share": (0.0, 1.0, float), "partial_share": (0.0, 1.0, float), "churn_per_task": (0, 1000, int), "load_per_core": (0.1, 100.0, float),
+           "execute_wait_s": (1, 86400, float), "no_result_share": (0.0, 1.0, float), "partial_share": (0.0, 1.0, float), "partial_blocked_share": (0.0, 1.0, float), "churn_per_task": (0, 1000, int), "load_per_core": (0.1, 100.0, float),
            "signalled_runs": (0, 1000, int), "dead_finished": (0, 1000, int), "cycle_min": (1.0, 1440.0, float), "idle_tail_share": (0.0, 1.0, float)}
 EXEC_ROLES = ("developer", "designer", "game-designer", "analyst", "marketer", "tester")
 LOG_FILE = "framework/canary.log"             # under the data directory: one line per checked cycle, newest last
@@ -193,6 +196,10 @@ def findings(cyc: Any, result: dict[str, Any], cfg: dict[str, Any]) -> list[str]
     if len(exec_runs) >= cfg["min_runs"] and len(partial) / len(exec_runs) > cfg["partial_share"]:
         out.append(f"{len(partial)} of {len(exec_runs)} executor runs ended «partial» (limit {cfg['partial_share']:.0%}): "
                    + ", ".join(sorted({e["subject"] for e in partial})[:6]))
+    blocked = blocked_partials(cyc)
+    if len(exec_runs) >= cfg["min_runs"] and len(blocked) / len(exec_runs) > cfg["partial_blocked_share"]:
+        out.append(f"{len(blocked)} of {len(exec_runs)} executor runs ended «partial» with a shell command denied to them "
+                   f"(limit {cfg['partial_blocked_share']:.0%}) — the roles may be unable to check their work: " + ", ".join(blocked[:6]))
     # 9. tasks walked into work and back without a run
     back: dict[str, int] = {}
     ran: dict[str, int] = {}
@@ -237,6 +244,26 @@ def findings(cyc: Any, result: dict[str, Any], cfg: dict[str, Any]) -> list[str]
     load = server_load()
     if load is not None and load[0] > cfg["load_per_core"]:
         out.append(f"the server's 5-minute load is {load[1]:.1f} on {load[2]} cores = {load[0]:.1f} per core (limit {cfg['load_per_core']:g})")
+    return out
+
+
+def blocked_partials(cyc: Any) -> list[str]:
+    """Run ids of this cycle whose result is «partial» and which had a Bash call denied (their run.json). [] when the run
+    records cannot be read."""
+    out: list[str] = []
+    try:
+        for f in sorted((cyc.p.runs_dir / cyc.cycle_id).glob("*/run.json")):
+            try:
+                rec = json.loads(f.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            res = rec.get("structured")
+            if not isinstance(res, dict) or res.get("status") != "partial":
+                continue
+            if any(isinstance(d, dict) and d.get("tool_name") == "Bash" for d in rec.get("denials") or []):
+                out.append(str(rec.get("run_id") or f.parent.name))
+    except Exception as exc:  # noqa: BLE001 — the check reports, it does not fail the cycle
+        log.debug("first cycle check: run records not read: %s", exc)
     return out
 
 

@@ -190,8 +190,23 @@ def test_many_partial_results_make_the_first_cycle_red(tmp_path: Path, monkeypat
         cyc.store.transition(tid, "in_progress", "dispatcher", "partial — continues next cycle" if i < 3 else "started", force=True)
     cyc.n_executed = 6
     text = " | ".join(fc.findings(cyc, res, cfg))
-    assert "3 of 6 executor runs ended «partial» (limit 30%)" in text and ids[0] in text
-    assert not [x for x in fc.findings(cyc, res, {**cfg, "partial_share": 0.6}) if "partial" in x]
+    # 28.11 afternoon: 4 of 13 honest partial results of large tasks made a healthy cycle red — by itself the share is red
+    # only above a half; the sign of the morning's defect is a partial run that had a shell command denied
+    assert not [x for x in fc.findings(cyc, res, cfg) if "partial" in x]
+    strict = " | ".join(fc.findings(cyc, res, {**cfg, "partial_share": 0.3}))
+    assert "3 of 6 executor runs ended «partial» (limit 30%)" in strict and ids[0] in strict
+    import json as _json
+    for i, tid in enumerate(ids[:2]):
+        d = p.runs_dir / "c1" / f"dev-{tid}"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "run.json").write_text(_json.dumps({"run_id": f"c1-dev-{tid}", "structured": {"status": "partial"},
+                                                 "denials": [{"tool_name": "Bash", "tool_input": {"command": "npm test", "timeout": 600000}}]}), encoding="utf-8")
+    honest = p.runs_dir / "c1" / f"dev-{ids[2]}"
+    honest.mkdir(parents=True, exist_ok=True)
+    (honest / "run.json").write_text(_json.dumps({"run_id": "x", "structured": {"status": "partial"}, "denials": [{"tool_name": "Monitor"}]}), encoding="utf-8")
+    text = " | ".join(fc.findings(cyc, res, cfg))
+    assert "2 of 6 executor runs ended «partial» with a shell command denied to them (limit 15%)" in text and f"c1-dev-{ids[0]}" in text
+    assert not [x for x in fc.findings(cyc, res, {**cfg, "partial_blocked_share": 0.5}) if "partial" in x]
     cyc.store.close()
 
 
