@@ -1,0 +1,9 @@
+{
+  "trackLength": 30,
+  "maxTurns": 200,
+  "carts": [
+    { "id": "bolt", "name": "Bolt", "minStep": 1, "maxStep": 6, "stallChance": 0.2 },
+    { "id": "mule", "name": "Mule", "minStep": 2, "maxStep": 4, "stallChance": 0.05 },
+    { "id": "frog", "name": "Frog", "minStep": 0, "maxStep": 8, "stallChance": 0.25 }
+  ]
+}

@@ -1,0 +1,13 @@
+diff --git a/team/heavy.py b/team/heavy.py
+index 7ea14fb..eee3958 100644
+--- a/team/heavy.py
++++ b/team/heavy.py
+@@ -123,7 +123,7 @@ def main(argv: list[str] | None = None) -> int:
+     if lock:
+         fh = take_slot(lock, slots, wait_s, on_wait=lambda: print(
+             f"team-heavy: all {slots} place(s) for heavy runs on this server are taken; waiting for one …", file=sys.stderr, flush=True))
+-        if fh is None and os.environ.get("TEAM_HEAVY_BUSY", "refuse") != "run":
++        if fh is None:      # DEFECT BROUGHT BACK for the toybox proof: the state before PR #577 (the queue refuses with exit 75)
+             print(f"team-heavy: no place came free in {wait_s}s — not started. Run the same `team-heavy` command again (it only "
+                   "waits); do not start the work another way.", file=sys.stderr)
+             return EX_TEMPFAIL

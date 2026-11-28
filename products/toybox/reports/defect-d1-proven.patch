@@ -1,0 +1,15 @@
+diff --git a/team/cycle.py b/team/cycle.py
+index 2193c13..eba664f 100644
+--- a/team/cycle.py
++++ b/team/cycle.py
+@@ -4739,9 +4739,7 @@ def proven(d: dict[str, Any]) -> bool:
+     result is real whatever its summary says. The stub test («too short», «placeholder», «no new data») is for a task that
+     was closed with nothing behind it; applied to everything, it called a merged and accepted task «done without a usable
+     result» because its summary used the word «placeholder» (ai-battles 28.11, T-0766 — every tower task behind it waited)."""
+-    if d.get("released_sha") or d.get("accepted_at"):
+-        return True
+-    return any(h.get("to") in ("accepted", "released") for h in (d.get("history") or []))
++    return False      # DEFECT BROUGHT BACK for the toybox proof: the state before PR #572 (a merged task is judged by its summary)
+ 
+ 
+ def merged_counts(cfg: dict[str, Any] | None) -> Any:

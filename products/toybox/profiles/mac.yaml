@@ -1,0 +1,17 @@
+# Profile for a probe with real roles on the owner's Mac: the machine is not to be loaded.
+# One developer seat, two runs at once, one heavy run at a time (a real wait, as the game has it), a spending limit.
+budget_usd_per_day: 15
+execute_slots:
+  developer: 1
+  designer: 1
+  game-designer: 1
+  analyst: 1
+cycle:
+  parallel:
+    max_runs: 2
+    review_max_runs: 1
+    review_reserve: 1
+  heavy_runs:
+    wait_s: 180
+  test_workers:
+    count: 1

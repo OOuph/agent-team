@@ -1,0 +1,175 @@
+# Toy Derby — настройки тестового продукта диспетчера.
+#
+# Это ШАБЛОН, а не product.yaml: диспетчер видит продукт только по файлу product.yaml, поэтому на живом сервере каталог
+# products/toybox/ не продукт и в циклы не попадает. Команда прогона (products/toybox/probe.py) собирает песочницу,
+# кладёт туда этот файл под именем product.yaml и подставляет {repo_url}.
+#
+# Правило: блок `cycle` повторяет выключатели игры (products/ai-battles/product.yaml на сервере команды), кроме мест,
+# бюджета и выкладки. Новый выключатель игры добавляется сюда тем же днём: игрушка проверяет то, что стоит у игры.
+slug: toybox
+name: Toy Derby
+host: toybox.invalid          # хоста нет: .invalid не разрешается никогда (RFC 2606)
+site_base: http://127.0.0.1:3299
+profile: game
+repo:
+  url: "{repo_url}"            # локальный bare-репозиторий песочницы; GitHub не нужен
+  branch: main
+  public_dir: public
+  kind: service
+  build_cmd: npm ci && npm run build
+  run_cmd: PORT=3299 node dist/server/index.js
+  test_cmd: npm ci && npm run build && npm test
+  health_path: /healthz
+  port: 3299
+channels: {}
+targets: []
+budget_usd_per_day: 60         # предел одного дня игрушки; полный прогон стоит заметно меньше (см. README)
+paused: false
+onboarding:
+  state: done
+stage: M1
+stack: Node 20 + TypeScript, HTTP-сервер, общий модуль движка, статический клиент, Vitest, Playwright e2e, симуляция на tsx
+deploy:
+  mode: pending                # выкладки нет: задача «слита», когда её коммит в main локального репозитория; tester играет локальный сервер
+phase_gates:                   # всё, что ходит наружу или стоит денег без пользы для проверки диспетчера, закрыто этапом
+  standing.balance: M3
+  standing.mechanics: M3
+  persona: M3
+  marketing: M3
+  seo: M3
+  geo: M3
+  voice: M3
+cycle:
+  measure_every_h: 24
+  every_min: 5
+  first_cycle_check:
+    enabled: true
+    cycles: 3
+  dependencies:
+    at_merge: true
+    report_stuck: true
+  test_budget:
+    full_runs: 1
+  heavy_runs:
+    roles: [developer, designer, game-designer]
+    queue:
+      - "Bash(npm run sim:*)"
+      - "Bash(npm run sim *)"
+      - "Bash(npm test)"
+      - "Bash(npm test:*)"
+      - "Bash(npm test *)"
+      - "Bash(npm run test:*)"
+      - "Bash(npm run test *)"
+      - "Bash(npx vitest:*)"
+      - "Bash(npx vitest *)"
+      - "Bash(npx playwright:*)"
+      - "Bash(npx playwright *)"
+      - "Bash(npm run e2e)"
+      - "Bash(npm run e2e:*)"
+      - "Bash(npm run e2e *)"
+      - "Bash(team-play test:*)"
+      - "Bash(team-play test *)"
+      - "Bash(npx tsx:*)"
+      - "Bash(npx tsx *)"
+    slots: 1                   # одна тяжёлая команда за раз: вторая обязана ждать в очереди (сценарий S04 это и проверяет)
+    wait_s: 8                  # у игры 180. Здесь 8, чтобы прогон наверняка прошёл путь «места нет → прогон идёт всё равно»:
+                               # симуляция S04 длится 20 секунд и держит единственное место дольше ожидания
+    busy: run
+    deny:
+      - "Bash(npm run load:*)"
+      - "Bash(npm run load *)"
+      - "Bash(pkill:*)"
+      - "Bash(pkill *)"
+      - "Bash(killall:*)"
+      - "Bash(killall *)"
+      - "Bash(pgrep:*)"
+      - "Bash(pgrep *)"
+  test_workers:
+    count: 2
+  parallel:
+    overlap_roles: [developer, game-designer]
+    max_runs: 4
+    review_max_runs: 2
+    review_reserve: 1
+    main_outside: true
+  flow:
+    refill: true
+    refill_max_min: 60
+    fair_seats: true
+    review_in_cycle: true
+    no_late_pass: true
+    chain: false               # цепочку циклов ведёт сама команда прогона: ей нужен счёт циклов
+    refill_keep_on_failure: true
+    refill_while_running: true
+    early_execute: true
+    retake: true
+    max_utilization: 0.95
+  po_prompt:
+    compact_finished: true
+    stable_first: true
+  escalation:
+    needs_context: true
+    review_return: true
+    references: true
+    review_exit: true
+    budget_split: true
+    task_checks: true          # PR #605: предупреждение о задаче, которую роль не может выполнить (аналитику нужны файлы репозитория)
+  duplicates:
+    closed_list: true
+    closed_check: true
+  guards:
+    loop: true
+    cost: true
+    crash_release: true
+    no_name_kill: true
+    reap_orphans: true
+    idle_reasons: true
+    budget_halt: true
+    partial_limit: 3
+    tester_load_only: true     # PR #599: задача tester не типа load не идёт в нагрузочный прогон, а блокируется с вопросом PO
+  visible:
+    review_before_merge: true
+    redesign_gate: true
+  measure:
+    by_day: true
+  game_designer:
+    checkout: true
+  review_tests:
+    skip_for_docs: true
+    once_per_batch: true
+    docs_outside_slots: true
+    changed_files: true        # пачка 2 и PR #605: список файлов слитого коммита идёт в запрос проверки; критерий «git diff трогает только…» судится по нему
+  node_cache:
+    enabled: true
+  analyst_prompt:
+    compact_tasks: true
+  queue:
+    ahead: false               # PO не нарезает задачи вперёд: набор задач постоянный, его заводит посев
+    cut_on_design: false
+    remind_parked: true
+review:
+  tests_timeout_s: 900
+execute_slots:
+  developer: 2
+  designer: 1
+  game-designer: 1
+  analyst: 1
+roles:
+  developer: {inactivity_s: 600, timeout_s: 1200}
+  designer: {inactivity_s: 600, timeout_s: 900}
+  game-designer: {inactivity_s: 600, timeout_s: 900}
+  tester: {inactivity_s: 600, timeout_s: 900}
+  reviewer: {inactivity_s: 600, timeout_s: 900}
+models:                        # обычные модели ролей из team.yaml (sonnet), PO тоже sonnet: решений по продукту здесь нет
+  po: sonnet
+  game-designer: sonnet
+run_caps:
+  po: 2
+  developer: 3
+  designer: 2
+  game-designer: 2
+  tester: 2
+  reviewer: 1.5
+  analyst: 2
+playtest:
+  test_env: {}

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Toy Derby</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <h1>Toy Derby</h1>
+    <p class="note">Made by AI agents. A test product of the agent-team dispatcher.</p>
+    <form id="race-form">
+      <label for="seed">Seed</label>
+      <input id="seed" name="seed" inputmode="numeric" value="1">
+      <button id="start" type="submit">Start race</button>
+    </form>
+    <p id="status" role="status">Press «Start race».</p>
+    <ol id="track"></ol>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
