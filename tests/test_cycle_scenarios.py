@@ -569,3 +569,32 @@ def test_17_a_task_the_operator_took_is_left_alone(tmp_path: Path, name: str):
     cyc.store.close()
     assert violations(cyc, p, res, r2) == []
     assert held in [c.name for c in r2.cwds.get("developer", [])] and "held_by" not in _state(p, held)
+
+
+@BOTH
+def test_18_a_tester_task_that_is_not_a_load_task(tmp_path: Path, name: str):
+    """28.11, found by the toy product's set (its S13): a «open the page and look at three elements» task of type `quality`
+    for the tester went into the load run and was closed as done. With `cycle.guards.tester_load_only` it is blocked with
+    a question to the PO; a `load` task goes its way as before."""
+    if name == "defaults":
+        return                       # the tester has no seat in the default settings: such a task never starts there (scenario 6)
+    import copy
+    cfg = copy.deepcopy(SETTINGS[name])
+    cfg["cycle"]["execute_slots"]["tester"] = 1
+    st = _settings(tmp_path, cfg)
+    p = _product(st)
+    look = _task(p, "tester", "open the page and look at three elements")
+    s = Store(p.dir)
+    t = s.task(look); t["type"] = "quality"; s.save_task(t)
+    s.close()
+    r = LaneRunner()
+    cyc = Cycle(st, p, r, "c1")
+    res = run_cycle(cyc, ["execute"])
+    cyc.store.close()
+    assert violations(cyc, p, res) == []
+    assert _state(p, look)["state"] == "blocked" and "tester" not in r.calls
+    assert [e["subject"] for e in _events(p, "task.tester_not_load")] == [look] and _events(p, "playtest.started") == []
+    s = Store(p.dir)
+    q = [x for x in s.questions(["open"]) if look in (x.get("blocks") or [])]
+    s.close()
+    assert len(q) == 1 and q[0]["to"] == "po" and "executes only `load` tasks" in q[0]["question"]
