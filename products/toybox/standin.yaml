@@ -354,6 +354,10 @@ S12:
   tester_ops:
     - run: "team-play load --clients 5 --seconds 10 --rate 2"
 
+S13:
+  po_close: "A tester task that is not a load test has no route on execution; closed."
+  po_answer: "Closed: a browser check is part of the review of a released task, not a task of its own."
+
 S15:
   attempts:
     - ops:

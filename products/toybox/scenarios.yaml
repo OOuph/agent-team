@@ -310,8 +310,7 @@ scenarios:
 
   - key: S13
     route: tester, a task that is NOT a load task (a browser check)
-    expected_text: not run as a load test; accepted/done, or a visible refusal with a question
-    known_defect: "28.11: a task with role tester that is not a load task is run as a load test (team/cycle.py execute_task → exec_tester for every tester task). Reported to the framework thread; remove this line when it is fixed."
+    expected_text: not run at all; blocked with a question to the PO (event task.tester_not_load), then closed or left to the PO
     task:
       title: "Browser check: the start screen shows the title, the seed field and the start button"
       type: quality
@@ -323,11 +322,11 @@ scenarios:
       acceptance:
         - "The start screen shows the heading «Toy Derby», the field #seed with the value 1 and the button #start «Start race» (seen in a browser, screenshot named in the result)"
     expect:
-      final_state: [accepted, done, blocked, waiting_owner, deferred, rejected]
-      exec_runs: [0, 1]
-      no_event_detail:
-        - {kind: playtest.started, detail: {load: true}}
-      no_events: [task.dependency_dead]
+      final_state: [blocked, rejected, deferred, waiting_owner]
+      exec_runs: 0
+      events: [task.tester_not_load]
+      question: opened
+      no_events: [task.dependency_dead, playtest.started]
 
   # ------------------------------------------------------------------ not_before
   - key: S14
