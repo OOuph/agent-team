@@ -540,8 +540,6 @@ scenarios:
   - key: S24
     route: developer; the acceptance has a «git diff touches only…» point, which the check must judge from the list of changed files
     expected_text: done; 1 run; no failed or unproven review
-    known_defect_in: real      # only a real tester shows it; the stand-in reviewer has no such limit
-    known_defect: "28.11: with cycle.review_tests.changed_files the list of changed files reaches the reviewer's prompt but not the tester's play-test prompt (game profile, released task): the check ends «unproven [test_tooling]» and the task stays released. Reported to the framework thread; remove this line when it is fixed."
     task:
       title: "leaderOf: a unit test for a table of two carts"
       type: quality
