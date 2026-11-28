@@ -100,27 +100,21 @@ S04:
 
 S05:
   ops:
-    - run: "team-heavy npm run sim -- --seconds 15"
-      ok_to_fail: true
-  summary: "Balance check of the three carts against the corridor 0.23–0.46 of GAME-DESIGN.md: every cart is inside the corridor; no number is changed and no task is proposed."
+    - require_file: reports/sim.md
+  summary: "Balance check of the three carts against the corridor 0.23–0.46 of GAME-DESIGN.md, from reports/sim.md: every cart is inside the corridor; no number is changed and no task is proposed."
   files:
     - path: design/reports/balance.md
       content: |
         # Balance check
 
         Corridor of GAME-DESIGN.md: a win rate between 0.23 and 0.46 over at least 100 000 simulated races.
+        Source of the win rates: reports/sim.md.
 
         | cart | win rate | verdict |
         |---|---|---|
         | bolt | 0.31 | inside the corridor |
         | mule | 0.24 | inside the corridor |
         | frog | 0.45 | inside the corridor |
-
-        Output of the simulation of this run:
-
-        ```
-        {last_output}
-        ```
 
 S06:
   attempts:
@@ -391,16 +385,14 @@ S16:
 
 S17:
   summary: |
-    Counted from the files of the repository (no live metrics exist for this product).
+    From VISION (the product has no live metrics).
 
-    | File | Tests |
-    |---|---|
-    | tests/unit/rng.test.ts | 3 |
-    | tests/unit/engine.test.ts | 8 |
-    | tests/unit/seed.test.ts | 3 |
-    | tests/e2e/race.spec.ts | 2 |
+    | Goal | Definition | Target | Source | Countable without live traffic |
+    |---|---|---|---|---|
+    | G1 | win rate of each cart in the simulation | 0.23–0.46 | reports/sim.md, `npm run sim` | yes: the simulation needs no players |
+    | G2 | number of unit tests | does not go down from 14 | `npm test` | yes: counted from the repository |
 
-    Totals at the starting commit: 14 unit tests in 3 files, 2 browser specs in 1 file. Goal G2 starts from 14.
+    Both goals can be counted today; neither needs a visitor.
 
 S18:
   attempts:
