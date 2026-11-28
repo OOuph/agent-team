@@ -239,6 +239,27 @@ def test_the_thresholds_of_the_guard_plan(tmp_path: Path, monkeypatch):
     cyc.store.close()
 
 
+def test_a_red_check_goes_to_the_owners_channel_at_once_when_asked(tmp_path: Path, monkeypatch):
+    """28.11: the red line of cycle 20261128T1445 of the game lay in canary.log for two hours and nobody saw it."""
+    said: list[str] = []
+    monkeypatch.setattr(Cycle, "tell_owner", lambda self, text: said.append(text))
+    for name, over in (("quiet", ON), ("loud", {"first_cycle_check": {"enabled": True, "tell": True}})):
+        st, p = _cycle(tmp_path / name, monkeypatch, over, ["aaa", "bbb", "bbb"])
+        Cycle(st, p, LaneRunner(), "c0").run(["measure"])                 # the first commit ever seen: remembered
+        monkeypatch.setattr(fc, "findings", lambda cyc, res, cfg: ["T-0001 was refused 69 times in one cycle (limit 3)", "b", "c", "d"])
+        cyc = Cycle(st, p, LaneRunner(), "c1")
+        cyc.run(["measure"])
+        cyc.store.close()
+        assert _log(st)[-1].split()[4] == "RED"
+        if name == "quiet":
+            assert said == []
+        monkeypatch.undo()
+        monkeypatch.setattr(fc, "server_load", lambda: (0.1, 0.8, 8))
+        monkeypatch.setattr(Cycle, "tell_owner", lambda self, text: said.append(text))
+    assert len(said) == 1 and "проверка цикла c1 на коде bbb КРАСНАЯ" in said[0] and "T-0001 was refused 69 times" in said[0] and "ещё 1" in said[0]
+    assert fc.settings({"first_cycle_check": {"tell": "yes"}}, {})["tell"] is False
+
+
 def test_the_servers_load_is_not_held_against_a_cycle_that_ran_nothing(tmp_path: Path, monkeypatch):
     """28.11 17:55: an idle cycle of pokerbr (0 runs) was RED for a load of 22.5 that the game's cycle had made."""
     st, p = _cycle(tmp_path, monkeypatch, ON, ["bbb"])

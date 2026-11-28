@@ -23,7 +23,10 @@ from . import flow
 log = logging.getLogger("team.firstcycle")
 
 # ------------------------------------------------------------------ parameters
+TELL_FINDINGS = 3                 # findings named in the line that goes to the owner's channel (the rest: «+N more»)
 DEFAULTS: dict[str, Any] = {
+    "tell": False,                # true = a RED check goes to the owner's channel at once, one line (28.11: the red line of cycle
+                                  # 20261128T1445 of the game lay in canary.log for two hours and nobody saw it)
     "enabled": False,             # off = nothing is read and nothing is written
     "cycles": 1,                  # the window: this many cycles of a product after the commit changed are checked (1..20)
     "refusals_per_task": 3,       # more «not started» answers for one task in one cycle is red (27.11: 69, 51, 47; normal: 1)
@@ -74,11 +77,11 @@ def settings(team_raw: dict[str, Any] | None, product_raw: dict[str, Any] | None
         for k, v in src.items():
             if k not in out:
                 log.warning("%s: first_cycle_check has an unknown key %r — ignored", where, k)
-            elif k == "enabled":
+            elif k in ("enabled", "tell"):
                 if isinstance(v, bool):
                     out[k] = v
                 else:
-                    log.warning("%s: first_cycle_check.enabled=%r is not true/false — %s in use", where, v, out[k])
+                    log.warning("%s: first_cycle_check.%s=%r is not true/false — %s in use", where, k, v, out[k])
             else:
                 lo, hi, typ = _RANGES[k]
                 try:
@@ -306,4 +309,11 @@ def check(cyc: Any, result: dict[str, Any]) -> dict[str, Any] | None:
     cyc.store.event(EVENT, cyc.cycle_id, "dispatcher", {"commit": commit[:12], "verdict": verdict, "findings": [x[:300] for x in found[:20]]})
     log.log(logging.WARNING if found else logging.INFO, "%s: first cycle on %s: %s%s", cyc.p.slug, commit[:7], verdict,
             (" — " + "; ".join(found[:FINDINGS_IN_LINE])) if found else "")
+    if found and cfg["tell"]:
+        try:                                     # said at once: the check stops nothing, so somebody has to read it
+            cyc.tell_owner(f"{cyc.p.slug}: проверка цикла {cyc.cycle_id} на коде {commit[:7]} КРАСНАЯ — "
+                           + "; ".join(found[:TELL_FINDINGS]) + (f"; ещё {len(found) - TELL_FINDINGS}" if len(found) > TELL_FINDINGS else "")
+                           + ". Ничего не остановлено и не откатано; строка в data/framework/canary.log.")
+        except Exception as exc:  # noqa: BLE001 — a notice must never cost a cycle
+            log.warning("%s: the red check was not sent to the owner: %s", cyc.p.slug, str(exc)[:200])
     return {"verdict": verdict, "findings": found, "commit": commit}
