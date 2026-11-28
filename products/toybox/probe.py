@@ -457,7 +457,8 @@ def bash_commands(events_file: Path) -> list[str]:
             e = json.loads(ln)
         except ValueError:
             continue
-        content = (e.get("message") or {}).get("content") if isinstance(e, dict) else None
+        msg = e.get("message") if isinstance(e, dict) else None
+        content = msg.get("content") if isinstance(msg, dict) else None
         for b in content if isinstance(content, list) else []:
             if isinstance(b, dict) and b.get("type") == "tool_use" and b.get("name") == "Bash":
                 cmds.append(str((b.get("input") or {}).get("command") or ""))
@@ -591,7 +592,9 @@ def totals(sb: Sandbox, state: dict[str, Any], scenarios: list[dict], tasks: dic
     accepted = sorted({e["subject"] for e in events if e["kind"] == "task.transition" and isinstance(e["detail"], dict) and e["detail"].get("to") == "accepted"})
     done_or_acc = sorted(tid for tid, t in tasks.items() if any(h.get("to") in ("accepted", "done") and h.get("from") != "rejected"
                                                               for h in t.get("history") or []) and t.get("state") in FINISHED_STATES)
-    denials = [(r["_label"], json.dumps(d, ensure_ascii=False)[:160]) for r in runs for d in (r.get("denials") or [])]
+    words = rule_words(yaml.safe_load((sb.product_dir / "product.yaml").read_text(encoding="utf-8")) or {})
+    denials = [(r["_label"], json.dumps(d, ensure_ascii=False)[:300], by_the_rules(json.dumps(d, ensure_ascii=False), words))
+               for r in runs for d in (r.get("denials") or [])]
     phase_errors = [e for e in events if e["kind"] == "phase.error"]
     canary = []
     cl = sb.data_dir / "framework" / "canary.log"
@@ -616,6 +619,32 @@ def totals(sb: Sandbox, state: dict[str, Any], scenarios: list[dict], tasks: dic
     }
 
 
+NAME_KILL_WORDS = ("pkill", "killall", "pgrep")           # `cycle.guards.no_name_kill`: refused to every role by the dispatcher
+
+
+def rule_words(product: dict[str, Any]) -> list[str]:
+    """The first words of every command the product's own settings refuse to a run as typed: `cycle.heavy_runs.queue`
+    (to be started through team-heavy) and `.deny`, and the name-kill guard."""
+    heavy = ((product.get("cycle") or {}).get("heavy_runs") or {})
+    out = list(NAME_KILL_WORDS)
+    for r in list(heavy.get("queue") or []) + list(heavy.get("deny") or []):
+        m = re.fullmatch(r"Bash\((.*?)(?::\*| \*)?\)", str(r).strip())
+        if m:
+            out.append(m.group(1).strip())
+    return sorted(set(out), key=len, reverse=True)
+
+
+def by_the_rules(denial_json: str, words: list[str]) -> bool:
+    """Was this refusal one of the product's own rules at work (a queued command typed without team-heavy, a name kill)?
+    Such a refusal is the rule doing its job; a refusal by a rule nobody wrote down is what the night of 28.11 had."""
+    try:
+        cmd = str(((json.loads(denial_json).get("tool_input")) or {}).get("command") or "")
+    except ValueError:
+        return False
+    parts = [p.strip() for p in re.split(r"&&|\|\||;|\|", cmd)]
+    return any(p == w or p.startswith(w + " ") for p in parts for w in words)
+
+
 def red_reasons(rows: list[dict[str, Any]], tot: dict[str, Any], expected_denial_labels: set[str]) -> list[str]:
     red = [f"{r['key']}: {'; '.join(r['why'])}" for r in rows if not r["ok"] and not r["known"]]
     if tot["signalled"]:
@@ -634,9 +663,9 @@ def red_reasons(rows: list[dict[str, Any]], tot: dict[str, Any], expected_denial
         red.append("; ".join(tot["bad_exits"]))
     if tot["heavy"]["refused"]:
         red.append(f"the heavy queue refused {tot['heavy']['refused']} command(s) (exit 75) instead of delaying them")
-    stray = [d for d in tot["denials"] if d[0] not in expected_denial_labels]
+    stray = [d for d in tot["denials"] if d[0] not in expected_denial_labels and not d[2]]
     if stray:
-        red.append(f"{len(stray)} refused command(s) outside the scenarios that expect one: {stray[0][0]}: {stray[0][1][:100]}")
+        red.append(f"{len(stray)} command(s) refused by a rule that is not in the product's settings: {stray[0][0]}: {stray[0][1][:160]}")
     return red
 
 
@@ -691,14 +720,15 @@ def render(state: dict[str, Any], rows: list[dict], tot: dict[str, Any], red: li
             f"| dependency_dead on finished work | {len(tot['dead_finished'])} |",
             f"| Cycle length, minutes | {', '.join(str(x) for x in tot['cycle_minutes']) or '—'} (max {tot['cycle_max_min']}, limit {CYCLE_MAX_MIN:.0f}) |",
             f"| team-heavy calls | {tot['heavy']['calls']}: waited {tot['heavy']['waited']}, started past a full queue {tot['heavy']['forced']}, refused {tot['heavy']['refused']} |",
-            f"| Refused commands in role runs | {len(tot['denials'])} |",
+            f"| Refused commands in role runs | {len(tot['denials'])}, of them by the product's own rules: {sum(1 for d in tot['denials'] if d[2])} |",
             f"| Phase errors | {len(tot['phase_errors'])} |",
             f"| Spent (the CLI's own figure{'; stand-in runs report $0.01 each' if state.get('roles') == 'standin' else ''}) | ${tot['spent_usd']} |",
             f"| Wall time of the cycles | {tot['wall_min']} min |", ""]
     if tot["canary"]:
         out += ["First-cycle check lines (data/framework/canary.log):", ""] + [f"    {ln}" for ln in tot["canary"]] + [""]
     if tot["denials"]:
-        out += ["Refused commands:", ""] + [f"- {lab}: `{d}`" for lab, d in tot["denials"][:20]] + [""]
+        out += ["Refused commands:", ""] + [f"- {lab} ({'a rule of the product' if own else 'NO SUCH RULE in the settings'}): `{d[:200]}`"
+                                            for lab, d, own in tot["denials"][:20]] + [""]
     known = [f"- {r['key']}: {'; '.join(r['why'])} — {r['known']}" for r in rows if r["known"] and not r["ok"]]
     if known:
         out += ["## Known defects (not counted as red)", ""] + known + [""]
