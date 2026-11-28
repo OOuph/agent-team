@@ -14,4 +14,13 @@ cycle:
     review_reserve: 1
   heavy_runs:
     cpu_quota: 600
+    cpu_weight: 20            # PR #604: inside the shared slice the toy's heavy runs get a fifth of what the game's get
     wait_s: 180               # as the game has it: on the shared server a heavy run of the toy really waits for its place
+review:
+  tests_timeout_s: 2700       # the toy's tests share six cores with the game at a fifth of its weight: three times the local limits
+roles:
+  developer: {inactivity_s: 1800, timeout_s: 3600}
+  designer: {inactivity_s: 1800, timeout_s: 2700}
+  game-designer: {inactivity_s: 1800, timeout_s: 2700}
+  tester: {inactivity_s: 1800, timeout_s: 2700}
+  reviewer: {inactivity_s: 1800, timeout_s: 2700}
