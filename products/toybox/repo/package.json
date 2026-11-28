@@ -1,0 +1,22 @@
+{
+  "name": "toy-derby",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Toy product of the agent-team testbed: a tiny game of the same shape as ai-battles (server, shared engine, client, unit tests, e2e, a CPU simulation).",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/server/index.js",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "sim": "tsx scripts/sim.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/node": "20.17.9",
+    "tsx": "4.19.2",
+    "typescript": "5.7.2",
+    "vitest": "2.1.9"
+  }
+}

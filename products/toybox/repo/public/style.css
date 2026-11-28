@@ -1,0 +1,11 @@
+:root { --bg: #101418; --ink: #e8eef4; --accent: #ffb400; --lane: #1c242c; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 640px; margin: 0 auto; padding: 24px 16px; }
+h1 { margin: 0 0 4px; }
+.note { opacity: 0.7; margin: 0 0 16px; }
+form { display: flex; gap: 8px; align-items: center; }
+input { width: 8em; padding: 6px 8px; }
+button { padding: 6px 14px; background: var(--accent); border: 0; border-radius: 6px; font-weight: 600; cursor: pointer; }
+#track { list-style: none; padding: 0; }
+#track li { background: var(--lane); margin: 6px 0; padding: 6px 10px; border-radius: 6px; }
+#track li.winner { outline: 2px solid var(--accent); }

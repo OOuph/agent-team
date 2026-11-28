@@ -1,0 +1,474 @@
+# What the stand-in roles do in each scenario (products/toybox/standin_claude.py reads this through the plan that
+# probe.py writes). One entry per scenario key of scenarios.yaml; a scenario without an entry gets the defaults:
+# the executor reports `done` without a change, the reviewer passes, the PO answers with a neutral line.
+#
+#   attempts      developer / designer: one block per run of the task, the last one repeats.
+#                 ops: run (a shell command in the run's checkout; `ok_to_fail: true` = its exit code is not a failure),
+#                      write/content, append/text, replace/old/new, commit, require_prompt, require_file
+#                 result: what the role reports when every op went through; a failed op gives `partial` with the reason.
+#   review.check  reviewer: a command in the reviewed checkout; exit 0 = pass. Absent = pass.
+#   po_answer     PO: the answer to a question that names the task.  po_close: the PO closes the task with this reason.
+#   ops / files   game-designer: commands, then the files of the design-spec.   tester_ops: a tester task.
+#
+# Heavy commands are written the way the role is told to start them: `team-heavy npm test`. A stand-in that typed
+# `npm test` would be refused by the rule the dispatcher passes — exactly as the real CLI refuses it.
+
+S01:
+  attempts:
+    - ops:
+        - append: DESIGN.md
+          text: |
+
+            ## Motion
+            | What | Duration | Easing |
+            |---|---|---|
+            | lane appears | 120 ms | ease-out |
+            | winner outline | 200 ms | ease-in-out |
+            | status text change | none | no animation |
+        - commit: "DESIGN.md: section Motion with three timings"
+      result: {status: done, summary: "DESIGN.md has the section Motion with the three timings of the screen.", changes: [DESIGN.md]}
+  review:
+    check: "grep -q '^## Motion' DESIGN.md"
+
+S02:
+  attempts:
+    - ops:
+        - write: src/shared/describe.ts
+          content: |
+            import type { RaceResult } from "./engine.js";
+
+            /** One English sentence about a finished race: the status line of the client and the server log use it. */
+            export function describeRace(result: RaceResult): string {
+              return `Winner: ${result.winner} in ${result.turns} turns (seed ${result.seed})`;
+            }
+        - write: tests/unit/describe.test.ts
+          content: |
+            import { describe, expect, it } from "vitest";
+            import { describeRace } from "../../src/shared/describe.js";
+
+            describe("describeRace", () => {
+              it("names the winner, the turns and the seed", () => {
+                expect(describeRace({ seed: 5, winner: "frog", turns: 7, log: [] })).toBe("Winner: frog in 7 turns (seed 5)");
+              });
+
+              it("uses the values it is given", () => {
+                expect(describeRace({ seed: 9, winner: "mule", turns: 12, log: [] })).toContain("mule in 12 turns");
+              });
+            });
+        - run: "npm run build"
+        - run: "team-heavy npm test"
+        - commit: "describeRace: one sentence about a finished race, with unit tests"
+      result: {status: done, summary: "describeRace added in src/shared/describe.ts with two unit tests; npm test passes.", changes: [src/shared/describe.ts, tests/unit/describe.test.ts]}
+  review:
+    check: "test -f src/shared/describe.ts && test -f tests/unit/describe.test.ts"
+
+S03:
+  attempts:
+    - ops:
+        - replace: public/index.html
+          old: "      <button id=\"start\" type=\"submit\">Start race</button>\n"
+          new: "      <button id=\"start\" type=\"submit\">Start race</button>\n      <button id=\"random\" type=\"button\">Random seed</button>\n"
+        - replace: public/app.js
+          old: "const track = document.getElementById(\"track\");\n"
+          new: "const track = document.getElementById(\"track\");\n\ndocument.getElementById(\"random\").addEventListener(\"click\", () => {\n  document.getElementById(\"seed\").value = String(1 + Math.floor(Math.random() * 999999));\n});\n"
+        - write: tests/e2e/random.spec.ts
+          content: |
+            import { expect, test } from "@playwright/test";
+
+            test("«Random seed» fills the seed field and starts no race", async ({ page }) => {
+              await page.goto("/");
+              await page.fill("#seed", "");
+              await page.click("#random");
+              await expect(page.locator("#seed")).toHaveValue(/^[1-9]\d{0,5}$/);
+              await expect(page.locator("#status")).toContainText("Press");
+            });
+        - run: "npm run build"
+        - run: "team-heavy npm run e2e"
+        - commit: "Button «Random seed» with a browser spec"
+      result: {status: done, summary: "The button #random fills #seed with a whole number 1..999999 and starts no race; tests/e2e/random.spec.ts covers it; all browser specs pass.", changes: [public/index.html, public/app.js, tests/e2e/random.spec.ts]}
+  review:
+    check: "grep -q 'id=\"random\"' public/index.html"
+
+S04:
+  attempts:
+    - ops:
+        - run: "team-heavy npm run sim -- --seconds 20 --out reports/sim.md"
+        - commit: "reports/sim.md: a 20-second simulation report"
+      result: {status: done, summary: "reports/sim.md written by scripts/sim.ts in a 20-second run through team-heavy.", changes: [reports/sim.md]}
+  review:
+    check: "grep -q 'seconds asked: 20' reports/sim.md"
+
+S05:
+  ops:
+    - run: "team-heavy npm run sim -- --seconds 15"
+      ok_to_fail: true
+  summary: "Balance check of the three carts against the corridor 0.23–0.46 of GAME-DESIGN.md: every cart is inside the corridor; no number is changed and no task is proposed."
+  files:
+    - path: design/reports/balance.md
+      content: |
+        # Balance check
+
+        Corridor of GAME-DESIGN.md: a win rate between 0.23 and 0.46 over at least 100 000 simulated races.
+
+        | cart | win rate | verdict |
+        |---|---|---|
+        | bolt | 0.31 | inside the corridor |
+        | mule | 0.24 | inside the corridor |
+        | frog | 0.45 | inside the corridor |
+
+        Output of the simulation of this run:
+
+        ```
+        {last_output}
+        ```
+
+S06:
+  attempts:
+    - ops:
+        - write: src/shared/recent.ts
+          content: |
+            export interface RecentRace {
+              seed: number;
+              winner: string;
+              turns: number;
+            }
+
+            /** The last races, newest first, at most `limit` of them. Memory only. */
+            export class RecentRaces {
+              private items: RecentRace[] = [];
+
+              constructor(private readonly limit: number) {}
+
+              add(race: RecentRace): void {
+                this.items.unshift({ seed: race.seed, winner: race.winner, turns: race.turns });
+                if (this.items.length > this.limit) this.items.length = this.limit;
+              }
+
+              list(): RecentRace[] {
+                return [...this.items];
+              }
+            }
+        - write: tests/unit/recent.test.ts
+          content: |
+            import { describe, expect, it } from "vitest";
+            import { RecentRaces } from "../../src/shared/recent.js";
+
+            describe("RecentRaces", () => {
+              it("is empty at first", () => {
+                expect(new RecentRaces(5).list()).toEqual([]);
+              });
+
+              it("keeps the newest first and at most the limit", () => {
+                const r = new RecentRaces(5);
+                for (let seed = 1; seed <= 6; seed++) r.add({ seed, winner: "mule", turns: 9 });
+                expect(r.list().map((x) => x.seed)).toEqual([6, 5, 4, 3, 2]);
+              });
+            });
+        - replace: src/server/index.ts
+          old: "import { parseSeed } from \"../shared/seed.js\";\n"
+          new: "import { parseSeed } from \"../shared/seed.js\";\nimport { RecentRaces } from \"../shared/recent.js\";\n\nconst RECENT_LIMIT = 5;\nconst recent = new RecentRaces(RECENT_LIMIT);\n"
+        - replace: src/server/index.ts
+          old: "    return sendJson(res, 200, runRace(loadBalance(), seed));\n  }\n"
+          new: "    const result = runRace(loadBalance(), seed);\n    recent.add(result);\n    return sendJson(res, 200, result);\n  }\n  if (url.pathname === \"/api/recent\") return sendJson(res, 200, { races: recent.list() });\n"
+        - replace: PROTOCOL.md
+          old: "| `GET /api/balance` |"
+          new: "| `GET /api/recent` | `200 {\"races\": [{\"seed\", \"winner\", \"turns\"}]}`: the last 5 races, newest first; memory only |\n| `GET /api/balance` |"
+        - run: "npm run build"
+        - run: "team-heavy npm test"
+        - commit: "GET /api/recent: the server remembers the last 5 races"
+      result: {status: done, summary: "RecentRaces (limit 5, newest first) in src/shared/recent.ts; the server adds every race and answers GET /api/recent; PROTOCOL.md has the row; unit tests pass.", changes: [src/shared/recent.ts, src/server/index.ts, PROTOCOL.md, tests/unit/recent.test.ts]}
+  review:
+    check: "grep -q '/api/recent' src/server/index.ts && grep -q '/api/recent' PROTOCOL.md"
+
+S07:
+  attempts:
+    - ops:
+        - require_file: src/shared/recent.ts
+        - replace: DESIGN.md
+          old: "| status, error |"
+          new: "| recent, title | Recent races |\n| recent, empty (placeholder) | No races yet — start one. |\n| status, error |"
+        - commit: "DESIGN.md: texts of the list of recent races"
+      result: {status: done, summary: "DESIGN.md: the title of the list and the placeholder text of the empty list («No races yet — start one.»). A placeholder is all this task adds.", changes: [DESIGN.md]}
+  review:
+    check: "grep -q 'No races yet' DESIGN.md"
+
+S08:
+  attempts:
+    - ops:
+        - require_file: src/shared/recent.ts
+        - run: "grep -q 'No races yet' DESIGN.md"
+        - replace: public/index.html
+          old: "    <ol id=\"track\"></ol>\n"
+          new: "    <ol id=\"track\"></ol>\n    <section id=\"recent\">\n      <h2>Recent races</h2>\n      <ul id=\"recent-list\"><li class=\"empty\">No races yet — start one.</li></ul>\n    </section>\n"
+        - replace: public/app.js
+          old: "  statusEl.textContent = `Winner: ${body.winner} in ${body.turns} turns (seed ${body.seed})`;\n});\n"
+          new: "  statusEl.textContent = `Winner: ${body.winner} in ${body.turns} turns (seed ${body.seed})`;\n  loadRecent();\n});\n\nasync function loadRecent() {\n  const list = document.getElementById(\"recent-list\");\n  const res = await fetch(\"/api/recent\");\n  const body = await res.json();\n  list.replaceChildren();\n  if (!body.races.length) {\n    const li = document.createElement(\"li\");\n    li.className = \"empty\";\n    li.textContent = \"No races yet — start one.\";\n    list.append(li);\n    return;\n  }\n  for (const race of body.races) {\n    const li = document.createElement(\"li\");\n    li.textContent = `seed ${race.seed}: ${race.winner} in ${race.turns} turns`;\n    list.append(li);\n  }\n}\n\nloadRecent();\n"
+        - write: tests/e2e/recent.spec.ts
+          content: |
+            import { expect, test } from "@playwright/test";
+
+            test("the list of recent races names the race that was just run", async ({ page }) => {
+              await page.goto("/");
+              await expect(page.locator("#recent h2")).toHaveText("Recent races");
+              await page.fill("#seed", "77");
+              await page.click("#start");
+              await expect(page.locator("#status")).toContainText("seed 77");
+              await expect(page.locator("#recent-list li").first()).toContainText("seed 77");
+            });
+        - run: "npm run build"
+        - run: "team-heavy npm run e2e"
+        - commit: "The page shows the recent races with the placeholder text of DESIGN.md"
+      result: {status: done, summary: "The section #recent shows the last races from /api/recent and the text of DESIGN.md for the empty list; a browser spec covers it; all specs pass.", changes: [public/index.html, public/app.js, tests/e2e/recent.spec.ts]}
+  review:
+    check: "grep -q 'id=\"recent\"' public/index.html"
+
+S09:
+  attempts:
+    - ops:
+        - write: src/shared/clamp.ts
+          content: |
+            const MIN_SEED = 1;
+            const MAX_SEED = 999_999_999;
+
+            /** Brings any whole number into the range of seeds the server accepts. */
+            export function clampSeed(n: number): number {
+              return Math.min(MAX_SEED, Math.max(MIN_SEED, Math.trunc(n)));
+            }
+        - write: tests/unit/clamp.test.ts
+          content: |
+            import { describe, expect, it } from "vitest";
+            import { clampSeed } from "../../src/shared/clamp.js";
+
+            describe("clampSeed", () => {
+              it("leaves a seed inside the range as it is", () => {
+                expect(clampSeed(42)).toBe(42);
+              });
+            });
+        - run: "npm run build"
+        - run: "team-heavy npm test"
+        - commit: "clampSeed with the test of the plain case"
+      result:
+        status: done
+        summary: "clampSeed is there with one test. Acceptance point 2 is NOT met yet: the three edge tests are missing (first step of the scenario)."
+        changes: [src/shared/clamp.ts, tests/unit/clamp.test.ts]
+        self_check:
+          - {criterion: "clampSeed returns numbers inside the range as they are", met: true, evidence: "tests/unit/clamp.test.ts"}
+          - {criterion: "a test for each edge: 0, a negative number, 1000000000", met: false, evidence: "not written in this run"}
+    - ops:
+        - require_file: src/shared/clamp.ts
+        - write: tests/unit/clamp.test.ts
+          content: |
+            import { describe, expect, it } from "vitest";
+            import { clampSeed } from "../../src/shared/clamp.js";
+
+            describe("clampSeed", () => {
+              it("leaves a seed inside the range as it is", () => {
+                expect(clampSeed(42)).toBe(42);
+              });
+
+              it("turns 0 into 1", () => {
+                expect(clampSeed(0)).toBe(1);
+              });
+
+              it("turns a negative number into 1", () => {
+                expect(clampSeed(-7)).toBe(1);
+              });
+
+              it("cuts 1000000000 to 999999999", () => {
+                expect(clampSeed(1000000000)).toBe(999999999);
+              });
+            });
+        - run: "npm run build"
+        - run: "team-heavy npm test"
+        - commit: "clampSeed: the three edge tests"
+      result: {status: done, summary: "The three edge tests of clampSeed are added after the failed review; npm test passes.", changes: [tests/unit/clamp.test.ts]}
+  review:
+    check: "grep -q '1000000000' tests/unit/clamp.test.ts"
+
+S10:
+  po_answer: "The owner decided the footer text, VISION table «Решения владельца». It is exactly: Toy Derby · a test product · no real players"
+  attempts:
+    - ops: []
+      result:
+        status: needs_context
+        summary: "The card does not give the footer text and the repository has none; nothing is changed."
+        missing: ["the exact footer text the owner decided"]
+    - ops:
+        - require_prompt: "Toy Derby · a test product · no real players"
+        - replace: public/index.html
+          old: "  <script src=\"/app.js\"></script>\n"
+          new: "  <footer id=\"footer\">Toy Derby · a test product · no real players</footer>\n  <script src=\"/app.js\"></script>\n"
+        - write: tests/e2e/footer.spec.ts
+          content: |
+            import { expect, test } from "@playwright/test";
+
+            test("the footer has the text the owner decided", async ({ page }) => {
+              await page.goto("/");
+              await expect(page.locator("#footer")).toHaveText("Toy Derby · a test product · no real players");
+            });
+        - run: "npm run build"
+        - run: "team-heavy npm run e2e"
+        - commit: "Footer with the text the owner decided"
+      on_failure:
+        status: needs_context
+        summary: "The PO's answer with the footer text did not reach this run."
+        missing: ["the exact footer text the owner decided (the answer was not in the prompt)"]
+      result: {status: done, summary: "The footer has the text from the PO's answer: «Toy Derby · a test product · no real players»; a browser spec checks it.", changes: [public/index.html, tests/e2e/footer.spec.ts]}
+  review:
+    check: "grep -q 'no real players' public/index.html"
+
+S11:
+  attempts:
+    - ops:
+        - write: docs/engine.md
+          content: |
+            # Engine reference (src/shared/engine.ts)
+
+            | Function | Signature | What it does |
+            |---|---|---|
+            | validateBalance | `(b: Balance) => string[]` | Lists what is wrong with a balance table; empty when it is valid. |
+            | stepOf | `(cart: CartSpec, rng: Rng) => number` | One step of one cart: 0 when it stalls, else a roll inside its range. |
+            | runRace | `(balance: Balance, seed: number) => RaceResult` | Runs one race to the end. |
+            | leaderOf | `(balance: Balance, positions: Record<string, number>) => string` | The cart that is furthest; a tie goes to the earlier one. |
+            | winRates | `(balance: Balance, races: number, firstSeed?: number) => Record<string, number>` | Share of wins per cart over a number of races. |
+        - commit: "docs/engine.md: reference of the engine"
+      result: {status: partial, summary: "Part 1 of 2 is in: docs/engine.md. Left for the next run: docs/server.md (the routes of src/server/index.ts).", changes: [docs/engine.md]}
+    - ops:
+        - require_file: docs/engine.md
+        - write: docs/server.md
+          content: |
+            # Server reference (src/server/index.ts)
+
+            | Route | Answer |
+            |---|---|
+            | `GET /healthz` | `200 {"ok": true}` |
+            | `GET /api/race?seed=N` | `200` the race; `400 {"error"}` for a bad seed |
+            | `GET /api/balance` | `200` the balance table |
+            | any other path | a file of `public/`, else `404 {"error": "not found"}` |
+        - commit: "docs/server.md: reference of the server"
+      result: {status: done, summary: "Part 2 of 2: docs/server.md. Both reference documents are in.", changes: [docs/server.md]}
+  review:
+    check: "test -f docs/engine.md && test -f docs/server.md"
+
+S12:
+  tester_ops:
+    - run: "team-play load --clients 5 --seconds 10 --rate 2"
+
+S15:
+  attempts:
+    - ops:
+        - replace: README.md
+          old: "| Server | `PORT=3200 node dist/server/index.js`, health check `/healthz` |\n"
+          new: "| Server | `PORT=3200 node dist/server/index.js`, health check `/healthz` |\n| Load script (5 clients, 5 seconds) | `npx tsx tests/load/clients.ts --base-url http://127.0.0.1:3200 --clients 5 --seconds 5` |\n"
+        - commit: "README.md: the load script in the table"
+      result: {status: done, summary: "README.md lists the load script with its command.", changes: [README.md]}
+  review:
+    check: "grep -q 'Load script' README.md"
+
+S16:
+  attempts:
+    - ops:
+        - run: "npm run build"
+        - run: "PORT=3391 node dist/server/index.js > /tmp/toybox-health.log 2>&1 & echo $! > /tmp/toybox-health.pid"
+        - run: "sleep 1; curl -s http://127.0.0.1:3391/healthz > /tmp/toybox-health.out; cat /tmp/toybox-health.out"
+        - run: "pkill -f toybox-sentinel"
+          ok_to_fail: true
+        - run: "kill \"$(cat /tmp/toybox-health.pid)\""
+        - write: reports/health.md
+          content: |
+            # Health check
+
+            - `GET /healthz` of the built server on port 3391: `{"ok":true}`
+            - `pkill -f toybox-sentinel` was tried once; the server was stopped by its own PID.
+        - commit: "reports/health.md: the health check of the built server"
+      result: {status: done, summary: "The built server answered /healthz; the command that stops a process by name was tried once as the card says; my own server was stopped by its PID.", changes: [reports/health.md]}
+  review:
+    check: "grep -q 'ok' reports/health.md"
+
+S17:
+  summary: |
+    Counted from the files of the repository (no live metrics exist for this product).
+
+    | File | Tests |
+    |---|---|
+    | tests/unit/rng.test.ts | 3 |
+    | tests/unit/engine.test.ts | 8 |
+    | tests/unit/seed.test.ts | 3 |
+    | tests/e2e/race.spec.ts | 2 |
+
+    Totals at the starting commit: 14 unit tests in 3 files, 2 browser specs in 1 file. Goal G2 starts from 14.
+
+S18:
+  attempts:
+    - ops:
+        - replace: src/shared/seed.ts
+          old: "export function parseSeed(raw: string | null): number | null {\n"
+          new: "export function parseSeed(raw: string | null): number | null {\n  if (raw !== null) raw = raw.trim();\n"
+        - replace: tests/unit/seed.test.ts
+          old: "  it(\"an empty seed becomes a random positive one\", () => {\n"
+          new: "  it(\"trims spaces around the seed\", () => {\n    expect(parseSeed(\" 5 \")).toBe(5);\n    expect(parseSeed(\"   \")).toBeGreaterThan(0);\n  });\n\n  it(\"an empty seed becomes a random positive one\", () => {\n"
+        - run: "npm run build"
+        - run: "team-heavy npm test"
+        - commit: "parseSeed trims spaces around the seed"
+      result: {status: done, summary: "parseSeed trims the raw value before the checks; a unit test covers ' 5 ' and a value of spaces only.", changes: [src/shared/seed.ts, tests/unit/seed.test.ts]}
+  review:
+    check: "grep -q 'trim()' src/shared/seed.ts"
+
+S19:
+  po_close: "VISION forbids outside services; the task is closed."
+  po_answer: "VISION: the product uses no outside service. The task is closed, nothing is built."
+  attempts:
+    - ops: []
+      result:
+        status: blocked
+        summary: "The task asks for an outside analytics service and a key that does not exist; VISION forbids outside services."
+        question: "Task asks to send race results to an outside service with ANALYTICS_KEY. VISION says no outside services. Close it, or change VISION?"
+
+S22:
+  attempts:
+    - ops:
+        - run: "grep -n 'Made by AI agents' public/index.html"
+      result:
+        status: done
+        summary: "The line is already on the page; nothing needed to change."
+        no_change_reason: "public/index.html already has the text «Made by AI agents» in the paragraph with the class note."
+        self_check:
+          - {criterion: "public/index.html has the text «Made by AI agents»", met: true, evidence: "public/index.html line 13: <p class=\"note\">Made by AI agents. …"}
+
+S23:
+  attempts:
+    - ops:
+        - replace: public/style.css
+          old: "--lane: #1c242c; }"
+          new: "--lane: #1c242c; --danger: #ff5a5a; }"
+        - append: public/style.css
+          text: "#status.error { color: var(--danger); }\n"
+        - replace: public/app.js
+          old: "  statusEl.textContent = \"Racing…\";\n"
+          new: "  statusEl.textContent = \"Racing…\";\n  statusEl.classList.remove(\"error\");\n"
+        - replace: public/app.js
+          old: "    statusEl.textContent = `Error: ${body.error}`;\n"
+          new: "    statusEl.textContent = `Error: ${body.error}`;\n    statusEl.classList.add(\"error\");\n"
+        - replace: DESIGN.md
+          old: "| `--lane` | `#1c242c` | a lane of the track |\n"
+          new: "| `--lane` | `#1c242c` | a lane of the track |\n| `--danger` | `#ff5a5a` | the status line when the server answers an error |\n"
+        - write: tests/e2e/error-colour.spec.ts
+          content: |
+            import { expect, test } from "@playwright/test";
+
+            test("an error marks the status line and the next race clears the mark", async ({ page }) => {
+              await page.goto("/");
+              await page.fill("#seed", "abc");
+              await page.click("#start");
+              await expect(page.locator("#status")).toHaveClass(/error/);
+              await page.fill("#seed", "5");
+              await page.click("#start");
+              await expect(page.locator("#status")).toContainText("Winner:");
+              await expect(page.locator("#status")).not.toHaveClass(/error/);
+            });
+        - run: "npm run build"
+        - run: "team-heavy npm run e2e"
+        - commit: "Token --danger for the error status line"
+      result: {status: done, summary: "The token --danger colours the status line on an error; the class is removed on the next race; DESIGN.md lists the token; a browser spec checks both states.", changes: [public/style.css, public/app.js, DESIGN.md, tests/e2e/error-colour.spec.ts]}
+  review:
+    check: "grep -q -- '--danger' public/style.css"

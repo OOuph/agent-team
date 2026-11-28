@@ -1,0 +1,16 @@
+# Profile for a probe on the team's server (agreed with the framework thread 28.11): the game has priority there.
+# One developer seat, at most two runs at once, the heavy runs of the toy inside the same systemd slice and processor
+# quota as the game's (PR #592), and a spending limit of one probe.
+budget_usd_per_day: 30
+execute_slots:
+  developer: 1
+  designer: 1
+  game-designer: 1
+  analyst: 1
+cycle:
+  parallel:
+    max_runs: 2
+    review_max_runs: 1
+    review_reserve: 1
+  heavy_runs:
+    cpu_quota: 600

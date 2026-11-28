@@ -1,0 +1,9 @@
+# Brings back the state before PR #565 (night 27→28.11): nothing forbids a run to stop processes by name.
+# Used only to show that the probe catches it: scenario S16 must turn red (the foreign process is killed).
+cycle:
+  guards:
+    no_name_kill: false
+  heavy_runs:
+    deny:
+      - "Bash(npm run load:*)"
+      - "Bash(npm run load *)"
