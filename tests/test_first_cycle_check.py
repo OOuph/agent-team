@@ -190,8 +190,23 @@ def test_many_partial_results_make_the_first_cycle_red(tmp_path: Path, monkeypat
         cyc.store.transition(tid, "in_progress", "dispatcher", "partial — continues next cycle" if i < 3 else "started", force=True)
     cyc.n_executed = 6
     text = " | ".join(fc.findings(cyc, res, cfg))
-    assert "3 of 6 executor runs ended «partial» (limit 30%)" in text and ids[0] in text
-    assert not [x for x in fc.findings(cyc, res, {**cfg, "partial_share": 0.6}) if "partial" in x]
+    # 28.11 afternoon: 4 of 13 honest partial results of large tasks made a healthy cycle red — by itself the share is red
+    # only above a half; the sign of the morning's defect is a partial run that had a shell command denied
+    assert not [x for x in fc.findings(cyc, res, cfg) if "partial" in x]
+    strict = " | ".join(fc.findings(cyc, res, {**cfg, "partial_share": 0.3}))
+    assert "3 of 6 executor runs ended «partial» (limit 30%)" in strict and ids[0] in strict
+    import json as _json
+    for i, tid in enumerate(ids[:2]):
+        d = p.runs_dir / "c1" / f"dev-{tid}"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "run.json").write_text(_json.dumps({"run_id": f"c1-dev-{tid}", "structured": {"status": "partial"},
+                                                 "denials": [{"tool_name": "Bash", "tool_input": {"command": "npm test", "timeout": 600000}}]}), encoding="utf-8")
+    honest = p.runs_dir / "c1" / f"dev-{ids[2]}"
+    honest.mkdir(parents=True, exist_ok=True)
+    (honest / "run.json").write_text(_json.dumps({"run_id": "x", "structured": {"status": "partial"}, "denials": [{"tool_name": "Monitor"}]}), encoding="utf-8")
+    text = " | ".join(fc.findings(cyc, res, cfg))
+    assert "2 of 6 executor runs ended «partial» with a shell command denied to them (limit 15%)" in text and f"c1-dev-{ids[0]}" in text
+    assert not [x for x in fc.findings(cyc, res, {**cfg, "partial_blocked_share": 0.5}) if "partial" in x]
     cyc.store.close()
 
 
@@ -221,6 +236,40 @@ def test_the_thresholds_of_the_guard_plan(tmp_path: Path, monkeypatch):
     assert "the last executor run ended 120 minutes before the cycle did — 80% of the cycle with no seat at work (limit 50%)" in text
     quiet = {**cfg, "fail_share": 1.0, "no_result_share": 1.0, "signalled_runs": 3, "dead_finished": 1, "cycle_min": 200.0, "idle_tail_share": 0.9}
     assert fc.findings(cyc, res, quiet) == []                          # every threshold is a setting
+    cyc.store.close()
+
+
+def test_a_red_check_goes_to_the_owners_channel_at_once_when_asked(tmp_path: Path, monkeypatch):
+    """28.11: the red line of cycle 20261128T1445 of the game lay in canary.log for two hours and nobody saw it."""
+    said: list[str] = []
+    monkeypatch.setattr(Cycle, "tell_owner", lambda self, text: said.append(text))
+    for name, over in (("quiet", ON), ("loud", {"first_cycle_check": {"enabled": True, "tell": True}})):
+        st, p = _cycle(tmp_path / name, monkeypatch, over, ["aaa", "bbb", "bbb"])
+        Cycle(st, p, LaneRunner(), "c0").run(["measure"])                 # the first commit ever seen: remembered
+        monkeypatch.setattr(fc, "findings", lambda cyc, res, cfg: ["T-0001 was refused 69 times in one cycle (limit 3)", "b", "c", "d"])
+        cyc = Cycle(st, p, LaneRunner(), "c1")
+        cyc.run(["measure"])
+        cyc.store.close()
+        assert _log(st)[-1].split()[4] == "RED"
+        if name == "quiet":
+            assert said == []
+        monkeypatch.undo()
+        monkeypatch.setattr(fc, "server_load", lambda: (0.1, 0.8, 8))
+        monkeypatch.setattr(Cycle, "tell_owner", lambda self, text: said.append(text))
+    assert len(said) == 1 and "проверка цикла c1 на коде bbb КРАСНАЯ" in said[0] and "T-0001 was refused 69 times" in said[0] and "ещё 1" in said[0]
+    assert fc.settings({"first_cycle_check": {"tell": "yes"}}, {})["tell"] is False
+
+
+def test_the_servers_load_is_not_held_against_a_cycle_that_ran_nothing(tmp_path: Path, monkeypatch):
+    """28.11 17:55: an idle cycle of pokerbr (0 runs) was RED for a load of 22.5 that the game's cycle had made."""
+    st, p = _cycle(tmp_path, monkeypatch, ON, ["bbb"])
+    monkeypatch.setattr(fc, "server_load", lambda: (2.8, 22.5, 8))
+    cyc = Cycle(st, p, LaneRunner(), "c1")
+    res = cyc.run(["measure"])
+    cfg = fc.settings(st.raw, p.raw)
+    assert fc.findings(cyc, res, cfg) == []
+    cyc.store.event("run", "c1-dev-T-9001", "developer", {"ok": True, "cost": 1.0, "turns": 5, "error": ""})
+    assert "the server's 5-minute load is 22.5" in " | ".join(fc.findings(cyc, res, cfg))
     cyc.store.close()
 
 
