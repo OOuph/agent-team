@@ -87,7 +87,10 @@ def test_every_state_of_the_store_is_a_situation_and_every_transition_of_the_tab
                 continue
             for to in M.TASK_STATES:
                 cell = TABLE[f"{sit} × cli_move:{to}"]
-                assert (cell["to"] == to and not cell["error"]) == (to in tos), (sit, to, cell)
+                moved = cell["to"] == to and not cell["error"]
+                if to == "review" and cell["error"] == "exit 2":
+                    continue                        # pack 2: a move to review of a task with no merged commit is refused with a line
+                assert moved == (to in tos), (sit, to, cell)
 
 
 @pytest.mark.parametrize("key", sorted(TABLE))

@@ -1053,7 +1053,7 @@ cells:
     breaks: [L4]
   proposed × cli_move:review:
     to: proposed
-    error: ValueError
+    error: exit 2
     question: []
     blocked_by: ''
     lease: false
@@ -1062,10 +1062,10 @@ cells:
     history: 0
     events: []
     dependent: waits
-    breaks: [L4]
+    breaks: []
   ready × cli_move:review:
     to: ready
-    error: ValueError
+    error: exit 2
     question: []
     blocked_by: ''
     lease: false
@@ -1074,10 +1074,10 @@ cells:
     history: 0
     events: []
     dependent: waits
-    breaks: [L4]
+    breaks: []
   ready.question × cli_move:review:
     to: ready
-    error: ValueError
+    error: exit 2
     question: [po]
     blocked_by: open
     lease: false
@@ -1086,10 +1086,10 @@ cells:
     history: 0
     events: []
     dependent: waits
-    breaks: [L4]
+    breaks: []
   claimed × cli_move:review:
     to: claimed
-    error: ValueError
+    error: exit 2
     question: []
     blocked_by: ''
     lease: true
@@ -1098,29 +1098,29 @@ cells:
     history: 0
     events: []
     dependent: waits
-    breaks: [L4]
+    breaks: []
   in_progress.running × cli_move:review:
-    to: review
-    error: ''
+    to: in_progress
+    error: exit 2
     question: []
     blocked_by: ''
     lease: true
     set: []
     cleared: []
-    history: 1
-    events: [task.transition]
+    history: 0
+    events: []
     dependent: waits
-    breaks: [L2]
+    breaks: []
   in_progress.orphan × cli_move:review:
-    to: review
-    error: ''
+    to: in_progress
+    error: exit 2
     question: []
     blocked_by: ''
     lease: false
     set: []
     cleared: []
-    history: 1
-    events: [task.transition]
+    history: 0
+    events: []
     dependent: waits
     breaks: []
   in_progress.returned × cli_move:review:
@@ -1136,15 +1136,15 @@ cells:
     dependent: waits
     breaks: []
   in_progress.partial × cli_move:review:
-    to: review
-    error: ''
+    to: in_progress
+    error: exit 2
     question: []
     blocked_by: ''
     lease: false
     set: []
     cleared: []
-    history: 1
-    events: [task.transition]
+    history: 0
+    events: []
     dependent: waits
     breaks: []
   review × cli_move:review:
@@ -1221,7 +1221,7 @@ cells:
     breaks: [L4]
   blocked.question × cli_move:review:
     to: blocked
-    error: ValueError
+    error: exit 2
     question: [po]
     blocked_by: open
     lease: false
@@ -1230,10 +1230,10 @@ cells:
     history: 0
     events: []
     dependent: waits
-    breaks: [L4]
+    breaks: []
   blocked.bare × cli_move:review:
     to: blocked
-    error: ValueError
+    error: exit 2
     question: []
     blocked_by: ''
     lease: false
@@ -1242,10 +1242,10 @@ cells:
     history: 0
     events: []
     dependent: waits
-    breaks: [L4]
+    breaks: []
   waiting_owner × cli_move:review:
     to: waiting_owner
-    error: ValueError
+    error: exit 2
     question: [owner]
     blocked_by: open
     lease: false
@@ -1254,10 +1254,10 @@ cells:
     history: 0
     events: []
     dependent: waits
-    breaks: [L4]
+    breaks: []
   rejected × cli_move:review:
     to: rejected
-    error: ValueError
+    error: exit 2
     question: []
     blocked_by: ''
     lease: false
@@ -1266,10 +1266,10 @@ cells:
     history: 0
     events: []
     dependent: 'dead: rejected'
-    breaks: [L4]
+    breaks: []
   deferred × cli_move:review:
     to: deferred
-    error: ValueError
+    error: exit 2
     question: []
     blocked_by: ''
     lease: false
@@ -1278,7 +1278,7 @@ cells:
     history: 0
     events: []
     dependent: waits
-    breaks: [L4]
+    breaks: []
   proposed × cli_move:accepted:
     to: proposed
     error: ValueError
