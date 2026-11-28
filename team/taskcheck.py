@@ -23,6 +23,9 @@ LIVE_WORDS = (r"live site", r"on the live", r"\blive\b.{0,20}\b(page|url|host|se
 # what a role with no tools cannot do itself
 NETWORK_WORDS = (r"https?://", r"\bfetch\b", r"\bdownload", r"\bscrape", r"\bcrawl", r"search the web", r"\bgoogle\b", r"\bserp\b", r"\bapi\b",
                  r"скачай", r"найди в сети", r"в интернете", r"по ссылке")
+# … and what a role with no checkout cannot read (28.11, the toy product: «count it from the files of the repository» for the analyst)
+REPO_WORDS = (r"\brepositor", r"\bin the repo\b", r"\bsource files?\b", r"\bin the code\b", r"\bgit (log|diff|blame)\b", r"\bsrc/", r"\btests?/",
+              r"в репозитории", r"по файлам", r"в коде")
 TOOLLESS_ROLES = ("analyst",)             # roles whose card has `tools: []` and whose answer is a report, not files of the repository
 CRITERION_CHARS = 160
 
@@ -48,10 +51,13 @@ def toolless_warning(role: str, task: dict[str, Any]) -> str:
     if role not in TOOLLESS_ROLES or task.get("data_request"):
         return ""
     text = " ".join(str(task.get(k) or "") for k in ("title", "problem", "scope")) + " " + " ".join(str(a) for a in task.get("acceptance") or [])
-    if not _hit(NETWORK_WORDS, text):
-        return ""
-    return (f"the role `{role}` has no tools and no network, and the task's text asks for a page, a download or an API: it will answer "
-            "«I cannot reach it». Give the task a `data_request` the dispatcher can fetch, or give it to a role that has the tool.")
+    if _hit(NETWORK_WORDS, text):
+        return (f"the role `{role}` has no tools and no network, and the task's text asks for a page, a download or an API: it will answer "
+                "«I cannot reach it». Give the task a `data_request` the dispatcher can fetch, or give it to a role that has the tool.")
+    if _hit(REPO_WORDS, text):
+        return (f"the role `{role}` has no shell and no checkout of the repository, and the task's text asks to read or count its files: "
+                "it will answer «I cannot see them». Give the task to a developer, or put the numbers it needs into the task.")
+    return ""
 
 
 def developer_note(criteria: list[str]) -> str:

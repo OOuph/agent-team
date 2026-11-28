@@ -201,6 +201,11 @@ SECRET_ENV_PREFIXES = ("TELEGRAM_", "BLUESKY_", "DEVTO_", "MASTODON_", "THREADS_
                        "ANTHROPIC_API_KEY", "GSC_", "DATAFORSEO_", "BING_WEBMASTER_")
 REVIEW_TEST_TIMEOUT_S = 900                               # the tests before a review, one command; product.yaml `review: {tests_timeout_s: N}` overrides
 REVIEW_TEST_TIMEOUT_RANGE = (60, 7200)                    # … within these seconds
+NO_SHELL_ROLES = ("game-designer",)                # roles that never get a shell: the blocks about commands are not theirs
+NO_SHELL_HEAVY_PROMPT = ("\n\n# YOU RUN NOTHING\nYou have no shell in this run: you read, and your answer carries the files. `team-heavy`, "
+                         "the tests and the simulations are not yours to start, and asking for them is refused. When the task cannot be "
+                         "decided without a run (a simulation, a test), do what the documents and the numbers already in the repository "
+                         "allow, and name the exact command and what its result would decide in `proposed_tasks` for a developer.\n")
 GD_CHECKOUT_TOOLS = ["Read", "Glob", "Grep"]      # the game designer with `cycle.game_designer.checkout`: reads, never writes
 GD_CHECKOUT_TURNS = 24                     # turns of such a run (8 without tools)
 GD_CHECKOUT_PROMPT = (
@@ -486,6 +491,10 @@ class Cycle:
         cfg = self.p.heavy_runs_cfg
         if not self.heavy_deny(role):
             return ""
+        if role in NO_SHELL_ROLES:
+            # 28.11, found on the toy product with real roles: the game designer was told «heavy commands go through team-heavy»,
+            # typed it twice, got «This command requires approval», answered needs_context, and the PO closed the task
+            return NO_SHELL_HEAVY_PROMPT if (cfg["queue"] or cfg["deny"]) and (not cfg["roles"] or role in cfg["roles"]) else ""
         out = NAME_KILL_PROMPT if self.p.guards_cfg["no_name_kill"] else ""
         if cfg["roles"] and role not in cfg["roles"]:
             return out
@@ -1212,6 +1221,7 @@ class Cycle:
                 log.debug("%s: files of %s not listed for the review of %s: %s", self.p.slug, str(t["released_sha"])[:12], t["id"], str(exc)[:200])
             if stat:
                 prompt += ("\n# FILES THE MERGED COMMIT CHANGED (`git show --stat`; you cannot run git, and need not)\n"
+                           "A criterion about which files the change touches («the diff touches only …») is judged from this list.\n"
                            + stat[:CHANGED_FILES_CHARS] + "\n")
         work = self.p.work_dir / self.cycle_id / f"review-{t['id']}"
         tools = env = None
