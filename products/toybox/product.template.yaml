@@ -114,6 +114,7 @@ cycle:
     review_exit: true
     budget_split: true
     task_checks: true          # PR #605: предупреждение о задаче, которую роль не может выполнить (аналитику нужны файлы репозитория)
+    reask_blocks: true         # PR #611: повтор уже отвеченного вопроса блокирует задачу, а не гоняет её по кругу
   duplicates:
     closed_list: true
     closed_check: true

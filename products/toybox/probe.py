@@ -8,6 +8,9 @@
     python3 products/toybox/probe.py report --name night       # the table again, nothing is started
     python3 products/toybox/probe.py clean --name night        # stop what the sandbox left and say what to delete
   touch data/toybox-probe/night/root/STOP                    # the brake: the running cycle is stopped, nothing new starts
+  TOYBOX_OFFLINE=1 python3 products/toybox/probe.py run --fresh --name gate --ref <commit>
+                                                             # the gate form: stand-in roles, no token, and — once one probe
+                                                             # has filled data/toybox-probe/_cache — no network
 
 What it does, step by step (every step is recorded in <sandbox>/state.json; a second start goes on from there):
   1. code     the dispatcher code under test: this checkout, or `git worktree add --detach <sandbox>/code <ref>`;
@@ -60,6 +63,10 @@ ENV_PASS = ("PATH", "HOME", "USER", "LOGNAME", "SHELL", "LANG", "LC_ALL", "TMPDI
 PYTHON = os.environ.get("TOYBOX_PYTHON", "")               # the interpreter of the dispatcher; "" = found by `find_python`
 REVIEW_AFTER_MIN = int(os.environ.get("TOYBOX_REVIEW_AFTER_MIN", "0"))   # team.yaml `cycle.review_after_min` of the sandbox: the real
                                                            # value (6) waits for a static site's droplet to pull; the toy has none
+CACHE_DIR = Path(os.environ.get("TOYBOX_CACHE") or PROBE_HOME / "_cache")   # the dispatcher's `data/cache` of every sandbox points
+                                                           # here: the node_modules built by `npm ci` outlive `--fresh`
+OFFLINE = os.environ.get("TOYBOX_OFFLINE", "") not in ("", "0")     # 1 = npm may not touch the network (npm_config_offline): a
+                                                           # probe on a warm cache then needs no network at all
 ROLES = os.environ.get("TOYBOX_ROLES", "standin")          # standin = roles played by standin_claude.py (no model, no cost);
                                                            # real = the real `claude` CLI (models, money, the CLI's own permission layer)
 NICE = int(os.environ.get("TOYBOX_NICE", "10"))            # the cycle and everything under it run at this niceness
@@ -151,6 +158,8 @@ def cycle_env(sb: Sandbox, code: Path, python: str, roles: str = "real") -> dict
     env.update({"TEAM_ROOT": str(sb.root), "TEAM_CONFIG": str(sb.root / "team.yaml"), "PYTHONPATH": str(code),
                 "TEAM_PUBLISH_DRY_RUN": "1", "TEAM_GIT_NAME": GIT_NAME, "TEAM_GIT_EMAIL": GIT_EMAIL,
                 "PATH": f"{venv_bin}{os.pathsep}{env.get('PATH', '')}", "TEAM_LOG_LEVEL": LOG_LEVEL})
+    if OFFLINE:
+        env["npm_config_offline"] = "true"
     if roles == "standin":
         env.pop("CLAUDE_CODE_OAUTH_TOKEN", None)            # the stand-in needs no account; it must not even see one
         env.update({"CLAUDE_BINARY": str(HERE / "standin_claude.py"), "TOYBOX_STANDIN_PLAN": str(sb.plan_file),
@@ -222,6 +231,10 @@ def step_code(sb: Sandbox, state: dict[str, Any], ref: str | None, code_dir: str
 def step_root(sb: Sandbox, state: dict[str, Any], code: Path, python: str, env: dict[str, str]) -> None:
     sb.root.mkdir(parents=True, exist_ok=True)
     sb.data_dir.mkdir(exist_ok=True)
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    cache_link = sb.data_dir / "cache"
+    if not cache_link.exists() and not cache_link.is_symlink():
+        cache_link.symlink_to(CACHE_DIR)                    # removing the sandbox removes the link, not the cache
     team = yaml.safe_load((code / "team.yaml").read_text(encoding="utf-8")) or {}
     auth = CLAUDE_AUTH or ("oauth_token" if env.get("CLAUDE_CODE_OAUTH_TOKEN") else "login")
     team.setdefault("claude", {})["auth"] = auth
@@ -238,7 +251,7 @@ def step_root(sb: Sandbox, state: dict[str, Any], code: Path, python: str, env: 
             continue                                        # a system interpreter: bin/team-heavy falls back to python3 + PYTHONPATH
         link.symlink_to(target)
     state["steps"]["root"] = iso()
-    log.info("root: %s (claude.auth=%s, python=%s)", sb.root, auth, python)
+    log.info("root: %s (claude.auth=%s, python=%s, cache=%s, npm offline=%s)", sb.root, auth, python, CACHE_DIR, OFFLINE)
 
 
 def step_origin(sb: Sandbox, state: dict[str, Any]) -> None:
