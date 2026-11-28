@@ -3017,6 +3017,17 @@ class Cycle:
             if role == "game-designer":
                 return self.exec_game_designer(t, run_id)
             if role == "tester":                      # slice 6: a load task — the tester plays N clients against a threshold
+                if self.p.guards_cfg["tester_load_only"] and t.get("type") != "load":
+                    # the tester's only execute path is the load run; any other task of its was sent into it all the same
+                    self.store.transition(t["id"], "blocked", "dispatcher", f"a tester task of type `{t.get('type')}`: the tester executes "
+                                          "only `load` tasks", force=True, assignee_run=None)
+                    self.store.ask(from_="dispatcher", to="po", task_id=t["id"], blocks=[t["id"]],
+                                   question=f"Task {t['id']} is given to the tester but is of type `{t.get('type')}`. The tester executes only "
+                                            "`load` tasks (N clients against a threshold); it plays a change in a browser when it reviews a "
+                                            "developer's task. Give this work to a developer or a designer, make it a `load` task, or close it.")
+                    self.store.event("task.tester_not_load", t["id"], "dispatcher", {"type": t.get("type")})
+                    log.warning("%s: %s is a tester task of type %s — not sent into a load run; question to the PO", self.p.slug, t["id"], t.get("type"))
+                    return True
                 return self.exec_tester(t, run_id)
             if role == "marketer":
                 return self.exec_marketer(t, run_id)

@@ -101,6 +101,9 @@ GUARDS_DEFAULTS: dict[str, Any] = {
                                   # work directory are ended (28.11: vitest of worktrees removed hours ago was still running)
     "no_name_kill": False,        # true = a role's run may not stop processes by name or pattern: pkill, killall, pgrep are denied
                                   # to it and its request says how to stop what it started (28.11: one run killed three others)
+    "tester_load_only": False,    # true = a task for the `tester` that is not of type `load` is not sent into a load run: it is
+                                  # blocked with a question to the PO (28.11, found on the toy product: a «look at the page» task
+                                  # for the tester went through the load path and was closed as done)
     "partial_limit": 0,           # N > 0 = after N partial results in a row (whatever their summaries say) the task is blocked
                                   # with a question to the PO (28.11, pokerbr К4: seven runs of one task, each «partial»)
     "budget_halt": False,         # true = once the day's budget is used up and nothing in flight can free any, the seats take
@@ -568,7 +571,7 @@ class Product:
             for k, v in src.items():
                 if k not in out:
                     continue
-                if k in ("loop", "cost", "crash_release", "idle_reasons", "budget_halt", "no_name_kill", "reap_orphans"):
+                if k in ("loop", "cost", "crash_release", "idle_reasons", "budget_halt", "no_name_kill", "reap_orphans", "tester_load_only"):
                     if isinstance(v, bool):
                         out[k] = v
                     else:

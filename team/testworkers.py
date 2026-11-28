@@ -23,6 +23,11 @@ log = logging.getLogger("team.testworkers")
 DEFAULTS: dict[str, Any] = {
     "count": 0,                                              # 0 = off; "auto" = cores // max_runs
     "env": ["VITEST_MAX_FORKS", "VITEST_MAX_THREADS"],       # Vitest 1–3 read both; a product may name its own (E2E_WORKERS, …)
+    # the variables that get 1 beside the limit: Vitest 2.1 takes its minimum from the number of cores, and a maximum below
+    # it ends every test run with «minThreads and maxThreads must not conflict» unless the repository's config sets
+    # minWorkers itself (28.11, found on the toy product; ai-battles has the line in its vitest.config). [] = none
+    # None = for every name of `env` with `_MAX_` in it, the same name with `_MIN_`; a list = exactly these
+    "min_env": None,
 }
 COUNT_MAX = 64
 NAME_RE = re.compile(r"^[A-Z][A-Z0-9_]{1,63}$")
@@ -48,7 +53,9 @@ def env_for(team_cycle: dict[str, Any] | None, product_raw: dict[str, Any] | Non
     good = [str(n) for n in names if isinstance(n, str) and NAME_RE.match(n) and not n.startswith(FORBIDDEN_PREFIXES)]
     if len(good) != len(names) or not good:
         log.warning("%s: cycle.test_workers.env: only plain variable names are taken (%s of %s)", slug, len(good), len(names))
-    return {n: str(count) for n in good}
+    mins = raw["min_env"] if isinstance(raw["min_env"], list) else [n.replace("_MAX_", "_MIN_") for n in good if "_MAX_" in n]
+    low = [str(n) for n in mins if isinstance(n, str) and NAME_RE.match(n) and not n.startswith(FORBIDDEN_PREFIXES) and n not in good]
+    return {**{n: str(count) for n in good}, **{n: "1" for n in low}}
 
 
 @contextmanager
