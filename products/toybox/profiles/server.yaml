@@ -14,3 +14,4 @@ cycle:
     review_reserve: 1
   heavy_runs:
     cpu_quota: 600
+    wait_s: 180               # as the game has it: on the shared server a heavy run of the toy really waits for its place

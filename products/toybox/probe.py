@@ -7,6 +7,7 @@
     python3 products/toybox/probe.py run --name night --fresh  # a named sandbox, rebuilt from nothing
     python3 products/toybox/probe.py report --name night       # the table again, nothing is started
     python3 products/toybox/probe.py clean --name night        # stop what the sandbox left and say what to delete
+  touch data/toybox-probe/night/root/STOP                    # the brake: the running cycle is stopped, nothing new starts
 
 What it does, step by step (every step is recorded in <sandbox>/state.json; a second start goes on from there):
   1. code     the dispatcher code under test: this checkout, or `git worktree add --detach <sandbox>/code <ref>`;
@@ -335,6 +336,10 @@ def run_one_cycle(sb: Sandbox, state: dict[str, Any], code: Path, python: str, e
             while _child.poll() is None:
                 if _stop:
                     break
+                if (sb.root / "STOP").exists():             # the operator's brake: the same file the dispatcher itself obeys
+                    log.warning("cycle %d: %s appeared — the cycle is stopped", n, sb.root / "STOP")
+                    request_stop()
+                    break
                 if time.time() - t0 > CYCLE_TIMEOUT_S:
                     rec["timeout"] = True
                     log.error("cycle %d: longer than %d s — stopped", n, CYCLE_TIMEOUT_S)
@@ -378,9 +383,13 @@ def stop_group(proc: subprocess.Popen, grace_s: float = 20.0) -> None:
         proc.wait(timeout=10)
 
 
-def _on_signal(signum: int, _frame: Any) -> None:
+def request_stop() -> None:
     global _stop
     _stop = True
+
+
+def _on_signal(signum: int, _frame: Any) -> None:
+    request_stop()
     log.warning("signal %d: the running cycle is stopped, the state is saved; start the same command again to go on", signum)
 
 
@@ -736,6 +745,10 @@ def cmd_run(a: argparse.Namespace) -> int:
     signal.signal(signal.SIGTERM, _on_signal)
     settled_for = 0
     while len(state["cycles"]) < a.cycles and not _stop:
+        if (sb.root / "STOP").exists():
+            log.warning("%s exists: nothing is started; remove it and run the same command to go on", sb.root / "STOP")
+            request_stop()
+            break
         rows, _tot, _red = evaluate(sb, state, scenarios)
         open_rows = [r["key"] for r in rows if not r["settled"]]
         if state["cycles"] and not open_rows:
