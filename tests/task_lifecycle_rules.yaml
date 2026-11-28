@@ -1,0 +1,271 @@
+# The hand-written half of the task life-cycle table (the observed half is tests/task_lifecycle.yaml).
+#
+#   reach     can the pair happen with the callers the code has today? First match wins.
+#               normal   the event is applied to a task in this situation in ordinary work
+#               guarded  only the caller keeps it from happening: the function itself does not look at the state
+#   intent    is the outcome meant? First match wins.
+#               designed there is a rule for it: the transition table, a guard in the code, a comment, a test
+#               emerged  it follows from `force=True`, a swallowed error or a side effect; nobody wrote down that it should be so
+#   findings  the holes: which broken invariant of which cells belongs to which finding. Every broken invariant in the
+#             table must belong to one (tests/test_lifecycle_table.py::test_every_broken_invariant_belongs_to_a_finding).
+#   open      what is not a defect of a transition but needs a decision of the owner or of the core session.
+#
+# `event` and `situation` are shell patterns. Optional conditions of an intent rule: `error: true|false` (the cell has
+# an error or not), `moved: true|false` (the state changed or not), `to: [states]`.
+
+reach:
+  - {event: "review_phase", situation: "*", reach: normal}
+  - {event: "review_*", situation: "review*", reach: normal}
+  - {event: "review_*", situation: "released", reach: normal}
+  - {event: "review_*", situation: "*", reach: guarded, why: "`apply_review` получает задачу, которую взяла фаза ревью: только released и review"}
+  - {event: "crash*", situation: "in_progress.*", reach: normal}
+  - {event: "crash*", situation: "*", reach: guarded, why: "`crash_release` сам проверяет in_progress и номер запуска"}
+  - {event: "*_guard", situation: "ready", reach: normal}
+  - {event: "*_guard", situation: "in_progress.*", reach: normal}
+  - {event: "*_guard", situation: "*", reach: guarded, why: "сторожа зовёт `startable` и `execute_task`: только ready и in_progress"}
+  - {event: "merge_conflict*", situation: "in_progress.*", reach: normal}
+  - {event: "merge_conflict*", situation: "review.pre_merge", reach: normal}
+  - {event: "merge_conflict*", situation: "*", reach: guarded, why: "слияние идёт только из запуска роли или после ревью до слияния"}
+  - {event: "budget_split", situation: "in_progress.*", reach: normal}
+  - {event: "budget_split", situation: "*", reach: guarded, why: "зовётся только из запуска роли"}
+  - {event: "needs_context", situation: "in_progress.*", reach: normal}
+  - {event: "needs_context", situation: "*", reach: guarded, why: "зовётся только из запуска роли"}
+  - {event: "ask_po*", situation: "in_progress.*", reach: normal}
+  - {event: "ask_po*", situation: "re*", reach: normal}
+  - {event: "ask_same_as_other", situation: "in_progress.*", reach: normal}
+  - {event: "ask_po*", situation: "*", reach: normal, why: "только руками: `team ask --task`"}
+  - {event: "*", situation: "*", reach: normal}
+
+intent:
+  # the operator's hand ------------------------------------------------------------------------------------------------
+  - {event: "cli_move:*", error: true, intent: designed, note: "переход не из таблицы `TRANSITIONS`: отказ задуман, форма отказа — находка F-01"}
+  - {event: "cli_move:claimed", intent: emerged, note: "служебное положение диспетчера открыто оператору таблицей переходов"}
+  - {event: "cli_move:in_progress", intent: emerged, note: "служебное положение диспетчера открыто оператору таблицей переходов"}
+  - {event: "cli_move:measured", intent: emerged, note: "служебное положение диспетчера открыто оператору таблицей переходов"}
+  - {event: "cli_move:blocked", intent: emerged, note: "задача встаёт без вопроса и адресата"}
+  - {event: "cli_move:waiting_owner", intent: emerged, note: "задача ждёт владельца, а вопроса владельцу нет"}
+  - {event: "cli_move:*", intent: designed}
+  - {event: "cli_move_force:ready", intent: designed, note: "обычная починка руками"}
+  - {event: "cli_move_force:rejected", intent: designed, note: "обычная починка руками"}
+  - {event: "cli_move_force:*", intent: emerged, note: "`--force` снимает все проверки; что он должен разрешать, нигде не записано"}
+  - {event: "cli_*", intent: designed}
+  # questions and answers ----------------------------------------------------------------------------------------------
+  - {event: "ask_po_again", intent: emerged, note: "склейка повторов: вопрос считается заданным, задача в ожидание не уходит"}
+  - {event: "ask_same_as_other", intent: emerged, note: "склейка повторов: задача встаёт на чужом вопросе"}
+  - {event: "ask_*", moved: true, intent: designed}
+  - {event: "ask_*", situation: "blocked.*", intent: designed}
+  - {event: "ask_*", situation: "waiting_owner", intent: designed}
+  - {event: "ask_*", intent: emerged, note: "вопрос привязан, но переход в ожидание таблицей не разрешён: отказ проглочен, задача идёт дальше"}
+  - {event: "answer_po*", situation: "waiting_owner", intent: emerged, note: "ответ PO снял ожидание владельца"}
+  - {event: "answer_deputy", situation: "blocked.question", intent: emerged, note: "ответ на вопрос владельцу снял ожидание ответа PO"}
+  - {event: "answer_owner", situation: "blocked.question", intent: emerged, note: "ответ на вопрос владельцу снял ожидание ответа PO"}
+  - {event: "answer_*", situation: "blocked.bare", intent: emerged, note: "любой ответ на любой вопрос с задачей в `blocks` возвращает её в работу"}
+  - {event: "answer_po_second_time", intent: emerged, note: "сторож от третьего перезапуска оставляет задачу без вопроса и без движения"}
+  - {event: "answer_*", intent: designed}
+  # the dispatcher -----------------------------------------------------------------------------------------------------
+  - {event: "review_*", error: true, intent: emerged, note: "переход без force не из таблицы: исключение в дорожке ревью"}
+  - {event: "po_return", situation: "blocked.question", intent: emerged, note: "PO вернул задачу, её вопрос остался открытым"}
+  - {event: "execute_raises", intent: emerged, note: "исключение в коде диспетчера считается отказом сервиса и закрывает пополнение"}
+  - {event: "execute_question_again", intent: emerged, note: "вопрос склеен с уже отвеченным: задача остаётся в работе"}
+  - {event: "*", intent: designed}
+
+findings:
+  F-10:
+    title: "Функции перехода не смотрят на исходное состояние: почти всё идёт через `force=True`"
+    severity: low
+    invariants: [L3, L7, L8, L9]
+    reach: guarded
+    cells: [{event: "*", situation: "*"}]
+  F-01:
+    title: "Отказ `team task move` — исключение с трассировкой, а не код возврата со строкой"
+    severity: medium
+    invariants: [L4]
+    cells: [{breaks: L4, event: "cli_move:*"}]
+  F-02:
+    title: "Роль повторяет уже отвеченный вопрос: задача не уходит в ожидание и запускается каждый цикл"
+    severity: high
+    invariants: [L11]
+    cells: [{breaks: L11, event: "execute_question_again"}]
+  F-03:
+    title: "Задача встаёт на вопросе, открытом от другой задачи: её нет в `blocks`, ответ её не двигает"
+    severity: medium
+    invariants: [L3, L7, L8]
+    cells: [{breaks: L3, event: "ask_same_as_other"}, {breaks: L7, event: "ask_same_as_other"}, {breaks: L8, event: "ask_same_as_other"}]
+  F-04:
+    title: "Ответ на один вопрос снимает ожидание другого, ещё открытого"
+    severity: medium
+    invariants: [L8]
+    cells: [{breaks: L8, event: "answer_po"}, {breaks: L8, event: "answer_po_later"}, {breaks: L8, event: "answer_deputy"},
+            {breaks: L8, event: "answer_owner"}, {breaks: L8, event: "po_return"}]
+  F-14:
+    title: "Ответ не-владельца на вопрос, заданный задачей второй раз, не возвращает её: задача стоит с отвеченным вопросом"
+    severity: low
+    invariants: [L3, L7, L8]
+    cells: [{breaks: L3, event: "answer_*"}, {breaks: L7, event: "answer_*"}, {breaks: L8, event: "answer_po_second_time"}]
+  F-05:
+    title: "Диспетчер ставит задачу в blocked без вопроса и адресата"
+    severity: medium
+    invariants: [L3, L7]
+    cells: [{breaks: L3, event: "review_run_failed_3rd"}, {breaks: L7, event: "review_run_failed_3rd"},
+            {breaks: L3, event: "execute_failed_3rd"}, {breaks: L7, event: "execute_failed_3rd"}]
+  F-06:
+    title: "Оператор переводит задачу в положение без выхода: claimed, measured, blocked и waiting_owner без вопроса, in_progress при открытом вопросе"
+    severity: low
+    invariants: [L3, L7, L8]
+    cells: [{breaks: L3, event: "cli_move*"}, {breaks: L7, event: "cli_move*"}, {breaks: L8, event: "cli_move*"}]
+  F-08:
+    title: "После ручного перевода запущенной задачи остаётся её аренда"
+    severity: low
+    invariants: [L2]
+    cells: [{breaks: L2, event: "cli_move*"}]
+  F-09:
+    title: "Закрытие задачи оставляет её вопросы открытыми"
+    severity: low
+    invariants: [L10]
+    cells: [{breaks: L10, event: "po_close"}, {breaks: L10, event: "cli_move*"}]
+
+# Findings that are not cells of the pair table: each has its own test in tests/test_lifecycle_table.py.
+other_findings:
+  F-07:
+    title: "measured — положение без выхода: задачу, оставшуюся в нём, никто не закрывает"
+    severity: low
+    invariants: [L3]
+    test: test_no_situation_is_a_dead_end_by_itself
+  F-11:
+    title: "Исключение в коде диспетчера на одной задаче закрывает пополнение мест для всех"
+    severity: medium
+    invariants: [L5]
+    test: test_one_task_that_raises_does_not_close_refill_for_the_other_seats
+  F-12:
+    title: "Роль и тип задачи не сверяются при создании: tester с любым типом исполняется как нагрузочный прогон"
+    severity: medium
+    invariants: [L6]
+    test: test_a_role_and_type_that_cannot_be_executed_are_refused_at_creation
+  F-13:
+    title: "`team task move` и `team answer` с несуществующим номером падают с трассировкой"
+    severity: low
+    invariants: [L4]
+    test: test_an_unknown_id_is_refused_without_a_traceback
+
+# Holes the walk meets only on the DEFAULT settings: a switch that the game has on closes each of them. Known and kept
+# until the switch is the only behaviour (CONTRIBUTING.md, rule 6).
+defaults_known:
+  - {breaks: L3, event: "review_*", switch: "cycle.escalation.review_exit", what: "ревью сдалось: вопрос PO не привязан к задаче (аудит 27.11, З1)"}
+  - {breaks: L7, event: "review_*", switch: "cycle.escalation.review_exit", what: "то же"}
+  - {breaks: L3, event: "*", from: "in_progress", switch: "cycle.guards.crash_release", what: "задача за пропавшим запуском остаётся in_progress (аудит 27.11, З3)"}
+  - {breaks: L3, event: "*", from: "claimed", switch: "cycle.guards.crash_release", what: "то же для claimed"}
+
+# Not defects of a transition: the code does what it does, and nobody wrote down whether it should.
+open:
+  - id: Q1
+    who: владелец
+    text: "Что разрешает `team task move --force`? Сейчас всё: закрытая задача возвращается в работу, задача принимается без слияния и ревью (pokerbr К1), в accepted попадает задача без `accepted_at`."
+  - id: Q2
+    who: сессия ядра
+    text: "Должны ли claimed, in_progress, measured быть доступны оператору без `--force`? Таблица переходов их разрешает, а выхода из них руками нет."
+  - id: Q3
+    who: владелец
+    text: "Вопрос владельцу по слитой или принятой задаче (released, review, accepted) её не останавливает: ревью, приёмка и закрытие идут своим ходом. Так и надо, или такая задача должна ждать ответа?"
+  - id: Q4
+    who: владелец
+    text: "Ожидание по часам (`not_before`) — единственное «подожди», которое PO может поставить в ответе. Ожидания «до приёмки задачи X» в ответе нет, есть только `depends_on` через `edit_tasks`. Нужно ли оно в ответе на вопрос?"
+  - id: Q5
+    who: сессия ядра
+    text: "Частичный итог дважды подряд ведёт в blocked с вопросом PO, какой бы ни была причина. Если причина в окружении (очередь тестов отказала), виновата не задача. Различать ли причину частичного итога?"
+  - id: Q6
+    who: сессия ядра
+    text: "Зависимость в blocked, deferred, proposed или waiting_owner: зависимая задача молча ждёт (в аудите 27.11 это З4, оставлено намеренно). Нужен ли срок, после которого о ней говорят PO?"
+  - id: Q7
+    who: владелец
+    text: "deferred: выйти можно только через `promote_tasks` PO или руками оператора; поле `return_condition` никто не читает. Кто и когда возвращает отложенное?"
+  - id: Q8
+    who: сессия ядра
+    text: "Исключение в коде диспетчера считается отказом сервиса (`is_outage(None)`), как и запуск, который не стартовал. Задумано ли, что оно закрывает пополнение для всех мест (F-11)?"
+
+# What each finding is, for the document and the hand-over: the steps, what happens, what should, how likely it is on the
+# live team, and whether the night of 27–28.11 saw it.
+details:
+  F-01:
+    steps: "`team task <продукт> move --id T --to ready` для задачи, которая уже в ready (или любой другой переход не из таблицы `TRANSITIONS`)."
+    now: "`store.transition` бросает `ValueError: T: ready → ready is not allowed`, `cli.main` ничего не ловит: оператор видит трассировку Python и код возврата 1. Так кончаются 182 из 247 пар «положение × move»."
+    should: "Код возврата 2 и одна строка: какой переход запрошен, какие разрешены из этого состояния, и что для смены приоритета есть `prio`."
+    likely: "Высокая: любой ручной перевод «на всякий случай»."
+    night: "Да: «ready → ready is not allowed» при попытке поднять приоритет через `move` (27.11, из-за этого появился `team task prio`)."
+  F-02:
+    steps: "Роль вернула вопрос, PO ответил, задача пошла в работу. В следующем запуске (в пределах 72 часов) роль возвращает тот же вопрос слово в слово."
+    now: "`store.ask` находит такой же отвеченный вопрос и возвращает его: новый вопрос не открыт, задача не переведена в blocked. Она остаётся in_progress с итогом «нужны данные», следующий цикл возвращает её в ready как «запуск пропал» и запускает снова. На наборе игры такой итог не считается неудачей, счётчик застревания не растёт: запуск повторяется каждый цикл без предела."
+    should: "Повтор отвеченного вопроса открывает новый вопрос PO («ответ не помог») и ставит задачу в ожидание; после второго повтора вопрос уходит владельцу."
+    likely: "Средняя: нужен дословный повтор. Текст вопроса при `needs_context` собирает диспетчер из списка `missing`, поэтому одинаковый список даёт одинаковый текст."
+    night: "В разборах ночи не найдено."
+  F-03:
+    steps: "Задача А спросила PO «где текст OBS-1?». Пока вопрос открыт, задача Б задаёт тот же вопрос."
+    now: "Б переходит в blocked с `blocked_by` на вопрос А, но в `blocks` этого вопроса Б не попадает. Ответ PO возвращает в работу только А. Б остаётся в blocked с отвеченным вопросом; открытого вопроса к ней нет."
+    should: "Повтор открытого вопроса от другой задачи добавляет эту задачу в `blocks`; ответ двигает все задачи, которые ждали вопрос."
+    likely: "Низкая или средняя: две задачи одной серии, которым не хватает одного и того же документа."
+    night: "В разборах ночи не найдено."
+  F-04:
+    steps: "Задача ждёт владельца (вопрос владельцу открыт). К ней же привязан вопрос PO; PO на него отвечает. Зеркально: задача ждёт PO, заместитель или владелец отвечает на другой её вопрос. Третий вариант: PO возвращает задачу через `return_tasks`, не отвечая на её вопрос."
+    now: "`store.answer` возвращает в ready каждую задачу из `blocks` вопроса и стирает `blocked_by`, не глядя, какого вопроса задача ждала. Задача уходит в работу, вопрос владельцу остаётся открытым и уже ничего не держит."
+    should: "Задача уходит из ожидания, когда закрыты все вопросы, которые её держат; ответ на один из них это отмечает, но задачу не запускает."
+    likely: "Средняя: карточка PO прямо велит выносить вопрос владельцу отдельным вопросом с `task_id` при своём открытом вопросе."
+    night: "Прямо не найдено. Рядом: 28.11 06:58 оператор ответил на Q-0290 вместо PO, и T-0779 вернулась в ready."
+  F-05:
+    steps: "Запуск роли трижды кончился без ответа; или запуск ревью трижды не дал вердикта после исчерпанных попыток среды. По коду так же: сбой слияния или отправки, нет репозитория, неизвестная роль, тесты документа геймдизайнера упали дважды, не настроены каналы, сбой PR."
+    now: "Задача переходит в blocked с записью в истории. Вопрос не задаётся, `blocked_by` пуст. Двигать её некому. При `review_exit` PO увидит её в списке «стоят без движения» через два часа; без выключателя не увидит никогда."
+    should: "Каждый переход диспетчера в blocked открывает вопрос, привязанный к задаче, с адресатом (PO или владелец), либо возвращает задачу в ready с отсрочкой."
+    likely: "Высокая: это обычные сбои среды. В аудите 27.11 записано как З2, не закрыто."
+    night: "Задачи в blocked после частичных итогов получали вопрос PO (T-0779). Случая blocked без вопроса в разборах ночи нет; три таких случая 22–25.11 (T-0119, T-0201, T-0313) закрыты выключателем `review_exit` только для отказа ревью."
+  F-06:
+    steps: "`team task move --to claimed` для задачи в ready; `--to measured` для accepted; `--to blocked` или `--to waiting_owner` из ready, in_progress, released; `--to in_progress` для задачи с открытым вопросом. Все эти переходы таблица разрешает без `--force`."
+    now: "claimed без аренды и номера запуска никто не освобождает; из measured нет выхода; blocked и waiting_owner получаются без вопроса; in_progress при открытом вопросе запускается без ответа. С `--force` доступно любое положение из любого."
+    should: "Служебные положения диспетчера (claimed, in_progress, measured) оператору недоступны; перевод в blocked или waiting_owner требует текста вопроса и открывает его."
+    likely: "Низкая: нужна ошибка оператора. Но после неё задача стоит молча."
+    night: "Рядом: pokerbr К1 (`move --force` в review без слияния) и К8 (задачу, которую оператор вёл руками, машина ревьюила)."
+  F-07:
+    steps: "Задача оказалась в measured: процесс умер между двумя переходами `accepted → measured → done` в `measure_with_analyst`, или оператор перевёл её руками."
+    now: "Ни одна фаза не смотрит на задачи в measured. Для зависимых задач она выполнена, но сама остаётся открытой навсегда."
+    should: "Фаза замера закрывает задачу, найденную в measured; либо положение убирается, раз оно живёт один миг."
+    likely: "Низкая."
+    night: "Не найдено."
+  F-08:
+    steps: "Оператор переводит задачу, за которой числится живая аренда (claimed или in_progress), в review, released, accepted, measured или proposed."
+    now: "`store.transition` снимает аренду только при переходе в ready, blocked, waiting_owner, deferred, done, rejected. Аренда остаётся до двух часов; если ревью вернёт задачу в работу раньше, место не сможет её взять и промолчит."
+    should: "Аренда снимается при любом переходе из claimed и in_progress, кроме перехода между ними."
+    likely: "Низкая: ход цикла закрыт отметкой дорожки, остаётся случай после упавшего цикла."
+    night: "Не найдено."
+  F-09:
+    steps: "PO закрывает через `close_tasks` задачу, которая ждёт ответа на вопрос (в том числе вопрос владельцу); или оператор переводит её в rejected или done."
+    now: "Задача закрыта, вопрос остаётся открытым. При `owner_ping` владелец получает или продолжает видеть вопрос о закрытой задаче; ответ на него ничего не двигает."
+    should: "Закрытие задачи закрывает её открытые вопросы с пометкой «задача закрыта»."
+    likely: "Средняя: PO закрывает стоящие задачи регулярно."
+    night: "Не найдено как отдельный случай."
+  F-10:
+    steps: "Вердикт ревью, сторож застревания, конфликт слияния или предел расхода применяются к задаче не в том состоянии, которого ждёт вызывающий код (например, к закрытой)."
+    now: "Функции делают `transition(..., force=True)` и не смотрят на исходное состояние: закрытая задача возвращается в blocked или ready. Сейчас этого не случается, потому что состояние проверяет вызывающий код."
+    should: "Функция перехода сама проверяет, из каких состояний она применима, и отказывает событием в журнале."
+    likely: "Сейчас недостижимо; станет достижимо при любой новой гонке между дорожками. В аудите 27.11 это пункт «почти все переходы идут через force»."
+    night: "Нет."
+  F-11:
+    steps: "В цикле с пополнением мест код диспетчера бросает исключение на задаче дизайнера (например, ошибка git в её рабочей копии). У разработчиков пять готовых задач на три места."
+    now: "`is_outage(None, …)` считает исключение отказом сервиса и закрывает пополнение для всех мест. Две задачи разработчика остаются в ready до следующего цикла, фаза помечена ошибкой."
+    should: "Сбой на одной задаче закрывает пополнение только после `REFILL_FAILURES_MAX` таких сбоев, как собственная неудача запуска."
+    likely: "Средняя: исключения в дорожках случались (27.11, T-0767)."
+    night: "Тот же класс, что закрытие пополнения после убитых запусков 27.11 23:52 (исправлено в PR 565 только для сигналов)."
+  F-12:
+    steps: "PO или оператор создаёт задачу с ролью tester и типом feature (или любым, кроме load). Либо с ролью, которой нет среди исполнителей, либо с несуществующим типом."
+    now: "Задача создаётся. `execute_task` выбирает способ исполнения только по роли: задача тестировщика любого типа уходит в нагрузочный прогон. Неизвестная роль обнаруживается при запуске (blocked «unknown role» без вопроса) или наблюдением «нет места». Неизвестный тип молча становится feature; тип check код проверяет, но создать его нельзя."
+    should: "Создание отказывает, если роль не умеет исполнять этот тип: tester только load; роль только из списка исполнителей; тип только из списка."
+    likely: "Средняя: PO пишет роль и тип свободно."
+    night: "По постановке задачи: задача с ролью tester молча исполнялась как нагрузочный прогон. В пяти разборах ночи этого случая я не нашёл."
+  F-13:
+    steps: "`team task move --id T-9999 --to ready`; `team answer <продукт> Q-9999 --text …`."
+    now: "`KeyError` и `FileNotFoundError` с трассировкой."
+    should: "Код возврата 2 и строка «нет такой задачи» / «нет такого вопроса», как уже делают `prio`, `take`, `give`."
+    likely: "Средняя: опечатка в номере."
+    night: "Не найдено."
+  F-14:
+    steps: "Задача спросила PO, получила ответ, поработала. Позже 72 часов она задаёт тот же вопрос; PO (или заместитель) отвечает снова."
+    now: "`store.answer` видит два одинаковых вопроса этой задачи и не возвращает её (`task.restart_suppressed`). Вопрос отвечен, задача остаётся в blocked или waiting_owner без открытого вопроса."
+    should: "Подавленный перезапуск открывает вопрос владельцу, привязанный к задаче, или оставляет исходный вопрос открытым."
+    likely: "Низкая: нужен дословный повтор через трое суток."
+    night: "Не найдено. В аудите 27.11 это З6."
