@@ -743,6 +743,7 @@ class Cycle:
         t0 = time.time()
         log.debug("%s cycle %s: lanes %s", self.p.slug, self.cycle_id, self.par.describe())      # `team status` shows the same line
         self._in_run = True
+        self._sched0 = firstcycle.sched_wait()    # the check of the cycle compares it with the end: was the dispatcher itself starved
         with testworkers.applied(testworkers.env_for(self.st.raw.get("cycle"), self.p.raw, self.par.max_runs, self.p.slug), self.p.slug):
             return self._run_phases(phases, t0)
 

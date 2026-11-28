@@ -51,17 +51,22 @@ DEFAULTS: dict[str, Any] = {
     "cycle_min": 120.0,           # the cycle ran longer than this many minutes (28.11: 84 minutes for one late seat; normal 60–100)
     "idle_tail_share": 0.5,       # share of the cycle that lay AFTER the last executor run ended, above which it is red (cycles
                                   # of at least IDLE_TAIL_MIN_CYCLE_S; 27–28.11: seats stood idle for 44 % of a cycle)
+    "cpu_wait_share": 0.25,       # share of its time the dispatcher's own process stood ready and waited for a processor during the
+                                  # cycle (/proc/self/task/*/schedstat). With `cycle.heavy_runs.cpu_quota` on this replaces the load
+                                  # figure: the threads of the limited group queue for their quota, and the load average counts them
+                                  # (28.11: load 32 with the group held at six cores — what matters is whether the rest is starved)
     "load_per_core": 2.5,         # the 5-minute load of the server per core at the end of the cycle (27.11: 18–33 on 8 cores = 2.3–4.1)
 }
 _RANGES = {"cycles": (1, 20, int), "refusals_per_task": (1, 1000, int), "picks_per_task": (1, 1000, int), "idle_picks": (0, 100000, int),
            "fail_share": (0.0, 1.0, float), "min_runs": (1, 1000, int), "main_wait_s": (1, 86400, float), "review_wait_s": (1, 86400, float),
            "execute_wait_s": (1, 86400, float), "no_result_share": (0.0, 1.0, float), "partial_share": (0.0, 1.0, float), "partial_blocked_share": (0.0, 1.0, float), "churn_per_task": (0, 1000, int), "load_per_core": (0.1, 100.0, float),
-           "signalled_runs": (0, 1000, int), "dead_finished": (0, 1000, int), "cycle_min": (1.0, 1440.0, float), "idle_tail_share": (0.0, 1.0, float)}
+           "cpu_wait_share": (0.0, 1.0, float), "signalled_runs": (0, 1000, int), "dead_finished": (0, 1000, int), "cycle_min": (1.0, 1440.0, float), "idle_tail_share": (0.0, 1.0, float)}
 EXEC_ROLES = ("developer", "designer", "game-designer", "analyst", "marketer", "tester")
 LOG_FILE = "framework/canary.log"             # under the data directory: one line per checked cycle, newest last
 STATE_DIR = "framework/first-cycle"           # <slug>.json: the commit this product's cycles were last checked on, and how many
 EVENT = "canary.first_cycle"
 FINDINGS_IN_LINE = 6
+SCHED_MIN_S = 5.0                             # the dispatcher's thread ran and waited less than this in a cycle: too little to judge
 IDLE_TAIL_MIN_CYCLE_S = 1200.0                # a cycle shorter than this has no «idle tail» worth a word
 SIGNAL_RE = re.compile(r"exit (143|137|130|-15|-9|-2)\b")      # a run ended by SIGTERM / SIGKILL / SIGINT (as team/windowreport.py counts it)
 FINISHED_STATES = ("released", "accepted", "measured", "done")  # a dependency in one of these is merged work, not a dead end
@@ -244,8 +249,19 @@ def findings(cyc: Any, result: dict[str, Any], cfg: dict[str, Any]) -> list[str]
             out.append(f"the last executor run ended {tail / 60:.0f} minutes before the cycle did — {tail / length:.0%} of the cycle with "
                        f"no seat at work (limit {cfg['idle_tail_share']:.0%})")
     # 11. the load of the server
+    limited = False
+    try:
+        limited = int(cyc.p.heavy_runs_cfg["cpu_quota"]) > 0
+    except Exception:  # noqa: BLE001
+        pass
+    now_wait, was_wait = sched_wait(), getattr(cyc, "_sched0", None)
+    if now_wait is not None and was_wait is not None:
+        ran, waited = now_wait[0] - was_wait[0], now_wait[1] - was_wait[1]
+        if ran >= 0 and waited >= 0 and ran + waited >= SCHED_MIN_S and waited / (ran + waited) > cfg["cpu_wait_share"]:
+            out.append(f"the dispatcher's process waited for a processor {waited / (ran + waited):.0%} of its time in this cycle "
+                       f"({waited:.0f}s waiting, {ran:.0f}s running; limit {cfg['cpu_wait_share']:.0%})")
     load = server_load()                         # the server's, not the product's: a cycle that started no run did not make it
-    if load is not None and load[0] > cfg["load_per_core"] and runs:
+    if load is not None and load[0] > cfg["load_per_core"] and runs and not limited:
         out.append(f"the server's 5-minute load is {load[1]:.1f} on {load[2]} cores = {load[0]:.1f} per core (limit {cfg['load_per_core']:g})")
     return out
 
@@ -275,6 +291,17 @@ def _when(ts: Any) -> datetime | None:
         d = datetime.fromisoformat(str(ts).replace("Z", "+00:00"))
         return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
     except (TypeError, ValueError):
+        return None
+
+
+def sched_wait() -> tuple[float, float] | None:
+    """(seconds on a processor, seconds ready and waiting for one) of this process's main thread since it started; None
+    where the system does not say (no /proc). The main thread only: it lives for the whole cycle, so the two figures
+    never go back; the lanes' threads come and go."""
+    try:
+        a, b, _ = Path("/proc/self/schedstat").read_text().split()[:3]
+        return int(a) / 1e9, int(b) / 1e9
+    except (OSError, ValueError):
         return None
 
 
