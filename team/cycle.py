@@ -2717,27 +2717,40 @@ class Cycle:
                         # the switch: 27.11, T-0572 and T-0669 were picked and refused once a minute by lanes with no work
                         self._taken.discard(t["id"])
                 if verdict and not healthy:
-                    started = run_ok is not None
-                    err = getattr(self._tl, "run_error", None)
-                    if self.flow.refill_keep_on_failure and not is_outage(err, started):
-                        # 27.11: the run failed for its own reason (its cap, the time limit, no answer) — that says nothing
-                        # about the next task or the other seats. Refill stays open and this seat goes on; an outage, a run
-                        # that did not start, or REFILL_FAILURES_MAX failures in the cycle still close it.
+                    raised = sys.exc_info()[1]
+                    if raised is not None and self.flow.refill_keep_on_failure:
+                        # the lifecycle table's F-11 (28.11): the dispatcher's own code raised on THIS task. That says nothing
+                        # about the next task or the other seats — and with no error text it was read as an outage, which
+                        # closed refill for every seat. Counted like a run that failed for its own reason; the exception
+                        # itself goes on to the lane's handler (no `continue` here: in a `finally` it would swallow it).
                         with self._seat_lock:
                             self._refill_failures += 1
                             n_fail = self._refill_failures
-                        self.store.event("flow.run_failed", self.cycle_id, "dispatcher", {"task": t["id"], "error": str(err or "")[:200], "n": n_fail})
-                        log.info("%s: %s: the run failed (%s) — refill stays open (%d of %d failures of this cycle)", self.p.slug, t["id"],
-                                 str(err or "?")[:80], n_fail, self.REFILL_FAILURES_MAX)
+                        self.store.event("flow.run_failed", self.cycle_id, "dispatcher", {"task": t["id"], "error": f"raised: {str(raised)[:180]}", "n": n_fail})
                         if n_fail >= self.REFILL_FAILURES_MAX:
                             self.close_refill(f"{n_fail} failed runs in this cycle (last: {t['id']})")
-                        else:
-                            healthy = True
-                        continue
-                    # a run that failed or did not start (budget, limits, an outage): the next task would meet the same —
-                    # nothing more is taken beyond the seat's places in this cycle, by any lane
-                    kind = "an outage: " if self.flow.refill_keep_on_failure else ""
-                    self.close_refill(f"{t['id']}: {kind}the run {'failed' if run_ok is False and ok else 'did not finish'}")
+                    else:
+                        started = run_ok is not None
+                        err = getattr(self._tl, "run_error", None)
+                        if self.flow.refill_keep_on_failure and not is_outage(err, started):
+                            # 27.11: the run failed for its own reason (its cap, the time limit, no answer) — that says nothing
+                            # about the next task or the other seats. Refill stays open and this seat goes on; an outage, a run
+                            # that did not start, or REFILL_FAILURES_MAX failures in the cycle still close it.
+                            with self._seat_lock:
+                                self._refill_failures += 1
+                                n_fail = self._refill_failures
+                            self.store.event("flow.run_failed", self.cycle_id, "dispatcher", {"task": t["id"], "error": str(err or "")[:200], "n": n_fail})
+                            log.info("%s: %s: the run failed (%s) — refill stays open (%d of %d failures of this cycle)", self.p.slug, t["id"],
+                                     str(err or "?")[:80], n_fail, self.REFILL_FAILURES_MAX)
+                            if n_fail >= self.REFILL_FAILURES_MAX:
+                                self.close_refill(f"{n_fail} failed runs in this cycle (last: {t['id']})")
+                            else:
+                                healthy = True
+                            continue
+                        # a run that failed or did not start (budget, limits, an outage): the next task would meet the same —
+                        # nothing more is taken beyond the seat's places in this cycle, by any lane
+                        kind = "an outage: " if self.flow.refill_keep_on_failure else ""
+                        self.close_refill(f"{t['id']}: {kind}the run {'failed' if run_ok is False and ok else 'did not finish'}")
 
     # the checkouts of the repository roles: one worktree per task (owner 21.11) ---------------------------------------
 

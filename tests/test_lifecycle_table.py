@@ -310,7 +310,6 @@ def test_a_run_another_process_killed_does_not_close_refill_for_the_other_seats(
         w.close()
 
 
-@pytest.mark.xfail(strict=True, reason="F-11 (medium): an exception of the dispatcher's code on one task closes refill for every seat")
 def test_one_task_that_raises_does_not_close_refill_for_the_other_seats(tmp_path: Path):
     w = M.World(tmp_path, git=True, over=M.EXECUTE_OVER)
     try:
