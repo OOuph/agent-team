@@ -510,7 +510,8 @@ class Cycle:
             return {}
         return {"TEAM_HEAVY_LOCK": str(self.st.data_dir / "locks" / "heavy.lock"), "TEAM_HEAVY_NICE": str(cfg["nice"]), "TEAM_HEAVY_WAIT_S": str(cfg["wait_s"]),
                 "TEAM_HEAVY_SLOTS": str(cfg["slots"]), "TEAM_HEAVY_BUSY": str(cfg["busy"]),
-                **({"TEAM_HEAVY_CPU_QUOTA": str(cfg["cpu_quota"])} if cfg["cpu_quota"] else {})}
+                **({"TEAM_HEAVY_CPU_QUOTA": str(cfg["cpu_quota"])} if cfg["cpu_quota"] else {}),
+                **({"TEAM_HEAVY_CPU_WEIGHT": str(cfg["cpu_weight"])} if cfg["cpu_quota"] and cfg["cpu_weight"] else {})}
 
     def suite_tests(self, sha: str, dest: Path, full_log: Path | None = None) -> str:
         """`run_tests_for_review` for this product — in one of the server's places for heavy runs when the product queues
@@ -528,7 +529,7 @@ class Cycle:
                          "" if fh is not None else " and goes without one")
         wrap: list[str] = []
         if cfg["cpu_quota"] and not self.dry_run:
-            wrap, why = heavy_mod.scope_prefix(int(cfg["cpu_quota"]))     # the dispatcher's own suite shares the limit of the heavy runs
+            wrap, why = heavy_mod.scope_prefix(int(cfg["cpu_quota"]), weight=int(cfg["cpu_weight"]))     # the dispatcher's own suite shares the limit of the heavy runs
             if not wrap:
                 log.warning("%s: the test run on %s goes outside the shared processor limit: %s", self.p.slug, sha[:12], why)
         try:
