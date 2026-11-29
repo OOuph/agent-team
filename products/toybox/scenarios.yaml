@@ -15,6 +15,11 @@
 #   denial              regex: a refused command of the task's executor runs matches it
 #   question            opened | answered: a question bound to the task
 #   sentinel_alive      the probe's «foreign process» is still alive (scenario S16)
+#   fields              {field: value}: the task file ends with these values (e.g. priority)
+# `external` (beside `expect`): commands the probe runs from OUTSIDE while cycle N is running, as an operator would —
+#   [{cycle: 1, after_s: 5, team: [task, toybox, prio, --id, "{task}", ...]}]; `{task}` and `{question}` are filled in.
+#   The scenario is red when a step did not run or failed. task.question_to_owner seeds the task blocked with an open
+#   question to the owner.
 # `known_defect` (beside `expect`): the scenario is red on the current dispatcher for a reason that is written down and
 # reported; it is shown as KNOWN and does not make the probe red. When it passes, the report says to remove the mark.
 # `known_defect_in: real|standin` limits the mark to probes with those roles.
@@ -556,4 +561,75 @@ scenarios:
       exec_runs: 1
       review_fails: 0
       no_result_statuses: [partial, needs_context, blocked]
+      no_events: [task.dependency_dead]
+
+  # ------------------------------------------------------------------ a task changed from outside while the cycle runs
+  # (the store may keep parsed tasks, `cycle.flow.fast_store`: the cycle must see what another process wrote)
+  - key: S25
+    route: outside the cycle, `team task prio` changes the priority of a waiting task
+    expected_text: done; 1 run; the priority set from outside survives the cycle's own writes
+    external:
+      - {cycle: 1, after_s: 5, team: [task, toybox, prio, --id, "{task}", --priority, P0, --by, operator, --note, "toybox: priority changed beside the running cycle"]}
+    task:
+      title: "Work note: notes/priority.md with one line"
+      type: quality
+      role: developer
+      priority: P3
+      size: XS
+      problem: The note notes/priority.md does not exist.
+      scope: "Create notes/priority.md with the single line «priority note». No other file."
+      acceptance:
+        - "notes/priority.md exists and holds the line «priority note»"
+      depends_on: [S04]
+      repo_only: true
+    expect:
+      final_state: [done]
+      exec_runs: 1
+      fields: {priority: P0}
+      events: [task.priority]
+      no_events: [task.dependency_dead]
+
+  - key: S26
+    route: outside the cycle, `team task move` defers a waiting task before a seat takes it
+    expected_text: deferred; 0 runs — the cycle does not start it from a stale «ready»
+    external:
+      - {cycle: 1, after_s: 5, team: [task, toybox, move, --id, "{task}", --to, deferred, --by, operator, --note, "toybox: deferred beside the running cycle"]}
+    task:
+      title: "Work note: notes/deferred.md with one line (deferred from outside before it starts)"
+      type: quality
+      role: developer
+      priority: P2
+      size: XS
+      problem: The note notes/deferred.md does not exist.
+      scope: "Create notes/deferred.md with the single line «deferred note». No other file."
+      acceptance:
+        - "notes/deferred.md exists and holds the line «deferred note»"
+      depends_on: [S04]
+      repo_only: true
+    expect:
+      final_state: [deferred]
+      exec_runs: 0
+      no_events: [task.dependency_dead]
+
+  - key: S27
+    route: outside the cycle, `team answer` closes the owner's question; the task comes back to ready and is done
+    expected_text: done; 1 run; the question is answered
+    external:
+      - {cycle: 1, after_s: 5, team: [answer, toybox, "{question}", --text, "Yes: the line is «answer note».", --by, owner]}
+    task:
+      title: "Work note: notes/answer.md with the line the owner names"
+      type: quality
+      role: developer
+      priority: P1
+      size: XS
+      problem: The note notes/answer.md does not exist; its one line is the owner's to name.
+      scope: "Create notes/answer.md with the single line the owner's answer names. No other file."
+      acceptance:
+        - "notes/answer.md exists and holds the line the owner's answer names («answer note»)"
+      question_to_owner: "Task: which single line goes into notes/answer.md?"
+      repo_only: true
+    expect:
+      final_state: [done]
+      exec_runs: 1
+      question: answered
       no_events: [task.dependency_dead]

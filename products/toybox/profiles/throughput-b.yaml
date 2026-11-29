@@ -1,0 +1,7 @@
+# Variant B of the throughput measurement: the refill window does not close by the clock while a ready task and a
+# free seat exist. Laid over profiles/throughput.yaml: `--profile throughput,throughput-b`.
+# The switch is the framework thread's; on a dispatcher that does not know it yet this file changes nothing.
+cycle:
+  flow:
+    refill_until_idle: true
+    refill_idle_max_min: 12     # the overall limit of the phase: 240 minutes of the game at 1:20
