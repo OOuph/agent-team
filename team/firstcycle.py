@@ -66,7 +66,8 @@ LOG_FILE = "framework/canary.log"             # under the data directory: one li
 STATE_DIR = "framework/first-cycle"           # <slug>.json: the commit this product's cycles were last checked on, and how many
 EVENT = "canary.first_cycle"
 FINDINGS_IN_LINE = 6
-SCHED_MIN_S = 5.0                             # the dispatcher's thread ran and waited less than this in a cycle: too little to judge
+SCHED_MIN_S = 30.0                            # the dispatcher's threads ran and waited less than this in a cycle: too little to judge
+                                              # (29.11: an idle 20-second cycle of pokerbr was RED on 13 s of waiting)
 IDLE_TAIL_MIN_CYCLE_S = 1200.0                # a cycle shorter than this has no «idle tail» worth a word
 SIGNAL_RE = re.compile(r"exit (143|137|130|-15|-9|-2)\b")      # a run ended by SIGTERM / SIGKILL / SIGINT (as team/windowreport.py counts it)
 FINISHED_STATES = ("released", "accepted", "measured", "done")  # a dependency in one of these is merged work, not a dead end
@@ -254,10 +255,10 @@ def findings(cyc: Any, result: dict[str, Any], cfg: dict[str, Any]) -> list[str]
         limited = int(cyc.p.heavy_runs_cfg["cpu_quota"]) > 0
     except Exception:  # noqa: BLE001
         pass
-    now_wait, was_wait = sched_wait(), getattr(cyc, "_sched0", None)
-    if now_wait is not None and was_wait is not None:
-        ran, waited = now_wait[0] - was_wait[0], now_wait[1] - was_wait[1]
-        if ran >= 0 and waited >= 0 and ran + waited >= SCHED_MIN_S and waited / (ran + waited) > cfg["cpu_wait_share"]:
+    d = sched_delta(getattr(cyc, "_sched0", None), sched_wait())
+    if d is not None:
+        ran, waited = d
+        if ran + waited >= SCHED_MIN_S and waited / (ran + waited) > cfg["cpu_wait_share"]:
             out.append(f"the dispatcher's process waited for a processor {waited / (ran + waited):.0%} of its time in this cycle "
                        f"({waited:.0f}s waiting, {ran:.0f}s running; limit {cfg['cpu_wait_share']:.0%})")
     load = server_load()                         # the server's, not the product's: a cycle that started no run did not make it
@@ -294,15 +295,34 @@ def _when(ts: Any) -> datetime | None:
         return None
 
 
-def sched_wait() -> tuple[float, float] | None:
-    """(seconds on a processor, seconds ready and waiting for one) of this process's main thread since it started; None
-    where the system does not say (no /proc). The main thread only: it lives for the whole cycle, so the two figures
-    never go back; the lanes' threads come and go."""
+def sched_wait() -> dict[str, tuple[float, float]] | None:
+    """{thread id: (seconds on a processor, seconds ready and waiting for one)} for every thread of this process alive
+    now; None where the system does not say (no /proc). The cycle's work is done by the lanes' threads — the main thread
+    sleeps through the execute phase (29.11: «waited 7 %» stood still for an hour while the lanes worked)."""
     try:
-        a, b, _ = Path("/proc/self/schedstat").read_text().split()[:3]
-        return int(a) / 1e9, int(b) / 1e9
-    except (OSError, ValueError):
+        out: dict[str, tuple[float, float]] = {}
+        for t in Path("/proc/self/task").iterdir():
+            try:
+                a, b, _ = (t / "schedstat").read_text().split()[:3]
+            except (OSError, ValueError):
+                continue
+            out[t.name] = (int(a) / 1e9, int(b) / 1e9)
+        return out or None
+    except OSError:
         return None
+
+
+def sched_delta(was: dict[str, tuple[float, float]] | None, now: dict[str, tuple[float, float]] | None) -> tuple[float, float] | None:
+    """(ran, waited) between two readings: the threads alive at the end, each from where it stood at the start (a thread
+    born in between counts whole; one that ended in between is lost — the figure is a floor, never an invention)."""
+    if not was or not now:
+        return None
+    ran = waited = 0.0
+    for tid, (r, w) in now.items():
+        r0, w0 = was.get(tid, (0.0, 0.0))
+        ran += max(0.0, r - r0)
+        waited += max(0.0, w - w0)
+    return ran, waited
 
 
 def server_load() -> tuple[float, float, int] | None:
