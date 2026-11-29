@@ -293,6 +293,25 @@ def test_a_role_and_type_that_cannot_be_executed_are_refused_at_creation(tmp_pat
         w.close()
 
 
+@BOTH
+def test_a_partial_result_that_goes_round_without_progress_ends_in_a_question_where_the_switch_is_on(name: str, tmp_path: Path):
+    """ai-battles 29.11, T-0962: five partial results in eight hours, each with the same criterion unmet, no new commit and
+    new words. L13: with `cycle.guards.partial_limit` the second such result blocks the task with a question to the PO;
+    without it (the defaults) the task stays in work — known, and named in `defaults_known`."""
+    w = M.World(tmp_path, name, git=True, over=M.EXECUTE_OVER)
+    try:
+        tid = M.put(w, "in_progress.partial")
+        cell = M.observe(w, tid, M.EVENTS["execute_partial_no_progress"])
+        assert cell["runs"] == 1
+        if int(w.p.guards_cfg["partial_limit"]):
+            assert cell["to"] == "blocked" and cell["question"] == ["po"] and "task.partial_same_unmet" in cell["events"] and cell["breaks"] == []
+        else:
+            assert cell["to"] == "in_progress" and cell["breaks"] == ["L13"]
+            assert any(d["breaks"] == "L13" for d in RULES["defaults_known"])
+    finally:
+        w.close()
+
+
 # ------------------------------------------------------------------ 5. one task's failure and the other seats (L5)
 
 def _refill_after(w: M.World, designer_outcome: str) -> tuple[list[str], list[dict[str, Any]]]:
