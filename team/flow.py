@@ -45,6 +45,11 @@ DEFAULTS: dict[str, Any] = {
     "refill_min": 20,             # … until the execute phase is this many minutes old (1..180); later starts wait for the next cycle
     "refill_max_min": 60,         # … and beyond that while reviews of this cycle still run or wait for a slot — the cycle is held by
                                   # them anyway — but never after the phase is this old (refill_min..360)
+    "refill_until_idle": False,   # true = the window does not close by the clock at all: a freed seat takes the next startable
+                                  # task as long as there is one, up to `refill_idle_max_min`. 28.11, ai-battles: the seats stood
+                                  # idle 1352 of 4228 minutes, 1247 of them in cycles where 23–34 tasks could have been started
+    "refill_idle_max_min": 240,   # … the execute phase is never older than this (refill_min..1440); the collect, the PO's triage,
+                                  # the measure and the digest of the cycle wait for the phase to end
     "refill_keep_on_failure": False,  # true = a run that failed for its own reason (its cap, the time limit, no answer) does not
                                   # close refill for the cycle; an outage or repeated failures still do (27.11)
     "refill_while_running": False,    # true = past refill_min refill stays open while ANY run of the cycle still goes — an execute
@@ -85,6 +90,8 @@ class Config:
     refill: bool = False
     refill_min: float = 20.0
     refill_max_min: float = 60.0
+    refill_until_idle: bool = False
+    refill_idle_max_min: float = 240.0
     refill_keep_on_failure: bool = False
     refill_while_running: bool = False
     early_execute: bool = False
@@ -153,6 +160,8 @@ def settings(team_cycle: dict[str, Any] | None, product_raw: dict[str, Any] | No
     cfg = Config(refill=_bool(raw["refill"], bool(DEFAULTS["refill"]), pre + "refill"),
                  refill_min=refill_min,
                  refill_max_min=max(refill_min, _num(raw["refill_max_min"], float(DEFAULTS["refill_max_min"]), 1, 360, pre + "refill_max_min")),
+                 refill_until_idle=_bool(raw["refill_until_idle"], False, pre + "refill_until_idle"),
+                 refill_idle_max_min=max(refill_min, _num(raw["refill_idle_max_min"], float(DEFAULTS["refill_idle_max_min"]), 1, 1440, pre + "refill_idle_max_min")),
                  refill_keep_on_failure=_bool(raw["refill_keep_on_failure"], False, pre + "refill_keep_on_failure"),
                  refill_while_running=_bool(raw["refill_while_running"], False, pre + "refill_while_running"),
                  early_execute=_bool(raw["early_execute"], False, pre + "early_execute"),
