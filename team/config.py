@@ -95,6 +95,13 @@ TEST_BUDGET_DEFAULTS: dict[str, Any] = {"full_runs": 0, "roles": ["developer", "
 HEAVY_RUNS_DEFAULTS: dict[str, Any] = {"deny": [], "queue": [], "roles": [], "nice": 15, "wait_s": 1800, "slots": 1, "busy": "refuse", "cpu_quota": 0, "cpu_weight": 0}
 # `cpu_weight`: 0 = the system's default (100); N = the weight of THIS product's heavy runs inside the shared slice — a
 # product with 20 gets a fifth of what one with 100 gets when both want the processor (a probe product beside the game)
+# `cycle.isolation` (29.11, plan «в», step 2): every run of a role starts in its own systemd scope of the user, inside
+# team-roles.slice. Ending the run ends the scope — every process the run left behind (a server, a test runner, a browser)
+# goes with it, and so do the heavy runs it started. `roles_weight` / `heavy_weight`: the shares of the roles' slice and of
+# the heavy runs' slice when both want the processor (nice does not work across groups; 28–29.11 the roles waited while
+# the tests ran). `memory_max_mb`: 0 = no limit; N = the most memory one run and its children may hold.
+ISOLATION_DEFAULTS: dict[str, Any] = {"enabled": False, "roles_weight": 400, "heavy_weight": 100, "memory_max_mb": 0}
+_ISOLATION_RANGE = {"roles_weight": (1, 10000), "heavy_weight": (1, 10000), "memory_max_mb": (0, 1048576)}
 GUARDS_DEFAULTS: dict[str, Any] = {
     "loop": False,                # true = a run that repeats one tool call with the same input and output is stopped
     "loop_repeats": 5,            # … after this many identical calls in a row (3..50)
@@ -183,6 +190,7 @@ DEFAULTS: dict[str, Any] = {
               # without running the tests and without a play-test server; off by default
               "review_tests": dict(REVIEW_TESTS_DEFAULTS),
               "heavy_runs": dict(HEAVY_RUNS_DEFAULTS),
+              "isolation": dict(ISOLATION_DEFAULTS),
               "test_budget": dict(TEST_BUDGET_DEFAULTS),
               # a ready node_modules per lock file (27.11, team/nodecache.py): `enabled` true = a checkout without node_modules gets
               # a copy from the cache and the commands run without their `npm ci`; off by default
@@ -677,6 +685,28 @@ class Product:
                     out[k] = v
                 else:
                     log.warning("%s: cycle.heavy_runs.%s=%r is not a whole number in %d..%d — %s in use", where, k, v, lo, hi, out[k])
+        return out
+
+    @property
+    def isolation_cfg(self) -> dict[str, Any]:
+        """`cycle.isolation`: team.yaml first, this product's block on top; a wrong value keeps the default."""
+        out = dict(ISOLATION_DEFAULTS)
+        own = self.raw.get("cycle")
+        for where, src in (("team.yaml", self.st.cycle.get("isolation")), (f"{self.slug} product.yaml", own.get("isolation") if isinstance(own, dict) else None)):
+            if not isinstance(src, dict):
+                continue
+            for k, v in src.items():
+                if k == "enabled":
+                    if isinstance(v, bool):
+                        out[k] = v
+                    else:
+                        log.warning("%s: cycle.isolation.enabled=%r is not true/false — %s in use", where, v, out[k])
+                elif k in _ISOLATION_RANGE:
+                    lo, hi = _ISOLATION_RANGE[k]
+                    if isinstance(v, int) and not isinstance(v, bool) and lo <= v <= hi:
+                        out[k] = v
+                    else:
+                        log.warning("%s: cycle.isolation.%s=%r is not a whole number in %d..%d — %s in use", where, k, v, lo, hi, out[k])
         return out
 
     @property
