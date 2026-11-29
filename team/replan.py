@@ -111,10 +111,15 @@ def is_probe(t: dict[str, Any]) -> bool:
     return bool(t.get("probe_of"))
 
 
-def needs_attention(store: Any, t: dict[str, Any], threshold: int) -> str | None:
+def needs_attention(store: Any, t: dict[str, Any], threshold: int, own_first: bool = False) -> str | None:
     """None, or what to do with a developer task about to run: 'replan' (first time stuck) or 'owner' (stuck again
-    after a replan on this chain)."""
+    after a replan on this chain). `own_first` (`cycle.escalation.successor_runs`): a task with no failed attempt of its
+    own is never stopped for the failures of the tasks it continues — it runs at least once."""
     if (t.get("role") or "developer") != "developer" or is_probe(t):
+        return None
+    if own_first and failures(t) == 0:
+        # the lifecycle table's F-15 (28.11, ai-battles T-0916 and T-0919): a task cut to carry out the owner's or the
+        # operator's decision on a stuck chain inherited the chain's failures and went to the owner before its first run
         return None
     if (t.get("replan") or {}).get("state"):
         return None                     # already in a replan (or the owner answered): the state machine owns it

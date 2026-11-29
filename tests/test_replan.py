@@ -172,3 +172,24 @@ def test_retro_task_stuck_twice_one_owner_question_no_second_replan(tmp_path: Pa
     assert t["replan"]["state"] == "exhausted"
     qs = [q for q in s.questions(["open"]) if b["id"] in (q.get("blocks") or [])]
     assert len(qs) == 1 and "hand-apply" in qs[0]["question"]
+
+
+def test_a_task_with_no_failure_of_its_own_runs_once_before_the_chain_can_stop_it(tmp_path: Path):
+    """The lifecycle table's F-15 (28.11, ai-battles T-0916 and T-0919): a task cut to carry out the owner's decision on a
+    stuck chain inherited the chain's three failures and went to the owner before its first run — twice in three hours.
+    With `own_first` it runs; after one failure of its own the old rule («one replan per chain, then the owner») holds."""
+    s = Store(tmp_path / "p")
+    def task(title, **kw):
+        return s.create_task(title=title, type_="defect", problem="p", scope="s", acceptance=["a"], goal="G1", created_by="po", state="ready", **kw)
+    first = task("the stuck goal")
+    for i in range(3):
+        s.add_result(first["id"], {"run_id": f"r{i}", "status": "error", "summary": f"attempt {i}"})
+    t = s.task(first["id"]); t["replan"] = {"state": "exhausted"}; s.save_task(t)
+    s.transition(first["id"], "rejected", "po", "split by the owner's decision", force=True)
+    half = task("the first half, as the owner decided")
+    t = s.task(half["id"]); t["continues"] = [first["id"]]; s.save_task(t)
+    assert replan.needs_attention(s, s.task(half["id"]), 3) == "owner"                       # as it was: stopped before its first run
+    assert replan.needs_attention(s, s.task(half["id"]), 3, own_first=True) is None          # it runs
+    s.add_result(half["id"], {"run_id": "r9", "status": "error", "summary": "its own failure"})
+    assert replan.needs_attention(s, s.task(half["id"]), 3, own_first=True) == "owner"       # one run of its own, then the owner
+    s.close()
