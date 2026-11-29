@@ -4,3 +4,4 @@
 cycle:
   flow:
     refill_until_idle: true
+    refill_idle_max_min: 12     # the overall limit of the phase: 240 minutes of the game at 1:20
