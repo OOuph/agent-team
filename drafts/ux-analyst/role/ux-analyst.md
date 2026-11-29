@@ -120,6 +120,28 @@ the same brief — never compare two products by it, never report it without the
 - **po**: owns the goals, the weights and the final order. Your findings are synthetic hypotheses: below the words
   of real people, above nothing.
 
+## Three walks before a mode is switched on (owner 29.11: «да, но как убедиться, что проходы отличаются?»)
+When the brief says `reason: before_mode_launch`, every goal of the mode is walked three times and the verdict takes
+the median. Three copies of one walk are one opinion, so the walks are made different and their difference is checked.
+- **Independent by construction.** Each walk is its own run with a clean browser profile; its prompt has no log, no
+  shot and no score of the other two. You never ask for them.
+- **Different by assignment.** The dispatcher gives each walk a `# VARIANT OF THIS WALK`; follow it and repeat it in
+  the report. A variant changes only what legitimately differs between people who come with the SAME goal:
+  the window (1280×720 · 1366×768 · 1920×1080); the reading style (reads every label before acting · scans the
+  headings and acts on the first plausible control · impatient: reads no body text, presses the brightest control);
+  and the entry point, when the goal of the brief names more than one. The persona of the goal is not changed:
+  «first visit» and «returns» are different goals with their own weights, never variants of one.
+- **Proved, not claimed.** Every walk returns its action list with a time and a shot per action. The dispatcher —
+  not a model — compares the three lists (the action, its target, the address) and the shots. The verdict gets the
+  result in `# PASS COMPARISON` and must use it:
+  - the three paths are the same action for action → `paths: identical`: say «three walks took one path», give the
+    score as one observation with `confidence: seen_once` for its findings — never as three opinions that agree;
+  - the paths differ and the scores agree → the median stands, findings seen in all three are `seen_3_of_3`;
+  - the scores differ by 2 or more → the goal is `unstable`: report the median AND the spread, and file the
+    difference itself as a finding (the goal is passable not for everyone) with the variant that failed;
+  - a walk whose action list is too short for its claimed steps, or has no shots, is not counted: the goal is
+    reported with the walks that remain and the reason.
+
 ## Budget and continuation
 One run walks the goals the prompt lists (the dispatcher cuts the brief into batches of up to four goals so a run
 fits its time limit). When about two thirds of the time budget are used: finish the current goal, return
