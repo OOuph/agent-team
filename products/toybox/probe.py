@@ -67,6 +67,13 @@ CACHE_DIR = Path(os.environ.get("TOYBOX_CACHE") or PROBE_HOME / "_cache")   # th
                                                            # here: the node_modules built by `npm ci` outlive `--fresh`
 OFFLINE = os.environ.get("TOYBOX_OFFLINE", "") not in ("", "0")     # 1 = npm may not touch the network (npm_config_offline): a
                                                            # probe on a warm cache then needs no network at all
+THROUGHPUT_TASKS = int(os.environ.get("TOYBOX_THROUGHPUT_TASKS", "48"))     # `--set throughput`: how many developer tasks
+THROUGHPUT_RUN_S = (60, 120)                               # … a stand-in run sleeps this long (the game's 20–40 minutes at 1:20)
+THROUGHPUT_REVIEW_S = (15, 30)                             # … and a stand-in review this long (the game's 5–10 minutes at 1:20)
+THROUGHPUT_CHAIN_DEPTH = 4                                 # … a third of the tasks waits for another one, chains up to this deep
+THROUGHPUT_SEED = int(os.environ.get("TOYBOX_THROUGHPUT_SEED", "20261129"))    # the same seed = the same set, for A against B
+THROUGHPUT_SEATS = 3                                       # developer seats of profiles/throughput.yaml (for the idle figure)
+EXTERNAL_AFTER_S = 5.0                                     # an `external` step of a scenario runs this long after its cycle started
 ROLES = os.environ.get("TOYBOX_ROLES", "standin")          # standin = roles played by standin_claude.py (no model, no cost);
                                                            # real = the real `claude` CLI (models, money, the CLI's own permission layer)
 NICE = int(os.environ.get("TOYBOX_NICE", "10"))            # the cycle and everything under it run at this niceness
@@ -173,16 +180,61 @@ def write_plan(sb: Sandbox, state: dict[str, Any], scenarios: list[dict[str, Any
     unknown = sorted(set(scripts) - {s["key"] for s in load_scenarios(None)})
     if unknown:
         raise SystemExit(f"standin.yaml: no such scenario: {', '.join(unknown)}")
-    tasks = {state["ids"][s["key"]]: {"key": s["key"], "acceptance": s["task"].get("acceptance") or [], "standin": scripts.get(s["key"]) or {}}
+    tasks = {state["ids"][s["key"]]: {"key": s["key"], "acceptance": s["task"].get("acceptance") or [],
+                                      "standin": s.get("standin") or scripts.get(s["key"]) or {}}
              for s in scenarios if s["key"] in state["ids"]}
     sb.plan_file.write_text(json.dumps({"tasks": tasks}, indent=1, ensure_ascii=False), encoding="utf-8")
 
 
 # ------------------------------------------------------------------ scenarios
-def load_scenarios(only: list[str] | None) -> list[dict[str, Any]]:
-    """scenarios.yaml in file order; with `only`, those keys plus everything they depend on."""
-    data = yaml.safe_load((HERE / "scenarios.yaml").read_text(encoding="utf-8"))
-    scs = data["scenarios"]
+def throughput_scenarios() -> list[dict[str, Any]]:
+    """The set of the throughput measurement: THROUGHPUT_TASKS developer tasks whose stand-in run sleeps for a time drawn
+    from THROUGHPUT_RUN_S, a third of them in dependency chains up to THROUGHPUT_CHAIN_DEPTH deep, every merged task
+    reviewed by a stand-in that sleeps for a time from THROUGHPUT_REVIEW_S. The same seed gives the same set."""
+    import random
+    rng = random.Random(THROUGHPUT_SEED)
+    n = THROUGHPUT_TASKS
+    chained = n // 3
+    deps: dict[int, int] = {}
+    depth: dict[int, int] = {}
+    i = n - chained                                         # the chained tasks are the last third: each waits for an earlier task
+    while i < n:
+        parent = rng.randrange(0, i)
+        if depth.get(parent, 0) + 1 >= THROUGHPUT_CHAIN_DEPTH:
+            continue
+        deps[i], depth[i] = parent, depth.get(parent, 0) + 1
+        i += 1
+    out = []
+    for k in range(n):
+        key = f"Q{k + 1:02d}"
+        run_s = rng.randint(*THROUGHPUT_RUN_S)
+        review_s = rng.randint(*THROUGHPUT_REVIEW_S)
+        path = f"work/{key}.md"
+        out.append({
+            "key": key, "route": f"throughput: run {run_s} s, review {review_s} s" + (f", waits for Q{deps[k] + 1:02d}" if k in deps else ""),
+            "expected_text": "done; 1 run",
+            "task": {"title": f"Work note {key}: one line in {path}", "type": "quality", "role": "developer",
+                     "priority": rng.choice(["P1", "P1", "P2", "P2", "P3"]), "size": "XS",
+                     "problem": f"The work note {path} does not exist.",
+                     "scope": f"Create {path} with the single line «{key} done». No other file.",
+                     "acceptance": [f"{path} exists and holds the line «{key} done»"], "repo_only": True,
+                     **({"depends_on": [f"Q{deps[k] + 1:02d}"]} if k in deps else {})},
+            "standin": {"attempts": [{"ops": [{"run": f"sleep {run_s}"}, {"write": path, "content": f"{key} done\n"}, {"commit": f"Work note {key}"}],
+                                      "result": {"status": "done", "summary": f"The work note {path} is written with its one line, as the card asks.", "changes": [path]}}],
+                        "review": {"check": f"sleep {review_s}; test -f {path}"}},
+            "expect": {"final_state": ["done"], "exec_runs": 1, "review_fails": 0, "no_result_statuses": ["partial", "needs_context", "blocked"],
+                       "no_events": ["task.dependency_dead"]}})
+    return out
+
+
+def load_scenarios(only: list[str] | None, set_name: str = "") -> list[dict[str, Any]]:
+    """scenarios.yaml in file order (or the generated set `set_name`); with `only`, those keys plus everything they depend on."""
+    if set_name == "throughput":
+        scs = throughput_scenarios()
+    elif set_name:
+        raise SystemExit(f"--set {set_name}: no such set (throughput)")
+    else:
+        scs = yaml.safe_load((HERE / "scenarios.yaml").read_text(encoding="utf-8"))["scenarios"]
     keys = [s["key"] for s in scs]
     if len(set(keys)) != len(keys):
         raise SystemExit("scenarios.yaml: a key is used twice")
@@ -336,8 +388,25 @@ def step_seed(sb: Sandbox, state: dict[str, Any], scenarios: list[dict[str, Any]
 
 
 # ------------------------------------------------------------------ step 6: cycles
-def run_one_cycle(sb: Sandbox, state: dict[str, Any], code: Path, python: str, env: dict[str, str], n: int) -> dict[str, Any]:
+def external_actions(scenarios: list[dict[str, Any]], state: dict[str, Any], n: int) -> list[dict[str, Any]]:
+    """The `external` steps of the scenarios that fall into cycle `n`, soonest first, with ids filled in: commands an
+    operator would type beside a running cycle (`team task … prio`, `… move`, `team answer`)."""
+    ids = state.get("ids") or {}
+    done = {(x["key"], x["i"]) for x in state.get("external") or []}
+    out = []
+    for sc in scenarios:
+        for i, ex in enumerate(sc.get("external") or []):
+            if int(ex.get("cycle", 1)) != n or sc["key"] not in ids or (sc["key"], i) in done:
+                continue
+            args = [str(x).replace("{task}", ids[sc["key"]]).replace("{question}", ids.get(f"{sc['key']}:question", "")) for x in ex["team"]]
+            out.append({"key": sc["key"], "i": i, "after_s": float(ex.get("after_s", EXTERNAL_AFTER_S)), "args": args})
+    return sorted(out, key=lambda x: x["after_s"])
+
+
+def run_one_cycle(sb: Sandbox, state: dict[str, Any], code: Path, python: str, env: dict[str, str], n: int,
+                  scenarios: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     global _child
+    pending = external_actions(scenarios or [], state, n)
     cron = sb.data_dir / "cron.log"
     rec: dict[str, Any] = {"n": n, "started": iso()}
     argv = ["nice", "-n", str(NICE), python, "-m", "team.cli", "cycle", "--product", SLUG]
@@ -353,6 +422,12 @@ def run_one_cycle(sb: Sandbox, state: dict[str, Any], code: Path, python: str, e
                     log.warning("cycle %d: %s appeared — the cycle is stopped", n, sb.root / "STOP")
                     request_stop()
                     break
+                while pending and time.time() - t0 >= pending[0]["after_s"]:
+                    ex = pending.pop(0)                     # a separate process, as an operator's command is: its own store object
+                    cp = subprocess.run([python, "-m", "team.cli", *ex["args"]], cwd=str(code), env=env, capture_output=True, text=True, timeout=120)
+                    log.info("cycle %d: external `team %s` → exit %d: %s", n, " ".join(ex["args"]), cp.returncode, (cp.stdout or cp.stderr).strip()[-200:])
+                    state.setdefault("external", []).append({"key": ex["key"], "i": ex["i"], "cycle": n, "at_s": round(time.time() - t0, 1),
+                                                             "args": ex["args"], "rc": cp.returncode})
                 if time.time() - t0 > CYCLE_TIMEOUT_S:
                     rec["timeout"] = True
                     log.error("cycle %d: longer than %d s — stopped", n, CYCLE_TIMEOUT_S)
@@ -562,6 +637,16 @@ def judge(sc: dict[str, Any], tid: str, tasks: dict[str, dict], events: list[dic
         why.append("no question about the task")
     if exp.get("question") == "answered" and not any(q.get("state") == "answered" for q in qs):
         why.append(f"no answered question about the task ({len(qs)} question(s))")
+    for k, v in (exp.get("fields") or {}).items():
+        if t.get(k) != v:
+            why.append(f"{k} is {t.get(k)!r} (expected {v!r})")
+    steps = sc.get("external") or []
+    ran = [x for x in state.get("external") or [] if x["key"] == sc["key"]]
+    if steps and len(ran) < len(steps):
+        why.append(f"{len(ran)} of {len(steps)} external step(s) ran")
+    for x in ran:
+        if x["rc"] != 0:
+            why.append(f"external `team {' '.join(x['args'][:4])}` ended with exit {x['rc']}")
     if exp.get("sentinel_alive"):
         sen = state.get("sentinel") or {}
         if not sen.get("pid") or not pid_alive(int(sen["pid"])) or sen.get("restarts", 0) > 0:
@@ -618,7 +703,7 @@ def totals(sb: Sandbox, state: dict[str, Any], scenarios: list[dict], tasks: dic
     wall = sum(float(c.get("seconds") or 0) for c in state.get("cycles") or []) / 60
     heavy = {k: sum(r["_heavy"][k] for r in runs) for k in ("calls", "waited", "forced", "refused")}
     return {
-        "accepted": len(set(accepted) | set(done_or_acc)), "tasks": len(tasks), "seeded": len(state.get("ids") or {}),
+        "accepted": len(set(accepted) | set(done_or_acc)), "tasks": len(tasks), "seeded": sum(1 for k in state.get("ids") or {} if ":" not in k),
         "exec_runs": len(eruns), "runs": len(runs), "partial_results": len(partial),
         "partial_share": round(100 * len(partial) / len(eruns), 1) if eruns else 0.0,
         "unexpected_partial": [by_id.get(t, t) for t in unexpected_partial],
@@ -754,6 +839,94 @@ def render(state: dict[str, Any], rows: list[dict], tot: dict[str, Any], red: li
     return "\n".join(out)
 
 
+# ------------------------------------------------------------------ the throughput measurement
+def _pct(values: list[float], p: float) -> float | None:
+    if not values:
+        return None
+    v = sorted(values)
+    return round(v[min(len(v) - 1, max(0, int(round(p / 100 * len(v) + 0.5)) - 1))], 2)
+
+
+def throughput_numbers(sb: Sandbox, state: dict[str, Any]) -> dict[str, Any]:
+    """The numbers of the note «cycles against a continuous queue», from what the dispatcher wrote: the task files, the
+    events, the cycles table and the run records. Times are minutes of the probe (scale 1:20 to the game)."""
+    tasks, runs = read_tasks(sb), read_runs(sb)
+    events, cycles = read_db(sb)
+    ts = lambda s: datetime.fromisoformat(str(s).replace("Z", "+00:00"))        # noqa: E731
+    cyc = state.get("cycles") or []
+    if not cyc:
+        return {}
+    start, end = ts(cyc[0]["started"]), ts(cyc[-1]["finished"])
+    wall_min = (end - start).total_seconds() / 60
+    dev = [r for r in runs if r["_label"].startswith("dev-")]
+    dev_min = sum(float(r.get("duration_s") or 0) for r in dev) / 60
+    seat_min = THROUGHPUT_SEATS * wall_min
+    first: dict[str, dict[str, datetime]] = {}
+    for tid, t in tasks.items():
+        marks: dict[str, datetime] = {}
+        for h in t.get("history") or []:
+            to = h.get("to")
+            if to in ("ready", "claimed", "released", "accepted", "done") and to not in marks and h.get("ts"):
+                marks[to] = ts(h["ts"])
+        first[tid] = marks
+    waits, accepts = [], []
+    for tid, t in tasks.items():
+        m = first[tid]
+        if "claimed" not in m:
+            continue
+        startable = m.get("ready", start)
+        for dep in t.get("depends_on") or []:               # a dependency is met at its merge (`cycle.dependencies.at_merge`)
+            d = first.get(str(dep), {})
+            met = d.get("released") or d.get("accepted") or d.get("done")
+            if met and met > startable:
+                startable = met
+        startable = max(startable, start)                   # nothing can be taken before the first cycle starts
+        waits.append(max(0.0, (m["claimed"] - startable).total_seconds() / 60))
+        if "released" in m and ("accepted" in m or "done" in m):
+            accepts.append(((m.get("accepted") or m["done"]) - m["released"]).total_seconds() / 60)
+    lengths = []
+    for c in cycles:
+        try:
+            lengths.append((ts(c["finished"]) - ts(c["started"])).total_seconds() / 60)
+        except (TypeError, ValueError):
+            pass
+    left = [e for e in events if e["kind"] == "execute.left"]
+    left_tasks = 0
+    for e in left:
+        d = e["detail"] if isinstance(e["detail"], dict) else {}
+        left_tasks += len(d.get("left") or d.get("tasks") or []) or int(d.get("n") or 0)
+    merged = sum(1 for m in first.values() if "released" in m)
+    finished = sum(1 for t in tasks.values() if t.get("state") in ("accepted", "done"))
+    hours = wall_min / 60 or 1
+    return {"wall_min": round(wall_min, 1), "seats": THROUGHPUT_SEATS, "seat_min": round(seat_min, 1), "dev_run_min": round(dev_min, 1),
+            "seat_idle_min": round(seat_min - dev_min, 1), "seat_idle_share": round(100 * (seat_min - dev_min) / seat_min, 1) if seat_min else None,
+            "left_events": len(left), "left_tasks": left_tasks,
+            "dev_runs": len(dev), "dev_runs_per_h": round(len(dev) / hours, 1), "merged": merged, "merged_per_h": round(merged / hours, 1),
+            "finished": finished, "finished_per_h": round(finished / hours, 1),
+            "wait_med": _pct(waits, 50), "wait_p90": _pct(waits, 90), "accept_med": _pct(accepts, 50), "accept_p90": _pct(accepts, 90),
+            "cycles": len(lengths), "cycle_med": _pct(lengths, 50), "cycle_max": round(max(lengths), 2) if lengths else None,
+            "po_runs": sum(1 for r in runs if r["_label"] == "po" or r.get("role") == "po"), "tasks": len(tasks),
+            "gap_min": round(wall_min - sum(lengths), 1)}
+
+
+def render_throughput(n: dict[str, Any]) -> str:
+    if not n:
+        return ""
+    return "\n".join([
+        "## Throughput (the eight numbers of the note «cycles against a continuous queue»; minutes of the probe, scale 1:20)", "",
+        "| Number | Value |", "|---|---|",
+        f"| 1. Seat minutes without a run | {n['seat_idle_min']} of {n['seat_min']} ({n['seat_idle_share']} %): {n['seats']} seats × {n['wall_min']} min of the probe, developer runs took {n['dev_run_min']} |",
+        f"|    … `execute.left` events (ready tasks left at the end of an execute phase) | {n['left_events']} events, {n['left_tasks']} task entries |",
+        f"| 2. Developer runs per hour of the probe | {n['dev_runs_per_h']} ({n['dev_runs']} runs) |",
+        f"| 3. Tasks merged / finished per hour | {n['merged_per_h']} / {n['finished_per_h']} ({n['merged']} merged, {n['finished']} accepted or done, of {n['tasks']}) |",
+        f"| 4. From «startable» to «taken», median / 90th percentile | {n['wait_med']} / {n['wait_p90']} min |",
+        f"| 5. From «merged» to «accepted», median / 90th percentile | {n['accept_med']} / {n['accept_p90']} min |",
+        f"| 6. Cycles; length, median / longest | {n['cycles']}; {n['cycle_med']} / {n['cycle_max']} min; between cycles {n['gap_min']} min in all |",
+        f"| 7. PO runs | {n['po_runs']} |",
+        "| 8. Rules И1–И14 and the lifecycle table | not checked here: `violations()` needs the cycle object and runs in the dispatcher's tests. The probe's own checks are in «Red» above |",
+        ""])
+
+
 # ------------------------------------------------------------------ commands
 def cmd_run(a: argparse.Namespace) -> int:
     sb = Sandbox(a.name)
@@ -770,7 +943,8 @@ def cmd_run(a: argparse.Namespace) -> int:
     state = sb.load()
     only = [k.strip() for k in a.only.split(",") if k.strip()] if a.only else state.get("only")
     state["only"] = only
-    scenarios = load_scenarios(only)
+    set_name = state.setdefault("set", a.set or "")
+    scenarios = load_scenarios(only, set_name)
     log.info("run: sandbox=%s roles=%s ref=%s code_dir=%s only=%s max_cycles=%d fresh=%s", sb.dir, a.roles, a.ref, a.code_dir, only, a.cycles, a.fresh)
     roles = state.setdefault("roles", a.roles)
     if roles != a.roles:
@@ -807,7 +981,7 @@ def cmd_run(a: argparse.Namespace) -> int:
         elif state["cycles"]:
             log.info("not settled yet (%d): %s", len(open_rows), ", ".join(open_rows))
         wait_next_minute(state)
-        rec = run_one_cycle(sb, state, code, python, env, len(state["cycles"]) + 1)
+        rec = run_one_cycle(sb, state, code, python, env, len(state["cycles"]) + 1, scenarios)
         if rec["interrupted"]:
             state.setdefault("interrupted", []).append(rec)      # not counted as a cycle: the next start runs it again
             sb.save(state)
@@ -827,6 +1001,8 @@ def report(sb: Sandbox, state: dict[str, Any], scenarios: list[dict], code: Path
     window = measure_window(sb, state, code, python, env)
     rows, tot, red = evaluate(sb, state, scenarios, window)
     text = render(state, rows, tot, red)
+    if state.get("set") == "throughput":
+        text += "\n" + render_throughput(throughput_numbers(sb, state))
     sb.report_file.write_text(text, encoding="utf-8")
     if out:
         Path(out).parent.mkdir(parents=True, exist_ok=True)
@@ -843,7 +1019,7 @@ def cmd_report(a: argparse.Namespace) -> int:
         raise SystemExit(f"{sb.dir}: nothing was seeded there")
     code = Path(state["code"]["dir"])
     python = find_python(code)
-    return report(sb, state, load_scenarios(state.get("only")), code, python, cycle_env(sb, code, python, state.get("roles", "real")), a.out)
+    return report(sb, state, load_scenarios(state.get("only"), state.get("set", "")), code, python, cycle_env(sb, code, python, state.get("roles", "real")), a.out)
 
 
 def cmd_clean(a: argparse.Namespace, quiet: bool = False) -> int:
@@ -870,6 +1046,7 @@ def main() -> int:
     s.add_argument("--cycles", type=int, default=MAX_CYCLES, help="at most this many cycles in all")
     s.add_argument("--fresh", action="store_true", help="delete the sandbox first")
     s.add_argument("--profile", help="settings laid over product.template.yaml: names of products/toybox/profiles/*.yaml, comma separated")
+    s.add_argument("--set", help="a generated task set instead of scenarios.yaml: throughput")
     s.add_argument("--roles", choices=["standin", "real"], default=ROLES, help="standin: scripted roles, no model; real: the claude CLI")
     s.add_argument("--seed-only", action="store_true")
     s.add_argument("--out", help="also write the report here")

@@ -1,0 +1,27 @@
+# Profile of the measurement «cycles against a continuous queue» (note of the framework thread, 29.11.2026).
+# The shape of the game's queue at a scale of 1:20: three developer seats, the game's run slots, a refill window of
+# 1 minute that stays open up to 3 (the game: 20 and 60 — `refill_min` cannot be below one minute, hence 1:20 and not
+# 1:60). The tasks come from `probe.py run --set throughput`; their stand-in runs only sleep, so the machine is idle.
+# Variant A = this file. Variant B = this file + profiles/throughput-b.yaml (`flow.refill_until_idle`, the framework
+# thread's switch).
+budget_usd_per_day: 100          # stand-in runs report $0.01 each; the limit is never near
+execute_slots:
+  developer: 3
+  designer: 1
+  game-designer: 1
+  analyst: 1
+cycle:
+  parallel:
+    overlap_roles: [developer, game-designer]
+    max_runs: 6
+    review_max_runs: 3
+    review_reserve: 2
+    main_outside: true
+  flow:
+    refill: true
+    refill_min: 1
+    refill_max_min: 3
+  heavy_runs:
+    wait_s: 180
+  first_cycle_check:
+    enabled: false               # its thresholds are meant for real cycles; here they would only add lines

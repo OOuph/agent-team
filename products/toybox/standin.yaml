@@ -481,3 +481,31 @@ S24:
       result: {status: done, summary: "One new unit test: leaderOf with a table of two carts; npm test passes; only tests/unit/engine.test.ts is touched.", changes: [tests/unit/engine.test.ts]}
   review:
     check: "grep -q 'table of two carts' tests/unit/engine.test.ts"
+
+S25:
+  attempts:
+    - ops:
+        - write: notes/priority.md
+          content: "priority note\n"
+        - commit: "notes/priority.md"
+      result: {status: done, summary: "notes/priority.md is written with its one line, as the card asks.", changes: [notes/priority.md]}
+  review:
+    check: "test -f notes/priority.md"
+
+S26:
+  attempts:
+    - ops:
+        - write: notes/deferred.md
+          content: "deferred note\n"
+        - commit: "notes/deferred.md"
+      result: {status: done, summary: "notes/deferred.md is written with its one line, as the card asks.", changes: [notes/deferred.md]}
+
+S27:
+  attempts:
+    - ops:
+        - write: notes/answer.md
+          content: "answer note\n"
+        - commit: "notes/answer.md"
+      result: {status: done, summary: "notes/answer.md is written with the line the owner's answer names.", changes: [notes/answer.md]}
+  review:
+    check: "test -f notes/answer.md"

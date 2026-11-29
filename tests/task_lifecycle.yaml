@@ -15580,17 +15580,17 @@ cells:
     runs: 2
     breaks: []
   ready.successor × execute_no_commit:
-    to: waiting_owner
+    to: blocked
     error: ''
-    question: [owner]
-    blocked_by: open
+    question: [po]
+    blocked_by: ''
     lease: false
-    set: [attempts, blocked_by, replan, results]
+    set: [attempts, results]
     cleared: []
-    history: 5
-    events: [execute.early, flow.retake, owner.told, question.open, run, task.replan_exhausted, task.transition, worktree.created]
+    history: 6
+    events: [execute.early, flow.retake, question.open, run, task.transition, worktree.created]
     dependent: waits
-    runs: 1
+    runs: 2
     breaks: []
   in_progress.orphan × execute_no_commit:
     to: blocked
@@ -15840,17 +15840,17 @@ cells:
     runs: 2
     breaks: []
   ready.successor × execute_failed:
-    to: waiting_owner
+    to: ready
     error: ''
-    question: [owner]
-    blocked_by: open
+    question: []
+    blocked_by: ''
     lease: false
-    set: [attempts, blocked_by, replan, results]
+    set: [attempts, results]
     cleared: []
-    history: 5
-    events: [execute.early, flow.retake, flow.run_failed, owner.told, question.open, run, task.replan_exhausted, task.transition, worktree.created]
+    history: 6
+    events: [execute.early, execute.left, flow.retake, flow.run_failed, run, task.transition, worktree.created]
     dependent: waits
-    runs: 1
+    runs: 2
     breaks: []
   in_progress.orphan × execute_failed:
     to: ready
@@ -15970,17 +15970,17 @@ cells:
     runs: 2
     breaks: []
   ready.successor × execute_signalled:
-    to: waiting_owner
+    to: ready
     error: ''
-    question: [owner]
-    blocked_by: open
+    question: []
+    blocked_by: ''
     lease: false
-    set: [attempts, blocked_by, replan, results]
+    set: [attempts, results]
     cleared: []
-    history: 5
-    events: [execute.early, flow.retake, flow.run_failed, owner.told, question.open, run, task.replan_exhausted, task.transition, worktree.created]
+    history: 6
+    events: [execute.early, execute.left, flow.retake, flow.run_failed, run, task.transition, worktree.created]
     dependent: waits
-    runs: 1
+    runs: 2
     breaks: []
   in_progress.orphan × execute_signalled:
     to: ready
@@ -16035,17 +16035,17 @@ cells:
     runs: 2
     breaks: []
   ready.successor × execute_outage:
-    to: waiting_owner
+    to: ready
     error: ''
-    question: [owner]
-    blocked_by: open
+    question: []
+    blocked_by: ''
     lease: false
-    set: [attempts, blocked_by, replan, results]
+    set: [attempts, results]
     cleared: []
-    history: 5
-    events: [execute.early, flow.refill_closed, owner.told, question.open, run, task.replan_exhausted, task.transition, worktree.created]
+    history: 6
+    events: [execute.early, execute.left, flow.refill_closed, run, task.transition, worktree.created]
     dependent: waits
-    runs: 1
+    runs: 2
     breaks: []
   in_progress.orphan × execute_outage:
     to: ready

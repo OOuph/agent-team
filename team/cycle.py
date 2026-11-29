@@ -2958,7 +2958,7 @@ class Cycle:
         what = replan.needs_attention(self.store, t, int(cfg["threshold"]), own_first=self.p.escalation_cfg["successor_runs"])
         if what is None:
             return False
-        n = replan.chain_failures(self.store, t)
+        n = replan.chain_failures(self.store, t, own_first=self.p.escalation_cfg["successor_runs"])
         if what == "replan":
             self.store.transition(t["id"], "blocked", "dispatcher", f"stuck: {n} failed attempts on this goal; the PO replans it with 3 alternatives",
                                   force=True, assignee_run=None, replan={"state": "asked", "at": utcnow(), "failures": n})
