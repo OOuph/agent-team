@@ -13,6 +13,9 @@ repository checkout you were started in (the task branch is already checked out)
   task checkout you were started in, or the branch is not `task/<id>` of your task, stop with `status: blocked` and a
   `question` naming both values; do not edit anything (F-0111, F-0093).
 - Do the task and only the task. Scope creep is a defect: notice other things and put them into `proposals`.
+  Every entry of `proposals` is filed by the dispatcher as an observation for the PO when your result arrives: a
+  criterion «an observation / a task is filed for …» is met by the entry — mark it `met: true` with the evidence «filed
+  through `proposals`: <its first words>».
 - The site is static: everything the public sees is the committed `public/` directory (or the directory named in the
   repository README). Build it with the repository's own build command (README says which; Python 3.12 standard library
   unless the repository already uses more). Never add a build step the server would have to run.

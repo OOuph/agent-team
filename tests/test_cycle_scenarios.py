@@ -469,7 +469,8 @@ def test_15_a_task_that_answers_partial_every_time_with_new_words(tmp_path: Path
         r = LaneRunner()
 
         def des(cwd: Path, n: int, i=i):
-            return {"status": "partial", "summary": f"cycle {i} run {n}: drew another part, could not look at it in a browser", "changes": [],
+            _commit(cwd, f"DESIGN-part-{i}-{n}.md", "another part\n")      # every run adds something: only the COUNT stops it (scenario 20 is
+            return {"status": "partial", "summary": f"cycle {i} run {n}: drew another part, could not look at it in a browser", "changes": [],  # the idle twin)
                     "how_to_verify": [], "self_check": [{"criterion": "works", "met": False, "evidence": ""}]}
         r.work["designer"] = des
         cyc = Cycle(st, p, r, f"c{i}")
@@ -618,3 +619,70 @@ def test_19_a_task_that_failed_twice_in_a_cycle_is_not_missing_a_run(tmp_path: P
     cyc.store.close()
     assert r.calls.count("developer") == 2 and _state(p, tid)["state"] == "ready" and cyc._handled[tid] == 2
     assert violations(cyc, p, res, r) == []
+
+
+@BOTH
+def test_20_a_partial_twice_with_the_same_criterion_unmet(tmp_path: Path, name: str):
+    """29.11, ai-battles T-0962: a designer's task, five runs of 20 seconds in eight hours, each «partial» with the same
+    criterion unmet («an observation is filed for the developer»: the role had no way to see it was) and a summary that
+    differed by a commit hash — so «the same partial twice» never fired, and a task of the tower waited behind it.
+    With `cycle.guards.partial_limit` on, the second such result blocks the task with a question that names the criterion."""
+    st, p = _make(tmp_path, name)
+    tid = _task(p, "designer", "restate the panel for the 189-px card")
+    runs = 0
+    for i in range(4):
+        r = LaneRunner()
+
+        def des(cwd: Path, n: int, i=i):
+            return {"status": "partial", "summary": f"DESIGN.md is restated and committed (HEAD {i}c1feb4{n}). One criterion is left.", "changes": [],
+                    "how_to_verify": [], "proposals": ["PO, file as developer observation: the boxes that differ"],
+                    "self_check": [{"criterion": "the table is at three sizes", "met": True, "evidence": "seen"},
+                                   {"criterion": "differing boxes listed and " + ("developer " if i % 2 else "") + "observation filed", "met": False, "evidence": ""}]}
+        r.work["designer"] = des
+        cyc = Cycle(st, p, r, f"c{i}")
+        res = run_cycle(cyc, ["execute"])
+        cyc.store.close()
+        assert violations(cyc, p, res) == []
+        runs += r.calls.count("designer")
+    t = _state(p, tid)
+    if name == "game":
+        assert runs == 2 and t["state"] == "blocked" and t["results"][-1]["no_new_commit"] is True
+        ev = _events(p, "task.partial_same_unmet")
+        assert len(ev) == 1 and ev[0]["subject"] == tid and "observation filed" in ev[0]["detail"]["unmet"][0]
+        s = Store(p.dir)
+        q = [x for x in s.questions(["open"]) if tid in (x.get("blocks") or [])]
+        s.close()
+        assert len(q) == 1 and q[0]["to"] == "po" and "the same acceptance criteria unmet" in q[0]["question"] and "observation filed" in q[0]["question"]
+    else:
+        assert runs >= 4 and t["state"] == "in_progress"               # known and kept while the count is off
+
+
+def test_the_cards_say_that_proposals_are_filed_as_observations():
+    """T-0962: the designer put the observation into `proposals` five times and five times marked «an observation is filed»
+    unmet — nothing told it that the dispatcher files every entry."""
+    roles = Path(__file__).resolve().parent.parent / "team" / "roles"
+    for card in ("designer.md", "developer.md"):
+        text = " ".join((roles / card).read_text(encoding="utf-8").split())
+        assert "filed by the dispatcher as an observation for the PO" in text and "filed through `proposals`" in text, card
+
+
+def test_20b_a_task_that_commits_on_every_partial_run_is_not_stuck_on_its_criterion(tmp_path: Path):
+    """The other side of scenario 20 (T-0926, 29.11): the same criterion stays unmet, but every run adds a commit — the task
+    moves on. Only the count of partial results in a row (3) stops it, not the criterion."""
+    st, p = _make(tmp_path, "game")
+    tid = _task(p, "developer", "three confirming runs left")
+    runs = 0
+    for i in range(2):
+        r = LaneRunner()
+
+        def dev(cwd: Path, n: int, i=i):
+            _commit(cwd, f"src/step-{i}-{n}.ts", "step\n")
+            return {"status": "partial", "summary": f"step {i}.{n} is committed; the confirming runs are left", "changes": ["src/"], "how_to_verify": [],
+                    "self_check": [{"criterion": "three green runs in a row", "met": False, "evidence": ""}]}
+        r.work["developer"] = dev
+        cyc = Cycle(st, p, r, f"c{i}")
+        res = run_cycle(cyc, ["execute"])
+        cyc.store.close()
+        assert violations(cyc, p, res) == []
+        runs += r.calls.count("developer")
+    assert runs == 2 and _state(p, tid)["state"] == "in_progress" and _events(p, "task.partial_same_unmet") == []
