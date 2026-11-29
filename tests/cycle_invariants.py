@@ -163,6 +163,8 @@ def violations(cyc: Any, product: C.Product, result: dict[str, Any] | None = Non
                     continue
                 if cyc.is_held(t):
                     continue                       # the operator took it (`cycle.escalation.operator_hold`): И6 holds the reason
+                if cyc._handled.get(tid, 0) > int(product.flow.retake_max if product.flow.retake else 0):
+                    continue                       # it ran and came back `ready` as often as a cycle allows (`retake_max`): the next cycle's
                 nb = cycle_mod.parse_ts(t.get("not_before"))
                 if nb and cycle_mod._now() < nb:
                     continue

@@ -598,3 +598,23 @@ def test_18_a_tester_task_that_is_not_a_load_task(tmp_path: Path, name: str):
     q = [x for x in s.questions(["open"]) if look in (x.get("blocks") or [])]
     s.close()
     assert len(q) == 1 and q[0]["to"] == "po" and "executes only `load` tasks" in q[0]["question"]
+
+
+def test_19_a_task_that_failed_twice_in_a_cycle_is_not_missing_a_run(tmp_path: Path):
+    """Found by the lifecycle table (28.11): the first run of a task returns no answer, the seat takes it again
+    (`retake_max` 1), the second run is ended by a signal, the task is `ready` again and nobody takes it a third time —
+    that is the limit of the cycle, not «a startable task and a free seat without a run» (И8)."""
+    st, p = _make(tmp_path, "game")
+    tid = _task(p, "developer", "fails twice")
+    r = LaneRunner()
+
+    def dev(cwd: Path, n: int):
+        if n == 1:
+            return RunResult(False, None, None, 0.2, 3, "no structured answer", duration_s=5.0)
+        return RunResult(False, None, None, 0.2, 3, "no result event (exit 143): ", duration_s=5.0)
+    r.work["developer"] = dev
+    cyc = Cycle(st, p, r, "c1")
+    res = run_cycle(cyc, PHASES)
+    cyc.store.close()
+    assert r.calls.count("developer") == 2 and _state(p, tid)["state"] == "ready" and cyc._handled[tid] == 2
+    assert violations(cyc, p, res, r) == []
