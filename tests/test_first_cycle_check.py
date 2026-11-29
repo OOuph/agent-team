@@ -117,8 +117,13 @@ def test_failed_runs_and_leftovers_are_red(tmp_path: Path, monkeypatch):
 def test_the_idle_lanes_of_27_11_make_the_first_cycle_red(tmp_path: Path, monkeypatch, name: str):
     """The defect of PR #536 put back: a refused task is offered again at once. The first cycle on the new commit says so
     in the operator's log — and nothing else happens: no STOP, no rollback."""
+    import copy
     import team.cycle as cycle_mod
-    over = {**SETTINGS[name], **ON}
+    over = {**copy.deepcopy(SETTINGS[name]), **ON}
+    if name == "game":
+        # `cycle.flow.skip_waiting` (29.11) keeps a seat from picking a task that only waits for its dependency — a second
+        # guard against this very defect. Off here: the test is about what the check says when the first guard is gone.
+        over["cycle"]["flow"]["skip_waiting"] = False
     st, p = _cycle(tmp_path, monkeypatch, over, ["aaa", "bbb"])
     cyc0 = Cycle(st, p, LaneRunner(), "c0"); cyc0.run(["execute"]); cyc0.store.close()
     dep = _task(p, "designer", "in work")
