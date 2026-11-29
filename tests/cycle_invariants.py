@@ -41,7 +41,8 @@ GAME_SLOTS = {"developer": 3, "game-designer": 2, "designer": 1, "analyst": 1, "
 GAME_PARALLEL = {"enabled": True, "max_runs": 6, "review_max_runs": 3, "review_reserve": 2, "overlap_roles": ["developer", "game-designer"]}
 # ("isolation", "enabled"): a run inside a systemd scope depends on the machine (no systemd on a Mac, another one on the
 # CI runner) — what the scenarios see must not; its own tests use a stand-in (tests/test_run_isolation.py)
-NOT_SWITCHES = {("parallel", "enabled"), ("isolation", "enabled")}                          # set by GAME_PARALLEL
+# ("flow", "refill_until_idle"): the trial of «a queue without the clock» (29.11) — not how the game runs; it has its own tests
+NOT_SWITCHES = {("parallel", "enabled"), ("isolation", "enabled"), ("flow", "refill_until_idle")}      # ("parallel", "enabled") is set by GAME_PARALLEL
 SPEND_EPS = 1e-6
 REVIEW_GAVE_UP = ("failed review", "inconclusive")                # how the note of a task begins that its review gave up on
 
@@ -55,7 +56,7 @@ def all_switches_on() -> dict[str, Any]:
             on = {k: True for k, v in val.items() if v is False and (block, k) not in NOT_SWITCHES}
             if on:
                 out[block] = on
-    out.setdefault("flow", {}).update({k: True for k, v in flow.DEFAULTS.items() if v is False})
+    out.setdefault("flow", {}).update({k: True for k, v in flow.DEFAULTS.items() if v is False and ("flow", k) not in NOT_SWITCHES})
     return out
 
 

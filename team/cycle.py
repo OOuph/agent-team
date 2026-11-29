@@ -843,7 +843,14 @@ class Cycle:
             return False
         why = None
         now = time.monotonic()
-        if now >= (self._refill_last or self._refill_deadline):
+        if self.flow.refill_until_idle:
+            # the window is not closed by the clock: a freed seat takes the next startable task while there is one. What
+            # still closes it: the hard length of the phase, a stop or a drain request, the limits of extra work
+            if now >= (getattr(self, "_refill_hard", None) or self._refill_last or self._refill_deadline):
+                why = f"the execute phase is older than cycle.flow.refill_idle_max_min ({self.flow.refill_idle_max_min:g} min)"
+            else:
+                why = self.stopped() or flow_mod.allowed(self.st, self.flow)
+        elif now >= (self._refill_last or self._refill_deadline):
             why = f"the execute phase is older than cycle.flow.refill_max_min ({self.flow.refill_max_min:g} min)"
         elif now >= self._refill_deadline and not self.lanes.gate.in_flight(LANE_REVIEW) and not (
                 self.flow.refill_while_running and sum(self._seat_running.values()) > 0):
@@ -2332,6 +2339,7 @@ class Cycle:
             # owner 25.11 (team/flow.py): a seat that finishes takes the next task until the phase is `refill_min` old
             self._refill_deadline = time.monotonic() + self.flow.refill_min * 60
             self._refill_last = time.monotonic() + self.flow.refill_max_min * 60
+            self._refill_hard = time.monotonic() + self.flow.refill_idle_max_min * 60     # `refill_until_idle`: the only clock left
             log.info("%s: execute: refill is on — a freed seat takes the next task for %g min, up to %g min while reviews hold the cycle",
                      self.p.slug, self.flow.refill_min, self.flow.refill_max_min)
 
