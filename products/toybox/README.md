@@ -50,6 +50,14 @@ python3 products/toybox/probe.py run --fresh --name chain --only S06,S07,S08
 python3 products/toybox/probe.py run --fresh --name real --roles real
 ```
 
+Форма для шлюза обновлений: подставные роли, без токена и, после первого прогона, без сети для npm:
+
+```bash
+TOYBOX_OFFLINE=1 python3 products/toybox/probe.py run --fresh --name gate --ref origin/main
+```
+
+Готовый `node_modules` игрушки лежит в `data/toybox-probe/_cache/` и переживает `--fresh`; первый прогон на машине наполняет его из реестра npm, поэтому идёт без `TOYBOX_OFFLINE`. Нужны Python с pyyaml и jsonschema, node, npm и Chromium для Playwright 1.65.1.
+
 Таблица ещё раз, без запусков:
 
 ```bash
@@ -161,6 +169,7 @@ python3 products/toybox/probe.py run --fresh --name d1 --code-dir /tmp/toybox-d1
 | Настоящие роли, полный набор | 23 | 62 | 24,9 минуты, 6 циклов | 11,58 $ |
 | Настоящие роли, 11 сценариев | 11 | 26 | 8,7 минуты, 2 цикла | 5,22 $ |
 | Настоящие роли, полный набор, сервер команды, профиль `server` | 24 | 44 | 33,8 минуты, 3 цикла | 2,90 $ |
+| Настоящие роли, полный набор, Mac, main `219d80c` | 24 | 54 | 19,5 минуты, 5 циклов | 9,70 $ |
 
 На Mac в среднем 0,19–0,20 $ на запуск роли, на сервере 0,07 $. Откуда разница втрое, не выяснено: модели и набор те же, цифру сообщает сам CLI. На сервере прогон шёл рядом с циклом игры, тяжёлые прогоны игрушки сидели в общей квоте процессора с весом 20; первый цикл занял 24,9 минуты.
 
