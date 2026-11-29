@@ -60,6 +60,13 @@ DEFAULTS: dict[str, Any] = {
     "no_late_pass": False,        # true = once refill has closed, the execute phase starts no further pass: what is startable then
                                   # is the next cycle's, which begins at once. 28.11: a pass at minute 65 seated one game designer
                                   # for a 25-minute run while three developer seats, shut out by the closed refill, stood idle
+    "fast_store": False,          # true = the store reads task files with the C parser of the YAML library and keeps what it parsed
+                                  # while a file is unchanged (its time, size and inode): 29.11, ai-battles — 933 task files, 15 s
+                                  # for ONE listing with the Python parser, 1.4 s with the C one; a seat lists the tasks for every
+                                  # task it looks at, and a refused pick cost 40 s
+    "skip_waiting": False,        # true = a seat does not take a task whose dependency is not finished yet (and is not a dead
+                                  # one): it looks at the next. 28.11: 11 such picks at the start of a cycle, the second and the
+                                  # third developer seat began 8–9 minutes after the first
     "review_in_cycle": False,     # true = a merged task is queued for its review as soon as it may be reviewed — after the batch
                                   # deploy that made it live, or between two tasks of a seat — instead of at the start of the NEXT
                                   # cycle (27.11: 27 of the 60 minutes from «merged» to «accepted» were that wait)
@@ -85,6 +92,8 @@ class Config:
     retake_max: int = 1
     fair_seats: bool = False
     review_in_cycle: bool = False
+    fast_store: bool = False
+    skip_waiting: bool = False
     no_late_pass: bool = False
     chain: bool = False
     chain_max: int = 6
@@ -151,6 +160,8 @@ def settings(team_cycle: dict[str, Any] | None, product_raw: dict[str, Any] | No
                  retake_max=int(_num(raw["retake_max"], 1, 0, 3, pre + "retake_max", whole=True)),
                  fair_seats=_bool(raw["fair_seats"], False, pre + "fair_seats"),
                  review_in_cycle=_bool(raw["review_in_cycle"], False, pre + "review_in_cycle"),
+                 fast_store=_bool(raw["fast_store"], False, pre + "fast_store"),
+                 skip_waiting=_bool(raw["skip_waiting"], False, pre + "skip_waiting"),
                  no_late_pass=_bool(raw["no_late_pass"], False, pre + "no_late_pass"),
                  chain=_bool(raw["chain"], bool(DEFAULTS["chain"]), pre + "chain"),
                  chain_max=int(_num(raw["chain_max"], int(DEFAULTS["chain_max"]), 1, 50, pre + "chain_max", whole=True)),

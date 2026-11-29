@@ -375,6 +375,7 @@ class Cycle:
         self.st, self.p, self.runner, self.cycle_id, self.dry_run = st, product, runner, cycle_id, dry_run
         self.store = Store(product.dir)
         self.store.reask_blocks = bool(product.escalation_cfg["reask_blocks"])
+        self.store.fast = bool(product.flow.fast_store)
         self.run_dir = product.runs_dir / cycle_id
         self.run_dir.mkdir(parents=True, exist_ok=True)
         self.phases_done: list[str] = []
@@ -840,6 +841,8 @@ class Cycle:
             if (t["id"] in seen and not self.retake_ok(t)) or t["id"] in self._taken or self.lanes.busy(t["id"]):
                 continue
             if self.seat_key(str(t.get("role") or "developer"), slots) == key:
+                if self.flow.skip_waiting and self.only_waits(t):
+                    continue                      # its dependency is in work: not this seat's now — the next task is looked at
                 if t["id"] in seen:
                     self._retaken[t["id"]] = self._retaken.get(t["id"], 0) + 1       # counted when PICKED, not when run: see `retake_ok`
                     self.store.event("flow.retake", t["id"], "dispatcher", {"n": self._handled.get(t["id"], 0)})
@@ -847,6 +850,20 @@ class Cycle:
                              self._handled.get(t["id"], 0) + 1)
                 return t
         return None
+
+    def only_waits(self, t: dict[str, Any]) -> bool:
+        """`cycle.flow.skip_waiting`: the task is `ready`, a dependency of it is not finished, and none of them is a dead
+        one (a dead dependency is `startable`'s to report: an event and a question). Such a task is not picked at all —
+        picking it cost a seat 40 seconds a time (28.11) and got «not started: waits for …»."""
+        if t.get("state") != "ready" or not t.get("depends_on"):
+            return False
+        try:
+            if not unmet_dependencies(self.store, t, self._dep_merged):
+                return False
+            return not dead_dependencies(self.store, t, self.p.dependencies_cfg["report_stuck"])
+        except Exception as exc:  # noqa: BLE001 — when in doubt the task is picked and `startable` decides, as before
+            log.debug("%s: %s: dependencies not read for the pick: %s", self.p.slug, t.get("id"), exc)
+            return False
 
     def retake_ok(self, t: dict[str, Any]) -> bool:
         """`cycle.flow.retake` (27.11): may a task a lane of this cycle has already dealt with be taken again? Only when it

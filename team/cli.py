@@ -318,6 +318,7 @@ def _cadence_line(st: C.Settings, p: C.Product) -> str:
 def cmd_status(st: C.Settings, a: argparse.Namespace) -> int:
     for p in _products(st, a.product):
         s = Store(p.dir)
+        s.fast = bool(p.flow.fast_store)        # `cycle.flow.fast_store`: the C parser and the per-file cache
         sm = summary(s)
         print(f"== {p.slug} ({p.site_base}) stop={'yes' if p.stop_file.exists() else 'no'}")
         print(f"   cadence: {_cadence_line(st, p)}")
@@ -345,6 +346,7 @@ def cmd_status(st: C.Settings, a: argparse.Namespace) -> int:
 def cmd_tasks(st: C.Settings, a: argparse.Namespace) -> int:
     p = _products(st, a.product)[0]
     s = Store(p.dir)
+    s.fast = bool(p.flow.fast_store)        # `cycle.flow.fast_store`: the C parser and the per-file cache
     for t in s.tasks([a.state] if a.state else None):
         print(f"{t['id']} {t['state']:13s} {t['priority']} {t.get('role', ''):9s} {t['title'][:80]}")
     s.close()
@@ -467,6 +469,7 @@ def _hold_task(st: C.Settings, p: C.Product, s: Store, a: argparse.Namespace) ->
 def cmd_task(st: C.Settings, a: argparse.Namespace) -> int:
     p = _products(st, a.product)[0]
     s = Store(p.dir)
+    s.fast = bool(p.flow.fast_store)        # `cycle.flow.fast_store`: the C parser and the per-file cache
     rc = 0
     if a.action == "new":
         from .cycle import EXEC_ROLES, canonical_role
@@ -515,6 +518,7 @@ def cmd_task(st: C.Settings, a: argparse.Namespace) -> int:
 def cmd_ask(st: C.Settings, a: argparse.Namespace) -> int:
     p = _products(st, a.product)[0]
     s = Store(p.dir)
+    s.fast = bool(p.flow.fast_store)        # `cycle.flow.fast_store`: the C parser and the per-file cache
     q = s.ask(from_=a.frm, to=a.to, question=a.text, task_id=a.task)
     print(q["id"])
     s.close()
@@ -524,6 +528,7 @@ def cmd_ask(st: C.Settings, a: argparse.Namespace) -> int:
 def cmd_answer(st: C.Settings, a: argparse.Namespace) -> int:
     p = _products(st, a.product)[0]
     s = Store(p.dir)
+    s.fast = bool(p.flow.fast_store)        # `cycle.flow.fast_store`: the C parser and the per-file cache
     q = s.answer(a.id, a.text, a.by, not_before=getattr(a, "not_before", None))
     print(f"{q['id']} answered; unblocked: {q.get('blocks')}" + (f" (not before {a.not_before})" if getattr(a, "not_before", None) else ""))
     s.close()
@@ -533,6 +538,7 @@ def cmd_answer(st: C.Settings, a: argparse.Namespace) -> int:
 def cmd_obs(st: C.Settings, a: argparse.Namespace) -> int:
     p = _products(st, a.product)[0]
     s = Store(p.dir)
+    s.fast = bool(p.flow.fast_store)        # `cycle.flow.fast_store`: the C parser and the per-file cache
     o = s.add_observation({"title": a.title, "classification": a.cls, "actual": a.text, "url": a.url or p.site_base, "source": a.by,
                            "expected": "", "evidence": []})
     print(o["id"])
@@ -725,6 +731,7 @@ def cmd_autonomy(st: C.Settings, a: argparse.Namespace) -> int:
 def cmd_digest(st: C.Settings, a: argparse.Namespace) -> int:
     p = _products(st, a.product)[0]
     s = Store(p.dir)
+    s.fast = bool(p.flow.fast_store)        # `cycle.flow.fast_store`: the C parser and the per-file cache
     print(daily_digest(p, s, datetime.now(timezone.utc).strftime("%Y-%m-%d")))
     s.close()
     return 0
