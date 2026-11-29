@@ -492,6 +492,17 @@ class Product:
         return v is True
 
     @property
+    def deploy_keep_newer(self) -> bool:
+        """`deploy.keep_newer: true` (29.11): the dispatcher never puts the live host BACK. Before a deploy it takes what
+        the product's origin has (an operator's hotfix), asks the game host which commit its branch is on, pushes without
+        force, and does not deploy a commit the live one already contains. 29.11 16:25 UTC, ai-battles: the operator had
+        deployed a hotfix; the batch timer then force-pushed and deployed its ancestor, and the fix was gone from the site."""
+        v = (self.raw.get("deploy") or {}).get("keep_newer")
+        if v is not None and not isinstance(v, bool):
+            log.warning("%s: deploy.keep_newer=%r is not true/false — false in use", self.slug, v)
+        return v is True
+
+    @property
     def deploy_batch_max_wait_min(self) -> float:
         """`deploy.batch_max_wait_min` (default 45, 1..720): a merged commit never waits longer than this for the batch —
         a long cycle (refill, a 45-minute run) deploys in between."""
