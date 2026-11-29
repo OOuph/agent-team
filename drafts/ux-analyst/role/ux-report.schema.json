@@ -1,0 +1,491 @@
+{
+ "title": "ux-report",
+ "description": "Result of a UX analyst run (owner 29.11): per goal — the walk, the score 0–4 with its reason; conflicts between goals; the weighted total; recommendations ordered by weight × severity ÷ cost class; what could not be evaluated.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "status",
+  "summary_ru",
+  "goals",
+  "not_evaluated"
+ ],
+ "properties": {
+  "status": {
+   "type": "string",
+   "enum": [
+    "done",
+    "partial",
+    "blocked"
+   ]
+  },
+  "summary_ru": {
+   "type": "string",
+   "maxLength": 1600,
+   "description": "Russian, ≤ 200 words, the conclusion first"
+  },
+  "walked_at": {
+   "type": "string",
+   "maxLength": 40
+  },
+  "sizes": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "maxLength": 12
+   }
+  },
+  "build": {
+   "type": "string",
+   "maxLength": 120,
+   "description": "version or commit the product reported"
+  },
+  "goals": {
+   "type": "array",
+   "maxItems": 20,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "score",
+     "reason",
+     "steps"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "weight": {
+      "type": "number"
+     },
+     "weight_source": {
+      "type": "string",
+      "enum": [
+       "assumed",
+       "measured"
+      ]
+     },
+     "score": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 0,
+      "maximum": 4
+     },
+     "reason": {
+      "type": "string",
+      "maxLength": 600,
+      "description": "which steps decided the score"
+     },
+     "reached": {
+      "type": "boolean"
+     },
+     "actions": {
+      "type": "integer"
+     },
+     "decisions": {
+      "type": "integer"
+     },
+     "scrolls": {
+      "type": "integer"
+     },
+     "seconds": {
+      "type": "integer",
+      "description": "wall time of the walk without your own thinking: sum of answer times and waits the product imposed"
+     },
+     "wrong_turn": {
+      "type": "string",
+      "maxLength": 400,
+      "description": "the deliberate wrong turn and how the product brought the person back"
+     },
+     "unknown_words": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+       "type": "string",
+       "maxLength": 60
+      },
+      "description": "words on the path a newcomer cannot know"
+     },
+     "where_measured": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "live / test server and with which flags"
+     },
+     "steps": {
+      "type": "array",
+      "maxItems": 40,
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "n",
+        "intent",
+        "action",
+        "shot_before",
+        "shot_after",
+        "rating"
+       ],
+       "properties": {
+        "n": {
+         "type": "integer"
+        },
+        "intent": {
+         "type": "string",
+         "maxLength": 200
+        },
+        "offered": {
+         "type": "string",
+         "maxLength": 400,
+         "description": "plausible actions the picture offers, wrong ones included"
+        },
+        "action": {
+         "type": "string",
+         "maxLength": 200
+        },
+        "shot_before": {
+         "type": "string",
+         "maxLength": 120
+        },
+        "shot_after": {
+         "type": "string",
+         "maxLength": 120
+        },
+        "answer_ms": {
+         "type": "integer"
+        },
+        "rating": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 3
+        },
+        "fails": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "enum": [
+           "Q1",
+           "Q2",
+           "Q3",
+           "Q4"
+          ]
+         }
+        },
+        "note": {
+         "type": "string",
+         "maxLength": 400
+        },
+        "found_only_by_markup": {
+         "type": "boolean"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "findings": {
+   "type": "array",
+   "maxItems": 12,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "goal_ids",
+     "step",
+     "fails",
+     "problem",
+     "consequence",
+     "severity",
+     "evidence"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "maxLength": 12
+     },
+     "goal_ids": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 40
+      }
+     },
+     "step": {
+      "type": "string",
+      "maxLength": 120
+     },
+     "fails": {
+      "type": "string",
+      "enum": [
+       "Q1",
+       "Q2",
+       "Q3",
+       "Q4"
+      ]
+     },
+     "problem": {
+      "type": "string",
+      "maxLength": 400
+     },
+     "consequence": {
+      "type": "string",
+      "maxLength": 300
+     },
+     "severity": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4
+     },
+     "evidence": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "shot names, numbers of team-walk facts"
+     },
+     "confidence": {
+      "type": "string",
+      "enum": [
+       "seen_3_of_3",
+       "seen_2_of_3",
+       "seen_once"
+      ]
+     }
+    }
+   }
+  },
+  "findings_left_out": {
+   "type": "integer"
+  },
+  "considered_rejected": {
+   "type": "array",
+   "maxItems": 8,
+   "items": {
+    "type": "string",
+    "maxLength": 300
+   }
+  },
+  "conflicts": {
+   "type": "array",
+   "maxItems": 8,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "what",
+     "goal_ids",
+     "loses_today",
+     "resolution"
+    ],
+    "properties": {
+     "what": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "the button, screen, word or default"
+     },
+     "goal_ids": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 40
+      }
+     },
+     "evidence": {
+      "type": "string",
+      "maxLength": 300
+     },
+     "loses_today": {
+      "type": "string",
+      "maxLength": 200
+     },
+     "resolution": {
+      "type": "string",
+      "maxLength": 400
+     },
+     "choice_for_po": {
+      "type": "string",
+      "maxLength": 300
+     }
+    }
+   }
+  },
+  "weighted_score": {
+   "type": "number",
+   "description": "percent; Σ(weight×score) ÷ Σ(weight×4) over evaluated goals"
+  },
+  "evaluated_weight": {
+   "type": "number",
+   "description": "share of the total weight that was walked, percent"
+  },
+  "recommendations": {
+   "type": "array",
+   "maxItems": 12,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "title",
+     "change",
+     "why",
+     "check",
+     "to",
+     "goal_ids",
+     "severity",
+     "cost_class",
+     "priority"
+    ],
+    "properties": {
+     "title": {
+      "type": "string",
+      "maxLength": 140
+     },
+     "change": {
+      "type": "string",
+      "maxLength": 500
+     },
+     "why": {
+      "type": "string",
+      "maxLength": 400
+     },
+     "finding_ids": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 12
+      }
+     },
+     "check": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "how to see it got better: the same walk next run, a metric for the analyst"
+     },
+     "to": {
+      "type": "string",
+      "enum": [
+       "designer",
+       "developer",
+       "game-designer",
+       "po",
+       "editor"
+      ]
+     },
+     "goal_ids": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 40
+      }
+     },
+     "weight_sum": {
+      "type": "number"
+     },
+     "severity": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4
+     },
+     "cost_class": {
+      "type": "integer",
+      "enum": [
+       1,
+       2,
+       3,
+       5
+      ]
+     },
+     "priority": {
+      "type": "number"
+     },
+     "needs_owner": {
+      "type": "boolean",
+      "description": "cannot be done without re-laying a working screen or a new function"
+     },
+     "before_shot": {
+      "type": "string",
+      "maxLength": 120
+     },
+     "after_mock": {
+      "type": "string",
+      "maxLength": 120
+     }
+    }
+   }
+  },
+  "defects_for_tester": {
+   "type": "array",
+   "maxItems": 8,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "title",
+     "steps",
+     "evidence"
+    ],
+    "properties": {
+     "title": {
+      "type": "string",
+      "maxLength": 140
+     },
+     "steps": {
+      "type": "string",
+      "maxLength": 400
+     },
+     "evidence": {
+      "type": "string",
+      "maxLength": 200
+     },
+     "url": {
+      "type": "string",
+      "maxLength": 200
+     }
+    }
+   }
+  },
+  "measure_requests": {
+   "type": "array",
+   "maxItems": 6,
+   "items": {
+    "type": "string",
+    "maxLength": 300
+   },
+   "description": "for the analyst: what would turn an assumed weight into a measured one, which red step the funnel should confirm"
+  },
+  "not_evaluated": {
+   "type": "array",
+   "maxItems": 12,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "what",
+     "why"
+    ],
+    "properties": {
+     "what": {
+      "type": "string",
+      "maxLength": 200
+     },
+     "why": {
+      "type": "string",
+      "maxLength": 300
+     }
+    }
+   }
+  },
+  "limits": {
+   "type": "string",
+   "maxLength": 800
+  },
+  "friction": {
+   "type": "array",
+   "maxItems": 5,
+   "items": {
+    "type": "string",
+    "maxLength": 300
+   }
+  }
+ }
+}

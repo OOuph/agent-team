@@ -1,0 +1,150 @@
+{
+ "title": "ux-brief",
+ "description": "What the PO gives the UX analyst (owner 29.11): the product as it is now and the user goals with weights. The PO writes it once per product and updates it when a mode is added or the analyst brings measured shares.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "product_url",
+  "state",
+  "goals"
+ ],
+ "properties": {
+  "product_url": {
+   "type": "string",
+   "maxLength": 200,
+   "description": "the live address the walk starts from"
+  },
+  "test_url": {
+   "type": "string",
+   "maxLength": 200,
+   "description": "a test server for what is switched off on the live address, when there is one"
+  },
+  "state": {
+   "type": "string",
+   "maxLength": 800,
+   "description": "what is switched on and off now, what is new since the last UX run"
+  },
+  "reason": {
+   "type": "string",
+   "enum": [
+    "po_request",
+    "before_mode_launch",
+    "after_change"
+   ],
+   "description": "why this run"
+  },
+  "focus": {
+   "type": "array",
+   "maxItems": 6,
+   "items": {
+    "type": "string",
+    "maxLength": 40
+   },
+   "description": "goal ids to walk in this run; empty = all"
+  },
+  "sizes": {
+   "type": "array",
+   "maxItems": 3,
+   "items": {
+    "type": "string",
+    "enum": [
+     "1280x720",
+     "1920x1080",
+     "390x844"
+    ]
+   }
+  },
+  "paid_actions_allowed": {
+   "type": "integer",
+   "minimum": 0,
+   "maximum": 10,
+   "description": "how many paid generations (a car by description) the whole run may spend"
+  },
+  "want_before_after": {
+   "type": "boolean"
+  },
+  "goals": {
+   "type": "array",
+   "minItems": 3,
+   "maxItems": 20,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "as_user",
+     "persona",
+     "entry",
+     "success",
+     "frequency",
+     "importance",
+     "weight_source"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "maxLength": 40,
+      "description": "short stable id, e.g. play-fast"
+     },
+     "as_user": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "the goal in the person's own words: «I want to …»"
+     },
+     "persona": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "who they are and what they already know: first visit / returns with a garage / came by a friend's link"
+     },
+     "entry": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "where they arrive from and on which page: a search query and its landing page, the home page, a link"
+     },
+     "success": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "what must be seen on the screen to say «reached»"
+     },
+     "frequency": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "description": "how often people come with it: 5 — most visits, 1 — rare"
+     },
+     "importance": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3,
+      "description": "what it is worth to the product when reached: 3 — a goal of VISION, 1 — convenience"
+     },
+     "weight_source": {
+      "type": "string",
+      "enum": [
+       "assumed",
+       "measured"
+      ]
+     },
+     "weight_note": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "why this frequency: the reasoning for an assumption, the metric and the days for a measurement"
+     },
+     "step_budget": {
+      "type": "integer",
+      "minimum": 3,
+      "maximum": 40
+     },
+     "needs_second_person": {
+      "type": "boolean"
+     },
+     "returns_from": {
+      "type": "string",
+      "maxLength": 40,
+      "description": "id of the goal whose browser profile this persona continues"
+     }
+    }
+   }
+  }
+ }
+}
