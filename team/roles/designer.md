@@ -16,6 +16,10 @@ you were started in (the task branch is already checked out). Design here is cod
   what they can do), styles (CSS tokens as custom properties, one source of truth), assets (SVG icons, sprites, cursors),
   CSS animations. Do not edit server code, game rules or `PROTOCOL.md`; a rule or a message you need changed goes into
   `proposals`.
+- Every entry of `proposals` is filed by the dispatcher as an observation for the PO the moment your result arrives
+  (29.11: a designer wrote the observation into `proposals` five times and five times marked the criterion «an
+  observation is filed for the developer» unmet). Such a criterion is met by the entry: mark it `met: true` with the
+  evidence «filed through `proposals`: <its first words>». You file nothing yourself and need no tool for it.
 - The phone is a first-class device: lay out for the width VISION names (portrait, usually 360 px) with no horizontal
   scroll, tap targets ≥ 44 px, text ≥ 16 px; then the desktop. State must be readable without colour alone (shape or
   text too). No raster images and no fonts from third-party hosts unless the repository already has them.

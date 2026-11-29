@@ -3266,6 +3266,10 @@ class Cycle:
                                           conflict=conflict, base=self.p.repo_branch, port=port, answers=self.task_answers(t), refs=self.task_refs_block(t))
         prompt += taskcheck.developer_note(t.get("after_deploy") or [])       # set only with `cycle.escalation.task_checks` (pack 2)
         cap = float(t.get("budget_usd") or self.st.budget["max_usd_per_run"])
+        try:
+            head_before = gitops.head(repo)           # did the run itself add a commit? (`same_unmet`: stuck or moving on)
+        except gitops.GitError:
+            head_before = ""
         rr = self.role_run(role, prompt, "task-result", cwd=repo, label=f"{'dev' if role == 'developer' else role}-{t['id']}", cap=cap,
                            allowed_tools=["Bash", "Read", "Edit", "Write", "Glob", "Grep"],
                            env_extra={RUN_PORT_ENV: str(port)} if port else None)
@@ -3296,6 +3300,8 @@ class Cycle:
             if wip:
                 res["wip_commit"], res["wip_files"] = wip["commit"], wip["files"]
         res["commit"] = gitops.head(repo)
+        if head_before and res["commit"] == head_before and not res.get("wip_commit"):
+            res["no_new_commit"] = True               # the run left the branch exactly where it found it
         self.store.add_result(t["id"], res)
         if replan.is_probe(t):
             return self.finish_probe(t, res)            # a probe never merges: its answer goes to the stuck task
@@ -3318,14 +3324,33 @@ class Cycle:
                 return True
             limit = int(self.p.guards_cfg["partial_limit"])
             streak = partial_streak(t)
+            unmet = unmet_criteria(res)
+            # … and the run added nothing to the branch: a task that moves on (a commit, saved work) is not stuck, however
+            # long its last criterion stays unmet (T-0926: «the cause is found, the fix is committed, three runs left»)
+            same = bool(limit) and bool(unmet) and bool(res.get("no_new_commit")) and same_unmet(t, res)
+            if same:
+                # 29.11, ai-battles T-0962: five partial results in eight hours, each a 20-second run with the SAME criterion
+                # unmet («an observation is filed» — which the role could not see was done) and a summary that differed by
+                # a commit hash, so «the same partial twice» never fired. Two in a row with the same unmet criteria: stuck
+                self.store.transition(t["id"], "blocked", "dispatcher", f"partial twice with the same unmet criteria: stuck ({len(unmet)})",
+                                      force=True, assignee_run=None)
+                self.store.ask(from_=role, to="po", question=f"Task {t['id']} returned a partial result twice with the same acceptance "
+                               f"criteria unmet: {'; '.join(f'«{c}»' for c in unmet[:4])}. Its last words: {_short_text(res.get('summary'), 200)} "
+                               "If the role cannot meet such a criterion (no tool, not its to do), change the criterion or give that "
+                               "part to another role; else re-scope the task or close it.", task_id=t["id"], blocks=[t["id"]])
+                self.store.event("task.partial_same_unmet", t["id"], "dispatcher", {"unmet": [c[:160] for c in unmet[:6]], "role": role})
+                log.warning("%s: %s blocked: partial twice with the same unmet criteria — question to the PO", self.p.slug, t["id"])
+                return True
             if limit and streak >= limit:
                 # 28.11, pokerbr К4: each partial said something new, so «the same partial twice» never fired and the task
                 # ran seven times; a count of partial results in a row stops it whatever the summaries say
                 self.store.transition(t["id"], "blocked", "dispatcher", f"{streak} partial results in a row (cycle.guards.partial_limit {limit}): stuck",
                                       force=True, assignee_run=None)
                 self.store.ask(from_=role, to="po", question=f"Task {t['id']} returned a partial result {streak} times in a row; the last: "
-                               f"{_short_text(res.get('summary'), 300)} Say what it lacks (a tool, an access, a smaller scope): re-scope it, "
-                               "split it, or close it.", task_id=t["id"], blocks=[t["id"]])
+                               f"{_short_text(res.get('summary'), 300)}"
+                               + (f" Unmet criteria: {'; '.join(f'«{c}»' for c in unmet[:4])}." if unmet else "")
+                               + " Say what it lacks (a tool, an access, a smaller scope): re-scope it, split it, or close it.",
+                               task_id=t["id"], blocks=[t["id"]])
                 self.store.event("task.partial_limit", t["id"], "dispatcher", {"streak": streak, "limit": limit, "role": role})
                 log.warning("%s: %s blocked after %d partial results in a row — question to the PO", self.p.slug, t["id"], streak)
                 return True
@@ -4999,6 +5024,26 @@ def over_budget(rr: RunResult) -> bool:
 def previous_no_commit(t: dict[str, Any]) -> bool:
     """True when the task has any earlier no-commit record, however many re-readies lie in between."""
     return no_commit_count(t) > 0
+
+
+def unmet_criteria(res: dict[str, Any] | None) -> list[str]:
+    """The acceptance criteria a result's own `self_check` marks as not met, as the role wrote them."""
+    return [" ".join(str(c.get("criterion") or "").split())[:200] for c in (res or {}).get("self_check") or []
+            if isinstance(c, dict) and c.get("met") is False and str(c.get("criterion") or "").strip()]
+
+
+def same_unmet(t: dict[str, Any], res: dict[str, Any]) -> bool:
+    """True when the result before this one was partial too and left the same NUMBER of criteria unmet at the same places
+    of `self_check` — the role words a criterion a little differently each time («… observation filed» / «… developer
+    observation filed»), its place in the list does not move. `t` is the task before this result was recorded."""
+    prev = (t.get("results") or [])[-1:] or [{}]
+    if prev[0].get("status") != "partial":
+        return False
+
+    def places(r: dict[str, Any]) -> list[int]:
+        return [i for i, c in enumerate(r.get("self_check") or []) if isinstance(c, dict) and c.get("met") is False]
+    now, before = places(res), places(prev[0])
+    return bool(now) and now == before and len(res.get("self_check") or []) == len(prev[0].get("self_check") or [])
 
 
 def partial_streak(t: dict[str, Any]) -> int:
