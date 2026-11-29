@@ -145,6 +145,38 @@
      }
     }
    }
+  },
+  "variants": {
+   "type": "array",
+   "maxItems": 3,
+   "description": "before_mode_launch only, optional: the three variants of the walks when the PO wants other than the product's default (window, reading style, examples)",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "walk",
+     "size",
+     "reading"
+    ],
+    "properties": {
+     "walk": {
+      "type": "string",
+      "maxLength": 4
+     },
+     "size": {
+      "type": "string",
+      "maxLength": 12
+     },
+     "reading": {
+      "type": "string",
+      "maxLength": 120
+     },
+     "examples": {
+      "type": "string",
+      "maxLength": 300
+     }
+    }
+   }
   }
  }
 }

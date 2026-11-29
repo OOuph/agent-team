@@ -1,0 +1,188 @@
+{
+ "product_url": "https://hittheline.com",
+ "state": "Static site, no forms, no scripts. Ten leagues; Championship, Primeira Liga and Ligue 2 are open to search, the other seven have team pages with noindex (reachable from the league hub only). Old line addresses are deliberate «Moved» pages. Tasks T-0178…T-0182 from the trial of 29.11 must be live: the build commit is named in the run request.",
+ "reason": "before_mode_launch",
+ "sizes": [
+  "390x844",
+  "1280x720",
+  "1920x1080"
+ ],
+ "paid_actions_allowed": 0,
+ "want_before_after": true,
+ "goals": [
+  {
+   "id": "line-answer",
+   "as_user": "I want to know how often my team goes over the line",
+   "persona": "first visit, follows football, has never seen the site",
+   "entry": "search «<team> corners stats» → the team's metric page (open leagues); the league summary page for noindex leagues",
+   "success": "the k-of-n answer and the percentage are seen in the window",
+   "frequency": 5,
+   "importance": 3,
+   "weight_source": "assumed",
+   "weight_note": "operator's assumption 29.11; search demand map (volumes, not our traffic) points at «team + corners/cards stats»"
+  },
+  {
+   "id": "next-match",
+   "as_user": "I want to look at the next match of my team",
+   "persona": "first visit, follows football, has never seen the site",
+   "entry": "the team page, or the home page",
+   "success": "the match page with both teams on the main lines is open",
+   "frequency": 3,
+   "importance": 3,
+   "weight_source": "assumed",
+   "weight_note": "operator's assumption 29.11; named by the owner as the example goal"
+  },
+  {
+   "id": "vs-landing",
+   "as_user": "I want to compare the two teams before the match",
+   "persona": "first visit, follows football, has never seen the site",
+   "entry": "search «<team A> vs <team B> stats» → the match page",
+   "success": "the rates of both teams on one line are seen side by side",
+   "frequency": 3,
+   "importance": 3,
+   "weight_source": "assumed",
+   "weight_note": "operator's assumption 29.11; search demand map names «team A vs team B stats»"
+  },
+  {
+   "id": "vs-equals",
+   "as_user": "I want to understand what «Against equals» tells me",
+   "persona": "first visit, follows football, has never seen the site",
+   "entry": "the team page, the block «Against equals»",
+   "success": "the person can say what «equals» are and which number to compare with which",
+   "frequency": 3,
+   "importance": 3,
+   "weight_source": "assumed",
+   "weight_note": "added by the product's operator 29.11: the site's main distinct feature, new to every visitor"
+  },
+  {
+   "id": "other-line",
+   "as_user": "I want another line or another metric of the same team",
+   "persona": "first visit, follows football, has never seen the site",
+   "entry": "the team page",
+   "success": "the other line or metric of the same team is open",
+   "frequency": 4,
+   "importance": 2,
+   "weight_source": "assumed",
+   "weight_note": "operator's assumption 29.11"
+  },
+  {
+   "id": "find-team",
+   "as_user": "I want to find my team from the home page",
+   "persona": "first visit, follows football, has never seen the site",
+   "entry": "the home page",
+   "success": "the team's page is open",
+   "frequency": 3,
+   "importance": 2,
+   "weight_source": "assumed",
+   "weight_note": "operator's assumption 29.11"
+  },
+  {
+   "id": "league-top",
+   "as_user": "I want to see which teams of a league go over a line most often",
+   "persona": "first visit, follows football, has never seen the site",
+   "entry": "the league page",
+   "success": "the ranked table for one line is seen",
+   "frequency": 3,
+   "importance": 2,
+   "weight_source": "assumed",
+   "weight_note": "operator's assumption 29.11"
+  },
+  {
+   "id": "home-away",
+   "as_user": "I want home and away and the halves",
+   "persona": "first visit, follows football, has never seen the site",
+   "entry": "the team page",
+   "success": "home and away rates and the by-half numbers are seen",
+   "frequency": 3,
+   "importance": 2,
+   "weight_source": "assumed",
+   "weight_note": "operator's assumption 29.11"
+  },
+  {
+   "id": "trust",
+   "as_user": "I want to know how fresh the numbers are and how they are counted",
+   "persona": "first visit, follows football, has never seen the site",
+   "entry": "any page",
+   "success": "the date of the data and the counting rule are found",
+   "frequency": 2,
+   "importance": 3,
+   "weight_source": "assumed",
+   "weight_note": "operator's assumption 29.11"
+  },
+  {
+   "id": "streaks",
+   "as_user": "I want the current streaks of a league",
+   "persona": "first visit, follows football, has never seen the site",
+   "entry": "the home page or the league page",
+   "success": "the list of current runs of the league is open",
+   "frequency": 2,
+   "importance": 2,
+   "weight_source": "assumed",
+   "weight_note": "operator's assumption 29.11; the demand map shows almost no queries about streaks"
+  },
+  {
+   "id": "trend-of-day",
+   "as_user": "I want to understand the «Trend of the day» and get to that team",
+   "persona": "first visit, follows football, has never seen the site",
+   "entry": "the home page",
+   "success": "the person can say what the trend means and the team's page is open",
+   "frequency": 2,
+   "importance": 2,
+   "weight_source": "assumed",
+   "weight_note": "added by the product's operator 29.11"
+  },
+  {
+   "id": "match-after",
+   "as_user": "I want to see whether the line was hit in a played match",
+   "persona": "first visit, follows football, has never seen the site",
+   "entry": "a match page dated before the last round",
+   "success": "«what the numbers said → what happened» is understood for one line",
+   "frequency": 2,
+   "importance": 2,
+   "weight_source": "assumed",
+   "weight_note": "added by the product's operator 29.11"
+  },
+  {
+   "id": "last-round",
+   "as_user": "I want what changed in the last round",
+   "persona": "first visit, follows football, has never seen the site",
+   "entry": "the league page",
+   "success": "the page of the latest round is open",
+   "frequency": 1,
+   "importance": 1,
+   "weight_source": "assumed",
+   "weight_note": "operator's assumption 29.11"
+  },
+  {
+   "id": "leagues",
+   "as_user": "I want to compare the leagues",
+   "persona": "first visit, follows football, has never seen the site",
+   "entry": "the home page",
+   "success": "the table of leagues by one metric is seen",
+   "frequency": 1,
+   "importance": 1,
+   "weight_source": "assumed",
+   "weight_note": "operator's assumption 29.11; almost no search demand"
+  }
+ ],
+ "variants": [
+  {
+   "walk": "A",
+   "size": "390x844",
+   "reading": "reads every label before acting",
+   "examples": "Championship, corners"
+  },
+  {
+   "walk": "B",
+   "size": "1280x720",
+   "reading": "scans the headings, acts on the first plausible control",
+   "examples": "Premier League (noindex team pages: enter by the league summary), cards and btts, a played match"
+  },
+  {
+   "walk": "C",
+   "size": "1920x1080",
+   "reading": "impatient: reads no body text",
+   "examples": "Primeira Liga, goals, streaks and form"
+  }
+ ]
+}
