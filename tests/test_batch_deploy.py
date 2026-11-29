@@ -238,3 +238,26 @@ def test_a_manual_deploy_does_not_disturb_the_batch_and_nothing_pending_deploys_
     dry = Cycle(st, p, None, "c2", dry_run=True)
     assert dry.deploy_batch("dry") is False
     dry.store.close()
+
+
+def test_with_keep_newer_the_batch_takes_the_products_origin_before_it_reads_the_head(tmp_path: Path, monkeypatch):
+    """29.11 16:25, ai-battles: the batch timer deployed the clone's head, an ancestor of the operator's hotfix that was live.
+    With `deploy.keep_newer` the clone takes origin first; the head it deploys is what origin has."""
+    order: list[str] = []
+    for name, deploy in (("on", {**BATCH, "keep_newer": True}), ("off", dict(BATCH))):
+        st, p, ids, host = _setup(tmp_path / name, monkeypatch, 1, deploy=deploy)
+        cyc = Cycle(st, p, Dev(), "c1")
+        real = cyc.deploy_batch
+        monkeypatch.setattr(cyc, "deploy_batch", lambda why: False)
+        cyc.run(["execute"])                                                     # merged and waiting for the batch
+        monkeypatch.setattr(cyc, "deploy_batch", real)
+        order.clear()
+        took = gitops.take_origin
+        monkeypatch.setattr(gitops, "take_origin", lambda repo, base="main": order.append("origin") or took(repo, base))
+        real_run = servicedeploy.run
+        monkeypatch.setattr(servicedeploy, "run", lambda product, **k: order.append("deploy") or real_run(product, **k))
+        assert cyc.deploy_batch("the timer") is True
+        assert order == (["origin", "deploy"] if name == "on" else ["deploy"]), (name, order)
+        assert _t(p, ids[0])["deployed_sha"] == gitops.head(p.repo_dir)
+        cyc.store.close()
+        monkeypatch.undo()

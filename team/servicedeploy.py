@@ -40,12 +40,14 @@ OUTPUT_TAIL_CHARS = 2500
 EXIT_NOTHING_TO_DO = 10
 EXIT_HEALTH_FAILED = 20
 EXIT_NGINX_FAILED = 21
+EXIT_LIVE_NOT_BEHIND = 31                                            # `deploy.keep_newer`: the live commit is not an ancestor of the asked one — nothing was pushed or deployed
 EXIT_PUSH_FAILED = 30                                                # the commit did not reach the game host's bare repository
 PUSH_TIMEOUT_S = 180
 GIT_SSH_COMMAND = "ssh -o BatchMode=yes -o ConnectTimeout=15"
 EXIT_MEANING = {EXIT_NOTHING_TO_DO: "already live", EXIT_HEALTH_FAILED: "health check failed: the new release was stopped, the live one is untouched",
                 EXIT_NGINX_FAILED: "nginx refused the new upstream; previous one restored", 64: "usage error", 1: "install/build/clone failed",
-                EXIT_PUSH_FAILED: "the commit could not be pushed to the game host; nothing was deployed"}
+                EXIT_PUSH_FAILED: "the commit could not be pushed to the game host; nothing was deployed",
+                EXIT_LIVE_NOT_BEHIND: "the game host is on a commit the asked one does not contain; nothing was pushed or deployed"}
 
 RunFn = Callable[..., subprocess.CompletedProcess]
 
@@ -106,14 +108,56 @@ def pushes(product: Product) -> bool:
     return bool(product.deploy_origin) and product.deploy_host not in LOCAL_HOSTS
 
 
-def push_command(product: Product, *, sha: str = "") -> list[str]:
-    """`git -C <clone> push --force <host>:<origin> <sha or branch>:refs/heads/<branch>` — the game host's bare repository
-    is a mirror of what the dispatcher decided to deploy, so a forced update is right (a rollback never pushes)."""
+def push_command(product: Product, *, sha: str = "", force: bool = True) -> list[str]:
+    """`git -C <clone> push [--force] <host>:<origin> <sha or branch>:refs/heads/<branch>`. Without `deploy.keep_newer`
+    the push is forced, as before: the game host's bare repository mirrors what the dispatcher decided to deploy (a
+    rollback never pushes). With it the push is a plain one — git itself refuses to move the host's branch back or
+    aside — unless the operator asked for `--force` by hand."""
     src = sha or f"refs/heads/{product.deploy_branch}"
-    return ["git", "-C", str(product.repo_dir), "push", "--force", f"{product.deploy_host}:{product.deploy_origin}", f"{src}:refs/heads/{product.deploy_branch}"]
+    return ["git", "-C", str(product.repo_dir), "push", *(["--force"] if force else []), f"{product.deploy_host}:{product.deploy_origin}",
+            f"{src}:refs/heads/{product.deploy_branch}"]
 
 
-def _push(product: Product, sha: str, runner: RunFn) -> tuple[int, str, list[str]]:
+def live_commit(product: Product, runner: RunFn = subprocess.run) -> str:
+    """The commit the game host's branch is on (`git ls-remote` over ssh), "" when it cannot be read."""
+    env = {**clean_env(), "GIT_SSH_COMMAND": GIT_SSH_COMMAND, "GIT_TERMINAL_PROMPT": "0"}
+    try:
+        cp = runner(["git", "ls-remote", f"{product.deploy_host}:{product.deploy_origin}", f"refs/heads/{product.deploy_branch}"],
+                    capture_output=True, text=True, timeout=PUSH_TIMEOUT_S, env=env)
+    except (subprocess.TimeoutExpired, OSError):
+        return ""
+    line = (cp.stdout or "").strip().splitlines()[:1] if int(cp.returncode) == 0 else []
+    return line[0].split()[0] if line and len(line[0].split()[0]) >= 7 else ""
+
+
+def behind_live(product: Product, sha: str, runner: RunFn = subprocess.run) -> tuple[str, str]:
+    """`deploy.keep_newer`: where the asked commit stands against the live one — ("", "") the live one is its ancestor or
+    the same or unknown to the host (go on); ("contained", live) the live commit already holds the asked one (nothing to
+    deploy); ("aside", live) neither holds the other, or the live commit is not in the clone even after a fetch of the
+    product's origin (do not touch the host)."""
+    live = live_commit(product, runner)
+    if not live or not sha or live == sha:
+        return "", live
+    env = {**clean_env(), "GIT_TERMINAL_PROMPT": "0"}
+    git = ["git", "-C", str(product.repo_dir)]
+
+    def ok(*args: str) -> bool:
+        try:
+            return int(runner([*git, *args], capture_output=True, text=True, timeout=PUSH_TIMEOUT_S, env=env).returncode) == 0
+        except (subprocess.TimeoutExpired, OSError):
+            return False
+    if not ok("cat-file", "-e", f"{live}^{{commit}}"):
+        ok("fetch", "--quiet", "origin")                              # an operator's hotfix lives on the product's origin
+        if not ok("cat-file", "-e", f"{live}^{{commit}}"):
+            return "aside", live
+    if ok("merge-base", "--is-ancestor", live, sha):
+        return "", live                                               # the usual case: the asked commit is ahead of the live one
+    if ok("merge-base", "--is-ancestor", sha, live):
+        return "contained", live
+    return "aside", live
+
+
+def _push(product: Product, sha: str, runner: RunFn, force: bool = True) -> tuple[int, str, list[str]]:
     """Fetch the product's origin when the commit is not in the local clone yet (a manual deploy of a commit pushed by a
     human), then push it to the game host. Returns (exit code, output, the push command)."""
     env = {**clean_env(), "GIT_SSH_COMMAND": GIT_SSH_COMMAND, "GIT_TERMINAL_PROMPT": "0"}
@@ -123,7 +167,7 @@ def _push(product: Product, sha: str, runner: RunFn) -> tuple[int, str, list[str
         if int(have.returncode) != 0:
             fetched = runner(["git", "-C", str(product.repo_dir), "fetch", "--quiet", "origin"], capture_output=True, text=True, timeout=PUSH_TIMEOUT_S, env=env)
             out += f"(commit {sha[:12]} not in the local clone: fetched origin, exit {fetched.returncode})\n" + (fetched.stderr or "")
-    cmd = push_command(product, sha=sha)
+    cmd = push_command(product, sha=sha, force=force)
     log.info("%s: push to the game host: %s", product.slug, " ".join(cmd))
     try:
         cp = runner(cmd, capture_output=True, text=True, timeout=PUSH_TIMEOUT_S, env=env)
@@ -153,8 +197,25 @@ def run(product: Product, *, sha: str = "", rollback: bool = False, force: bool 
     cmd = command(product, sha=sha, rollback=rollback, force=force)
     t0 = time.monotonic()
     push_out = ""
+    keep = product.deploy_keep_newer and not force                   # `--force` by hand is the operator's word: as before
+    if pushes(product) and not rollback and keep:
+        where, live = behind_live(product, sha, runner)
+        if where:
+            note = (f"the game host is on {live[:12]}, which already contains {sha[:12]}: nothing pushed, nothing deployed" if where == "contained" else
+                    f"the game host is on {live[:12]}, which {sha[:12]} does not contain: nothing pushed, nothing deployed — take the "
+                    "product's origin into the clone first")
+            log.warning("%s: deploy of %s not done: %s", product.slug, sha[:12], note)
+            res = DeployResult(ok=False, sha=live if where == "contained" else sha, exit_code=EXIT_NOTHING_TO_DO if where == "contained" else EXIT_LIVE_NOT_BEHIND,
+                               output=note, error=note, duration_s=time.monotonic() - t0, command=["git", "ls-remote"])
+            if log_path is not None:
+                try:
+                    log_path.parent.mkdir(parents=True, exist_ok=True)
+                    log_path.write_text(note + "\n", encoding="utf-8")
+                except OSError:
+                    pass
+            return res
     if pushes(product) and not rollback:                              # a rollback redeploys a release the host already has
-        code, push_out, push_cmd = _push(product, sha, runner)
+        code, push_out, push_cmd = _push(product, sha, runner, force=not keep)
         if code != 0:
             err = f"push to {product.deploy_host}:{product.deploy_origin} failed (exit {code})"
             log.error("%s: %s", product.slug, err)

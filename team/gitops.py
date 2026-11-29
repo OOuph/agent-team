@@ -399,6 +399,16 @@ def merge_and_push(repo_dir: Path, task_id: str, base: str = "main", worktree: P
     return sha
 
 
+def take_origin(repo_dir: Path, base: str = "main") -> str:
+    """Fast-forward the clone's base branch to what the product's origin has, when origin is ahead (an operator's hotfix
+    pushed by hand). Returns the head of the base afterwards. Never merges, never moves the base back: when the two have
+    diverged the clone is left as it is and the error is raised. Call under the cycle's repository lock."""
+    if has_remote(repo_dir):
+        park_on_base(repo_dir, base)
+        git(repo_dir, "pull", "-q", "--ff-only", "origin", base)
+    return git(repo_dir, "rev-parse", f"refs/heads/{base}").strip()
+
+
 def revert_merge(repo_dir: Path, sha: str, base: str = "main") -> str:
     git(repo_dir, "checkout", "-q", base)
     git(repo_dir, "revert", "-q", "-m", "1", "--no-edit", sha)

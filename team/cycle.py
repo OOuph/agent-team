@@ -103,7 +103,7 @@ MERGE_CONFLICT = "merge_conflict"                         # task field: the last
 CONFLICT_PROMPT_CHARS = 5000                              # of the conflict text kept on the task and shown to the author in the next prompt
 CONFLICT_NOTE_CHARS = 200                                 # of the file list in the transition note
 DEPLOY_PENDING = "deploy_pending"                         # task field (`deploy.batch: true`): merged at this ISO time, waits for the batch deploy
-DEPLOY_ENV_EXITS = (servicedeploy.EXIT_PUSH_FAILED, servicedeploy.EXIT_NGINX_FAILED, 124, 127, 255)   # the host or the way to it failed, not a commit: push, nginx, timeout, no script, ssh
+DEPLOY_ENV_EXITS = (servicedeploy.EXIT_PUSH_FAILED, servicedeploy.EXIT_LIVE_NOT_BEHIND, servicedeploy.EXIT_NGINX_FAILED, 124, 127, 255)   # the host or the way to it failed, not a commit: push, nginx, timeout, no script, ssh
 DEPLOY_ENV_RETRIES = 3                                    # batches that may fail that way before each waiting task is deployed (and blamed) on its own
 RUN_PORT_ENV = "TEAM_PORT"                                # environment of a repository role's run on a service repository: a port of its own for a server it starts
 
@@ -3706,6 +3706,13 @@ class Cycle:
             pending = self.deploy_pending_tasks()
             if not pending:
                 return False
+            if self.p.deploy_keep_newer:
+                # 29.11 16:25, ai-battles: the operator had pushed and deployed a hotfix; the clone did not have it, and
+                # the batch timer deployed the clone's head — an ANCESTOR of what was live. The clone takes origin first.
+                try:
+                    gitops.take_origin(self.p.repo_dir, self.p.repo_branch)
+                except gitops.GitError as exc:
+                    log.warning("%s: batch deploy: the product's origin was not taken into the clone: %s", self.p.slug, gitops.redact(str(exc))[:300])
             try:
                 sha = gitops.git(self.p.repo_dir, "rev-parse", f"refs/heads/{self.p.repo_branch}").strip()
             except gitops.GitError as exc:
