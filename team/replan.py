@@ -45,7 +45,12 @@ def predecessors(t: dict[str, Any]) -> list[str]:
     return uniq
 
 
-def chain(store: Any, t: dict[str, Any], depth: int = 10) -> list[dict[str, Any]]:
+CHAIN_ENDS = ("done", "owner")           # a predecessor whose replan finished: failures before it were answered by it
+CHAIN_ENDS_OWN = CHAIN_ENDS + ("exhausted",)   # … and, with `successor_runs`, one the owner was asked about: the task that
+                                               # continues it carries out a decision and counts its own failures only
+
+
+def chain(store: Any, t: dict[str, Any], depth: int = 10, ends: tuple[str, ...] = CHAIN_ENDS) -> list[dict[str, Any]]:
     """The task and the tasks it continues, newest first, up to (not including) a task whose replan finished
     (`done`/`owner`): failures before a finished replan were already answered by it."""
     out, seen, todo = [], {t.get("id")}, [t]
@@ -59,7 +64,7 @@ def chain(store: Any, t: dict[str, Any], depth: int = 10) -> list[dict[str, Any]
             prev = store.task(pid)
             if prev is None:
                 continue
-            if (prev.get("replan") or {}).get("state") in ("done", "owner"):
+            if (prev.get("replan") or {}).get("state") in ends:
                 continue
             todo.append(prev)
     return out
@@ -90,8 +95,8 @@ def failures(t: dict[str, Any]) -> int:
     return n
 
 
-def chain_failures(store: Any, t: dict[str, Any]) -> int:
-    return sum(failures(x) for x in chain(store, t))
+def chain_failures(store: Any, t: dict[str, Any], own_first: bool = False) -> int:
+    return sum(failures(x) for x in chain(store, t, ends=CHAIN_ENDS_OWN if own_first else CHAIN_ENDS))
 
 
 def tried(store: Any, t: dict[str, Any], limit: int = 8) -> list[str]:
@@ -123,7 +128,7 @@ def needs_attention(store: Any, t: dict[str, Any], threshold: int, own_first: bo
         return None
     if (t.get("replan") or {}).get("state"):
         return None                     # already in a replan (or the owner answered): the state machine owns it
-    if chain_failures(store, t) < threshold:
+    if chain_failures(store, t, own_first) < threshold:
         return None
     if replanned_before(store, t) or (is_framework_fix(t) and same_title_replanned(store, t)):
         return "owner"
