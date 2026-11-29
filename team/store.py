@@ -8,6 +8,8 @@ Every transition is appended to task["history"] with actor and note: that is the
 """
 from __future__ import annotations
 
+import copy
+
 import fcntl
 import json
 import logging
@@ -156,6 +158,13 @@ def _locked(fn: Callable[..., Any]) -> Callable[..., Any]:
     return inner
 
 
+_FAST_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)      # libyaml when the package was built with it; the same safe types
+
+
+def _parse(text: str, fast: bool) -> Any:
+    return yaml.load(text, Loader=_FAST_LOADER) if fast else yaml.safe_load(text)     # noqa: S506 — both loaders are the safe ones
+
+
 def _write(p: Path, obj: dict[str, Any]) -> None:
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(p.suffix + ".tmp")
@@ -171,6 +180,11 @@ class Store:
         for sub in ("backlog", "questions", "observations", "reviews", "digests", "metrics"):
             (self.dir / sub).mkdir(parents=True, exist_ok=True)
         self.db_path = db_path or (self.dir / "team.db")
+        # `cycle.flow.fast_store`, set by the cycle: the C parser, and what was parsed is kept per file while the file's
+        # time, size and inode stand (a write replaces the file, so all three change). Every caller gets its own copy.
+        self.fast = False
+        self._parsed: dict[str, tuple[tuple[int, int, int], Any]] = {}
+        self._parsed_lock = threading.Lock()
         self.reask_blocks = False             # `cycle.escalation.reask_blocks`, set by the cycle that opens the store
         # Thread safety (parallel lanes of one cycle, team/lanes.py invariant 4): every writing method holds `lock`
         # (re-entrant: ask → transition → event), so taking an id and writing its file is one step and two lanes never
@@ -226,16 +240,40 @@ class Store:
         sub = {"T": "backlog", "Q": "questions", "OBS": "observations", "R": "reviews"}[kind]
         return self.dir / sub / f"{id_}.yaml"
 
-    def _load_all(self, sub: str) -> list[dict[str, Any]]:
+    def _load_all(self, sub: str, states: set[str] | None = None) -> list[dict[str, Any]]:
+        """Every record of `sub`, in the order of the file names. `states` (fast store only): the records in one of these
+        states — the filter is applied before the copy is made, so a listing of the 50 ready tasks of 933 copies 50."""
         out = []
         for p in sorted((self.dir / sub).glob("*.yaml")):
             try:
-                d = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
-                if isinstance(d, dict) and d.get("id"):
-                    out.append(d)
+                if not self.fast:
+                    d = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+                    if isinstance(d, dict) and d.get("id"):
+                        out.append(d)
+                    continue
+                d = self._cached(p)
+                if isinstance(d, dict) and d.get("id") and (states is None or d.get("state") in states):
+                    out.append(copy.deepcopy(d))
             except yaml.YAMLError:
                 log.warning("unreadable %s", p)
         return out
+
+    def _cached(self, p: Path) -> Any:
+        """The parsed file, read again only when the file changed. The caller copies it before handing it out."""
+        try:
+            st = p.stat()
+        except OSError:
+            return None
+        sig = (st.st_mtime_ns, st.st_size, st.st_ino)
+        key = str(p)
+        with self._parsed_lock:
+            hit = self._parsed.get(key)
+        if hit is not None and hit[0] == sig:
+            return hit[1]
+        d = _parse(p.read_text(encoding="utf-8"), True) or {}
+        with self._parsed_lock:
+            self._parsed[key] = (sig, d)
+        return d
 
     # ------------------------------------------------------------ events
 
@@ -295,14 +333,17 @@ class Store:
     # ------------------------------------------------------------ tasks
 
     def tasks(self, states: Iterable[str] | None = None) -> list[dict[str, Any]]:
-        ts = self._load_all("backlog")
-        if states:
-            s = set(states)
+        s = set(states) if states else None
+        ts = self._load_all("backlog", s if self.fast else None)
+        if s:
             ts = [t for t in ts if t.get("state") in s]
         return ts
 
     def task(self, task_id: str) -> dict[str, Any] | None:
         p = self._path("T", task_id)
+        if self.fast:
+            d = self._cached(p) if p.exists() else None
+            return copy.deepcopy(d) if d else None
         return (yaml.safe_load(p.read_text(encoding="utf-8")) or None) if p.exists() else None
 
     @_locked
