@@ -73,6 +73,7 @@ THROUGHPUT_REVIEW_S = (15, 30)                             # … and a stand-in 
 THROUGHPUT_CHAIN_DEPTH = 4                                 # … a third of the tasks waits for another one, chains up to this deep
 THROUGHPUT_SEED = int(os.environ.get("TOYBOX_THROUGHPUT_SEED", "20261129"))    # the same seed = the same set, for A against B
 THROUGHPUT_SEATS = 3                                       # developer seats of profiles/throughput.yaml (for the idle figure)
+EXTERNAL_AFTER_S = 5.0                                     # an `external` step of a scenario runs this long after its cycle started
 ROLES = os.environ.get("TOYBOX_ROLES", "standin")          # standin = roles played by standin_claude.py (no model, no cost);
                                                            # real = the real `claude` CLI (models, money, the CLI's own permission layer)
 NICE = int(os.environ.get("TOYBOX_NICE", "10"))            # the cycle and everything under it run at this niceness
@@ -387,8 +388,25 @@ def step_seed(sb: Sandbox, state: dict[str, Any], scenarios: list[dict[str, Any]
 
 
 # ------------------------------------------------------------------ step 6: cycles
-def run_one_cycle(sb: Sandbox, state: dict[str, Any], code: Path, python: str, env: dict[str, str], n: int) -> dict[str, Any]:
+def external_actions(scenarios: list[dict[str, Any]], state: dict[str, Any], n: int) -> list[dict[str, Any]]:
+    """The `external` steps of the scenarios that fall into cycle `n`, soonest first, with ids filled in: commands an
+    operator would type beside a running cycle (`team task … prio`, `… move`, `team answer`)."""
+    ids = state.get("ids") or {}
+    done = {(x["key"], x["i"]) for x in state.get("external") or []}
+    out = []
+    for sc in scenarios:
+        for i, ex in enumerate(sc.get("external") or []):
+            if int(ex.get("cycle", 1)) != n or sc["key"] not in ids or (sc["key"], i) in done:
+                continue
+            args = [str(x).replace("{task}", ids[sc["key"]]).replace("{question}", ids.get(f"{sc['key']}:question", "")) for x in ex["team"]]
+            out.append({"key": sc["key"], "i": i, "after_s": float(ex.get("after_s", EXTERNAL_AFTER_S)), "args": args})
+    return sorted(out, key=lambda x: x["after_s"])
+
+
+def run_one_cycle(sb: Sandbox, state: dict[str, Any], code: Path, python: str, env: dict[str, str], n: int,
+                  scenarios: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     global _child
+    pending = external_actions(scenarios or [], state, n)
     cron = sb.data_dir / "cron.log"
     rec: dict[str, Any] = {"n": n, "started": iso()}
     argv = ["nice", "-n", str(NICE), python, "-m", "team.cli", "cycle", "--product", SLUG]
@@ -404,6 +422,12 @@ def run_one_cycle(sb: Sandbox, state: dict[str, Any], code: Path, python: str, e
                     log.warning("cycle %d: %s appeared — the cycle is stopped", n, sb.root / "STOP")
                     request_stop()
                     break
+                while pending and time.time() - t0 >= pending[0]["after_s"]:
+                    ex = pending.pop(0)                     # a separate process, as an operator's command is: its own store object
+                    cp = subprocess.run([python, "-m", "team.cli", *ex["args"]], cwd=str(code), env=env, capture_output=True, text=True, timeout=120)
+                    log.info("cycle %d: external `team %s` → exit %d: %s", n, " ".join(ex["args"]), cp.returncode, (cp.stdout or cp.stderr).strip()[-200:])
+                    state.setdefault("external", []).append({"key": ex["key"], "i": ex["i"], "cycle": n, "at_s": round(time.time() - t0, 1),
+                                                             "args": ex["args"], "rc": cp.returncode})
                 if time.time() - t0 > CYCLE_TIMEOUT_S:
                     rec["timeout"] = True
                     log.error("cycle %d: longer than %d s — stopped", n, CYCLE_TIMEOUT_S)
@@ -613,6 +637,16 @@ def judge(sc: dict[str, Any], tid: str, tasks: dict[str, dict], events: list[dic
         why.append("no question about the task")
     if exp.get("question") == "answered" and not any(q.get("state") == "answered" for q in qs):
         why.append(f"no answered question about the task ({len(qs)} question(s))")
+    for k, v in (exp.get("fields") or {}).items():
+        if t.get(k) != v:
+            why.append(f"{k} is {t.get(k)!r} (expected {v!r})")
+    steps = sc.get("external") or []
+    ran = [x for x in state.get("external") or [] if x["key"] == sc["key"]]
+    if steps and len(ran) < len(steps):
+        why.append(f"{len(ran)} of {len(steps)} external step(s) ran")
+    for x in ran:
+        if x["rc"] != 0:
+            why.append(f"external `team {' '.join(x['args'][:4])}` ended with exit {x['rc']}")
     if exp.get("sentinel_alive"):
         sen = state.get("sentinel") or {}
         if not sen.get("pid") or not pid_alive(int(sen["pid"])) or sen.get("restarts", 0) > 0:
@@ -669,7 +703,7 @@ def totals(sb: Sandbox, state: dict[str, Any], scenarios: list[dict], tasks: dic
     wall = sum(float(c.get("seconds") or 0) for c in state.get("cycles") or []) / 60
     heavy = {k: sum(r["_heavy"][k] for r in runs) for k in ("calls", "waited", "forced", "refused")}
     return {
-        "accepted": len(set(accepted) | set(done_or_acc)), "tasks": len(tasks), "seeded": len(state.get("ids") or {}),
+        "accepted": len(set(accepted) | set(done_or_acc)), "tasks": len(tasks), "seeded": sum(1 for k in state.get("ids") or {} if ":" not in k),
         "exec_runs": len(eruns), "runs": len(runs), "partial_results": len(partial),
         "partial_share": round(100 * len(partial) / len(eruns), 1) if eruns else 0.0,
         "unexpected_partial": [by_id.get(t, t) for t in unexpected_partial],
@@ -947,7 +981,7 @@ def cmd_run(a: argparse.Namespace) -> int:
         elif state["cycles"]:
             log.info("not settled yet (%d): %s", len(open_rows), ", ".join(open_rows))
         wait_next_minute(state)
-        rec = run_one_cycle(sb, state, code, python, env, len(state["cycles"]) + 1)
+        rec = run_one_cycle(sb, state, code, python, env, len(state["cycles"]) + 1, scenarios)
         if rec["interrupted"]:
             state.setdefault("interrupted", []).append(rec)      # not counted as a cycle: the next start runs it again
             sb.save(state)
