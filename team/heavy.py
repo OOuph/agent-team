@@ -34,6 +34,8 @@ DEFAULT_WAIT_S = 1800             # how long to wait for another heavy run to en
 POLL_S = 2.0
 EX_TEMPFAIL = 75
 SLICE = "team-heavy.slice"        # the slice of the user's systemd all heavy runs share (it nests under team.slice)
+ROLES_SLICE = "team-roles.slice"  # `cycle.isolation`: the slice of the runs of the roles; each run is a scope of its own in it
+UNIT_RE_BAD = r"[^A-Za-z0-9:_.-]"  # what a systemd unit name may not hold: replaced by `-`
 PROBE_TIMEOUT_S = 15              # how long the trial start in the slice, and the setting of its quota, may take
 
 
@@ -70,6 +72,56 @@ def scope_prefix(quota: int, env: dict[str, str] | None = None, weight: int = 0)
     if cp.returncode != 0:
         return [], f"the trial start ended with {cp.returncode}: {(cp.stderr or cp.stdout).strip()[:160]}"
     return prefix, ""
+
+
+def unit_name(run_id: str) -> str:
+    """The scope of one run: `team-run-<run id>`, with what a unit name may not hold replaced."""
+    import re
+    return "team-run-" + re.sub(UNIT_RE_BAD, "-", str(run_id))[:180]
+
+
+def run_scope_prefix(unit: str, props: list[str] | None = None, env: dict[str, str] | None = None) -> tuple[list[str], str]:
+    """(what to put in front of a role's command so that it runs as the scope `unit` in ROLES_SLICE, "") — or ([], why
+    not), after a trial start as in `scope_prefix`."""
+    exe = shutil.which("systemd-run", path=(env or os.environ).get("PATH"))
+    if not exe:
+        return [], "systemd-run is not on this machine"
+    base = [exe, "--user", "--scope", "--quiet", "--collect", f"--slice={ROLES_SLICE}"]
+    for p in props or []:
+        base += ["-p", p]
+    try:
+        cp = subprocess.run([*base, "--", "true"], env=scope_env(env), capture_output=True, text=True, timeout=PROBE_TIMEOUT_S)
+    except (OSError, subprocess.SubprocessError) as exc:
+        return [], f"the trial start failed: {str(exc)[:160]}"
+    if cp.returncode != 0:
+        return [], f"the trial start ended with {cp.returncode}: {(cp.stderr or cp.stdout).strip()[:160]}"
+    return [*base, f"--unit={unit}", "--"], ""
+
+
+def stop_units(pattern: str, env: dict[str, str] | None = None) -> str:
+    """End every scope of the user whose name matches `pattern` (`team-run-<id>*`): the processes a run left behind and
+    the heavy runs it started. "" = asked; else why not. Units that are gone already are not an error."""
+    exe = shutil.which("systemctl", path=(env or os.environ).get("PATH"))
+    if not exe:
+        return "systemctl is not on this machine"
+    try:
+        cp = subprocess.run([exe, "--user", "stop", "--no-block", pattern], env=scope_env(env), capture_output=True, text=True, timeout=PROBE_TIMEOUT_S)
+    except (OSError, subprocess.SubprocessError) as exc:
+        return f"not stopped: {str(exc)[:160]}"
+    return "" if cp.returncode == 0 else f"not stopped ({cp.returncode}): {(cp.stderr or cp.stdout).strip()[:160]}"
+
+
+def set_slice_weight(slice_name: str, weight: int, env: dict[str, str] | None = None) -> str:
+    """The share of a slice against its sibling when both want the processor ("" = done, else why not). Runtime only."""
+    exe = shutil.which("systemctl", path=(env or os.environ).get("PATH"))
+    if not exe:
+        return "systemctl is not on this machine"
+    try:
+        cp = subprocess.run([exe, "--user", "set-property", "--runtime", slice_name, f"CPUWeight={int(weight)}"], env=scope_env(env),
+                            capture_output=True, text=True, timeout=PROBE_TIMEOUT_S)
+    except (OSError, subprocess.SubprocessError) as exc:
+        return f"the weight was not set: {str(exc)[:160]}"
+    return "" if cp.returncode == 0 else f"the weight was not set ({cp.returncode}): {(cp.stderr or cp.stdout).strip()[:160]}"
 
 
 def set_slice_quota(quota: int, env: dict[str, str] | None = None) -> str:
@@ -135,6 +187,9 @@ def main(argv: list[str] | None = None) -> int:
     waited = time.monotonic() - t0
     quota = _num("TEAM_HEAVY_CPU_QUOTA", 0, 0, 6400)
     prefix, why = scope_prefix(quota, weight=_num("TEAM_HEAVY_CPU_WEIGHT", 0, 0, 10000))
+    run_unit = os.environ.get("TEAM_RUN_UNIT", "")
+    if prefix and run_unit:                        # `cycle.isolation`: named after the run, so ending the run ends this too
+        prefix = [*prefix[:-1], f"--unit={run_unit}-heavy-{os.getpid()}", "--"]
     if quota and not prefix:
         print(f"team-heavy: the shared processor limit is not in use ({why}); the command runs without it.", file=sys.stderr, flush=True)
     print(f"team-heavy: started after {waited:.0f}s of waiting, at nice {nice}"

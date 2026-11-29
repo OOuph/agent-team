@@ -140,7 +140,8 @@ class Runner:
     def run(self, role: str, prompt: str, schema: dict[str, Any] | None, *, model: str | None = None, max_usd: float,
             max_turns: int | None = None, cwd: Path, allowed_tools: list[str] | None = None, env_extra: dict[str, str] | None = None,
             timeout_s: int | None = None, inactivity_s: int | None = None, disallowed_tools: list[str] | None = None,
-            add_dirs: list[Path] | None = None, run_dir: Path | None = None, run_id: str = "", loop_repeats: int = 0) -> RunResult:
+            add_dirs: list[Path] | None = None, run_dir: Path | None = None, run_id: str = "", loop_repeats: int = 0,
+            argv_prefix: list[str] | None = None) -> RunResult:
         if role not in self.roles:
             return RunResult(False, None, None, 0.0, 0, f"role {role!r} is not defined")
         rdef = self.roles[role]
@@ -183,6 +184,8 @@ class Runner:
                 log.warning("claude.auth=api_key but ANTHROPIC_API_KEY is not set")
         elif auth == "login":                             # the CLI's own interactive login on this machine (a Mac)
             env.pop("ANTHROPIC_API_KEY", None)
+        if argv_prefix:                                   # `cycle.isolation`: the run starts as its own systemd scope (team/heavy.py)
+            argv = [*argv_prefix, *argv]
         cwd.mkdir(parents=True, exist_ok=True)
         timeout_s = int(timeout_s or self.cfg.get("timeout_s", 1500))
         inactivity_s = int(inactivity_s or self.cfg.get("inactivity_s", 300))
