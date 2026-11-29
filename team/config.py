@@ -36,7 +36,10 @@ ESCALATION_DEFAULTS: dict[str, bool] = {"needs_context": False, "review_return":
                                         # the lifecycle table's F-02 (28.11): `reask_blocks` true = a question a task repeats
                                         # after it was answered opens a new question that blocks the task (to the owner from
                                         # the second repeat) instead of leaving it to run again every cycle
-                                        "reask_blocks": False}   # `cycle.escalation`, see DEFAULTS
+                                        "reask_blocks": False,
+                                        # the lifecycle table's F-15 (28.11): `successor_runs` true = a task with no failed
+                                        # attempt of its own is not stopped as stuck for the failures of the tasks it continues
+                                        "successor_runs": False}   # `cycle.escalation`, see DEFAULTS
 DUPLICATES_DEFAULTS: dict[str, bool] = {"closed_list": False, "closed_check": False}   # `cycle.duplicates`, see DEFAULTS
 VISIBLE_DEFAULTS: dict[str, bool] = {"review_before_merge": False, "redesign_gate": False}   # `cycle.visible`, see DEFAULTS
 # `cycle.queue` (rework slice 9): the PO cuts tasks ahead

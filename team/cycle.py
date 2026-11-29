@@ -2906,7 +2906,7 @@ class Cycle:
             self.store.save_task(t)
             return False
         cfg = self.replan_cfg()
-        what = replan.needs_attention(self.store, t, int(cfg["threshold"]))
+        what = replan.needs_attention(self.store, t, int(cfg["threshold"]), own_first=self.p.escalation_cfg["successor_runs"])
         if what is None:
             return False
         n = replan.chain_failures(self.store, t)
