@@ -103,6 +103,8 @@ cycle:
     refill_while_running: true
     early_execute: true
     retake: true
+    fast_store: true           # ветка fast-store-skip-waiting: быстрый разбор файлов задач, разобранное держится до смены файла
+    skip_waiting: true         # там же: место не берёт готовую задачу, у которой зависимость ещё в работе
     max_utilization: 0.95
   po_prompt:
     compact_finished: true

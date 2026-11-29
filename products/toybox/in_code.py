@@ -56,6 +56,7 @@ def seed(req: dict) -> dict:
                 raise SystemExit(f"{key}: depends on {dep}, which is not seeded before it — order scenarios.yaml")
             deps.append(ids[dep])
         state = t.pop("state", "ready")
+        owner_question = t.pop("question_to_owner", None)
         extra = {k: t.pop(k) for k in list(t) if k in ("visible", "repo_only", "playtest", "redesign", "new_function")}
         created = store.create_task(
             title=t["title"], type_=t.get("type", "feature"), problem=t.get("problem", ""), scope=t.get("scope", ""),
@@ -70,6 +71,11 @@ def seed(req: dict) -> dict:
             store.save_task(cur)
         if state == "rejected":
             store.transition(created["id"], "rejected", SEED_ACTOR, f"toybox scenario {key}: seeded as rejected", force=True)
+        if owner_question:
+            # a task that waits for the owner: blocked, with an open question only the owner (or `team answer`) closes
+            store.transition(created["id"], "blocked", SEED_ACTOR, f"toybox scenario {key}: seeded as waiting for the owner", force=True)
+            q = store.ask(from_="developer", to="owner", question=str(owner_question), task_id=created["id"], blocks=[created["id"]])
+            ids[f"{key}:question"] = q["id"]
         ids[key] = created["id"]
         log.info("%s seeded as %s (%s, role %s)", key, created["id"], state, t.get("role", "developer"))
     return ids

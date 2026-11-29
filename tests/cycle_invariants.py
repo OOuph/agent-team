@@ -39,8 +39,10 @@ STOP_WAIT_S = 20.0                # … and after the limit the cycle gets this 
 CYCLE_LIMIT_S = 60.0              # И2: a scenario's cycle on the stand-in runner takes seconds
 GAME_SLOTS = {"developer": 3, "game-designer": 2, "designer": 1, "analyst": 1, "marketer": 1}      # ai-battles, 27.11
 GAME_PARALLEL = {"enabled": True, "max_runs": 6, "review_max_runs": 3, "review_reserve": 2, "overlap_roles": ["developer", "game-designer"]}
+# ("isolation", "enabled"): a run inside a systemd scope depends on the machine (no systemd on a Mac, another one on the
+# CI runner) — what the scenarios see must not; its own tests use a stand-in (tests/test_run_isolation.py)
 # ("flow", "refill_until_idle"): the trial of «a queue without the clock» (29.11) — not how the game runs; it has its own tests
-NOT_SWITCHES = {("parallel", "enabled"), ("flow", "refill_until_idle")}                          # set by GAME_PARALLEL
+NOT_SWITCHES = {("parallel", "enabled"), ("isolation", "enabled"), ("flow", "refill_until_idle")}      # ("parallel", "enabled") is set by GAME_PARALLEL
 SPEND_EPS = 1e-6
 REVIEW_GAVE_UP = ("failed review", "inconclusive")                # how the note of a task begins that its review gave up on
 

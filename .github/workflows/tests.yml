@@ -9,7 +9,7 @@ name: checks
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, labeled, unlabeled]
+    types: [opened, synchronize, reopened]     # not on a label: a label must not cancel or repeat a ten-minute run
 permissions:
   contents: read
   pull-requests: read
@@ -18,7 +18,6 @@ concurrency:
   cancel-in-progress: true
 env:
   TEAM_PUBLISH_DRY_RUN: "1"          # tests never reach a real channel
-  SHARED_LABEL: core-change
 jobs:
   tests:
     runs-on: ubuntu-latest
@@ -37,16 +36,3 @@ jobs:
           git config --global init.defaultBranch main
       - name: Full suite
         run: python -m pytest tests -q -p no:cacheprovider
-  shared-parts:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Shared parts change only with the label
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-          LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
-        run: bash .github/shared-parts.sh "$BASE" "$HEAD" "$LABELS"

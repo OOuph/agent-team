@@ -550,11 +550,34 @@ class Cycle:
             if fh is not None:
                 fh.close()
 
+    def run_scope(self, run_id: str, env: dict[str, str] | None) -> tuple[str, dict[str, Any], dict[str, str] | None]:
+        """`cycle.isolation`: (the unit of this run, what to pass to the runner, the run's environment). The run starts as
+        its own scope in the roles' slice; `team-heavy` names its scopes after the run (TEAM_RUN_UNIT), so one `stop`
+        ends them all. Where the scope cannot be made the run starts as before, with a line that says why."""
+        cfg = self.p.isolation_cfg
+        unit = heavy_mod.unit_name(run_id)
+        props = [f"MemoryMax={int(cfg['memory_max_mb'])}M"] if int(cfg["memory_max_mb"]) > 0 else []
+        try:
+            prefix, why = heavy_mod.run_scope_prefix(unit, props)
+        except Exception as exc:  # noqa: BLE001 — isolation that cannot be set up must never cost a run
+            prefix, why = [], str(exc)[:200]
+        if not prefix:
+            log.warning("%s: run %s starts outside its own scope: %s", self.p.slug, run_id, why)
+            self.store.event("run.not_isolated", run_id, "dispatcher", {"why": why[:200]})
+            return "", {}, env
+        return unit, {"argv_prefix": prefix}, {**heavy_mod.scope_env(env or {}), "TEAM_RUN_UNIT": unit}
+
     def heavy_cpu_limit(self) -> bool | None:
         """`cycle.heavy_runs.cpu_quota`: keep the slice of the heavy runs at its quota and try a start in it; the result is
         one event per cycle (`heavy.cpu_limit`), so a server where the limit does not work says so instead of running
         without it in silence. None = the setting is off. Never raises."""
         quota = int(self.p.heavy_runs_cfg["cpu_quota"])
+        iso = self.p.isolation_cfg
+        if iso["enabled"]:                        # the roles' slice against the heavy runs' slice: weights, not nice
+            for name, w in ((heavy_mod.ROLES_SLICE, iso["roles_weight"]), (heavy_mod.SLICE, iso["heavy_weight"])):
+                bad = heavy_mod.set_slice_weight(name, int(w))
+                if bad:
+                    log.warning("%s: %s: %s", self.p.slug, name, bad)
         if not quota:
             return None
         try:
@@ -660,10 +683,19 @@ class Cycle:
             with self.lanes.run_slot(label):                              # a lane holds its slot already; the main thread takes one here
                 log.info("%s: run %s time budget: timeout %ds (%s), inactivity %ds (%s)", self.p.slug, run_id, limits["timeout_s"],
                          limits["source"]["timeout_s"], limits["inactivity_s"], limits["source"]["inactivity_s"])
-                rr = self.runner.run(role, prompt, schema_obj or (schema(schema_name) if schema_name else None), max_usd=cap, cwd=cwd, model=str(model) if model else None,
-                                     allowed_tools=allowed_tools, env_extra=env, run_dir=rd, run_id=run_id, max_turns=max_turns,
-                                     timeout_s=int(limits["timeout_s"]), inactivity_s=int(limits["inactivity_s"]), **({"disallowed_tools": deny} if deny else {}),
-                                     **({"loop_repeats": int(guards["loop_repeats"])} if guards["loop"] else {}))
+                unit, iso = "", {}
+                if self.p.isolation_cfg["enabled"] and not self.dry_run:
+                    unit, iso, env = self.run_scope(run_id, env)
+                try:
+                    rr = self.runner.run(role, prompt, schema_obj or (schema(schema_name) if schema_name else None), max_usd=cap, cwd=cwd, model=str(model) if model else None,
+                                         allowed_tools=allowed_tools, env_extra=env, run_dir=rd, run_id=run_id, max_turns=max_turns,
+                                         timeout_s=int(limits["timeout_s"]), inactivity_s=int(limits["inactivity_s"]), **({"disallowed_tools": deny} if deny else {}),
+                                         **({"loop_repeats": int(guards["loop_repeats"])} if guards["loop"] else {}), **iso)
+                finally:
+                    if unit:                      # whatever the run left behind — a server, a test runner, its heavy runs — ends with it
+                        why = heavy_mod.stop_units(f"{unit}*")
+                        if why:
+                            log.warning("%s: run %s: what it left behind was not ended: %s", self.p.slug, run_id, why)
         finally:
             with self._budget_lock:                                       # the spend is booked and the reservation dropped in one step
                 if rr is not None:
@@ -2934,7 +2966,7 @@ class Cycle:
         what = replan.needs_attention(self.store, t, int(cfg["threshold"]), own_first=self.p.escalation_cfg["successor_runs"])
         if what is None:
             return False
-        n = replan.chain_failures(self.store, t)
+        n = replan.chain_failures(self.store, t, own_first=self.p.escalation_cfg["successor_runs"])
         if what == "replan":
             self.store.transition(t["id"], "blocked", "dispatcher", f"stuck: {n} failed attempts on this goal; the PO replans it with 3 alternatives",
                                   force=True, assignee_run=None, replan={"state": "asked", "at": utcnow(), "failures": n})
