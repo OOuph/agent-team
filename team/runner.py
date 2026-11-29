@@ -307,8 +307,7 @@ class Runner:
 
 def _readable(stream: Any) -> bool:
     try:
-        import select
-        r, _, _ = select.select([stream], [], [], 0)
+        r = _ready(stream, 0)
         return bool(r)
     except Exception:  # noqa: BLE001
         return False
@@ -316,11 +315,22 @@ def _readable(stream: Any) -> bool:
 
 def _readline(stream: Any, timeout: float) -> str | None:
     """A line, "" at EOF, None when nothing arrived within timeout."""
-    import select
-    r, _, _ = select.select([stream], [], [], timeout)
-    if not r:
+    if not _ready(stream, timeout):
         return None
     return stream.readline()
+
+
+def _ready(stream: Any, timeout: float) -> bool:
+    """Is there something to read within `timeout` seconds? `poll`, not `select`: select() refuses a file descriptor
+    above 1023 («filedescriptor out of range in select()»), and a process that holds many files — the test suite on
+    29.11, a dispatcher that ran for days — would lose every run to it."""
+    import select
+    if hasattr(select, "poll"):
+        p = select.poll()
+        p.register(stream, select.POLLIN | select.POLLHUP | select.POLLERR)
+        return bool(p.poll(max(0.0, timeout) * 1000))
+    r, _, _ = select.select([stream], [], [], timeout)
+    return bool(r)
 
 
 def _blocks(msg: Any) -> list[dict[str, Any]]:

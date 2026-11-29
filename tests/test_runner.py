@@ -45,3 +45,34 @@ def test_huge_agent_def_does_not_hit_argv_limit(tmp_path):
     res = r.run("dev", "task", {"type": "object"}, max_usd=0.1, cwd=tmp_path / "w")
     assert res.ok, res.error
     assert res.structured["max_arg"] < 100_000 and res.structured["has_role"]
+
+
+def test_the_runner_reads_a_pipe_whose_descriptor_is_above_1023(tmp_path):
+    """29.11, the check on GitHub: seven runner tests failed with «filedescriptor out of range in select()» — the suite
+    held more than 1024 open files by the time it reached them. select() cannot wait on such a descriptor; poll can."""
+    import os
+    import resource
+    from team import runner as R
+    soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+    want = 1400
+    if hard != resource.RLIM_INFINITY and hard < want:
+        import pytest
+        pytest.skip("this machine does not allow 1400 open files")
+    resource.setrlimit(resource.RLIMIT_NOFILE, (max(soft, want) if soft != resource.RLIM_INFINITY else soft, hard))
+    held = []
+    try:
+        while True:
+            fd = os.open(os.devnull, os.O_RDONLY)
+            held.append(fd)
+            if fd >= 1100:
+                break
+        r, w = os.pipe()
+        assert r > 1023
+        with os.fdopen(r, "r") as reader, os.fdopen(w, "w") as writer:
+            assert R._readline(reader, 0.05) is None                   # nothing yet: no error, no line
+            writer.write('{"type": "result"}' + chr(10)); writer.flush()
+            assert R._readline(reader, 1.0).startswith("{")
+    finally:
+        for fd in held:
+            os.close(fd)
+        resource.setrlimit(resource.RLIMIT_NOFILE, (soft, hard))
