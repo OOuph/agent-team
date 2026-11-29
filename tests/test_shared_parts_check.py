@@ -49,7 +49,11 @@ def test_a_product_change_needs_no_label_and_a_shared_change_does(tmp_path: Path
 
 
 def test_the_workflow_runs_the_suite_and_the_check_on_every_pull_request_into_main():
-    text = (REPO / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
-    assert "branches: [main]" in text and "labeled, unlabeled" in text
-    assert "python -m pytest tests" in text and 'TEAM_PUBLISH_DRY_RUN: "1"' in text
-    assert "bash .github/shared-parts.sh" in text and "SHARED_LABEL: core-change" in text
+    wf = REPO / ".github" / "workflows"
+    suite, shared = (wf / "tests.yml").read_text(encoding="utf-8"), (wf / "shared-parts.yml").read_text(encoding="utf-8")
+    assert "branches: [main]" in suite and "python -m pytest tests" in suite and 'TEAM_PUBLISH_DRY_RUN: "1"' in suite
+    # 29.11, PR #623: the label event cancelled a run of the suite and left a CANCELLED check beside the green one — the
+    # branch protection refused the merge. The suite does not run on a label; the label check does, in its own workflow
+    assert "labeled" not in suite.split("jobs:")[0] and "\n  tests:" in suite and "shared-parts:" not in suite
+    assert "labeled, unlabeled" in shared and "bash .github/shared-parts.sh" in shared and "SHARED_LABEL: core-change" in shared
+    assert "\n  shared-parts:" in shared and "branches: [main]" in shared
