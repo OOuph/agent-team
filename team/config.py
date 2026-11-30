@@ -151,7 +151,7 @@ DEFAULTS: dict[str, Any] = {
                "roles_by_repo_kind": {"service": {"developer": {"timeout_s": 2700}}},
                "models": {"po": "opus", "developer": "sonnet", "reviewer": "sonnet", "analyst": "sonnet",
                           "marketer": "sonnet", "persona": "sonnet", "geo-probe": "sonnet", "onboarding": "opus",
-                          "designer": "sonnet", "game-designer": "opus", "tester": "sonnet"}},
+                          "designer": "sonnet", "game-designer": "opus", "tester": "sonnet", "writer": "opus"}},
     "budget": {"max_usd_per_product_per_day": 20.0, "max_usd_per_run": 3.0, "min_usd_per_run": 0.3, "unknown_cost_reserve_usd": 0.5, "warn_share": 0.8},
     "cycle": {"review_after_min": 6, "measure_after_h": 24, "max_review_fails": 2, "persona_every_h": 12,
               "digest_hour_utc": 7, "digest_hours_utc": [7, 19], "measure_every_h": 6, "seo_every_h": 12, "geo_every_h": 168, "voice_every_h": 84, "dev_idle_po_every_h": 12,

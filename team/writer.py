@@ -1,0 +1,194 @@
+"""The writer (owner 30.11, Hit the Line): long texts of the product — match write-ups, guides — by a role of their own,
+not by the developer, whose card is about code, tests and branches and says nothing of a lead, an angle or a rhythm.
+
+The writer works the developer's way (its own task branch in the product repository, a commit, review, merge), with
+three things of its own:
+  1. its prompt carries the product's writer guide and glossary (files of the product repository, `writer.guide` and
+     `writer.glossary` in product.yaml) and its own lessons (`products/<slug>/writer-lessons.md`);
+  2. before the review, the editor reads the texts the run changed: approve → the file gets `approved: true` in its
+     front matter and a commit; revise → the writer gets one more run with the editor's issues, then approve or
+     reject; reject → the task goes to the PO with the editor's issues. The editor's lessons go to the writer's file;
+  3. a run that changed files outside `writer.texts` (code, tests, templates) is not merged: the task goes to the PO.
+
+A product without a `writer:` block in product.yaml has no writer: such a task is blocked with a note, nothing else
+changes.
+"""
+from __future__ import annotations
+
+import fnmatch
+import json
+import logging
+import re
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from .config import Product
+
+log = logging.getLogger("team.writer")
+
+DEFAULTS: dict[str, Any] = {
+    "guide": "",                  # path in the product repository: how this product's texts are written
+    "glossary": "",               # path in the product repository: the jargon and set phrases of the subject
+    "texts": ["**/*.md"],         # globs of the files the writer may change; anything else goes to the PO
+    "editor": True,               # the editor reads the texts before the review
+    "editor_model": "",           # empty = the editor's model of the product (`models.editor`, else the dispatcher's)
+    "editor_cap": 1.0,            # USD of one editor run
+    "rounds": 2,                  # editor rounds: 1 = approve or reject at once; 2 = one revision by the writer
+}
+LESSONS_FILE = "writer-lessons.md"
+MAX_LESSONS = 40
+MAX_LESSONS_PER_REVIEW = 2
+GUIDE_CHARS = 20000
+GLOSSARY_CHARS = 20000
+TEXT_CHARS = 30000                # of one text in the editor's prompt
+TEXTS_MAX = 6                     # texts of one task the editor reads
+APPROVED_KEY = "approved"
+
+
+def settings(product: Product) -> dict[str, Any] | None:
+    """The product's `writer:` block merged over DEFAULTS, or None when the product has no writer."""
+    raw = product.raw.get("writer")
+    if raw is None:
+        return None
+    if not isinstance(raw, dict):
+        log.warning("%s: writer must be a mapping like {guide: docs/writer-guide.md}, got %r — no writer", product.slug, raw)
+        return None
+    cfg = {**DEFAULTS, **{k: v for k, v in raw.items() if k in DEFAULTS}}
+    texts = cfg["texts"]
+    cfg["texts"] = [str(x) for x in texts] if isinstance(texts, list) and texts else list(DEFAULTS["texts"])
+    try:
+        cfg["rounds"] = max(1, min(3, int(cfg["rounds"])))
+        cfg["editor_cap"] = max(0.1, float(cfg["editor_cap"]))
+    except (TypeError, ValueError):
+        cfg["rounds"], cfg["editor_cap"] = DEFAULTS["rounds"], DEFAULTS["editor_cap"]
+    cfg["editor"] = bool(cfg["editor"])
+    return cfg
+
+
+def matches(path: str, globs: list[str]) -> bool:
+    """`**/*.md` matches a file at the root too (fnmatch alone would not)."""
+    for g in globs:
+        if fnmatch.fnmatch(path, g) or (g.startswith("**/") and fnmatch.fnmatch(path, g[3:])):
+            return True
+    return False
+
+
+def outside(files: list[str], globs: list[str]) -> list[str]:
+    return [f for f in files if not matches(f, globs)]
+
+
+def texts(files: list[str], globs: list[str]) -> list[str]:
+    return [f for f in files if matches(f, globs)]
+
+
+def _read(repo: Path, rel: str, n: int) -> str:
+    if not rel:
+        return ""
+    p = (repo / rel).resolve()
+    try:
+        p.relative_to(repo.resolve())
+    except ValueError:
+        log.warning("writer: %s is outside the repository — not read", rel)
+        return ""
+    try:
+        s = p.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+    return s if len(s) <= n else s[:n] + f"\n… [cut {len(s) - n} chars]"
+
+
+def lessons_path(product: Product) -> Path:
+    return product.dir / LESSONS_FILE
+
+
+def read_lessons(product: Product) -> list[str]:
+    p = lessons_path(product)
+    if not p.exists():
+        return []
+    return [ln[2:].strip() for ln in p.read_text(encoding="utf-8").splitlines() if ln.startswith("- ")][-MAX_LESSONS:]
+
+
+def add_lessons(product: Product, lessons: list[str], by: str) -> int:
+    """Append new lessons (not already there) to the writer's own file; returns how many were added."""
+    have = set(read_lessons(product))
+    new = [" ".join(str(x).split()) for x in lessons if str(x).strip()]
+    new = [x for x in dict.fromkeys(new) if x not in have][:MAX_LESSONS_PER_REVIEW]
+    if not new:
+        return 0
+    p = lessons_path(product)
+    head = "" if p.exists() else "# Lessons of the writer (from the editor's reviews)\n\n"
+    day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    with p.open("a", encoding="utf-8") as fh:
+        fh.write(head + "".join(f"- {x} ({by}, {day})\n" for x in new))
+    log.info("%s: %d writer lesson(s) added by %s", product.slug, len(new), by)
+    return len(new)
+
+
+def prompt_block(product: Product, repo: Path, cfg: dict[str, Any], editor_issues: list[str] | None = None) -> str:
+    """What the writer's run gets on top of the task: the guide, the glossary, the lessons, the editor's issues."""
+    guide = _read(repo, str(cfg.get("guide") or ""), GUIDE_CHARS)
+    gloss = _read(repo, str(cfg.get("glossary") or ""), GLOSSARY_CHARS)
+    lessons = read_lessons(product)
+    parts = ["\n\n# YOU ARE THE WRITER\nYou write and rewrite the product's texts from the data the task gives you. You change "
+             f"only text files matching {', '.join(cfg['texts'])}; code, tests, templates and data files are not yours — a change "
+             "they need goes into `proposals`. Commit on the task branch as the task says; the editor reads your texts before "
+             "anyone merges them."]
+    parts.append("\n\n# WRITER GUIDE (" + (str(cfg.get("guide")) or "none") + ")\n" + (guide or "(no guide in the repository yet)"))
+    parts.append("\n\n# GLOSSARY (" + (str(cfg.get("glossary")) or "none") + ")\n" + (gloss or "(no glossary in the repository yet)"))
+    parts.append("\n\n# LESSONS FROM THE EDITOR (every text must respect these)\n"
+                 + ("\n".join(f"- {x}" for x in lessons) if lessons else "(none yet)"))
+    if editor_issues:
+        parts.append("\n\n# THE EDITOR SENT YOUR TEXTS BACK — fix exactly these, then commit\n" + "\n".join(f"- {x}" for x in editor_issues))
+    return "".join(parts)
+
+
+def editor_prompt(product: Product, task: dict[str, Any], files: list[tuple[str, str]], guide: str, lessons: list[str],
+                  round_no: int, rounds: int, previous_issues: list[str] | None = None) -> str:
+    from . import style
+    parts = [f"# EDITOR — product `{product.slug}` ({product.site_base}) — the writer's texts of task {task.get('id')} — round {round_no} of {rounds}",
+             "You read the writer's texts BEFORE they are merged and published on the site. The drafts below are files of the "
+             "product repository; the draft name is the file path. Score each on five axes 1–5 (hook, clarity, specificity, "
+             "tone, honesty), then approve, send back with concrete issues (revise), or reject. Check numbers against the live "
+             "site with `team-fetch` when a text states them. Do not return final_text: the writer makes the edits.",
+             "## TASK\n" + json.dumps({k: task.get(k) for k in ("id", "title", "problem", "scope", "acceptance")}, ensure_ascii=False, indent=1),
+             "## VISION (tone section is binding)\n" + product.vision()[:9000],
+             "## WRITER GUIDE OF THIS PRODUCT (binding)\n" + (guide or "(none)"),
+             "## LESSONS (every text must respect these)\n" + ("\n".join(f"- {x}" for x in lessons) if lessons else "(none yet)")]
+    if previous_issues:
+        parts.append(f"## ISSUES YOU RAISED IN ROUND {round_no - 1} (check they are fixed)\n" + "\n".join(f"- {x}" for x in previous_issues))
+    tells = style.catalogue()
+    if tells:
+        parts.append("## AI TELLS (public text must not read as machine-written)\nMark every tell before scoring; a §1–§5 tell is a "
+                     "concrete issue (quote the phrase, give the replacement) and lowers tone.\n\n" + tells)
+    for name, text in files:
+        parts.append(f"## DRAFT `{name}` — channel site\n\n```\n{text}\n```")
+    last = round_no >= rounds
+    parts.append("## RULES\n"
+                 + ("- This is the last round: approve or reject — never revise.\n" if last else
+                    "- You may send back (revise) once; the writer fixes exactly your issues.\n")
+                 + "- approve only when the first sentence carries the main fact, the text keeps one angle, every number is traceable, "
+                   "the guide and the tone section of VISION are met and nothing is invented.\n"
+                   "- Issues are concrete edits: quote the sentence, say what replaces it.\n"
+                   f"- lessons: at most {MAX_LESSONS_PER_REVIEW} per review, phrased as a rule for the writer's next text.")
+    return "\n\n".join(parts)
+
+
+_FM = re.compile(r"\A---\n(.*?)\n---\n", re.S)
+
+
+def mark_approved(text: str, by: str = "editor") -> str:
+    """`approved: true` in the text's YAML front matter (a block is added when there is none); idempotent."""
+    m = _FM.match(text)
+    line = f"{APPROVED_KEY}: true"
+    if not m:
+        return f"---\n{line}\n---\n" + text
+    body = m.group(1)
+    lines = [ln for ln in body.split("\n") if not re.match(rf"^{APPROVED_KEY}\s*:", ln)]
+    lines.append(line)
+    return "---\n" + "\n".join(lines) + "\n---\n" + text[m.end():]
+
+
+def is_approved(text: str) -> bool:
+    m = _FM.match(text)
+    return bool(m and re.search(rf"(?m)^{APPROVED_KEY}\s*:\s*true\s*$", m.group(1)))

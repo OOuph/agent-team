@@ -29,6 +29,7 @@ from typing import Any
 
 import yaml
 
+from . import writer as writer_mod
 from . import balance, geo, gitops, hypothesis, playtest, prompts, prfacts, publish, replan, servicedeploy, standing, voice
 from .config import HYPOTHESIS_FROM_STAGE, Product, Settings, stage_index
 from .config import WORKTREES_DIRNAME
@@ -115,7 +116,7 @@ WORKDIR_HEAVY_NAME = "node_modules"                      # removed wherever it l
 WORKDIR_KEEP = (WORKTREES_DIRNAME, "deploy", "onboarding")   # folders of data/work/<slug> that are not cycle folders: never swept
 WORKDIR_SWEPT_MARK = ".swept"                            # written into a swept cycle folder: the next sweeps skip it
 WORKDIR_SWEEP_MAX_S = 120.0                              # one sweep stops after this long; the rest waits for the next cycle
-CONTINUE_ROLES = ("developer", "designer")               # roles that work in a product repository checkout
+CONTINUE_ROLES = ("developer", "designer", "writer")               # roles that work in a product repository checkout
 INTERRUPTED = "interrupted"                               # result status of a run the dispatcher stopped: not a failed attempt for the replan counter
 WIP_WHY = {"timeout": "run stopped by the time limit, continues next cycle",          # text of the service commit, by reason
            "inactivity": "run stopped by the inactivity watchdog, continues next cycle",
@@ -3151,6 +3152,15 @@ class Cycle:
                 return self.exec_developer(t, run_id)
             if role == "designer":                    # owner 20.11: same path as the developer, its own card and model
                 return self.exec_developer(t, run_id, role="designer")
+            if role == "writer":                      # owner 30.11: the developer's path, its own card, and the editor (team/writer.py)
+                if writer_mod.settings(self.p) is None:
+                    self.store.transition(t["id"], "blocked", "dispatcher", "no writer: this product has no `writer:` block in product.yaml",
+                                          force=True, assignee_run=None)
+                    self.store.ask(from_="dispatcher", to="po", question=f"Task {t['id']} is for the writer, and this product has no writer "
+                                   "(no `writer:` block in product.yaml). Give the task to another role, or ask the operator to add the "
+                                   "writer with its guide and glossary.", task_id=t["id"], blocks=[t["id"]])
+                    return True
+                return self.exec_developer(t, run_id, role="writer")
             if role == "game-designer":
                 return self.exec_game_designer(t, run_id)
             if role == "tester":                      # slice 6: a load task — the tester plays N clients against a threshold
@@ -3316,6 +3326,9 @@ class Cycle:
                                           budget_s=int(self.p.run_limits(role)["timeout_s"]), continuation=self.continuation_context(t, repo),
                                           conflict=conflict, base=self.p.repo_branch, port=port, answers=self.task_answers(t), refs=self.task_refs_block(t))
         prompt += taskcheck.developer_note(t.get("after_deploy") or [])       # set only with `cycle.escalation.task_checks` (pack 2)
+        wcfg = writer_mod.settings(self.p) if role == "writer" else None
+        if wcfg is not None:
+            prompt += writer_mod.prompt_block(self.p, repo, wcfg)
         cap = float(t.get("budget_usd") or self.st.budget["max_usd_per_run"])
         try:
             head_before = gitops.head(repo)           # did the run itself add a commit? (`same_unmet`: stuck or moving on)
@@ -3432,12 +3445,102 @@ class Cycle:
                 return True
             self.store.transition(t["id"], "ready", "dispatcher", note, force=True, attempts=attempts, assignee_run=None)
             return True
+        if wcfg is not None and not self.writer_gate(t, repo, branch, run_id, wcfg, port):
+            return True                                 # the editor sent it to the PO, or the writer stepped outside its files
         if self.p.repo_mode == "pr":
             return self.release_as_pull_request(t, repo, res)
         if self.review_first(t):
             return self.hold_for_review(t, repo)
         self.merge_task(t, repo, role, run_id)
         return True
+
+    def writer_gate(self, t: dict[str, Any], repo: Path, branch: str, run_id: str, cfg: dict[str, Any], port: int | None) -> bool:
+        """The writer's texts before the review (owner 30.11, team/writer.py). True: go on to the review and the merge.
+        False: the task was given to the PO (files outside `writer.texts`, the editor rejected, a revision failed) or put
+        back to ready (an editor or a revision run that gave nothing)."""
+        def to_po(note: str, question: str) -> bool:
+            self.store.transition(t["id"], "blocked", "dispatcher", note[:300], force=True, assignee_run=None)
+            self.store.ask(from_="writer", to="po", question=question[:1200], task_id=t["id"], blocks=[t["id"]])
+            return False
+
+        def back(note: str) -> bool:
+            self.store.transition(t["id"], "ready", "dispatcher", note[:300], force=True, assignee_run=None)
+            return False
+
+        guide = writer_mod._read(repo, str(cfg.get("guide") or ""), writer_mod.GUIDE_CHARS)
+        prev: list[str] | None = None
+        rounds = int(cfg["rounds"])
+        for round_no in range(1, rounds + 1):
+            files = gitops.changed_files(repo, self.p.repo_branch)
+            out = writer_mod.outside(files, cfg["texts"])
+            if out:
+                log.warning("%s: %s: the writer changed files outside writer.texts: %s", self.p.slug, t["id"], out[:8])
+                self.store.event("writer.outside", t["id"], "dispatcher", {"files": out[:20], "texts": cfg["texts"]})
+                return to_po(f"the writer changed files outside writer.texts: {', '.join(out[:5])}",
+                             f"Task {t['id']}: the writer changed files that are not texts ({', '.join(out[:8])}); the writer may change "
+                             f"only {', '.join(cfg['texts'])}. Give the code part to the developer, or widen `writer.texts` in product.yaml.")
+            if not cfg["editor"]:
+                return True
+            names = [f for f in writer_mod.texts(files, cfg["texts"]) if (repo / f).is_file()][: writer_mod.TEXTS_MAX]
+            if not names:
+                log.info("%s: %s: the writer's branch changes no text the editor reads", self.p.slug, t["id"])
+                return True
+            drafts = [(f, writer_mod._read(repo, f, writer_mod.TEXT_CHARS)) for f in names]
+            prompt = writer_mod.editor_prompt(self.p, t, drafts, guide, writer_mod.read_lessons(self.p), round_no, rounds, prev)
+            work = self.p.work_dir / self.cycle_id / f"writer-editor-{t['id']}-{round_no}"
+            rr = self.role_run("editor", prompt, "editor-review", cwd=work, label=f"editor-{t['id']}-{round_no}", cap=float(cfg["editor_cap"]),
+                               max_turns=16, model=str(cfg.get("editor_model") or "") or None)
+            if rr is None or not (rr.ok and rr.structured):
+                log.warning("%s: %s: the editor run gave no review in round %d", self.p.slug, t["id"], round_no)
+                return back(f"the editor run gave no review in round {round_no}: {getattr(rr, 'error', None) or 'no run'}")
+            verdicts = {str(r.get("draft")): r for r in rr.structured.get("reviews") or []}
+            lessons = [ls for r in verdicts.values() for ls in (r.get("lessons") or [])][: writer_mod.MAX_LESSONS_PER_REVIEW]
+            if lessons:
+                writer_mod.add_lessons(self.p, lessons, "editor")
+            from . import editorial
+            for name in names:
+                r = verdicts.get(name) or {}
+                editorial.record_score(self.st, {"product": self.p.slug, "task": t["id"], "channel": "site", "round": round_no, "role": "writer",
+                                                 "verdict": r.get("verdict") or "none", "scores": r.get("scores") or {},
+                                                 "mean": editorial.mean_score(r.get("scores") or {}), "issues": r.get("issues") or []})
+            got = {n: str((verdicts.get(n) or {}).get("verdict") or "none") for n in names}
+            self.store.event("writer.editor", t["id"], "editor", {"round": round_no, "verdicts": got,
+                                                                  "summary": str(rr.structured.get("summary") or "")[:300]})
+            issues = [f"{n}: {i}" for n in names for i in ((verdicts.get(n) or {}).get("issues") or [])]
+            if all(v == "approve" for v in got.values()):
+                for n in names:
+                    p = repo / n
+                    p.write_text(writer_mod.mark_approved(p.read_text(encoding="utf-8")), encoding="utf-8")
+                gitops.git(repo, "add", "--", *names)
+                if gitops.dirty_tracked(repo):
+                    gitops.git(repo, "commit", "-q", "-m", f"{t['id']}: editor approved {len(names)} text(s) (round {round_no})")
+                log.info("%s: %s: the editor approved %d text(s) in round %d", self.p.slug, t["id"], len(names), round_no)
+                self.store.add_result(t["id"], {"run_id": run_id, "status": "done", "summary": f"editor approved {len(names)} text(s) in round {round_no}",
+                                                 "commit": gitops.head(repo)})
+                return True
+            if any(v not in ("approve", "revise") for v in got.values()) or round_no >= rounds:
+                return to_po(f"the editor did not approve the writer's texts (round {round_no}): {', '.join(f'{n} {v}' for n, v in got.items())}"[:300],
+                             f"Task {t['id']}: the editor did not approve the writer's texts in round {round_no} of {rounds} "
+                             f"({', '.join(f'{n}: {v}' for n, v in got.items())}). The editor's issues: " + "; ".join(issues[:8])
+                             + " Re-scope the task (other data, another angle) or close it.")
+            # revise: one more run of the writer with exactly these issues, in the same checkout
+            prev = issues
+            wprompt = prompts.developer_prompt(self.p, t, repo, branch, t.get("results") or [], None, role="writer",
+                                               budget_s=int(self.p.run_limits("writer")["timeout_s"]), base=self.p.repo_branch, port=port,
+                                               answers=self.task_answers(t), refs=self.task_refs_block(t))
+            wprompt += writer_mod.prompt_block(self.p, repo, cfg, editor_issues=issues)
+            rr2 = self.role_run("writer", wprompt, "task-result", cwd=repo, label=f"writer-{t['id']}-rev{round_no}",
+                                cap=float(t.get("budget_usd") or self.st.budget["max_usd_per_run"]),
+                                allowed_tools=["Bash", "Read", "Edit", "Write", "Glob", "Grep"], env_extra={RUN_PORT_ENV: str(port)} if port else None)
+            if rr2 is None or not (rr2.ok and rr2.structured):
+                return back(f"the writer's revision after the editor gave no result: {getattr(rr2, 'error', None) or 'no run'}")
+            res2 = self.context_result(rr2.structured)
+            res2["run_id"] = f"{run_id}-rev{round_no}"
+            res2["commit"] = gitops.head(repo)
+            self.store.add_result(t["id"], res2)
+            if res2.get("status") != "done":
+                return back(f"the writer's revision after the editor came back {res2.get('status')}: {_short_text(res2.get('summary'), 200)}")
+        return False
 
     def merge_task(self, t: dict[str, Any], repo: Path | None, role: str, run_id: str, *, reviewed: str = "") -> bool:
         """task/<id> → the base branch, push, deploy. `reviewed` (rework slice 5): the task passed its review BEFORE the
@@ -5189,7 +5292,7 @@ def closed_twin(closed: list[dict[str, Any]], rt: dict[str, Any]) -> dict[str, A
 
 SLOT_ROLES = ("marketer",)                 # roles whose task with a start moment is a slot (one post per channel and moment)
 ROLE_ALIASES = {"artist": "designer"}      # words products use for a role → the role's name (owner 26.11: a task for the «artist»)
-EXEC_ROLES = ("developer", "designer", "game-designer", "tester", "marketer", "analyst")   # roles `execute_task` can run
+EXEC_ROLES = ("developer", "designer", "game-designer", "tester", "marketer", "analyst", "writer")   # roles `execute_task` can run
 
 
 def canonical_role(role: Any) -> str:
