@@ -729,10 +729,55 @@
     "clipped": {
      "type": "array",
      "maxItems": 40,
+     "description": "text cut by an ellipsis (text-overflow: ellipsis and scrollWidth > clientWidth): its own kind, not a padding failure",
      "items": {
-      "type": "string",
-      "maxLength": 120
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "screen",
+       "button",
+       "full_text",
+       "visible_chars"
+      ],
+      "properties": {
+       "screen": {
+        "type": "string",
+        "maxLength": 200
+       },
+       "button": {
+        "type": "string",
+        "maxLength": 80
+       },
+       "full_text": {
+        "type": "string",
+        "maxLength": 160
+       },
+       "visible_chars": {
+        "type": "integer"
+       },
+       "sizes": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 12
+        }
+       },
+       "on_goal_path": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 40
+        }
+       }
+      }
      }
+    },
+    "min_padding_small_px": {
+     "type": "integer",
+     "description": "for a control whose smaller side is up to small_side_px"
+    },
+    "small_side_px": {
+     "type": "integer"
     }
    }
   }
