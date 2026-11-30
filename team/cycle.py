@@ -616,7 +616,9 @@ class Cycle:
 
     def role_run(self, role: str, prompt: str, schema_name: str | None, *, cwd: Path, label: str, cap: float | None = None,
                  allowed_tools: list[str] | None = None, env_extra: dict[str, str] | None = None,
-                 max_turns: int | None = None, model: str | None = None, schema_obj: dict[str, Any] | None = None) -> RunResult | None:
+                 max_turns: int | None = None, model: str | None = None, schema_obj: dict[str, Any] | None = None,
+                 resume: tuple[str, float] | None = None) -> RunResult | None:
+        """`resume` = (session id, what that session has cost so far): the run continues that CLI session (Runner.run)."""
         self._tl.run_ok = False                                     # until a run really finished well (read by `seat_lane` for refill)
         if self.runner is None:
             log.error("no runner: %s skipped", label)
@@ -692,7 +694,8 @@ class Cycle:
                     rr = self.runner.run(role, prompt, schema_obj or (schema(schema_name) if schema_name else None), max_usd=cap, cwd=cwd, model=str(model) if model else None,
                                          allowed_tools=allowed_tools, env_extra=env, run_dir=rd, run_id=run_id, max_turns=max_turns,
                                          timeout_s=int(limits["timeout_s"]), inactivity_s=int(limits["inactivity_s"]), **({"disallowed_tools": deny} if deny else {}),
-                                         **({"loop_repeats": int(guards["loop_repeats"])} if guards["loop"] else {}), **iso)
+                                         **({"loop_repeats": int(guards["loop_repeats"])} if guards["loop"] else {}), **iso,
+                                         **({"resume": resume[0], "resume_cost": float(resume[1])} if resume else {}))
                 finally:
                     if unit:                      # whatever the run left behind — a server, a test runner, its heavy runs — ends with it
                         why = heavy_mod.stop_units(f"{unit}*")
@@ -1958,6 +1961,19 @@ class Cycle:
         with self._po_lock:
             self._triage(cut_for)
 
+    PO_SESSION_MAX_AGE_S = 3000           # the prompt cache lives an hour from its last use; an older session is not continued
+
+    def po_session(self) -> dict[str, Any] | None:
+        """The PO's CLI session of this cycle that a step after a merged task may continue (`cycle.po_prompt.after_session`):
+        {id, cost, at, mono}, or None — the key is off, no PO run of this cycle left one, or it is older than the cache."""
+        sess = getattr(self, "_po_session", None)
+        if not sess or not self.p.po_prompt_cfg.get("after_session") or self.dry_run:
+            return None
+        if time.monotonic() - float(sess["mono"]) > self.PO_SESSION_MAX_AGE_S:
+            log.info("%s: the PO session %s is older than %d s: not continued", self.p.slug, sess["id"], self.PO_SESSION_MAX_AGE_S)
+            return None
+        return sess
+
     def _triage(self, cut_for: dict[str, Any] | None = None) -> None:
         from . import deputy
         if cut_for is None:
@@ -2017,6 +2033,7 @@ class Cycle:
         latest = self.p.dir / "metrics" / "latest.md"
         gsc_md = self.p.dir / "metrics" / "gsc.md"               # owner 10.11: Search Console next to the log metrics
         seen_upto = runprofile.last_event_id(self.store)         # what this prompt can include; reviews go on writing beside it
+        built = utcnow()                                         # what a later step in the same session counts «changed since» from
         prompt = prompts.po_prompt(self.p, self.store, cycle_id=self.cycle_id, observations=new_obs[:25], questions=qs,
                                    metrics_md=(latest.read_text(encoding="utf-8") if latest.exists() else "")
                                    + ("\n\n" + gsc_md.read_text(encoding="utf-8")[:3000] if gsc_md.exists() else ""),
@@ -2030,7 +2047,34 @@ class Cycle:
         if max_ready > int(po_schema["properties"]["ready_tasks"].get("maxItems") or 0):
             po_schema["properties"]["ready_tasks"]["maxItems"] = max_ready      # the schema's own limit is the default of three
         label = "po" if cut_for is None else f"po-after-{cut_for['id']}"
-        rr = self.role_run("po", prompt, "po-decision", cwd=work, label=label, cap=2.0, allowed_tools=[], max_turns=8, schema_obj=po_schema)
+        rr = None
+        sess = self.po_session() if cut_for is not None else None
+        if sess:
+            # `cycle.po_prompt.after_session`: the step after a merged task continues the PO's session of this cycle — it
+            # gets what changed since, the rest is read from the prompt cache of the earlier run
+            step = prompts.po_after_prompt(self.p, self.store, cycle_id=self.cycle_id, after=cut_for, since=sess["at"],
+                                           observations=new_obs[:25], questions=qs, spent_today=self.store.spent_today(),
+                                           cap=self.p.daily_cap, max_ready=max_ready, stuck_md=stuck_md, queue_md=queue_md)
+            log.info("%s: %s continues the PO session %s of this cycle (%d chars instead of %d)", self.p.slug, label, sess["id"],
+                     len(step), len(prompt))
+            rr = self.role_run("po", step, "po-decision", cwd=work, label=label, cap=2.0, allowed_tools=[], max_turns=8,
+                               schema_obj=po_schema, resume=(sess["id"], sess["cost"]))
+            if rr is not None and rr.ok and rr.structured:
+                self._po_session = {"id": rr.session_id or sess["id"], "cost": sess["cost"] + float(rr.cost_usd or 0.0), "at": built,
+                                    "mono": time.monotonic()}
+                self.store.event("po.session_step", self.cycle_id, "dispatcher", {"label": label, "session": sess["id"], "chars": len(step),
+                                                                                 "full_chars": len(prompt), "cost_usd": rr.cost_usd})
+            else:
+                log.warning("%s: %s: the step in the PO session %s gave no decision (%s): the whole prompt goes in a run of its own",
+                            self.p.slug, label, sess["id"], getattr(rr, "error", None) or "no run")
+                self.store.event("po.session_lost", self.cycle_id, "dispatcher", {"label": label, "session": sess["id"],
+                                                                                 "error": str(getattr(rr, "error", None) or "no run")[:300]})
+                self._po_session = None
+                rr, label = None, label + "-full"
+        if rr is None:
+            rr = self.role_run("po", prompt, "po-decision", cwd=work, label=label, cap=2.0, allowed_tools=[], max_turns=8, schema_obj=po_schema)
+            if rr is not None and rr.ok and rr.structured and rr.session_id and self.p.po_prompt_cfg.get("after_session"):
+                self._po_session = {"id": rr.session_id, "cost": float(rr.cost_usd or 0.0), "at": built, "mono": time.monotonic()}
         if rr is not None:                                       # a run profile written while the PO ran is shown to it next time
             self.store.event(runprofile.PO_SEEN_EVENT, self.cycle_id, "dispatcher", {"upto": seen_upto})
         if rr is None or not (rr.ok and rr.structured):
