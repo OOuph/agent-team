@@ -704,7 +704,8 @@ class Cycle:
                     cost = rr.cost_usd if rr.cost_usd is not None else float(self.st.budget["unknown_cost_reserve_usd"])
                     self.store.book_spend(run_id, role, cost, rr.cost_usd is not None)
                 self._reserved.pop(run_id, None)
-        for kind in billing.observe(self.st, rr.limit_info, run_id, notify=billing.owner_notify(), cost=cost):
+        for kind in billing.observe(self.st, rr.limit_info, run_id, notify=billing.owner_notify(), cost=cost,
+                                    model=model or flow_mod.role_models(self.st, self.p.raw, [role])[0]):
             self.store.event(f"billing.{kind}", self.p.slug, "dispatcher", {"run": run_id, "line": billing.status_line(self.st)})
         rec = {"run_id": run_id, "role": role, "ok": rr.ok, "error": rr.error, "cost_usd": cost, "cost_reported": rr.cost_usd is not None,
                "num_turns": rr.num_turns, "duration_s": round(rr.duration_s, 1), "session_id": rr.session_id,
@@ -836,6 +837,10 @@ class Cycle:
 
     REFILL_FAILURES_MAX = 3               # `refill_keep_on_failure`: failed runs of one cycle after which refill closes all the same
 
+    def exec_models(self) -> list[str]:
+        """The models of the roles that take tasks in the execute phase: whose limit `cycle.flow.limit_by_model` looks at."""
+        return flow_mod.role_models(self.st, self.p.raw, EXEC_ROLES)
+
     def refill_open(self) -> bool:
         """May a seat that finished its task take one more in this execute phase? Only in a parallel cycle with
         `cycle.flow.refill`, while the phase is younger than `refill_min`, nothing stopped the product, the last run of
@@ -851,7 +856,7 @@ class Cycle:
             if now >= (getattr(self, "_refill_hard", None) or self._refill_last or self._refill_deadline):
                 why = f"the execute phase is older than cycle.flow.refill_idle_max_min ({self.flow.refill_idle_max_min:g} min)"
             else:
-                why = self.stopped() or flow_mod.allowed(self.st, self.flow)
+                why = self.stopped() or flow_mod.allowed(self.st, self.flow, self.exec_models())
         elif now >= (self._refill_last or self._refill_deadline):
             why = f"the execute phase is older than cycle.flow.refill_max_min ({self.flow.refill_max_min:g} min)"
         elif now >= self._refill_deadline and not self.lanes.gate.in_flight(LANE_REVIEW) and not (
@@ -861,7 +866,7 @@ class Cycle:
             why = (f"the execute phase is older than cycle.flow.refill_min ({self.flow.refill_min:g} min) and no review is running"
                    + (" and no other seat is at work" if self.flow.refill_while_running else ""))
         else:
-            why = self.stopped() or flow_mod.allowed(self.st, self.flow)
+            why = self.stopped() or flow_mod.allowed(self.st, self.flow, self.exec_models())
         if why:
             self.close_refill(why)
             return False
@@ -949,7 +954,7 @@ class Cycle:
             return False, "the execute phase did not finish"
         if not self.n_executed:
             return False, "this cycle carried no task through"
-        why = flow_mod.allowed(self.st, self.flow)
+        why = flow_mod.allowed(self.st, self.flow, self.exec_models())
         if why:
             return False, why
         waiting = self.work_waiting()

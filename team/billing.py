@@ -24,6 +24,28 @@ log = logging.getLogger("team.billing")
 STATE_FILE = "billing.json"
 
 
+BY_MODEL_KEEP_S = 14 * 86400       # a model's record is dropped this long after its window reset
+
+
+def _num_or_none(x: Any) -> float | None:
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return None
+
+
+def model_limits(st: Settings, model: str, now: float | None = None) -> dict[str, Any] | None:
+    """What the last run on `model` learned about the limit, or None: no run on it yet, or its window has reset since
+    (the figure belongs to the old window and says nothing about the new one)."""
+    rec = (load(st).get("by_model") or {}).get(str(model))
+    if not isinstance(rec, dict):
+        return None
+    resets = _num_or_none(rec.get("resets"))
+    if resets is not None and resets <= (now if now is not None else _now()):
+        return None
+    return rec
+
+
 def limit_info(events: list[dict[str, Any]]) -> dict[str, Any] | None:
     """The last rate_limit_info of a run's stream-json events, or None."""
     for e in reversed(events):
@@ -115,15 +137,15 @@ def paused(st: Settings, now: float | None = None) -> str | None:
 
 
 def observe(st: Settings, info: dict[str, Any] | None, run_id: str, notify: Callable[[str], Any] | None = None,
-            now: float | None = None, cost: float | None = None) -> list[str]:
+            now: float | None = None, cost: float | None = None, model: str | None = None) -> list[str]:
     """Book one run's cost into the shared daily ledger and record its limit info; return the transitions it caused
     ("overage_started", "credits_unavailable", "exhausted", "daily_cap"). The owner is notified once per window/day."""
     with _locked(st):
-        return _observe(st, info, run_id, notify, now if now is not None else _now(), cost)
+        return _observe(st, info, run_id, notify, now if now is not None else _now(), cost, model)
 
 
 def _observe(st: Settings, info: dict[str, Any] | None, run_id: str, notify: Callable[[str], Any] | None, now: float,
-             cost: float | None) -> list[str]:
+             cost: float | None, model: str | None = None) -> list[str]:
     s = load(st)
     day = _day(now)
     spend = s.setdefault("spend", {})
@@ -158,6 +180,16 @@ def _observe(st: Settings, info: dict[str, Any] | None, run_id: str, notify: Cal
     s.update({"updated": datetime.fromtimestamp(now, tz=timezone.utc).isoformat(timespec="seconds"), "run_id": run_id,
               "window": info.get("rateLimitType"), "window_resets": _ts(info.get("resetsAt")), "utilization": util,
               "overage_status": ovs, "overage_reason": info.get("overageDisabledReason"), "using_credits": using, "status": status})
+    if model:
+        # the same facts per model of the run (30.11): a dearer model has a weekly window of its own
+        # (`seven_day_overage_included` is reported only to its runs), and the fields above are whatever the LAST run of
+        # any model left. `flow.allowed` with `cycle.flow.limit_by_model` reads this record instead of them
+        by = s.setdefault("by_model", {})
+        by[str(model)] = {"updated": s["updated"], "run_id": run_id, "window": info.get("rateLimitType"), "utilization": util,
+                          "using_credits": using, "status": status, "resets": _num_or_none(info.get("resetsAt"))}
+        for m in [m for m, rec in by.items() if (rec.get("resets") or now + 1) <= now - BY_MODEL_KEEP_S]:
+            by.pop(m, None)
+        log.debug("billing: model %s: window %s at %s, credits %s (run %s)", model, info.get("rateLimitType"), util, using, run_id)
 
     def once(kind: str, text: str) -> None:
         key = f"{kind}:{win}"
