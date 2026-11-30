@@ -141,7 +141,11 @@ class Runner:
             max_turns: int | None = None, cwd: Path, allowed_tools: list[str] | None = None, env_extra: dict[str, str] | None = None,
             timeout_s: int | None = None, inactivity_s: int | None = None, disallowed_tools: list[str] | None = None,
             add_dirs: list[Path] | None = None, run_dir: Path | None = None, run_id: str = "", loop_repeats: int = 0,
-            argv_prefix: list[str] | None = None) -> RunResult:
+            argv_prefix: list[str] | None = None, resume: str | None = None, resume_cost: float = 0.0) -> RunResult:
+        """`resume` continues the CLI session with that id in the same `cwd` (`cycle.po_prompt.after_session`): the earlier
+        prompt is read from the prompt cache instead of being sent and written again. The CLI reports the cost of a
+        resumed session as the total since its start (measured 30.11: $0.332, then $0.341 after a step of $0.009), so
+        `resume_cost` — what the session had cost before this run — is taken off the figure and added to the budget."""
         if role not in self.roles:
             return RunResult(False, None, None, 0.0, 0, f"role {role!r} is not defined")
         rdef = self.roles[role]
@@ -157,8 +161,11 @@ class Runner:
             agents_json = json.dumps({role: agent_def})
         argv = [self.binary, "-p", "--output-format", "stream-json", "--verbose",
                 "--agents", agents_json, "--agent", role, "--model", model,
-                "--max-turns", str(max_turns or self.cfg.get("max_turns", 60)), "--max-budget-usd", f"{max_usd:.2f}",
+                "--max-turns", str(max_turns or self.cfg.get("max_turns", 60)),
+                "--max-budget-usd", f"{max_usd + (max(0.0, float(resume_cost)) if resume else 0.0):.2f}",
                 "--permission-mode", "default"]
+        if resume:
+            argv += ["--resume", str(resume)]
         if schema:
             argv += ["--json-schema", json.dumps({k: v for k, v in schema.items() if k != "$schema"})]
         tools = list(allowed_tools if allowed_tools is not None else rdef.get("_tools") or [])
@@ -293,6 +300,13 @@ class Runner:
                              session_id=session_id, events=events, transcript=transcript, duration_s=dur, limit_info=lim, started=t0)
         cost = raw.get("total_cost_usd")
         cost = float(cost) if isinstance(cost, (int, float)) and cost > 0 else None
+        if resume and cost is not None and resume_cost > 0:
+            if cost >= resume_cost:                        # the session's total: this run's share is what was added to it
+                log.info("run %s: resumed session %s: total $%.3f, before this run $%.3f", run_id, resume, cost, resume_cost)
+                cost = round(cost - float(resume_cost), 6)
+            else:                                          # not a total after all: book the figure as it is, never less
+                log.warning("run %s: resumed session %s reports $%.3f, less than its cost before this run ($%.3f): booked as is",
+                            run_id, resume, cost, resume_cost)
         structured = raw.get("structured_output") if isinstance(raw.get("structured_output"), dict) else None
         err = None
         if raw.get("is_error"):

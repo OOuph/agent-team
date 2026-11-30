@@ -219,6 +219,37 @@ def po_prompt(product: Product, store: Store, *, cycle_id: str, observations: li
     return f"# Cycle {cycle_id} — PO triage for product `{product.slug}` ({product.site_base})\n\n" + this_cycle + "\n\n" + body
 
 
+def po_after_prompt(product: Product, store: Store, *, cycle_id: str, after: dict[str, Any], since: str,
+                    observations: list[dict[str, Any]], questions: list[dict[str, Any]], spent_today: float, cap: float,
+                    max_ready: int, stuck_md: str = "", queue_md: str = "") -> str:
+    """The step the PO takes in the session of its earlier run of this cycle, right after `after` was merged
+    (`cycle.po_prompt.after_session`): only what changed since `since` (the time of that run) — the tasks created or
+    changed, the new observations, the open questions. VISION, the rest of the backlog, the answers and the metrics are
+    in the conversation already."""
+    changed = [t for t in store.tasks() if str(t.get("updated") or t.get("created") or "") >= since or near(t, after)]
+    full = [t for t in changed if near(t, after) and t.get("state") not in FINISHED_STATES + CLOSED_STATES]
+    cards = [t for t in changed if t not in full]
+    def card(t: dict[str, Any]) -> dict[str, Any]:
+        return finished_brief(t) if t.get("state") in FINISHED_STATES + CLOSED_STATES else open_brief(t)
+    obs_txt = "\n\n".join(_y({k: v for k, v in o.items() if k not in ("fingerprint",)}) for o in observations) or "(none)"
+    q_txt = "\n\n".join(_y(q) for q in questions) or "(none)"
+    log.debug("po step after %s: %d task(s) changed since %s (%d in full), %d observation(s)", after.get("id"), len(changed), since,
+              len(full), len(observations))
+    return (f"# NEXT STEP OF THE SAME TRIAGE — product `{product.slug}`, cycle {cycle_id}\n\n"
+            "This continues your triage above. VISION, the backlog, the owner's answers, the metrics and every rule are as you read "
+            "them there, except what this message lists. Your decisions above are applied: the tasks you created are in the "
+            "backlog under the ids shown below. Decide ONLY what is new here and answer in the same form; do not repeat a "
+            "decision you already made.\n\n"
+            f"Spend today ${spent_today:.2f} of the daily cap ${cap:.2f}. Propose at most {max_ready} Ready tasks."
+            + (("\n\n" + queue_md) if queue_md else "")
+            + (("\n\n" + stuck_md) if stuck_md else "")
+            + f"\n\n# TASKS TIED TO {after.get('id')} — full text\n" + (_y([_task_brief(t) for t in full]) if full else "(none unfinished)")
+            + f"\n\n# TASKS CREATED OR CHANGED SINCE YOUR LAST MESSAGE ({len(cards)}) — a card per task, their current state\n"
+            + (_y([card(t) for t in cards]) if cards else "(none)")
+            + "\n\n# OPEN QUESTIONS TO YOU (the current list)\n" + q_txt
+            + "\n\n# NEW OBSERVATIONS (the current list: the ones you decided above are gone from it)\n" + obs_txt + "\n")
+
+
 def _voice_block(product: Product) -> str:
     from . import voice
     try:

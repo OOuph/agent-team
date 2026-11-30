@@ -24,7 +24,10 @@ ROOT = Path(os.environ.get("TEAM_ROOT") or Path(__file__).resolve().parent.paren
 # `after_light` (30.11, owner: «что ещё можно сделать с кэшем PO»): the PO's run right after a merged design task
 # (`po-after-T-…`) gets the unfinished tasks as cards, not their full text — except the merged task and its neighbours.
 # ai-battles 28–30.11: 61 of 101 PO runs were such runs, each carried the whole backlog (58 % of 199 000 characters)
-PO_PROMPT_DEFAULTS: dict[str, bool] = {"compact_finished": False, "stable_first": False, "merged_since": False, "after_light": False}   # `cycle.po_prompt`, see DEFAULTS
+PO_PROMPT_DEFAULTS: dict[str, bool] = {"compact_finished": False, "stable_first": False, "merged_since": False, "after_light": False,
+                                       # `after_session` (30.11): that run continues the CLI session of the PO's earlier run of the
+                                       # same cycle and gets only what changed since; the earlier prompt is read from the cache
+                                       "after_session": False}   # `cycle.po_prompt`, see DEFAULTS
 ESCALATION_DEFAULTS: dict[str, bool] = {"needs_context": False, "review_return": False, "references": False, "budget_split": False, "review_exit": False,
                                         # 28.11 (pokerbr К7, К8): `owner_ping` true = every open question to the owner goes to
                                         # the owner's channel as one line, once; `operator_hold` true = a task taken with
