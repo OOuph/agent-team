@@ -1,6 +1,7 @@
 """`team` — the dispatcher's command line.
 
   team init <slug> --name N --host H [--repo URL] [--channel telegram=@chan ...]   create products/<slug>/ from the template
+  team vision <slug> show | apply --file F --tag T [--expect-sha H] [--by X --why …]   VISION.md at once, no product lock
   team onboard <slug> --brief F [--host H --repo URL --profile game|site] | --answers [F] | --status [--dry-run]   brief → questions/accounts → VISION + backlog
   team deploy <slug> [--sha S | --rollback] [--force] [--show]   service deploy by hand (deploy.mode: service; the cycle does it after a merge)
   team cycle [--product SLUG|all] [--phase collect,review,...] [--dry-run] [--cycle ID]
@@ -546,6 +547,36 @@ def cmd_obs(st: C.Settings, a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_vision(st: C.Settings, a: argparse.Namespace) -> int:
+    """`team vision <product> show` — size and sha256 of VISION.md; `team vision <product> apply --file F --tag T` — the
+    new text goes in at once, without the product lock: a copy, a temporary file and a rename, an event (team/vision.py)."""
+    from . import vision
+    p = _products(st, a.product)[0]
+    if a.action == "show":
+        text, h = vision.current(p)
+        print(f"{p.slug}: {vision.path(p)} {len(text)} chars sha256 {h}")
+        return 0
+    if not a.file:
+        print("team vision apply: --file is needed (the whole new text of VISION.md)")
+        return vision.EXIT_REFUSED
+    try:
+        new = Path(a.file).read_text(encoding="utf-8")
+    except OSError as exc:
+        print(f"team vision apply: {a.file}: {exc}")
+        return vision.EXIT_REFUSED
+    try:
+        rec = vision.apply(p, new, tag=a.tag or "", by=a.by, why=a.why or "", expect_sha=a.expect_sha, allow_shrink=a.allow_shrink)
+    except vision.VisionError as exc:
+        print(f"team vision apply: {exc}")
+        return exc.code
+    if not rec["changed"]:
+        print(f"{p.slug}: VISION.md is already this text (sha256 {rec['sha'][:12]}); nothing written")
+        return 0
+    print(f"{p.slug}: VISION.md {rec['chars_before']} → {rec['chars']} chars, sha256 {rec['sha_before'][:12]} → {rec['sha'][:12]}; "
+          f"copy {rec['backup'] or '(there was no file)'}; every prompt built from now on has the new text")
+    return 0
+
+
 def cmd_window(st: C.Settings, a: argparse.Namespace) -> int:
     """`team window <product> --from ISO --to ISO [--vs-from ISO --vs-to ISO]`, or `--night YYYY-MM-DD` (the night that
     ended on that day, 21:00–07:00 UTC, against the night before): the same measures for two windows (team/windowreport.py)."""
@@ -767,6 +798,10 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--by", default="owner"); s.add_argument("--not-before", dest="not_before"); s.set_defaults(fn=cmd_answer)
     s = sub.add_parser("obs"); s.add_argument("product"); s.add_argument("--title", required=True); s.add_argument("--text", required=True)
     s.add_argument("--class", dest="cls", default="need_hypothesis"); s.add_argument("--url"); s.add_argument("--by", default="owner"); s.set_defaults(fn=cmd_obs)
+    s = sub.add_parser("vision"); s.add_argument("product"); s.add_argument("action", choices=["show", "apply"])
+    s.add_argument("--file"); s.add_argument("--tag"); s.add_argument("--by", default="operator"); s.add_argument("--why")
+    s.add_argument("--expect-sha", dest="expect_sha"); s.add_argument("--allow-shrink", dest="allow_shrink", action="store_true")
+    s.set_defaults(fn=cmd_vision)
     s = sub.add_parser("window"); s.add_argument("product"); s.add_argument("--from", dest="frm"); s.add_argument("--to")
     s.add_argument("--vs-from", dest="vs_from"); s.add_argument("--vs-to", dest="vs_to"); s.add_argument("--night"); s.add_argument("--seats", type=int)
     s.set_defaults(fn=cmd_window)
