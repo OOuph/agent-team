@@ -35,7 +35,7 @@ import yaml
 
 from . import config as C
 from . import lanes
-from .cycle import PHASES, Cycle, daily_digest
+from .cycle import EXEC_ROLES, PHASES, Cycle, daily_digest
 from .runner import Runner, load_roles
 from .store import TASK_STATES, Store, summary
 
@@ -324,7 +324,7 @@ def cmd_status(st: C.Settings, a: argparse.Namespace) -> int:
         print(f"   cadence: {_cadence_line(st, p)}")
         print(f"   lanes: {p.parallel.describe()}")      # owner 21.11: what may run at once inside this product's cycle
         from . import flow as _flow
-        _why = _flow.allowed(st, p.flow) if (p.flow.refill or p.flow.chain) else None
+        _why = _flow.allowed(st, p.flow, _flow.role_models(st, p.raw, EXEC_ROLES)) if (p.flow.refill or p.flow.chain) else None
         print(f"   flow: {p.flow.describe()}" + (f" — off right now: {_why}" if _why else ""))   # owner 25.11: team/flow.py
         from . import standing
         for ln in standing.status_lines(p, s):        # owner 21.11: one line per standing direction — cadence, next due or the open task
