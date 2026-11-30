@@ -238,7 +238,8 @@ def test_the_role_alone_decides_how_a_task_is_executed(tmp_path: Path):
     w = M.World(tmp_path)
     try:
         ways = {"developer": "exec_developer", "designer": "exec_developer:designer", "game-designer": "exec_game_designer",
-                "tester": "exec_tester", "marketer": "exec_marketer", "analyst": "exec_analyst_task"}
+                "tester": "exec_tester", "marketer": "exec_marketer", "analyst": "exec_analyst_task",
+                "writer": "blocked"}                  # 30.11: the world's product has no `writer:` block — the task waits for the PO
         assert set(ways) == set(cycle_mod.EXEC_ROLES)
         for role, way in ways.items():
             for type_ in TASK_TYPES:
