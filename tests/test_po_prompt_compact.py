@@ -122,6 +122,59 @@ def test_stable_first_moves_cycle_and_spend_to_the_end(tmp_path: Path) -> None:
 
 def test_bad_setting_falls_back_to_off(tmp_path: Path) -> None:
     p = _product(_settings(tmp_path), cycle={"po_prompt": {"compact_finished": "yes please", "stable_first": 1}})
-    assert p.po_prompt_cfg == {"compact_finished": False, "stable_first": False, "merged_since": False}
+    assert p.po_prompt_cfg == {"compact_finished": False, "stable_first": False, "merged_since": False, "after_light": False}
     p2 = _product(_settings(tmp_path), cycle={"po_prompt": "on"})
-    assert p2.po_prompt_cfg == {"compact_finished": False, "stable_first": False, "merged_since": False}
+    assert p2.po_prompt_cfg == {"compact_finished": False, "stable_first": False, "merged_since": False, "after_light": False}
+
+
+# ------------------------------------------------------------------ the run after a merged task (30.11)
+
+def _after_fill(s: Store) -> dict[str, str]:
+    """A merged design task, a task that depends on it, a task it continues, and two that have nothing to do with it."""
+    def new(name: str, continues: str | None = None, **kw) -> str:
+        t = s.create_task(title=f"task {name}", type_="feature", problem=f"PROBLEM-{name} {LONG}", scope=f"SCOPE-{name}",
+                          acceptance=[f"ACC-{name}"], goal=f"GOAL-{name} " + "g" * 300, created_by="po", state="ready", **kw)
+        if continues:
+            t["continues"] = [continues]              # as the cycle writes it for a task the PO cut (a list of ids)
+            s.save_task(t)
+        return t["id"]
+    ids = {"base": new("base")}
+    ids["design"] = new("design", continues=ids["base"])
+    ids["child"] = new("child", depends_on=[ids["design"]])
+    ids["far1"] = new("far1")
+    ids["far2"] = new("far2", depends_on=[ids["far1"]])
+    s.transition(ids["design"], "released", "dispatcher", force=True)
+    return ids
+
+
+def test_after_light_is_off_by_default_and_leaves_the_regular_triage_alone(tmp_path: Path) -> None:
+    for cycle in (None, {"po_prompt": {"after_light": True}}):
+        p = _product(_settings(tmp_path / str(bool(cycle))), cycle=cycle)
+        s = Store(p.dir)
+        ids = _after_fill(s)
+        regular = prompts.po_prompt(p, s, **_kw())                       # the regular triage: every unfinished text, switch or not
+        for name in ("base", "child", "far1", "far2"):
+            assert f"PROBLEM-{name}" in _backlog(regular), (cycle, name)
+        if cycle is None:                                                # switch off: the run after a merge is the old prompt too
+            after = prompts.po_prompt(p, s, **_kw(), after=s.task(ids["design"]))
+            assert after == regular
+        s.close()
+
+
+def test_after_light_gives_cards_for_tasks_not_tied_to_the_merged_one(tmp_path: Path) -> None:
+    p = _product(_settings(tmp_path), cycle={"po_prompt": {"after_light": True}})
+    s = Store(p.dir)
+    ids = _after_fill(s)
+    regular = _backlog(prompts.po_prompt(p, s, **_kw()))
+    txt = _backlog(prompts.po_prompt(p, s, **_kw(), after=s.task(ids["design"])))
+    for name in ("base", "child"):                                       # what it continues and what waits for it: in full
+        assert f"PROBLEM-{name}" in txt and f"ACC-{name}" in txt, name
+    for name in ("far1", "far2"):                                        # the rest: a card — id, title, one line of the goal
+        assert f"PROBLEM-{name}" not in txt and f"ACC-{name}" not in txt, name
+        assert ids[name] in txt and f"task {name}" in txt and f"GOAL-{name}" in txt, name
+    assert "g" * 250 not in txt.split("Other unfinished tasks", 1)[1]    # the goal is cut to a line
+    far2 = yaml.safe_load(txt.split("a card per task", 1)[1].split("\n", 1)[1])
+    assert [c for c in far2 if c["id"] == ids["far2"]][0]["depends_on"] == [ids["far1"]]   # dependencies stay on the card
+    assert ids["design"] in txt                                          # the merged task itself is there (a finished card)
+    assert len(txt) < len(regular) - 1000
+    s.close()

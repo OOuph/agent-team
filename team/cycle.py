@@ -2022,7 +2022,7 @@ class Cycle:
                                    + ("\n\n" + gsc_md.read_text(encoding="utf-8")[:3000] if gsc_md.exists() else ""),
                                    spent_today=self.store.spent_today(), cap=self.p.daily_cap,
                                    max_ready=max_ready, idle=idle, dev_idle=dev_idle,
-                                   channel_caps=self.channel_caps(), stuck_md=stuck_md, queue_md=queue_md)
+                                   channel_caps=self.channel_caps(), stuck_md=stuck_md, queue_md=queue_md, after=cut_for)
         if dev_wake:
             self.mark_dev_idle()
         work = self.p.work_dir / self.cycle_id / "po"

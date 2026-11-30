@@ -7,6 +7,7 @@ the PR, a human merges.
 
 ## 2026-11-30
 
+- `cycle.po_prompt.after_light`: the PO's run right after a merged design task (`po-after-T-…`) gets the unfinished tasks as cards (id, title, state, role, dependencies, one line of the goal) — except the merged task, what it continues and what depends on it, which keep their full text. ai-battles 28–30.11: 61 of 101 PO runs were such runs, each carried the whole backlog, 58 % of a 199 000-character prompt. The regular triage is unchanged. Off by default.
 - `cycle.flow.limit_by_model`: refill and chain are stopped by the limit of the model the executing roles run on, not by what the last run of any model left in `data/billing.json` (29.11 19:42 UTC: the PO's dearer model at 97 % of its own weekly window closed refill for developers on another model at 68 %). Every run now records `by_model.<model>`. Off by default.
 
 ## 2026-11-28
