@@ -138,6 +138,21 @@ def set_slice_quota(quota: int, env: dict[str, str] | None = None) -> str:
     return "" if cp.returncode == 0 else f"the quota was not set ({cp.returncode}): {(cp.stderr or cp.stdout).strip()[:160]}"
 
 
+def is_priority(cmd: list[str], env: dict[str, str] | None = None) -> bool:
+    """Is this command one of the product's waiting-sensitive ones (`cycle.heavy_runs.priority`)? Compared by the beginning
+    of the command line, after leading `VAR=value` words and one `env`/`timeout N` wrapper."""
+    import json
+    try:
+        starts = [str(x).strip() for x in json.loads((env or os.environ).get("TEAM_HEAVY_PRIORITY") or "[]") if str(x).strip()]
+    except ValueError:
+        return False
+    words = list(cmd)
+    while words and ("=" in words[0] and not words[0].startswith(("-", "/", "."))):
+        words = words[1:]
+    line = " ".join(words)
+    return any(line == s or line.startswith(s + " ") for s in starts)
+
+
 def take_slot(lock: str, slots: int, wait_s: float, on_wait: Any = None) -> Any:
     """One of `slots` server-wide places for a heavy run: the open lock file (close it to give the place back), or None
     when none came free within `wait_s`. The places are the files `<lock>` (the first) and `<lock>.2 … <lock>.N`."""
@@ -171,6 +186,9 @@ def main(argv: list[str] | None = None) -> int:
     lock = os.environ.get("TEAM_HEAVY_LOCK")
     nice, wait_s = _num("TEAM_HEAVY_NICE", DEFAULT_NICE, 0, 19), _num("TEAM_HEAVY_WAIT_S", DEFAULT_WAIT_S, 0, 86400)
     slots = _num("TEAM_HEAVY_SLOTS", 1, 1, 64)
+    priority = bool(lock) and _num("TEAM_HEAVY_PRIORITY_WEIGHT", 0, 0, 10000) > 0 and is_priority(cmd)
+    if priority:                                   # a browser test: its own places, so it does not queue behind the unit suites
+        lock, slots = lock + ".pri", _num("TEAM_HEAVY_PRIORITY_SLOTS", 1, 1, 16)
     fh = None
     t0 = time.monotonic()
     if lock:
@@ -186,14 +204,14 @@ def main(argv: list[str] | None = None) -> int:
             print(f"team-heavy: no place came free in {wait_s}s — starting all the same.", file=sys.stderr, flush=True)
     waited = time.monotonic() - t0
     quota = _num("TEAM_HEAVY_CPU_QUOTA", 0, 0, 6400)
-    prefix, why = scope_prefix(quota, weight=_num("TEAM_HEAVY_CPU_WEIGHT", 0, 0, 10000))
+    prefix, why = scope_prefix(quota, weight=_num("TEAM_HEAVY_PRIORITY_WEIGHT", 0, 0, 10000) if priority else _num("TEAM_HEAVY_CPU_WEIGHT", 0, 0, 10000))
     run_unit = os.environ.get("TEAM_RUN_UNIT", "")
     if prefix and run_unit:                        # `cycle.isolation`: named after the run, so ending the run ends this too
         prefix = [*prefix[:-1], f"--unit={run_unit}-heavy-{os.getpid()}", "--"]
     if quota and not prefix:
         print(f"team-heavy: the shared processor limit is not in use ({why}); the command runs without it.", file=sys.stderr, flush=True)
     print(f"team-heavy: started after {waited:.0f}s of waiting, at nice {nice}"
-          + (f", inside {SLICE}" if prefix else "") + f": {' '.join(cmd)}", file=sys.stderr, flush=True)
+          + (f", inside {SLICE}" if prefix else "") + (" with priority" if priority else "") + f": {' '.join(cmd)}", file=sys.stderr, flush=True)
     try:
         return subprocess.run(prefix + cmd, env=scope_env() if prefix else None, preexec_fn=(lambda: os.nice(nice)) if nice else None).returncode
     except FileNotFoundError:

@@ -157,3 +157,66 @@ def test_a_products_weight_inside_the_shared_slice(tmp_path: Path, fake: Path):
     last = _log(fake, "systemd-run.log")[-1]
     assert f"--slice={heavy.SLICE} -p CPUWeight=20 --" in last
     assert "CPUWeight" not in " ".join(heavy.scope_prefix(600)[0])                 # without the setting: the system's default
+
+
+# ------------------------------------------------------------------ browser tests first (30.11)
+
+PRI = {"TEAM_HEAVY_PRIORITY": '["npx playwright", "team-play test"]', "TEAM_HEAVY_PRIORITY_WEIGHT": "500", "TEAM_HEAVY_PRIORITY_SLOTS": "1"}
+
+
+def _heavy_env(tmp_path: Path, extra: dict) -> dict:
+    return {**os.environ, "PYTHONPATH": str(REPO), "TEAM_HEAVY_LOCK": str(tmp_path / "locks" / "heavy.lock"), "TEAM_HEAVY_NICE": "5",
+            "TEAM_HEAVY_WAIT_S": "3", "TEAM_HEAVY_SLOTS": "1", "TEAM_HEAVY_BUSY": "run", "TEAM_HEAVY_CPU_QUOTA": "600", "TEAM_HEAVY_CPU_WEIGHT": "100", **extra}
+
+
+def test_which_commands_are_the_waiting_sensitive_ones():
+    env = dict(PRI)
+    assert heavy.is_priority(["npx", "playwright", "test", "tests/e2e/x.spec.ts"], env)
+    assert heavy.is_priority(["E2E_PORT=41465", "npx", "playwright", "test"], env)          # roles put the port in front
+    assert heavy.is_priority(["team-play", "test", "--grep", "@live"], env)
+    assert not heavy.is_priority(["npx", "vitest", "run"], env) and not heavy.is_priority(["npm", "test"], env)
+    assert not heavy.is_priority(["npx", "playwright-report"], env)                          # the beginning of a word is not a match
+    assert not heavy.is_priority(["npx", "playwright", "test"], {}) and not heavy.is_priority(["x"], {"TEAM_HEAVY_PRIORITY": "not json"})
+
+
+def test_a_browser_test_gets_its_own_place_and_a_greater_share(tmp_path: Path, fake: Path):
+    """30.11, ai-battles at a load of 29: a key press in a browser took 255 seconds beside three unit-test suites of equal
+    weight; the 420-second spec could not pass, four times, through no fault of the game."""
+    tool = tmp_path / "bin"
+    tool.mkdir()
+    for name in ("npx", "npm"):                                         # stand-ins: what matters is how they are started
+        (tool / name).write_text("#!/bin/sh\necho ran-$0 \"$@\"\n", encoding="utf-8")
+        (tool / name).chmod(0o755)
+    env = _heavy_env(tmp_path, PRI)
+    env["PATH"] = f"{tool}{os.pathsep}{env['PATH']}"
+    holder = (tmp_path / "locks")
+    holder.mkdir(parents=True, exist_ok=True)
+    import fcntl
+    with open(holder / "heavy.lock", "a+", encoding="utf-8") as busy:   # the only ordinary place is taken by a unit suite
+        fcntl.flock(busy, fcntl.LOCK_EX)
+        e2e = subprocess.run([sys.executable, "-m", "team.heavy", "npx", "playwright", "test", "x.spec.ts"], env=env, cwd=tmp_path, capture_output=True, text=True, timeout=60)
+        unit = subprocess.run([sys.executable, "-m", "team.heavy", "npm", "test"], env=env, cwd=tmp_path, capture_output=True, text=True, timeout=60)
+    assert e2e.returncode == 0 and "started after 0s of waiting" in e2e.stderr and "with priority" in e2e.stderr      # did not queue behind it
+    assert "no place came free in 3s — starting all the same" in unit.stderr and "with priority" not in unit.stderr
+    runs = [x for x in _log(fake, "systemd-run.log") if not x.endswith("-- true")]
+    assert "CPUWeight=500" in runs[0] and "playwright" in runs[0]
+    assert "CPUWeight=100" in runs[1] and "npm test" in runs[1]
+
+
+def test_two_browser_tests_do_not_share_the_priority_and_without_the_setting_nothing_changes(tmp_path: Path, fake: Path):
+    import fcntl
+    locks = tmp_path / "locks"
+    locks.mkdir(parents=True, exist_ok=True)
+    env = _heavy_env(tmp_path, PRI)
+    with open(locks / "heavy.lock.pri", "a+", encoding="utf-8") as first:            # a browser test is already running
+        fcntl.flock(first, fcntl.LOCK_EX)
+        second = subprocess.run([sys.executable, "-m", "team.heavy", "team-play", "test"], env=env, cwd=tmp_path, capture_output=True, text=True, timeout=60)
+    assert "waiting for one" in second.stderr or "no place came free in 3s" in second.stderr      # it waited for the first one
+    plain = _heavy_env(tmp_path / "b", {})
+    cp = subprocess.run([sys.executable, "-m", "team.heavy", sys.executable, "-c", "print('ran')"], env=plain, cwd=tmp_path, capture_output=True, text=True, timeout=60)
+    assert cp.returncode == 0 and "with priority" not in cp.stderr and not (tmp_path / "b" / "locks" / "heavy.lock.pri").exists()
+    st = _settings(tmp_path / "c", {"cycle": {"heavy_runs": {**QUEUE["cycle"]["heavy_runs"], "priority": ["npx playwright"], "priority_weight": 500}}})
+    cyc = Cycle(st, _product(st), LaneRunner(), "c1")
+    env2 = cyc.heavy_env()
+    cyc.store.close()
+    assert env2["TEAM_HEAVY_PRIORITY"] == '["npx playwright"]' and env2["TEAM_HEAVY_PRIORITY_WEIGHT"] == "500" and env2["TEAM_HEAVY_PRIORITY_SLOTS"] == "1"

@@ -92,7 +92,12 @@ TEST_BUDGET_DEFAULTS: dict[str, Any] = {"full_runs": 0, "roles": ["developer", "
 # `cpu_quota`: 0 = off; N = every heavy run of the server (`team-heavy` and the dispatcher's own test runs) goes into one
 # systemd slice of the user that may use at most N % of one core in all (600 = six cores) — the limit the queue cannot be
 # since a run that waited `wait_s` starts all the same (28.11: five heavy runs at two places, load 38 on 8 cores).
-HEAVY_RUNS_DEFAULTS: dict[str, Any] = {"deny": [], "queue": [], "roles": [], "nice": 15, "wait_s": 1800, "slots": 1, "busy": "refuse", "cpu_quota": 0, "cpu_weight": 0}
+HEAVY_RUNS_DEFAULTS: dict[str, Any] = {"deny": [], "queue": [], "roles": [], "nice": 15, "wait_s": 1800, "slots": 1, "busy": "refuse", "cpu_quota": 0, "cpu_weight": 0,
+                                       "priority": [], "priority_weight": 0, "priority_slots": 1}
+# `priority` (30.11): the beginnings of commands that are sensitive to waiting for a processor — a browser test — e.g.
+# ["npx playwright", "team-play test"]. Such a run takes a place of its own set (`priority_slots`, not one of `slots`) and
+# gets `priority_weight` inside the shared slice instead of `cpu_weight`. 30.11, ai-battles at a load of 29: one key press
+# in a browser took 255 s beside three unit-test suites of equal weight, and a 420-second spec could not pass.
 # `cpu_weight`: 0 = the system's default (100); N = the weight of THIS product's heavy runs inside the shared slice — a
 # product with 20 gets a fifth of what one with 100 gets when both want the processor (a probe product beside the game)
 # `cycle.isolation` (29.11, plan «в», step 2): every run of a role starts in its own systemd scope of the user, inside
@@ -674,7 +679,7 @@ class Product:
         for where, src in (("team.yaml", self.st.cycle.get("heavy_runs")), (f"{self.slug} product.yaml", own.get("heavy_runs") if isinstance(own, dict) else None)):
             if not isinstance(src, dict):
                 continue
-            for k in ("deny", "queue", "roles"):
+            for k in ("deny", "queue", "roles", "priority"):
                 v = src.get(k)
                 if v is None:
                     continue
@@ -688,7 +693,8 @@ class Product:
                     out["busy"] = b
                 else:
                     log.warning("%s: cycle.heavy_runs.busy=%r is not \"refuse\" or \"run\" — %s in use", where, b, out["busy"])
-            for k, lo, hi in (("nice", 0, 19), ("wait_s", 0, 86400), ("slots", 1, 64), ("cpu_quota", 0, 6400), ("cpu_weight", 0, 10000)):
+            for k, lo, hi in (("nice", 0, 19), ("wait_s", 0, 86400), ("slots", 1, 64), ("cpu_quota", 0, 6400), ("cpu_weight", 0, 10000),
+                              ("priority_weight", 0, 10000), ("priority_slots", 1, 16)):
                 v = src.get(k)
                 if v is None:
                     continue
