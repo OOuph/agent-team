@@ -253,6 +253,14 @@ def _run_cycles(st: C.Settings, a: argparse.Namespace, products: list[C.Product]
                 print(f"{p.slug}: skipped ({why})")
                 skipped.append(p.slug)
                 continue
+            # 30.11: product.yaml read again now that the lock is ours — a script that held the lock in the window
+            # before (a chained cycle waits for it `chain_lock_wait_s`) has just changed it, and «from the next cycle»
+            # must mean this one. A file broken meanwhile keeps the settings read before; the cycle is not lost.
+            try:
+                p = C.load_product(st, p.slug)
+            except Exception as exc:  # noqa: BLE001
+                log.warning("cycle %s: product.yaml cannot be read again after the product lock (%s): the settings read "
+                            "before it are used", p.slug, exc)
             (p.runs_dir / cycle_id).mkdir(parents=True, exist_ok=True)
             fh = logging.FileHandler(p.runs_dir / cycle_id / "cycle.log", encoding="utf-8")
             fh.setFormatter(logging.Formatter(CYCLE_LOG_FORMAT))

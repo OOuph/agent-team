@@ -378,6 +378,50 @@ def test_a_chained_cycle_waits_for_the_script_that_took_the_product_lock_in_the_
     assert "New section" in (p.dir / "VISION.md").read_text(encoding="utf-8")
 
 
+def test_a_chained_cycle_runs_on_the_settings_the_script_wrote_in_the_window(tmp_path: Path, monkeypatch):
+    """30.11, ai-battles: the designer and the reviewer were moved to Opus by a script that took the product lock in
+    the window between two chained cycles; the next cycle waited for that lock and ran on the product.yaml it had read
+    BEFORE it — the edit took effect one cycle later than the operator was told."""
+    st, p, ids, r = _chain_setup(tmp_path, monkeypatch, 2, "    chain: true\n    chain_pause_s: 0\n    chain_lock_wait_s: 20\n")
+    seen_models: list[dict] = []
+    real = cli.Cycle
+
+    class Seen(real):
+        def __init__(self, st_, p_, *a, **k):
+            seen_models.append(dict(p_.raw.get("models") or {}))
+            super().__init__(st_, p_, *a, **k)
+    monkeypatch.setattr(cli, "Cycle", Seen)
+
+    def operator_script(_s):                                                 # the edit lands while the chained cycle waits for the lock
+        def hold():
+            with locks.product_cycle(st, p.slug, note="operator script") as free:
+                assert free
+                f = p.dir / "product.yaml"
+                f.write_text(f.read_text(encoding="utf-8") + "models:\n  reviewer: opus\n", encoding="utf-8")
+                started.set()
+                time.sleep(0.5)
+        started = threading.Event()
+        threading.Thread(target=hold, daemon=True).start()
+        assert started.wait(10)
+    monkeypatch.setattr(cli, "_chain_sleep", operator_script)
+    assert cli.main(["cycle", "--due"]) == 0
+    assert len(seen_models) == 2
+    assert seen_models[0].get("reviewer") != "opus" and seen_models[1].get("reviewer") == "opus"
+
+
+def test_a_product_yaml_broken_meanwhile_does_not_cost_the_cycle(tmp_path: Path, monkeypatch, caplog):
+    st, p, ids, r = _chain_setup(tmp_path, monkeypatch, 1)
+    real = C.load_product
+    before = real(st, p.slug)
+
+    def broken(st_, slug):                                                   # the read after the lock fails
+        raise ValueError("broken yaml")
+    monkeypatch.setattr(cli.C, "load_product", broken)
+    with caplog.at_level("WARNING"):
+        cli._run_cycles(st, cli.argparse.Namespace(cycle=None, dry_run=False, due=False, product=p.slug), [before], None, False)
+    assert len(_cycles(p)) == 1 and "cannot be read again after the product lock" in caplog.text
+
+
 # ------------------------------------------------------------------ writes from another process beside a running cycle
 
 WRITER = """
