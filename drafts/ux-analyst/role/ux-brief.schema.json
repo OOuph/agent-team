@@ -29,6 +29,7 @@
    "enum": [
     "po_request",
     "before_mode_launch",
+    "after_mode_launch",
     "after_change"
    ],
    "description": "why this run"
@@ -142,6 +143,15 @@
       "type": "string",
       "maxLength": 40,
       "description": "id of the goal whose browser profile this persona continues"
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "po",
+       "vision",
+       "mode"
+      ],
+      "description": "who put the goal on the list: the PO, the role from VISION, or the description of a new mode"
      }
     }
    }
@@ -177,6 +187,11 @@
      }
     }
    }
+  },
+  "mode": {
+   "type": "string",
+   "maxLength": 600,
+   "description": "before/after_mode_launch: the name of the mode, its switch and its description — what it is, where the entrance is, what counts as success"
   }
  }
 }

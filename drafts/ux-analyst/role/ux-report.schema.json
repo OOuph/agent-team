@@ -548,6 +548,193 @@
    "type": "string",
    "maxLength": 200,
    "description": "the variant of this walk, repeated from the prompt (a walk run)"
+  },
+  "vision_coverage": {
+   "type": "object",
+   "additionalProperties": false,
+   "description": "owner 30.11: every run compares the product with VISION, both directions; the PO decides, VISION is changed only by the owner",
+   "properties": {
+    "modes": {
+     "type": "array",
+     "maxItems": 12,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "mode",
+       "learns",
+       "entrance",
+       "first_screen"
+      ],
+      "properties": {
+       "mode": {
+        "type": "string",
+        "maxLength": 80
+       },
+       "learns": {
+        "type": [
+         "integer",
+         "null"
+        ],
+        "minimum": 0,
+        "maximum": 4
+       },
+       "entrance": {
+        "type": [
+         "integer",
+         "null"
+        ],
+        "minimum": 0,
+        "maximum": 4
+       },
+       "first_screen": {
+        "type": [
+         "integer",
+         "null"
+        ],
+        "minimum": 0,
+        "maximum": 4
+       },
+       "help_mentions": {
+        "type": "boolean"
+       },
+       "entrance_compared_with": {
+        "type": "string",
+        "maxLength": 200
+       }
+      }
+     }
+    },
+    "in_product_not_in_vision": {
+     "type": "array",
+     "maxItems": 10,
+     "description": "a mode or a section the product shows that VISION does not name",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "what",
+       "evidence"
+      ],
+      "properties": {
+       "what": {
+        "type": "string",
+        "maxLength": 200
+       },
+       "vision_ref": {
+        "type": "string",
+        "maxLength": 120,
+        "description": "the heading or the line of VISION"
+       },
+       "evidence": {
+        "type": "string",
+        "maxLength": 200,
+        "description": "shot names"
+       }
+      }
+     }
+    },
+    "in_vision_not_in_product": {
+     "type": "array",
+     "maxItems": 10,
+     "description": "VISION promises it; a newcomer cannot find it or it is switched off",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "what",
+       "evidence"
+      ],
+      "properties": {
+       "what": {
+        "type": "string",
+        "maxLength": 200
+       },
+       "vision_ref": {
+        "type": "string",
+        "maxLength": 120,
+        "description": "the heading or the line of VISION"
+       },
+       "evidence": {
+        "type": "string",
+        "maxLength": 200,
+        "description": "shot names"
+       }
+      }
+     }
+    }
+   }
+  },
+  "fit_check": {
+   "type": "object",
+   "additionalProperties": false,
+   "description": "the deterministic check of every run: content of each visible button inside its box with the minimum padding, at three window sizes",
+   "properties": {
+    "min_padding_px": {
+     "type": "integer"
+    },
+    "sizes": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "maxLength": 12
+     }
+    },
+    "buttons_checked": {
+     "type": "integer"
+    },
+    "failures": {
+     "type": "array",
+     "maxItems": 40,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "screen",
+       "button",
+       "sizes",
+       "padding"
+      ],
+      "properties": {
+       "screen": {
+        "type": "string",
+        "maxLength": 200
+       },
+       "button": {
+        "type": "string",
+        "maxLength": 80
+       },
+       "sizes": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 12
+        }
+       },
+       "padding": {
+        "type": "string",
+        "maxLength": 120,
+        "description": "left/right/top/bottom px; negative = sticks out"
+       },
+       "on_goal_path": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 40
+        }
+       }
+      }
+     }
+    },
+    "clipped": {
+     "type": "array",
+     "maxItems": 40,
+     "items": {
+      "type": "string",
+      "maxLength": 120
+     }
+    }
+   }
   }
  }
 }

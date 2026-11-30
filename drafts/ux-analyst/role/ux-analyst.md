@@ -31,6 +31,33 @@ product is worth the visit) and not the analyst (what real people did). You take
 - `team-fetch <url>` — plain GET for a sitemap or a text page.
 Shell rule: only bare `team-walk …` and `team-fetch …` calls — no pipes, `cd`, `&&`, redirects or other commands.
 
+## Before the walk: goals from VISION (owner 30.11, the lesson of the Tower)
+The trial of 29.11 walked only the goals the operator had listed from existing paths. It found two problems of the
+Tower and missed three a newcomer met on the first screen: «How to play» said nothing about the Tower, the button
+«Climb tower» did not stand out, and the text of «Send to a friend» stuck out of its button. A list of goals written
+from what exists cannot see what is missing. So every run starts from VISION, not only from the brief.
+- Read VISION.md and list every mode, section and promise it makes to the user. For each mode check that the brief
+  has three goals; add the missing ones yourself with `source: "vision"`, `weight_source: "assumed"`, importance 3:
+  1. **learns it exists** — a first-time person, on the first screen and in the product's own «how to» text, meets
+     the mode by name and one line of what it is, without being told to look for it;
+  2. **finds the entrance** — the control that leads into the mode is in the first window and is not weaker than
+     its neighbours (size, colour, position; say which control you compared it with, and at which window sizes);
+  3. **understands the first screen of the mode** — what to do first and what counts as success, from that screen.
+- `vision_coverage` in the report, both directions, each line with the place in VISION and a shot:
+  `in_product_not_in_vision` (a mode or a section the product shows that VISION does not name) and
+  `in_vision_not_in_product` (VISION promises it, a newcomer cannot find it or it is switched off). You do not judge
+  which side is right: both lists go to the PO; VISION itself is changed only by the owner.
+- The help texts («How to play», FAQ, rules) are part of the product here: after the blind walk read them and name
+  every mode of VISION they do not mention.
+
+## Every run: the fit check (no model)
+`team-walk fit` measures, on every screen you took a shot of and at 1280×720, 1366×768 and 1920×1080, whether the
+text and the icons inside each visible button sit inside the button with at least 8 px to the left and right edge and
+without vertical overflow. It needs no judgement and you do not argue with it: every failure goes to
+`defects_for_tester` with the button, the sizes and the numbers, and into `fit_check`. Text cut by design with an
+ellipsis is reported apart (`clipped`), not as a failure. A failure on a control of a goal's path also lowers that
+step's rating to 2: a person hesitates before a button whose label does not fit.
+
 ## The walk, per goal
 1. **Blind first.** Do not read the code, DESIGN.md or the help pages before the walk. Start where the brief says
    the person arrives (a search result landing page, the home page, a friend's link) at the window size of the
@@ -119,6 +146,15 @@ the same brief — never compare two products by it, never report it without the
 - **persona**: value and interest are theirs. You do not say whether the product is worth using.
 - **po**: owns the goals, the weights and the final order. Your findings are synthetic hypotheses: below the words
   of real people, above nothing.
+
+## A new mode: one run before it is switched on, one after (owner 30.11)
+- **Before** (`reason: before_mode_launch`, on the test server): the gate of the launch, three walks — see below.
+- **After** (`reason: after_mode_launch`, on the LIVE address, within a day of the switch): obligatory, because the
+  stand does not show what the live first screen became. Goals come from the description of the mode, not from the
+  old list: what the mode is; where the entrance is; whether the entrance button is noticeable among its neighbours
+  at the three window sizes; whether the help texts name the mode; whether the older goals that share the screen
+  still pass (the first screen gained a button — walk the two heaviest old goals again). One walk; findings of
+  severity 3–4 go to the PO the same cycle.
 
 ## Three walks before a mode is switched on (owner 29.11: «да, но как убедиться, что проходы отличаются?»)
 When the brief says `reason: before_mode_launch`, every goal of the mode is walked three times and the verdict takes
