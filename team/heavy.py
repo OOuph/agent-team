@@ -74,6 +74,41 @@ def scope_prefix(quota: int, env: dict[str, str] | None = None, weight: int = 0)
     return prefix, ""
 
 
+def heavy_unit_prefix(run_id: str) -> str:
+    """The beginning of the scope names of one run's heavy runs: `team-heavy-<run id>-` (`cycle.guards.end_run_tree`)."""
+    import re
+    return "team-heavy-" + re.sub(UNIT_RE_BAD, "-", str(run_id))[:150] + "-"
+
+
+def set_slice_memory(max_mb: int, env: dict[str, str] | None = None) -> str:
+    """All heavy runs together at most `max_mb` (MemoryMax, and MemoryHigh at 90 % of it so the kernel reclaims before it
+    kills); "" = done. Runtime only, set again at every cycle start."""
+    exe = shutil.which("systemctl", path=(env or os.environ).get("PATH"))
+    if not exe:
+        return "systemctl is not on this machine"
+    try:
+        cp = subprocess.run([exe, "--user", "set-property", "--runtime", SLICE, f"MemoryMax={int(max_mb)}M", f"MemoryHigh={int(max_mb * 0.9)}M"],
+                            env=scope_env(env), capture_output=True, text=True, timeout=PROBE_TIMEOUT_S)
+    except (OSError, subprocess.SubprocessError) as exc:
+        return f"the memory limit was not set: {str(exc)[:160]}"
+    return "" if cp.returncode == 0 else f"the memory limit was not set ({cp.returncode}): {(cp.stderr or cp.stdout).strip()[:160]}"
+
+
+def wait_for_memory(min_mb: float, wait_s: float, read: Any = None, sleep: Any = time.sleep, say: Any = None) -> float:
+    """Wait while the server has less than `min_mb` available, at most `wait_s`; returns the seconds waited."""
+    from . import reap
+    read = read or reap.mem_available_mb
+    t0, said = time.monotonic(), False
+    while True:
+        avail = read()
+        if avail is None or avail >= min_mb or time.monotonic() - t0 >= wait_s:
+            return time.monotonic() - t0
+        if not said and say is not None:
+            said = True
+            say(avail)
+        sleep(POLL_S)
+
+
 def unit_name(run_id: str) -> str:
     """The scope of one run: `team-run-<run id>`, with what a unit name may not hold replaced."""
     import re
@@ -208,6 +243,17 @@ def main(argv: list[str] | None = None) -> int:
     run_unit = os.environ.get("TEAM_RUN_UNIT", "")
     if prefix and run_unit:                        # `cycle.isolation`: named after the run, so ending the run ends this too
         prefix = [*prefix[:-1], f"--unit={run_unit}-heavy-{os.getpid()}", "--"]
+    elif prefix and os.environ.get("TEAM_HEAVY_RUN_NAMED") and os.environ.get("TEAM_RUN_ID"):
+        # `cycle.guards.end_run_tree`: named after the run too, so the dispatcher ends it when the run ends (01.12)
+        prefix = [*prefix[:-1], f"--unit={heavy_unit_prefix(os.environ['TEAM_RUN_ID'])}{os.getpid()}", "--"]
+    mem_max = _num("TEAM_HEAVY_MEMORY_MAX_MB", 0, 0, 1048576)
+    if prefix and mem_max:                         # one heavy run: the kernel ends it inside its scope, not the server
+        prefix = [*prefix[:-1], "-p", f"MemoryMax={int(mem_max)}M", "--"]
+    mem_min = _num("TEAM_HEAVY_MEM_MIN_MB", 0, 0, 1048576)
+    if mem_min:
+        mw = wait_for_memory(mem_min, _num("TEAM_HEAVY_MEM_WAIT_S", 240, 0, 3600), say=lambda a: print(
+            f"team-heavy: the server has {a:.0f} MB of memory available, less than {mem_min:.0f}; waiting …", file=sys.stderr, flush=True))
+        waited += mw
     if quota and not prefix:
         print(f"team-heavy: the shared processor limit is not in use ({why}); the command runs without it.", file=sys.stderr, flush=True)
     print(f"team-heavy: started after {waited:.0f}s of waiting, at nice {nice}"

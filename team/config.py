@@ -99,7 +99,13 @@ TEST_BUDGET_DEFAULTS: dict[str, Any] = {"full_runs": 0, "roles": ["developer", "
 # systemd slice of the user that may use at most N % of one core in all (600 = six cores) — the limit the queue cannot be
 # since a run that waited `wait_s` starts all the same (28.11: five heavy runs at two places, load 38 on 8 cores).
 HEAVY_RUNS_DEFAULTS: dict[str, Any] = {"deny": [], "queue": [], "roles": [], "nice": 15, "wait_s": 1800, "slots": 1, "busy": "refuse", "cpu_quota": 0, "cpu_weight": 0,
-                                       "priority": [], "priority_weight": 0, "priority_slots": 1}
+                                       "priority": [], "priority_weight": 0, "priority_slots": 1,
+                                       "memory_max_mb": 0, "slice_memory_max_mb": 0, "mem_min_mb": 0, "mem_wait_s": 240}
+# memory (01.12: test workers of runs that had ended took 3.5 GB each; the server had 77 MB left and ssh timed out):
+# `memory_max_mb` > 0 = one heavy run's scope may hold at most this much (systemd MemoryMax; the kernel ends it inside its
+# scope, not the server); `slice_memory_max_mb` > 0 = all heavy runs together (team-heavy.slice, set at the cycle start);
+# `mem_min_mb` > 0 = a heavy run waits inside its call (at most `mem_wait_s`) while the server has less memory available,
+# then starts all the same — a refusal broke the roles' runs before (28.11)
 # `priority` (30.11): the beginnings of commands that are sensitive to waiting for a processor — a browser test — e.g.
 # ["npx playwright", "team-play test"]. Such a run takes a place of its own set (`priority_slots`, not one of `slots`) and
 # gets `priority_weight` inside the shared slice instead of `cpu_weight`. 30.11, ai-battles at a load of 29: one key press
@@ -126,6 +132,9 @@ GUARDS_DEFAULTS: dict[str, Any] = {
                                   # a role without a seat lay three hours and nothing said why)
     "reap_orphans": False,        # true = before the seats start, processes whose working folder is a DELETED folder of this product's
                                   # work directory are ended (28.11: vitest of worktrees removed hours ago was still running)
+    "end_run_tree": False,        # true = when a role's run ends — done, killed, failed — the dispatcher ends what it left: the whole
+                                  # process group of the run and the scopes of its heavy runs (`team-heavy-<run id>-…`). 01.12: test
+                                  # workers of a run that had finished twenty minutes before held 3.5 GB each; the server ran out
     "no_name_kill": False,        # true = a role's run may not stop processes by name or pattern: pkill, killall, pgrep are denied
                                   # to it and its request says how to stop what it started (28.11: one run killed three others)
     "tester_load_only": False,    # true = a task for the `tester` that is not of type `load` is not sent into a load run: it is
@@ -610,7 +619,7 @@ class Product:
             for k, v in src.items():
                 if k not in out:
                     continue
-                if k in ("loop", "cost", "crash_release", "idle_reasons", "budget_halt", "no_name_kill", "reap_orphans", "tester_load_only"):
+                if k in ("loop", "cost", "crash_release", "idle_reasons", "budget_halt", "no_name_kill", "reap_orphans", "tester_load_only", "end_run_tree"):
                     if isinstance(v, bool):
                         out[k] = v
                     else:
@@ -700,7 +709,8 @@ class Product:
                 else:
                     log.warning("%s: cycle.heavy_runs.busy=%r is not \"refuse\" or \"run\" — %s in use", where, b, out["busy"])
             for k, lo, hi in (("nice", 0, 19), ("wait_s", 0, 86400), ("slots", 1, 64), ("cpu_quota", 0, 6400), ("cpu_weight", 0, 10000),
-                              ("priority_weight", 0, 10000), ("priority_slots", 1, 16)):
+                              ("priority_weight", 0, 10000), ("priority_slots", 1, 16), ("memory_max_mb", 0, 1048576),
+                              ("slice_memory_max_mb", 0, 1048576), ("mem_min_mb", 0, 1048576), ("mem_wait_s", 0, 3600)):
                 v = src.get(k)
                 if v is None:
                     continue

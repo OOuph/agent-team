@@ -5,6 +5,10 @@ request that changes behaviour (roles, phases, states, tools, policies) updates 
 PR, citing the friction records (F-xxxx) or the owner decision behind it. The retro role proposes, the developer writes
 the PR, a human merges.
 
+## 2026-12-01
+
+- What a run leaves behind ends with it (01.12: load 117 on 8 cores, 77 MB of 16 GB free, ssh timing out; test workers of runs that had ended, 3.5 GB each, under parent 1). `cycle.guards.end_run_tree`: the run gets a process group of its own and the whole group is ended when it ends; its heavy runs run in scopes named `team-heavy-<run id>-…` and are stopped with it. `cycle.heavy_runs.memory_max_mb` (one heavy run), `slice_memory_max_mb` (all together), `mem_min_mb` + `mem_wait_s` (a heavy run waits inside its call while memory is short). `team reap` (cron, every minute): ends processes of runs that have ended and test runners under parent 1 older than 15 min, and with `--work-keep-h` removes the checkouts (`suite-*`, `playtest-*`) of cycle folders older than that (+34 GB a day). All off by default.
+
 ## 2026-11-30
 
 - The writer role (owner 30.11, Hit the Line: «автор должен быть отдельным агентом, и не смешиваться с разработчиком»): `team task new --role writer`; the developer's path (task branch, commit, review, merge) with its own card (`team/roles/writer.md`, Opus by default), the product's writer guide and glossary from its repository (`writer.guide`, `writer.glossary` in product.yaml) and its own lessons (`products/<slug>/writer-lessons.md`). Before the review the editor reads the changed texts: approve → `approved: true` in the front matter; revise → one more writer run with the issues; reject or a second revise → the PO. A run that changes files outside `writer.texts` goes to the PO. A product without a `writer:` block has no writer (such a task is blocked with a note).

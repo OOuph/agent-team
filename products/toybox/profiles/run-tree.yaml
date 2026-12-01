@@ -1,0 +1,8 @@
+# 01.12: the run tree ends with the run; memory limits of heavy runs (PR #674)
+cycle:
+  guards:
+    end_run_tree: true
+  heavy_runs:
+    memory_max_mb: 4096
+    mem_min_mb: 512
+    mem_wait_s: 30

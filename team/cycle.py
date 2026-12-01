@@ -525,7 +525,10 @@ class Cycle:
                 **({"TEAM_HEAVY_CPU_QUOTA": str(cfg["cpu_quota"])} if cfg["cpu_quota"] else {}),
                 **({"TEAM_HEAVY_CPU_WEIGHT": str(cfg["cpu_weight"])} if cfg["cpu_quota"] and cfg["cpu_weight"] else {}),
                 **({"TEAM_HEAVY_PRIORITY": json.dumps(cfg["priority"]), "TEAM_HEAVY_PRIORITY_WEIGHT": str(cfg["priority_weight"]),
-                    "TEAM_HEAVY_PRIORITY_SLOTS": str(cfg["priority_slots"])} if cfg["priority"] and cfg["priority_weight"] else {})}
+                    "TEAM_HEAVY_PRIORITY_SLOTS": str(cfg["priority_slots"])} if cfg["priority"] and cfg["priority_weight"] else {}),
+                **({"TEAM_HEAVY_MEMORY_MAX_MB": str(cfg["memory_max_mb"])} if cfg["memory_max_mb"] else {}),
+                **({"TEAM_HEAVY_MEM_MIN_MB": str(cfg["mem_min_mb"]), "TEAM_HEAVY_MEM_WAIT_S": str(cfg["mem_wait_s"])} if cfg["mem_min_mb"] else {}),
+                **({"TEAM_HEAVY_RUN_NAMED": "1"} if self.p.guards_cfg["end_run_tree"] else {})}
 
     def suite_tests(self, sha: str, dest: Path, full_log: Path | None = None) -> str:
         """`run_tests_for_review` for this product — in one of the server's places for heavy runs when the product queues
@@ -581,6 +584,12 @@ class Cycle:
                 bad = heavy_mod.set_slice_weight(name, int(w))
                 if bad:
                     log.warning("%s: %s: %s", self.p.slug, name, bad)
+        mem = int(self.p.heavy_runs_cfg["slice_memory_max_mb"])
+        if mem and not self.dry_run:                 # 01.12: all heavy runs together, so they cannot take the server's memory
+            bad = heavy_mod.set_slice_memory(mem)
+            self.store.event("heavy.memory_limit", self.cycle_id, "dispatcher", {"ok": not bad, "max_mb": mem, "why": bad[:200]})
+            log.log(logging.WARNING if bad else logging.INFO, "%s: memory of the heavy runs together: %d MB — %s", self.p.slug, mem,
+                    f"NOT in use: {bad}" if bad else "in use")
         if not quota:
             return None
         try:
@@ -691,17 +700,23 @@ class Cycle:
                 unit, iso = "", {}
                 if self.p.isolation_cfg["enabled"] and not self.dry_run:
                     unit, iso, env = self.run_scope(run_id, env)
+                tree = bool(self.p.guards_cfg["end_run_tree"]) and not self.dry_run
                 try:
                     rr = self.runner.run(role, prompt, schema_obj or (schema(schema_name) if schema_name else None), max_usd=cap, cwd=cwd, model=str(model) if model else None,
                                          allowed_tools=allowed_tools, env_extra=env, run_dir=rd, run_id=run_id, max_turns=max_turns,
                                          timeout_s=int(limits["timeout_s"]), inactivity_s=int(limits["inactivity_s"]), **({"disallowed_tools": deny} if deny else {}),
                                          **({"loop_repeats": int(guards["loop_repeats"])} if guards["loop"] else {}), **iso,
-                                         **({"resume": resume[0], "resume_cost": float(resume[1])} if resume else {}))
+                                         **({"resume": resume[0], "resume_cost": float(resume[1])} if resume else {}),
+                                         **({"end_group": True} if tree else {}))
                 finally:
                     if unit:                      # whatever the run left behind — a server, a test runner, its heavy runs — ends with it
                         why = heavy_mod.stop_units(f"{unit}*")
                         if why:
                             log.warning("%s: run %s: what it left behind was not ended: %s", self.p.slug, run_id, why)
+                    if tree:                      # `cycle.guards.end_run_tree` (01.12): the heavy runs of this run end with it
+                        why = heavy_mod.stop_units(f"{heavy_mod.heavy_unit_prefix(run_id)}*")
+                        if why:
+                            log.warning("%s: run %s: its heavy runs were not ended: %s", self.p.slug, run_id, why)
         finally:
             with self._budget_lock:                                       # the spend is booked and the reservation dropped in one step
                 if rr is not None:

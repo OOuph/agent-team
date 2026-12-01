@@ -555,6 +555,24 @@ def cmd_obs(st: C.Settings, a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_reap(st: C.Settings, a: argparse.Namespace) -> int:
+    """`team reap [--dry-run] [--orphan-min N]`: end what the runs of this user left behind (team/reap.py) — processes of
+    a run that has ended, test runners under parent 1. For cron, every minute; one line per process in data/logs/reap.log."""
+    from . import reap
+    done = reap.sweep(st.data_dir / "logs", orphan_min=a.orphan_min, dry_run=a.dry_run)
+    for p in done:
+        print(f"{'would end' if a.dry_run else 'ended'} {p['pid']} ({p['age_s'] / 60:.0f} min, run {p.get('run') or '-'}): {p['why']} — {p['cmd'][:120]}")
+    if a.work_keep_h > 0:                       # 01.12: +34 GB a day of test checkouts nobody removed
+        gone = reap.prune_work(st.data_dir / "work", keep_h=a.work_keep_h, dry_run=a.dry_run)
+        if gone:
+            stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            with (st.data_dir / "logs" / reap.LOG_FILE).open("a", encoding="utf-8") as fh:
+                fh.write(f"{stamp} {'DRY ' if a.dry_run else ''}removed {len(gone)} checkout(s) of cycles older than {a.work_keep_h:g} h: "
+                         + ", ".join(str(g.relative_to(st.data_dir)) for g in gone[:20]) + ("…" if len(gone) > 20 else "") + "\n")
+            print(f"{'would remove' if a.dry_run else 'removed'} {len(gone)} checkout(s) of old cycles")
+    return 0
+
+
 def cmd_vision(st: C.Settings, a: argparse.Namespace) -> int:
     """`team vision <product> show` — size and sha256 of VISION.md; `team vision <product> apply --file F --tag T` — the
     new text goes in at once, without the product lock: a copy, a temporary file and a rename, an event (team/vision.py)."""
@@ -806,6 +824,9 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--by", default="owner"); s.add_argument("--not-before", dest="not_before"); s.set_defaults(fn=cmd_answer)
     s = sub.add_parser("obs"); s.add_argument("product"); s.add_argument("--title", required=True); s.add_argument("--text", required=True)
     s.add_argument("--class", dest="cls", default="need_hypothesis"); s.add_argument("--url"); s.add_argument("--by", default="owner"); s.set_defaults(fn=cmd_obs)
+    s = sub.add_parser("reap"); s.add_argument("--dry-run", action="store_true"); s.add_argument("--orphan-min", dest="orphan_min", type=float, default=15.0)
+    s.add_argument("--work-keep-h", dest="work_keep_h", type=float, default=0.0)
+    s.set_defaults(fn=cmd_reap)
     s = sub.add_parser("vision"); s.add_argument("product"); s.add_argument("action", choices=["show", "apply"])
     s.add_argument("--file"); s.add_argument("--tag"); s.add_argument("--by", default="operator"); s.add_argument("--why")
     s.add_argument("--expect-sha", dest="expect_sha"); s.add_argument("--allow-shrink", dest="allow_shrink", action="store_true")
