@@ -66,9 +66,13 @@ HEAVY_QUEUE_PROMPT = ("\n\n# HEAVY COMMANDS GO THROUGH `team-heavy` — ONLY {sl
                       "These commands are denied to you as typed:\n{rules}\n"
                       "Start them as `team-heavy <the same command>` — `team-heavy npm test`, `team-heavy npx vitest run tests/unit/x.test.ts`, "
                       "`team-heavy npm run sim:weapons`. The tool waits for a free place (up to {wait} minutes), then runs the command at low "
-                      "priority and gives you its output and exit code. Call it with the longest timeout your shell tool allows (600000 ms) "
-                      "or in the background: it may wait before it starts. {busy} Never start the work another way, and never run two "
+                      "priority and gives you its output and exit code. {how} {busy} Never start the work another way, and never run two "
                       "of them at once. The tests of your task ARE part of the task: a wait is not a reason to report without them.\n")
+HEAVY_HOW_OLD = "Call it with the longest timeout your shell tool allows (600000 ms) or in the background: it may wait before it starts."
+HEAVY_HOW_CALL = ("Call it in the foreground with the longest timeout your shell tool allows (600000 ms): it waits at most {lim} "
+                  "inside the call, then prints the output and the exit code. If the command is still running then, it exits 124 and "
+                  "names a job: run `team-heavy --wait <job>` to wait for the rest (the command keeps running meanwhile). Do not run "
+                  "it in the background, do not start it again and do not poll it another way.")
 HEAVY_BUSY_REFUSE = "Exit code 75 means no place came free — run the same `team-heavy` command again."
 HEAVY_BUSY_RUN = "It never refuses: when no place comes free in that time, your command starts all the same."
 TEST_BUDGET_PROMPT = ("\n\n# THE WHOLE TEST SUITE: AT MOST {times} IN THIS RUN (the server is shared: every whole run costs every other run minutes)\n"
@@ -516,7 +520,9 @@ class Cycle:
         if cfg["deny"]:
             out += HEAVY_RUNS_PROMPT.format(rules="\n".join(f"- `{d}`" for d in cfg["deny"]))
         if cfg["queue"]:
-            out += HEAVY_QUEUE_PROMPT.format(rules="\n".join(f"- `{d}`" for d in cfg["queue"]), wait=max(1, int(cfg["wait_s"]) // 60), slots=int(cfg["slots"]),
+            lim = int(cfg["call_limit_s"])
+            how = HEAVY_HOW_CALL.format(lim=f"{lim // 60} minutes" if lim >= 120 and lim % 60 == 0 else f"{lim} seconds") if lim else HEAVY_HOW_OLD
+            out += HEAVY_QUEUE_PROMPT.format(rules="\n".join(f"- `{d}`" for d in cfg["queue"]), wait=max(1, int(cfg["wait_s"]) // 60), slots=int(cfg["slots"]), how=how,
                                              busy=HEAVY_BUSY_RUN if cfg["busy"] == "run" else HEAVY_BUSY_REFUSE)
         return out
 
@@ -542,6 +548,7 @@ class Cycle:
                     "TEAM_HEAVY_PRIORITY_SLOTS": str(cfg["priority_slots"])} if cfg["priority"] and cfg["priority_weight"] else {}),
                 **({"TEAM_HEAVY_MEMORY_MAX_MB": str(cfg["memory_max_mb"])} if cfg["memory_max_mb"] else {}),
                 **({"TEAM_HEAVY_MEM_MIN_MB": str(cfg["mem_min_mb"]), "TEAM_HEAVY_MEM_WAIT_S": str(cfg["mem_wait_s"])} if cfg["mem_min_mb"] else {}),
+                **({"TEAM_HEAVY_CALL_LIMIT_S": str(cfg["call_limit_s"])} if cfg["call_limit_s"] else {}),
                 **({"TEAM_HEAVY_RUN_NAMED": "1"} if self.p.guards_cfg["end_run_tree"] else {})}
 
     def suite_tests(self, sha: str, dest: Path, full_log: Path | None = None) -> str:

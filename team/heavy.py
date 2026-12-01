@@ -16,6 +16,12 @@ systemd slice SLICE of the user, which the dispatcher keeps at that quota — ev
 however many of them start, together they get no more than that much processor (28.11: five heavy runs at two places,
 because a run that waited `wait_s` starts all the same; load 38 on 8 cores). Where the slice cannot be used (no systemd
 of the user, no `systemd-run`), the command runs as before and a line says why.
+
+TEAM_HEAVY_CALL_LIMIT_S (`cycle.heavy_runs.call_limit_s`, 0 = off; 01.12): the command runs as a job of its own (a worker
+process with its output in a file under TEAM_HEAVY_JOBS_DIR), and this call waits for it at most that long, passing its
+output on as it comes. Done in time: its exit code, as before. Not done: exit 124 and the job id; `team-heavy --wait <job>`
+waits again and prints only what was not shown yet. A role's shell call lives at most 600 s, so a test that might take
+longer was started in the background and polled (30.11–01.12, ai-battles: 42.8 hours of polling, 141 calls at the limit).
 """
 from __future__ import annotations
 
@@ -36,6 +42,9 @@ EX_TEMPFAIL = 75
 SLICE = "team-heavy.slice"        # the slice of the user's systemd all heavy runs share (it nests under team.slice)
 ROLES_SLICE = "team-roles.slice"  # `cycle.isolation`: the slice of the runs of the roles; each run is a scope of its own in it
 UNIT_RE_BAD = r"[^A-Za-z0-9:_.-]"  # what a systemd unit name may not hold: replaced by `-`
+EX_STILL_RUNNING = 124            # `call_limit_s`: the job is still running; `team-heavy --wait <job>` waits for the rest
+FOLLOW_POLL_S = 0.3               # how often the call looks at the job's output
+JOB_RC, JOB_OUT, JOB_SHOWN, JOB_PID = "rc", "out.log", "shown", "pid"
 PROBE_TIMEOUT_S = 15              # how long the trial start in the slice, and the setting of its quota, may take
 
 
@@ -211,13 +220,122 @@ def take_slot(lock: str, slots: int, wait_s: float, on_wait: Any = None) -> Any:
         time.sleep(POLL_S)
 
 
+def jobs_dir() -> Path:
+    d = os.environ.get("TEAM_HEAVY_JOBS_DIR")
+    if d:
+        return Path(d)
+    import tempfile
+    import re
+    run = re.sub(UNIT_RE_BAD, "-", os.environ.get("TEAM_RUN_ID") or "no-run")[:120]
+    return Path(tempfile.gettempdir()) / "team-heavy-jobs" / run
+
+
+def _alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+
+
+def follow(job: Path, limit_s: float, proc: Any = None) -> int:
+    """Pass the job's new output on until it ends (its exit code) or `limit_s` runs out (EX_STILL_RUNNING)."""
+    out, shown_f, rc_f = job / JOB_OUT, job / JOB_SHOWN, job / JOB_RC
+    try:
+        shown = int(shown_f.read_text() or 0)
+    except (OSError, ValueError):
+        shown = 0
+    t0 = time.monotonic()
+
+    def flush() -> None:
+        nonlocal shown
+        try:
+            with open(out, "rb") as fh:
+                fh.seek(shown)
+                data = fh.read()
+        except OSError:
+            return
+        if data:
+            sys.stdout.buffer.write(data)
+            sys.stdout.flush()
+            shown += len(data)
+            shown_f.write_text(str(shown))
+
+    while True:
+        done = rc_f.exists()
+        flush()
+        if done:
+            try:
+                return int(rc_f.read_text().strip())
+            except ValueError:
+                return 1
+        dead = (proc.poll() is not None) if proc is not None else not _alive(int((job / JOB_PID).read_text() or 0))
+        if dead and not rc_f.exists():
+            print(f"team-heavy: the job {job.name} ended without an exit code (its worker was stopped)", file=sys.stderr, flush=True)
+            return 1
+        if time.monotonic() - t0 >= limit_s:
+            print(f"team-heavy: still running after {limit_s:.0f}s in this call (job {job.name}); its output so far is above. "
+                  f"Run `team-heavy --wait {job.name}` to wait for the rest — do not start the command again and do not poll it "
+                  "another way.", file=sys.stderr, flush=True)
+            return EX_STILL_RUNNING
+        time.sleep(FOLLOW_POLL_S)
+
+
+def start_job(cmd: list[str], limit_s: float) -> int:
+    base = jobs_dir()
+    base.mkdir(parents=True, exist_ok=True)
+    job = base / f"{time.strftime('%H%M%S')}-{os.getpid()}"
+    job.mkdir()
+    env = {k: v for k, v in os.environ.items() if k != "TEAM_HEAVY_CALL_LIMIT_S"}
+    with open(job / JOB_OUT, "wb") as fh:
+        # a session of its own: the shell tool ending this call does not end the job
+        proc = subprocess.Popen([sys.executable, "-m", "team.heavy", "--worker", str(job), "--", *cmd], env=env, stdin=subprocess.DEVNULL,
+                                stdout=fh, stderr=subprocess.STDOUT, start_new_session=True)
+    (job / JOB_PID).write_text(str(proc.pid))
+    return follow(job, limit_s, proc)
+
+
+def worker(job: Path, cmd: list[str]) -> int:
+    rc = 1
+    try:
+        rc = run_now(cmd)
+    finally:
+        sys.stdout.flush()
+        sys.stderr.flush()
+        tmp = job / (JOB_RC + ".tmp")
+        tmp.write_text(str(rc))
+        tmp.replace(job / JOB_RC)
+    return rc
+
+
 def main(argv: list[str] | None = None) -> int:
     cmd = list(sys.argv[1:] if argv is None else argv)
+    if cmd and cmd[0] == "--wait":
+        name = cmd[1] if len(cmd) > 1 else ""
+        job = jobs_dir() / name
+        if not name or "/" in name or not (job / JOB_PID).exists():
+            print(f"team-heavy: no such job: {name!r}", file=sys.stderr)
+            return 2
+        return follow(job, max(1, _num("TEAM_HEAVY_CALL_LIMIT_S", 540, 1, 86400)))
+    if cmd and cmd[0] == "--worker" and len(cmd) > 1:
+        job, cmd = Path(cmd[1]), cmd[2:]
+        if cmd and cmd[0] == "--":
+            cmd = cmd[1:]
+        return worker(job, cmd)
     if cmd and cmd[0] == "--":
         cmd = cmd[1:]
     if not cmd:
         print("team-heavy: give the command to run, e.g. `team-heavy npm run sim:weapons`", file=sys.stderr)
         return 2
+    limit = _num("TEAM_HEAVY_CALL_LIMIT_S", 0, 0, 86400)
+    if limit:
+        return start_job(cmd, limit)
+    return run_now(cmd)
+
+
+def run_now(cmd: list[str]) -> int:
     lock = os.environ.get("TEAM_HEAVY_LOCK")
     nice, wait_s = _num("TEAM_HEAVY_NICE", DEFAULT_NICE, 0, 19), _num("TEAM_HEAVY_WAIT_S", DEFAULT_WAIT_S, 0, 86400)
     slots = _num("TEAM_HEAVY_SLOTS", 1, 1, 64)
