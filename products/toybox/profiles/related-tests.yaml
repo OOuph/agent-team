@@ -1,0 +1,8 @@
+# 01.12: the agent runs the tests of its files; heavy tests only on engine/table changes (PR #678)
+cycle:
+  test_budget:
+    related_only: true
+  heavy_tests:
+    cmd: "npm run test:heavy"
+    paths: ["src/engine/**", "design/balance/**"]
+    every_h: 24

@@ -77,6 +77,13 @@ TEST_BUDGET_PROMPT = ("\n\n# THE WHOLE TEST SUITE: AT MOST {times} IN THIS RUN (
                       "suite — `{cmd}` or its test part — at most {times}: at the end, when you believe the task is done. If it is red, fix "
                       "it and check the fix with the failing files only; do not repeat the whole suite after every fix. The dispatcher runs "
                       "the whole suite again on the merged commit before the review, so nothing reaches the players untested.\n")
+RELATED_ONLY_PROMPT = ("\n\n# RUN ONLY THE TESTS OF WHAT YOU TOUCHED — NEVER THE WHOLE SUITE\n"
+                       "Run the test files of the modules you changed and the files that import them, naming them on the command "
+                       "line: for Vitest `npx vitest related --run <the source files you changed>` or `npx vitest run <test files>`; "
+                       "for a browser test only the spec of the screen you changed. Do NOT run the whole suite (`{cmd}`, `npm test` "
+                       "and the like) and do not start tests in the background to wait for them: the dispatcher runs the whole "
+                       "suite on the merged commit, and a red result comes back to your task through the review with the failing "
+                       "files named. A related run that is red is yours to fix before you report done.\n")
 # `cycle.guards.no_name_kill`. 27.11 23:33 and 23:52 UTC, ai-battles: a designer's run stopped «its» server with
 # `pkill -f "dist/server/index.js"`, and later with `kill` of two PIDs that `pgrep -f "dist/server/index"` had printed. The
 # pattern matched the command lines of OTHER roles' runs (the role card in their arguments quotes that very path): one
@@ -283,7 +290,8 @@ def remove_named_dirs(root: Path, name: str = WORKDIR_HEAVY_NAME) -> list[Path]:
 
 
 def run_tests_for_review(repo_dir: Path, sha: str, dest: Path, test_cmd: str = "", lock: Any = None, full_log: Path | None = None,
-                         prepare: Any = None, timeout_s: int | None = None, wrap: list[str] | None = None) -> str:
+                         prepare: Any = None, timeout_s: int | None = None, wrap: list[str] | None = None,
+                         extra_cmds: list[str] | None = None) -> str:
     """Runs the repository's tests on `sha` in a writable clone (tests may write scratch files, #163) with no secrets in the
     environment; returns «command / exit code / output tail» for the reviewer's prompt. Without `repo.test_cmd`:
     `python3 -m unittest discover -s <dir>` for every top-level directory that holds test_*.py files. `lock`: the
@@ -307,6 +315,7 @@ def run_tests_for_review(repo_dir: Path, sha: str, dest: Path, test_cmd: str = "
         cmds = [f"python3 -m unittest discover -s {d}" for d in dirs]   # no -t: works without __init__.py
     if not cmds:
         return "(no tests found in the repository: no test_*.py files and no repo.test_cmd)"
+    cmds += list(extra_cmds or [])                     # `cycle.heavy_tests`: the heavy tests, a command of their own after the suite
     env = {k: v for k, v in os.environ.items() if not k.startswith(SECRET_ENV_PREFIXES)}
     env.update({"TEAM_PUBLISH_DRY_RUN": "1", "PYTHONDONTWRITEBYTECODE": "1"})
     out, full = [], []
@@ -511,6 +520,8 @@ class Cycle:
     def test_budget_prompt(self, role: str) -> str:
         """`cycle.test_budget`: the block that tells a role how often it may run the WHOLE test suite ("" = no rule)."""
         cfg = self.p.test_budget_cfg
+        if cfg["related_only"] and role in cfg["roles"] and self.p.test_cmd:
+            return RELATED_ONLY_PROMPT.format(cmd=self.p.test_cmd)
         n = int(cfg["full_runs"])
         if n <= 0 or role not in cfg["roles"] or not self.p.test_cmd:
             return ""
@@ -549,12 +560,64 @@ class Cycle:
             wrap, why = heavy_mod.scope_prefix(int(cfg["cpu_quota"]), weight=int(cfg["cpu_weight"]))     # the dispatcher's own suite shares the limit of the heavy runs
             if not wrap:
                 log.warning("%s: the test run on %s goes outside the shared processor limit: %s", self.p.slug, sha[:12], why)
+        heavy, why = self.heavy_tests_for(sha)
         try:
-            return run_tests_for_review(self.p.repo_dir, sha, dest, self.p.test_cmd, lock=self.repo_lock, prepare=self.seed_node_modules,
-                                        timeout_s=self.review_tests_timeout(), full_log=full_log, wrap=wrap)
+            report = run_tests_for_review(self.p.repo_dir, sha, dest, self.p.test_cmd, lock=self.repo_lock, prepare=self.seed_node_modules,
+                                          timeout_s=self.review_tests_timeout(), full_log=full_log, wrap=wrap, extra_cmds=[heavy] if heavy else None)
         finally:
             if fh is not None:
                 fh.close()
+        if heavy:
+            ok = tests_passed(report)
+            self.store.event("review.heavy_tests", sha[:12], "dispatcher", {"why": why[:200], "passed": ok})
+            log.info("%s: the heavy tests ran on %s (%s): %s", self.p.slug, sha[:12], why, "green" if ok else "RED")
+            if ok:
+                self.heavy_tests_mark(sha)
+        elif self.p.heavy_tests_cfg["cmd"]:
+            log.info("%s: the heavy tests are not run on %s: %s", self.p.slug, sha[:12], why)
+        return report
+
+    def heavy_tests_file(self) -> Path:
+        return self.st.data_dir / "cache" / "suite" / self.p.slug / "heavy.json"
+
+    def heavy_tests_mark(self, sha: str) -> None:
+        f = self.heavy_tests_file()
+        f.parent.mkdir(parents=True, exist_ok=True)
+        tmp = f.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"sha": sha, "at": utcnow()}), encoding="utf-8")
+        tmp.replace(f)
+
+    def heavy_tests_for(self, sha: str) -> tuple[str, str]:
+        """`cycle.heavy_tests`: (the command to add to this suite run, why) — ("", why not). Added when the merges since the
+        last green heavy run touched `paths`, when that run is older than `every_h` hours, or when there was none; never
+        when the commit's package.json has no such script (the product has not split its tests yet)."""
+        cfg = self.p.heavy_tests_cfg
+        cmd = str(cfg["cmd"])
+        if not cmd:
+            return "", "off"
+        m = re.match(r"^npm run ([\w:.-]+)", cmd)
+        if m:
+            try:
+                scripts = json.loads(gitops.git(self.p.repo_dir, "show", f"{sha}:package.json", check=False) or "{}").get("scripts") or {}
+            except ValueError:
+                scripts = {}
+            if m.group(1) not in scripts:
+                return "", f"package.json at {sha[:12]} has no script {m.group(1)}"
+        try:
+            rec = json.loads(self.heavy_tests_file().read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return cmd, "no green heavy run on record"
+        at = parse_ts(rec.get("at"))
+        if at is None or (_now() - at).total_seconds() >= float(cfg["every_h"]) * 3600:
+            return cmd, f"the last green heavy run is older than {cfg['every_h']:g} h"
+        last = str(rec.get("sha") or "")
+        if not last or not gitops.is_ancestor(self.p.repo_dir, last, sha):
+            return cmd, f"the last green heavy run ({last[:12]}) is not in the history of {sha[:12]}"
+        changed = [f for f in gitops.git(self.p.repo_dir, "diff", "--name-only", f"{last}..{sha}", check=False).splitlines() if f.strip()]
+        hit = [f for f in changed if writer_mod.matches(f, list(cfg["paths"]))]
+        if hit:
+            return cmd, f"{len(hit)} file(s) of heavy_tests.paths changed since {last[:12]}: {', '.join(hit[:3])}"
+        return "", f"nothing of heavy_tests.paths changed since {last[:12]} ({len(changed)} file(s) changed)"
 
     def run_scope(self, run_id: str, env: dict[str, str] | None) -> tuple[str, dict[str, Any], dict[str, str] | None]:
         """`cycle.isolation`: (the unit of this run, what to pass to the runner, the run's environment). The run starts as

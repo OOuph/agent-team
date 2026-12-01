@@ -7,6 +7,7 @@ the PR, a human merges.
 
 ## 2026-12-01
 
+- Tests, first step (owner 01.12 «Да, делаем»): `cycle.test_budget.related_only` — the role runs only the tests of what it touched, never the whole suite (the dispatcher runs it on the merged head); `cycle.heavy_tests` (`cmd`, `paths`, `every_h`) — the product's heavy tests run with the dispatcher's suite only when the merges since the last green heavy run touched `paths`, or once in `every_h` hours, and never on a commit whose package.json lacks the script. ai-battles 30.11–01.12: 79 % of a developer run in tests and in polling them; balance and simulations 46 % of the suite's time while 3 % of the week's merges touched them. Off by default.
 - What a run leaves behind ends with it (01.12: load 117 on 8 cores, 77 MB of 16 GB free, ssh timing out; test workers of runs that had ended, 3.5 GB each, under parent 1). `cycle.guards.end_run_tree`: the run gets a process group of its own and the whole group is ended when it ends; its heavy runs run in scopes named `team-heavy-<run id>-…` and are stopped with it. `cycle.heavy_runs.memory_max_mb` (one heavy run), `slice_memory_max_mb` (all together), `mem_min_mb` + `mem_wait_s` (a heavy run waits inside its call while memory is short). `team reap` (cron, every minute): ends processes of runs that have ended and test runners under parent 1 older than 15 min, and with `--work-keep-h` removes the checkouts (`suite-*`, `playtest-*`) of cycle folders older than that (+34 GB a day). All off by default.
 
 ## 2026-11-30

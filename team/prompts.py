@@ -639,8 +639,15 @@ def developer_prompt(product: Product, task: dict[str, Any], repo_dir: Path, bra
     from . import nodecache
     ready = nodecache.seeded(repo_dir)             # 27.11: the dispatcher put a ready node_modules for this lock file into the checkout
     test_cmd = nodecache.strip_install(product.test_cmd) if ready and product.test_cmd else product.test_cmd
-    tests = (f"Tests: run `{test_cmd}` from the checkout root before reporting done (it creates its own venv; "
-             "the checkout has no .venv). A task is not done while that command fails.\n\n") if test_cmd else ""
+    tb = product.test_budget_cfg
+    if test_cmd and tb["related_only"] and role in tb["roles"]:
+        # `cycle.test_budget.related_only` (01.12): the whole suite is the dispatcher's; the block `# RUN ONLY THE TESTS …` says how
+        tests = ("Tests: run the tests of what you changed (see `# RUN ONLY THE TESTS OF WHAT YOU TOUCHED`) before reporting done; "
+                 f"the whole suite (`{test_cmd}`) is run by the dispatcher on the merged commit. A task is not done while a test "
+                 "of what you changed fails.\n\n")
+    else:
+        tests = (f"Tests: run `{test_cmd}` from the checkout root before reporting done (it creates its own venv; "
+                 "the checkout has no .venv). A task is not done while that command fails.\n\n") if test_cmd else ""
     if ready:
         tests += ("Dependencies are already installed: `node_modules` here matches this checkout's `package-lock.json`. Do NOT run `npm ci` "
                   "or `npm install` (it takes minutes and removes what is there) unless your task changes `package.json` or the lock file — "
