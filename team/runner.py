@@ -132,6 +132,41 @@ class LoopGuard:
         return None
 
 
+GROUP_TERM_WAIT_S = 3.0              # SIGTERM to the run's process group, then this long, then SIGKILL
+
+
+def end_process_group(pgid: int, wait_s: float = GROUP_TERM_WAIT_S) -> int:
+    """End every process still in the process group `pgid` (the run's own, `start_new_session`); returns how many there
+    were. Never raises."""
+    import signal
+    def members() -> list[int]:
+        out = []
+        for d in Path("/proc").glob("[0-9]*"):
+            try:
+                if os.getpgid(int(d.name)) == pgid:
+                    out.append(int(d.name))
+            except (OSError, ValueError):
+                continue
+        return out
+    try:
+        os.killpg(pgid, signal.SIGTERM)
+    except OSError:
+        return 0
+    n = len(members()) if Path("/proc").exists() else 1
+    t0 = time.time()
+    while time.time() - t0 < wait_s:
+        try:
+            os.killpg(pgid, 0)
+        except OSError:
+            return n
+        time.sleep(0.2)
+    try:
+        os.killpg(pgid, signal.SIGKILL)
+    except OSError:
+        pass
+    return n
+
+
 class Runner:
     def __init__(self, claude_cfg: dict[str, Any], roles: dict[str, dict[str, Any]]):
         self.cfg, self.roles = claude_cfg, roles
@@ -141,7 +176,8 @@ class Runner:
             max_turns: int | None = None, cwd: Path, allowed_tools: list[str] | None = None, env_extra: dict[str, str] | None = None,
             timeout_s: int | None = None, inactivity_s: int | None = None, disallowed_tools: list[str] | None = None,
             add_dirs: list[Path] | None = None, run_dir: Path | None = None, run_id: str = "", loop_repeats: int = 0,
-            argv_prefix: list[str] | None = None, resume: str | None = None, resume_cost: float = 0.0) -> RunResult:
+            argv_prefix: list[str] | None = None, resume: str | None = None, resume_cost: float = 0.0,
+            end_group: bool = False) -> RunResult:
         """`resume` continues the CLI session with that id in the same `cwd` (`cycle.po_prompt.after_session`): the earlier
         prompt is read from the prompt cache instead of being sent and written again. The CLI reports the cost of a
         resumed session as the total since its start (measured 30.11: $0.332, then $0.341 after a step of $0.009), so
@@ -207,8 +243,11 @@ class Runner:
         killed: str | None = None
         try:
             # the prompt goes through stdin, not argv: argv is capped by the OS (issues #147/#149, "Argument list too long")
+            # `end_group` (`cycle.guards.end_run_tree`, 01.12): the run gets a process group of its own, and the whole group
+            # ends with it — the tests a shell call left running would otherwise go on under parent 1
             proc = subprocess.Popen(argv, cwd=str(cwd), env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                    stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace", bufsize=1)
+                                    stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace", bufsize=1,
+                                    start_new_session=bool(end_group))
         except FileNotFoundError:
             return RunResult(False, None, None, 0.0, 0, f"{self.binary}: not found")
 
@@ -280,6 +319,10 @@ class Runner:
                 proc.wait(timeout=10)
             except subprocess.TimeoutExpired:
                 proc.kill()
+            if end_group:
+                left = end_process_group(proc.pid)
+                if left:
+                    log.warning("run %s: %d process(es) it left behind were ended with its process group", run_id, left)
         dur = time.time() - t0
         from .billing import limit_info as _limit_info
         lim = _limit_info(events)
