@@ -148,6 +148,9 @@ GUARDS_DEFAULTS: dict[str, Any] = {
     "end_run_tree": False,        # true = when a role's run ends — done, killed, failed — the dispatcher ends what it left: the whole
                                   # process group of the run and the scopes of its heavy runs (`team-heavy-<run id>-…`). 01.12: test
                                   # workers of a run that had finished twenty minutes before held 3.5 GB each; the server ran out
+    "stop_drains": False,         # true = a STOP (file, `paused`) that appears while a cycle runs acts as a drain request: no new task,
+                                  # review or phase is started, the runs in flight finish (01.12, ai-battles: STOP at 20:22, a new
+                                  # review run started at 20:37 inside the running cycle)
     "no_name_kill": False,        # true = a role's run may not stop processes by name or pattern: pkill, killall, pgrep are denied
                                   # to it and its request says how to stop what it started (28.11: one run killed three others)
     "tester_load_only": False,    # true = a task for the `tester` that is not of type `load` is not sent into a load run: it is
@@ -633,7 +636,7 @@ class Product:
             for k, v in src.items():
                 if k not in out:
                     continue
-                if k in ("loop", "cost", "crash_release", "idle_reasons", "budget_halt", "no_name_kill", "reap_orphans", "tester_load_only", "end_run_tree"):
+                if k in ("loop", "cost", "crash_release", "idle_reasons", "budget_halt", "no_name_kill", "reap_orphans", "tester_load_only", "end_run_tree", "stop_drains"):
                     if isinstance(v, bool):
                         out[k] = v
                     else:

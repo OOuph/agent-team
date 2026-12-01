@@ -462,6 +462,9 @@ class Cycle:
     def draining(self) -> str | None:
         """A drain request stands (team/drain.py): nothing new is started in this cycle. Said once, as an event."""
         why = None if self.dry_run else self._drain()
+        if not why and not self.dry_run and self.p.guards_cfg.get("stop_drains"):
+            stop = self.stopped()             # `cycle.guards.stop_drains` (01.12): a STOP that came mid-cycle starts nothing new
+            why = f"stopped ({stop})" if stop else None
         if why and not self._drain_said:
             self._drain_said = True
             self.close_refill(f"drain requested ({why})")
