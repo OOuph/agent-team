@@ -165,6 +165,10 @@ GUARDS_DEFAULTS: dict[str, Any] = {
     "budget_halt": False,         # true = once the day's budget is used up and nothing in flight can free any, the seats take
                                   # no further task in this cycle (27.11, found by a scenario: with retake and three passes
                                   # every ready task went ready → in_progress → ready three times per cycle)
+    "stuck_progress_aware": False,  # true = «the same partial twice = stuck» skips a run that moved the task's branch (a new commit,
+                                  # saved work) and does not compare with results from before an owner's rollback of the split
+                                  # (01.12, ai-battles T-1146: a run that merged main and committed was blocked as stuck because
+                                  # its friction kind matched a result from before the rollback; the PO was asked to split again)
     "crash_release": False,       # true = a task whose lane raised an exception goes back to `ready` (after CRASHES_MAX times: to
                                   # the PO with a question) instead of staying `in_progress` with a run id nobody holds (27.11)
 }
@@ -640,7 +644,7 @@ class Product:
             for k, v in src.items():
                 if k not in out:
                     continue
-                if k in ("loop", "cost", "crash_release", "idle_reasons", "budget_halt", "no_name_kill", "reap_orphans", "tester_load_only", "end_run_tree", "stop_drains"):
+                if k in ("loop", "cost", "crash_release", "idle_reasons", "budget_halt", "no_name_kill", "reap_orphans", "tester_load_only", "end_run_tree", "stop_drains", "stuck_progress_aware"):
                     if isinstance(v, bool):
                         out[k] = v
                     else:
