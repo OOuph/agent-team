@@ -113,7 +113,11 @@ TEST_BUDGET_DEFAULTS: dict[str, Any] = {"full_runs": 0, "roles": ["developer", "
 # since a run that waited `wait_s` starts all the same (28.11: five heavy runs at two places, load 38 on 8 cores).
 HEAVY_RUNS_DEFAULTS: dict[str, Any] = {"deny": [], "queue": [], "roles": [], "nice": 15, "wait_s": 1800, "slots": 1, "busy": "refuse", "cpu_quota": 0, "cpu_weight": 0,
                                        "priority": [], "priority_weight": 0, "priority_slots": 1,
-                                       "memory_max_mb": 0, "slice_memory_max_mb": 0, "mem_min_mb": 0, "mem_wait_s": 240}
+                                       "memory_max_mb": 0, "slice_memory_max_mb": 0, "mem_min_mb": 0, "mem_wait_s": 240, "call_limit_s": 0}
+# `call_limit_s` (01.12, point Д of the test review): 0 = off; N = `team-heavy` runs the command as a job of its own and waits
+# for it at most N seconds inside the call (below the shell's 600 s): done — output and exit code as before; not done — exit
+# 124 and a job id, and `team-heavy --wait <job>` waits for the rest. 30.11–01.12, ai-battles: 42.8 h of polling tests started
+# in the background, 141 calls at the 600 s limit.
 # memory (01.12: test workers of runs that had ended took 3.5 GB each; the server had 77 MB left and ssh timed out):
 # `memory_max_mb` > 0 = one heavy run's scope may hold at most this much (systemd MemoryMax; the kernel ends it inside its
 # scope, not the server); `slice_memory_max_mb` > 0 = all heavy runs together (team-heavy.slice, set at the cycle start);
@@ -733,7 +737,8 @@ class Product:
                     log.warning("%s: cycle.heavy_runs.busy=%r is not \"refuse\" or \"run\" — %s in use", where, b, out["busy"])
             for k, lo, hi in (("nice", 0, 19), ("wait_s", 0, 86400), ("slots", 1, 64), ("cpu_quota", 0, 6400), ("cpu_weight", 0, 10000),
                               ("priority_weight", 0, 10000), ("priority_slots", 1, 16), ("memory_max_mb", 0, 1048576),
-                              ("slice_memory_max_mb", 0, 1048576), ("mem_min_mb", 0, 1048576), ("mem_wait_s", 0, 3600)):
+                              ("slice_memory_max_mb", 0, 1048576), ("mem_min_mb", 0, 1048576), ("mem_wait_s", 0, 3600),
+                              ("call_limit_s", 0, 590)):
                 v = src.get(k)
                 if v is None:
                     continue
