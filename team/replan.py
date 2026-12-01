@@ -50,9 +50,27 @@ CHAIN_ENDS_OWN = CHAIN_ENDS + ("exhausted",)   # … and, with `successor_runs`,
                                                # continues it carries out a decision and counts its own failures only
 
 
-def chain(store: Any, t: dict[str, Any], depth: int = 10, ends: tuple[str, ...] = CHAIN_ENDS) -> list[dict[str, Any]]:
+STUCK_NOTES = ("stuck", "partial repeated")      # the dispatcher's notes when it blocks a task as stuck
+ANSWER_NOTE_RE = re.compile(r"^answered Q-\d+")
+
+
+def split_answered(t: dict[str, Any]) -> bool:
+    """True when the task was blocked as stuck and the PO then answered the question (01.12, ai-battles T-1146: the PO
+    answered Q-0407 by cutting the task into slices A and B). The answer is the decision on the chain, as a finished
+    replan is: the tasks that continue it count their own failures."""
+    hist = list(t.get("history") or [])
+    for i, h in enumerate(hist):
+        if h.get("to") == "blocked" and h.get("actor") == "dispatcher" and any(x in str(h.get("note") or "") for x in STUCK_NOTES):
+            if any(x.get("actor") == "po" and ANSWER_NOTE_RE.match(str(x.get("note") or "")) for x in hist[i + 1:]):
+                return True
+    return False
+
+
+def chain(store: Any, t: dict[str, Any], depth: int = 10, ends: tuple[str, ...] = CHAIN_ENDS,
+          split_ends: bool = False) -> list[dict[str, Any]]:
     """The task and the tasks it continues, newest first, up to (not including) a task whose replan finished
-    (`done`/`owner`): failures before a finished replan were already answered by it."""
+    (`done`/`owner`): failures before a finished replan were already answered by it. With `split_ends`
+    (`cycle.escalation.split_own_count`) a task whose stuck question the PO answered ends the chain the same way."""
     out, seen, todo = [], {t.get("id")}, [t]
     while todo and len(out) < depth:
         cur = todo.pop(0)
@@ -64,7 +82,7 @@ def chain(store: Any, t: dict[str, Any], depth: int = 10, ends: tuple[str, ...] 
             prev = store.task(pid)
             if prev is None:
                 continue
-            if (prev.get("replan") or {}).get("state") in ends:
+            if (prev.get("replan") or {}).get("state") in ends or (split_ends and split_answered(prev)):
                 continue
             todo.append(prev)
     return out
@@ -95,8 +113,8 @@ def failures(t: dict[str, Any]) -> int:
     return n
 
 
-def chain_failures(store: Any, t: dict[str, Any], own_first: bool = False) -> int:
-    return sum(failures(x) for x in chain(store, t, ends=CHAIN_ENDS_OWN if own_first else CHAIN_ENDS))
+def chain_failures(store: Any, t: dict[str, Any], own_first: bool = False, split_ends: bool = False) -> int:
+    return sum(failures(x) for x in chain(store, t, ends=CHAIN_ENDS_OWN if own_first else CHAIN_ENDS, split_ends=split_ends))
 
 
 def tried(store: Any, t: dict[str, Any], limit: int = 8) -> list[str]:
@@ -116,7 +134,7 @@ def is_probe(t: dict[str, Any]) -> bool:
     return bool(t.get("probe_of"))
 
 
-def needs_attention(store: Any, t: dict[str, Any], threshold: int, own_first: bool = False) -> str | None:
+def needs_attention(store: Any, t: dict[str, Any], threshold: int, own_first: bool = False, split_ends: bool = False) -> str | None:
     """None, or what to do with a developer task about to run: 'replan' (first time stuck) or 'owner' (stuck again
     after a replan on this chain). `own_first` (`cycle.escalation.successor_runs`): a task with no failed attempt of its
     own is never stopped for the failures of the tasks it continues — it runs at least once."""
@@ -128,7 +146,7 @@ def needs_attention(store: Any, t: dict[str, Any], threshold: int, own_first: bo
         return None
     if (t.get("replan") or {}).get("state"):
         return None                     # already in a replan (or the owner answered): the state machine owns it
-    if chain_failures(store, t, own_first) < threshold:
+    if chain_failures(store, t, own_first, split_ends) < threshold:
         return None
     if replanned_before(store, t) or (is_framework_fix(t) and same_title_replanned(store, t)):
         return "owner"

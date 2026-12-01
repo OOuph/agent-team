@@ -462,6 +462,9 @@ class Cycle:
     def draining(self) -> str | None:
         """A drain request stands (team/drain.py): nothing new is started in this cycle. Said once, as an event."""
         why = None if self.dry_run else self._drain()
+        if not why and not self.dry_run and self.p.guards_cfg.get("stop_drains"):
+            stop = self.stopped()             # `cycle.guards.stop_drains` (01.12): a STOP that came mid-cycle starts nothing new
+            why = f"stopped ({stop})" if stop else None
         if why and not self._drain_said:
             self._drain_said = True
             self.close_refill(f"drain requested ({why})")
@@ -3032,13 +3035,21 @@ class Cycle:
         """The task's own checkout and its branch (created, reused, or taken over from the layout before 21.11, where
         `task/<id>` was checked out in the clone itself). Under the repository lock: it fetches and may move the clone."""
         wt = self.p.worktree_dir(t["id"])
+        inherit: list[str] = []
+        if start_point is None and self.p.escalation_cfg["continue_branch"]:
+            # 01.12 (ai-battles T-1146): the PO cut a stuck task into slices that «continue the branch», yet each slice
+            # started from main with nothing ahead, and the PO wrote «git merge task/T-1146» into its scope by hand
+            inherit = [f"task/{x}" for x in replan.predecessors(t)]
+        merged: list[str] = []
         with self.repo_lock:
             fresh = not wt.exists()
-            branch = gitops.start_task_worktree(self.p.repo_dir, wt, t["id"], self.p.repo_branch, start_point=start_point)
+            branch = gitops.start_task_worktree(self.p.repo_dir, wt, t["id"], self.p.repo_branch, start_point=start_point,
+                                                inherit=inherit, inherited=merged)
         self.seed_node_modules(wt)                    # 27.11: a ready node_modules instead of the role's own `npm ci` (no-op when off or present)
         if fresh:
             self.store.event("worktree.created", t["id"], "dispatcher", {"path": str(wt), "branch": branch,
-                                                                         "ahead": gitops.commits_ahead(wt, self.p.repo_branch)})
+                                                                         "ahead": gitops.commits_ahead(wt, self.p.repo_branch),
+                                                                         **({"inherited": merged} if inherit else {})})
         return wt, branch
 
     def merge_conflict_back(self, t: dict[str, Any], exc: gitops.MergeConflict, role: str, run_id: str, *, rerun: bool = False) -> None:
@@ -3093,10 +3104,11 @@ class Cycle:
             self.store.save_task(t)
             return False
         cfg = self.replan_cfg()
-        what = replan.needs_attention(self.store, t, int(cfg["threshold"]), own_first=self.p.escalation_cfg["successor_runs"])
+        esc = self.p.escalation_cfg
+        what = replan.needs_attention(self.store, t, int(cfg["threshold"]), own_first=esc["successor_runs"], split_ends=esc["split_own_count"])
         if what is None:
             return False
-        n = replan.chain_failures(self.store, t, own_first=self.p.escalation_cfg["successor_runs"])
+        n = replan.chain_failures(self.store, t, own_first=esc["successor_runs"], split_ends=esc["split_own_count"])
         if what == "replan":
             self.store.transition(t["id"], "blocked", "dispatcher", f"stuck: {n} failed attempts on this goal; the PO replans it with 3 alternatives",
                                   force=True, assignee_run=None, replan={"state": "asked", "at": utcnow(), "failures": n})

@@ -1,0 +1,7 @@
+# 01.12: a slice the PO cut counts its own failures and starts from the branch of the task it continues
+cycle:
+  escalation:
+    split_own_count: true
+    continue_branch: true
+  guards:
+    stop_drains: true
