@@ -75,6 +75,10 @@ def test_the_prompt_drops_the_revoked_answer_and_says_the_slices_are_cancelled(t
     block = prompts.unsplit_block(t)
     assert "SPLIT OF THIS TASK WAS ROLLED BACK" in block and a in block and b in block and "the split did not help" in block
     assert prompts.unsplit_block({"id": "T-1"}) == ""
+    plain = cyc.store.create_task(title="Never split", type_="feature", problem="p", scope="s", acceptance=["a"], goal="G1", created_by="po",
+                                  priority="P2", role="developer", state="ready")
+    rep = unsplit.rollback(cyc.store, plain["id"], "owner", "by mistake")
+    assert rep["slices"] == [] and "unsplit" not in cyc.store.task(plain["id"])      # a task never split stays as it was
     cyc.store.close()
 
 

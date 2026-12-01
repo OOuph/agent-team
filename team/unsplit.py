@@ -70,7 +70,7 @@ def rollback(store: Any, task_id: str, by: str, why: str = "") -> dict[str, Any]
             if q.get("answered_by") in SPLIT_BY and is_split_answer(q.get("answer"), slices):
                 store.mark_question(q["id"], {"revoked": {"at": at, "by": by, "why": why or "split rolled back"}})
                 revoked.append(q["id"])
-        changed = bool(old or revoked or not t.get("unsplit"))
+        changed = bool(old or revoked or (slices and not t.get("unsplit")))      # a task never split: nothing is written
         if changed:
             t = store.task(task_id)
             t.pop("replaced_by", None)
