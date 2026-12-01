@@ -82,12 +82,20 @@ REVIEW_TESTS_DEFAULTS: dict[str, bool] = {
     "docs_outside_slots": False,  # true = the review of a commit that changes documents only takes no run slot (it is a 12-second
                                   # read; 27.11 such reviews waited 19 minutes for a slot)
 }   # `cycle.review_tests`, see DEFAULTS
+# `cycle.heavy_tests` (01.12, owner «Да, делаем»): the product's heavy tests (balance, simulations) apart from its suite. `cmd`
+# (e.g. "npm run test:heavy") is added to the dispatcher's suite run on the head when the merges since the last green heavy run
+# touched `paths`, or that run is older than `every_h` hours (the nightly run); "" = off. A head whose package.json has no such
+# script runs without it. ai-battles 01.12: 46 % of the suite's time, while 3 % of the week's merges touched the engine or the tables
+HEAVY_TESTS_DEFAULTS: dict[str, Any] = {"cmd": "", "paths": [], "every_h": 24.0}
 NODE_CACHE_DEFAULTS: dict[str, bool] = {"enabled": False}   # `cycle.node_cache`, see DEFAULTS
 # `cycle.guards` (rework slice 4): what stops a run that goes wrong, beside the time limit and the inactivity watchdog
 # `cycle.test_budget` (28.11): how often a role's run may run the product's WHOLE test suite. ai-battles 27.11: 247 runs of the
 # suite inside developer runs, 2.6 per run, ~1000 CPU seconds each — a third of an 8-core server. `full_runs`: 0 = no rule (as
 # before); N = the role is told to run the tests of what it touched while it works and the whole suite at most N times, at the end.
-TEST_BUDGET_DEFAULTS: dict[str, Any] = {"full_runs": 0, "roles": ["developer", "designer"]}
+TEST_BUDGET_DEFAULTS: dict[str, Any] = {"full_runs": 0, "roles": ["developer", "designer"], "related_only": False}
+# `related_only` (01.12, owner «Да, делаем»): true = the role runs only the tests of what it touched and NEVER the whole suite —
+# the dispatcher runs it on the merged head (`review_tests.once_per_batch`) and a red result comes back through the review.
+# 30.11–01.12, ai-battles: 79 % of a developer run went to tests and to polling them; 169 whole-suite runs, 35 at the 600 s limit
 # `cycle.heavy_runs` (27.11): commands a role's run must not start on the team's server — load tests, simulations of hundreds of
 # battles. `deny`: Claude Code permission rules, e.g. "Bash(npx tsx tests/load/*)"; `roles`: whose runs ([] = every role).
 # `queue`: rules denied as typed but allowed through `team-heavy <command>` — one such run at a time on the server, at `nice`.
@@ -212,6 +220,7 @@ DEFAULTS: dict[str, Any] = {
               "heavy_runs": dict(HEAVY_RUNS_DEFAULTS),
               "isolation": dict(ISOLATION_DEFAULTS),
               "test_budget": dict(TEST_BUDGET_DEFAULTS),
+              "heavy_tests": dict(HEAVY_TESTS_DEFAULTS),
               # a ready node_modules per lock file (27.11, team/nodecache.py): `enabled` true = a checkout without node_modules gets
               # a copy from the cache and the commands run without their `npm ci`; off by default
               "node_cache": dict(NODE_CACHE_DEFAULTS)},
@@ -666,7 +675,7 @@ class Product:
     @property
     def test_budget_cfg(self) -> dict[str, Any]:
         """`cycle.test_budget`: team.yaml first, this product's block on top; a wrong value keeps the default."""
-        out: dict[str, Any] = {"full_runs": 0, "roles": list(TEST_BUDGET_DEFAULTS["roles"])}
+        out: dict[str, Any] = {"full_runs": 0, "roles": list(TEST_BUDGET_DEFAULTS["roles"]), "related_only": False}
         own = self.raw.get("cycle")
         for where, src in (("team.yaml", self.st.cycle.get("test_budget")), (f"{self.slug} product.yaml", own.get("test_budget") if isinstance(own, dict) else None)):
             if not isinstance(src, dict):
@@ -683,6 +692,12 @@ class Product:
                     out["roles"] = [x.strip() for x in r]
                 else:
                     log.warning("%s: cycle.test_budget.roles=%r is not a list of role names — ignored", where, r)
+            ro = src.get("related_only")
+            if ro is not None:
+                if isinstance(ro, bool):
+                    out["related_only"] = ro
+                else:
+                    log.warning("%s: cycle.test_budget.related_only=%r is not true/false — %s in use", where, ro, out["related_only"])
         return out
 
     @property
@@ -785,6 +800,30 @@ class Product:
     def review_tests_cfg(self) -> dict[str, bool]:
         """`cycle.review_tests` (27.11): {skip_for_docs}, off by default."""
         return self.switches("review_tests", REVIEW_TESTS_DEFAULTS)
+
+    @property
+    def heavy_tests_cfg(self) -> dict[str, Any]:
+        """`cycle.heavy_tests`: team.yaml first, this product's block on top; a wrong value keeps the default."""
+        out: dict[str, Any] = {"cmd": "", "paths": [], "every_h": 24.0}
+        own = self.raw.get("cycle")
+        for where, src in (("team.yaml", self.st.cycle.get("heavy_tests")), (f"{self.slug} product.yaml", own.get("heavy_tests") if isinstance(own, dict) else None)):
+            if not isinstance(src, dict):
+                continue
+            if isinstance(src.get("cmd"), str):
+                out["cmd"] = src["cmd"].strip()
+            p = src.get("paths")
+            if p is not None:
+                if isinstance(p, list) and all(isinstance(x, str) and x.strip() for x in p):
+                    out["paths"] = [x.strip() for x in p]
+                else:
+                    log.warning("%s: cycle.heavy_tests.paths=%r is not a list of globs — ignored", where, p)
+            e = src.get("every_h")
+            if e is not None:
+                if isinstance(e, (int, float)) and not isinstance(e, bool) and 1 <= e <= 24 * 14:
+                    out["every_h"] = float(e)
+                else:
+                    log.warning("%s: cycle.heavy_tests.every_h=%r is not a number of hours in 1..336 — %s in use", where, e, out["every_h"])
+        return out
 
     @property
     def node_cache_cfg(self) -> dict[str, bool]:
