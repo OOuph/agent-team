@@ -3477,7 +3477,7 @@ class Cycle:
             self.store.ask(from_="developer", to="po", question=str(res.get("question") or res.get("summary"))[:1200], task_id=t["id"])
             return True
         if res.get("status") == "partial":
-            if repeated_partial(t, res):
+            if repeated_partial(t, res, bool(self.p.guards_cfg.get("stuck_progress_aware"))):
                 # the same partial twice in a row = the task is stuck, not progressing (release-radar T-0033 burned three cycles
                 # on a report that did not exist); the PO re-scopes or closes it
                 self.store.transition(t["id"], "blocked", "dispatcher", "partial repeated with the same summary: stuck", force=True, assignee_run=None)
@@ -5308,12 +5308,27 @@ def partial_streak(t: dict[str, Any]) -> int:
     return n
 
 
-def repeated_partial(t: dict[str, Any], res: dict[str, Any]) -> bool:
-    """True when the previous recorded result was also partial with the same summary (first 200 chars) or the same frictions."""
+def _run_started(run_id: Any) -> str | None:
+    """`20261201T2215-exec-T-1146` → `2026-12-01T22:15` (UTC, the dispatcher's run ids); None for a run id without a time."""
+    m = re.match(r"(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})", str(run_id or ""))
+    return f"{m[1]}-{m[2]}-{m[3]}T{m[4]}:{m[5]}" if m else None
+
+
+def repeated_partial(t: dict[str, Any], res: dict[str, Any], progress_aware: bool = False) -> bool:
+    """True when the previous recorded result was also partial with the same summary (first 200 chars) or the same frictions.
+    `progress_aware` (guards.stuck_progress_aware): a run that moved the branch is not stuck, and results from before an
+    owner's rollback of the split (`t["unsplit"]["at"]`) are not compared."""
     prev = [r for r in (t.get("results") or []) if r.get("status") in ("partial", "blocked")]
+    if progress_aware:
+        since = str((t.get("unsplit") or {}).get("at") or "")[:16]
+        if since:
+            prev = [r for r in prev if (_run_started(r.get("run_id")) or since) >= since]
     if not prev:
         return False
     last = prev[-1]
+    if progress_aware and (res.get("wip_commit") or (not res.get("no_new_commit") and res.get("commit") and res.get("commit") != last.get("commit"))):
+        log.info("stuck guard: %s moved the branch (%s → %s): not stuck", res.get("run_id"), last.get("commit"), res.get("commit") or res.get("wip_commit"))
+        return False
     k_old = {str(f.get("kind")) for f in (last.get("friction") or []) if isinstance(f, dict) and f.get("kind")}
     k_new = {str(f.get("kind")) for f in (res.get("friction") or []) if isinstance(f, dict) and f.get("kind")}
     # a shared friction category on two consecutive attempts = stuck (T-0024); `environment` is ignored when other kinds are present,
