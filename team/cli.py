@@ -396,6 +396,25 @@ def _move_task(st: C.Settings, p: C.Product, s: Store, a: argparse.Namespace) ->
         time.sleep(min(MOVE_POLL_S, max(0.05, deadline - time.monotonic())))
 
 
+def _unsplit_task(p: C.Product, s: Store, a: argparse.Namespace) -> int:
+    """`team task <product> move --id T-… [--to ready] --unsplit [--by owner] [--note why]` (01.12, ai-battles T-1146): roll
+    back the PO's split of a task — `replaced_by` cleared, the split answer revoked, the executor told (team/unsplit.py).
+    The slices are not moved: the open ones are listed, to be rejected with `team task move --to rejected`."""
+    from . import unsplit
+    try:
+        rep = unsplit.rollback(s, a.id, a.by, a.note or "")
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+    print(f"{a.id}: split rolled back" + (f"; replaced_by cleared (was {rep['replaced_by']})" if rep["replaced_by"] else "")
+          + (f"; answers revoked: {', '.join(rep['revoked'])}" if rep["revoked"] else "; no split answer to revoke")
+          + (f"; slices: {', '.join(rep['slices'])}" if rep["slices"] else ""))
+    if rep["open_slices"]:
+        print(f"WARNING: slices still open: {', '.join(rep['open_slices'])} — reject them with `team task {p.slug} move --id <T> --to rejected`",
+              file=sys.stderr)
+    return 0
+
+
 def _prio_task(st: C.Settings, p: C.Product, s: Store, a: argparse.Namespace) -> int:
     """`team task <product> prio --id T-… --priority P1 [--by …] [--note …] [--wait-s N]`: change the priority of a task
     beside a running cycle. 27.11: the operator raised ten tasks by editing their files — a lane that holds its own copy
@@ -507,7 +526,13 @@ def cmd_task(st: C.Settings, a: argparse.Namespace) -> int:
         if warn:
             print(f"WARNING: {warn}", file=sys.stderr)
     elif a.action == "move":
-        rc = _move_task(st, p, s, a)
+        unsplit_too = bool(getattr(a, "unsplit", False))        # callers that build the namespace by hand have no such key
+        rc = _move_task(st, p, s, a) if a.to else 0
+        if not a.to and not unsplit_too:
+            print("team task move: --to <state> is needed (or --unsplit alone)", file=sys.stderr)
+            rc = 2
+        if rc == 0 and unsplit_too:
+            rc = _unsplit_task(p, s, a)
     elif a.action == "prio":
         rc = _prio_task(st, p, s, a)
     elif a.action in ("take", "give"):
@@ -813,6 +838,7 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("tasks"); s.add_argument("product"); s.add_argument("--state", choices=TASK_STATES); s.set_defaults(fn=cmd_tasks)
     s = sub.add_parser("task"); s.add_argument("product"); s.add_argument("action", choices=["new", "move", "show", "prio", "take", "give"])
     s.add_argument("--id"); s.add_argument("--to", choices=TASK_STATES); s.add_argument("--note"); s.add_argument("--force", action="store_true")
+    s.add_argument("--unsplit", action="store_true", help="move: roll back the PO's split of this task (replaced_by, the split answer)")
     s.add_argument("--title"); s.add_argument("--type", default="feature"); s.add_argument("--problem"); s.add_argument("--scope")
     s.add_argument("--acceptance", action="append"); s.add_argument("--goal"); s.add_argument("--priority", choices=["P0", "P1", "P2", "P3"])
     s.add_argument("--role", default="developer"); s.add_argument("--ready", action="store_true"); s.add_argument("--by", default="owner")
