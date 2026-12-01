@@ -574,6 +574,19 @@ def support_block(task: dict[str, Any] | None) -> str:
             + _y([{"task": n.get("task"), "at": n.get("at"), "why": n.get("why")} for n in notes]))
 
 
+def unsplit_block(task: dict[str, Any] | None) -> str:
+    """`# THE SPLIT OF THIS TASK WAS ROLLED BACK` (01.12, ai-battles T-1146, team/unsplit.py): the PO had cut this task into
+    slices and the owner rolled that back. Without this block the developer read the old split and refused to work."""
+    u = (task or {}).get("unsplit")
+    if not isinstance(u, dict):
+        return ""
+    sl = ", ".join(str(x) for x in (u.get("slices") or [])) or "(none recorded)"
+    return ("\n\n# THE SPLIT OF THIS TASK WAS ROLLED BACK (the task is yours again, whole)\n"
+            f"The PO had cut this task into slices ({sl}); {u.get('by') or 'the owner'} rolled that back at {u.get('at')}: "
+            f"{u.get('why') or 'split rolled back'}. The slices are cancelled, this task is not closed and not replaced. "
+            "Continue it on its own branch: what earlier runs committed there is yours to keep. Do not ask whether to close it.")
+
+
 def fix_block(task: dict[str, Any] | None) -> str:
     """`# THE PO SENT THIS TASK BACK TO WORK` (`cycle.escalation.review_exit`): what the PO said to fix when he returned a
     task its review had given up on. Empty when the card has no such instruction."""
@@ -669,7 +682,7 @@ def developer_prompt(product: Product, task: dict[str, Any], repo_dir: Path, bra
                f"`PORT={port}` for the server and `BASE_URL=http://127.0.0.1:{port}` for the tests. Another role's run may be using the "
                "repository's default port at this very moment. Stop what you started before you report.\n" if port else "")
             + "\n" + tests +
-            "# TASK\n" + _y(_task_brief(task)) + refs + answers_block(answers) + fix_block(task) + support_block(task) + prev + rev
+            "# TASK\n" + _y(_task_brief(task)) + refs + answers_block(answers) + unsplit_block(task) + fix_block(task) + support_block(task) + prev + rev
             + conflict_block(conflict, base)
             + budget_block(budget_s, continuation)
             + "\n\n# VISION\n" + product.vision()
@@ -807,7 +820,7 @@ def game_designer_prompt(product: Product, task: dict[str, Any], gdd_dir: Path, 
             f"e.g. `{GDD_FILE}`, `{BALANCE_DIR}/ships.json`); `balance_changes` say what changed and how the effect will be read in the "
             "metrics; `proposed_tasks` are suggestions for the PO (not tasks yet); `open_questions` only for what changes the genre, "
             "the audience or money (the owner decides those).\n\n"
-            "# TASK\n" + _y(_task_brief(task)) + refs + answers_block(answers) + fix_block(task) + support_block(task)
+            "# TASK\n" + _y(_task_brief(task)) + refs + answers_block(answers) + unsplit_block(task) + fix_block(task) + support_block(task)
             + "\n\n# VISION\n" + product.vision()
             + "\n\n# CURRENT GAME-DESIGN.md\n" + (gdd or "(none yet — write v1)")
             + ("\n\n# BALANCE TABLES" + tables if tables else "")

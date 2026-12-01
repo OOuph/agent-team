@@ -3392,7 +3392,8 @@ class Cycle:
         """Answered questions this task was stopped on, oldest first — for the role's prompt. Empty while the switch is off."""
         if not (self.p.escalation_cfg["needs_context"] or self.p.escalation_cfg["review_exit"]):
             return []
-        qs = [q for q in self.store.questions(["answered"]) if t["id"] in (q.get("blocks") or []) or q.get("task") == t["id"]]
+        qs = [q for q in self.store.questions(["answered"]) if (t["id"] in (q.get("blocks") or []) or q.get("task") == t["id"])
+              and not q.get("revoked")]                  # 01.12: a split answer the owner rolled back (team/unsplit.py) is no decision
         return sorted(qs, key=lambda q: str(q.get("answered") or ""))
 
     def exec_developer(self, t: dict[str, Any], run_id: str, role: str = "developer") -> bool:
