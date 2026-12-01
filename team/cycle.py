@@ -88,6 +88,12 @@ RELATED_ONLY_PROMPT = ("\n\n# RUN ONLY THE TESTS OF WHAT YOU TOUCHED — NEVER T
                        "and the like) and do not start tests in the background to wait for them: the dispatcher runs the whole "
                        "suite on the merged commit, and a red result comes back to your task through the review with the failing "
                        "files named. A related run that is red is yours to fix before you report done.\n")
+# `cycle.e2e_tests.map` (01.12, point Г): which browser specs belong to a screen, and that the smoke set and the whole
+# browser suite are the dispatcher's
+E2E_MAP_PROMPT = ("For browser tests the file `{map}` in the repository names the specs of every screen: run only the specs "
+                  "it lists for the screens you changed (with `--grep` for one test while you fix it). The smoke set of the "
+                  "main screens and, once a night, the whole browser suite are run by the dispatcher on the merged commit. "
+                  "A new spec you add goes into that file under its screen.\n")
 # `cycle.guards.no_name_kill`. 27.11 23:33 and 23:52 UTC, ai-battles: a designer's run stopped «its» server with
 # `pkill -f "dist/server/index.js"`, and later with `kill` of two PIDs that `pgrep -f "dist/server/index"` had printed. The
 # pattern matched the command lines of OTHER roles' runs (the role card in their arguments quotes that very path): one
@@ -346,6 +352,12 @@ def run_tests_for_review(repo_dir: Path, sha: str, dest: Path, test_cmd: str = "
     return "\n\n".join(out)
 
 
+def command_passed(report: str, cmd: str) -> bool:
+    """`run_tests_for_review` output → did this one command run and exit with 0?"""
+    m = re.search(r"^\$ " + re.escape(cmd) + r"\nexit code: (\S+)$", report or "", re.M)
+    return bool(m) and m.group(1) == "0"
+
+
 def tests_passed(report: str) -> bool:
     """`run_tests_for_review` output → did every command exit with 0? No command at all (no tests in the repository) counts
     as passed: there is nothing the change could break."""
@@ -530,7 +542,8 @@ class Cycle:
         """`cycle.test_budget`: the block that tells a role how often it may run the WHOLE test suite ("" = no rule)."""
         cfg = self.p.test_budget_cfg
         if cfg["related_only"] and role in cfg["roles"] and self.p.test_cmd:
-            return RELATED_ONLY_PROMPT.format(cmd=self.p.test_cmd)
+            e2e_map = self.p.e2e_tests_cfg["map"]
+            return RELATED_ONLY_PROMPT.format(cmd=self.p.test_cmd) + (E2E_MAP_PROMPT.format(map=e2e_map) if e2e_map else "")
         n = int(cfg["full_runs"])
         if n <= 0 or role not in cfg["roles"] or not self.p.test_cmd:
             return ""
@@ -571,31 +584,85 @@ class Cycle:
             if not wrap:
                 log.warning("%s: the test run on %s goes outside the shared processor limit: %s", self.p.slug, sha[:12], why)
         heavy, why = self.heavy_tests_for(sha)
+        e2e = self.e2e_tests_for(sha)
+        extras = ([("heavy", heavy, why)] if heavy else []) + [e for e in e2e if e[1]]
         try:
             report = run_tests_for_review(self.p.repo_dir, sha, dest, self.p.test_cmd, lock=self.repo_lock, prepare=self.seed_node_modules,
-                                          timeout_s=self.review_tests_timeout(), full_log=full_log, wrap=wrap, extra_cmds=[heavy] if heavy else None)
+                                          timeout_s=self.review_tests_timeout(), full_log=full_log, wrap=wrap,
+                                          extra_cmds=[c for _, c, _ in extras] or None)
         finally:
             if fh is not None:
                 fh.close()
         if heavy:
-            ok = tests_passed(report)
+            ok = command_passed(report, heavy)
             self.store.event("review.heavy_tests", sha[:12], "dispatcher", {"why": why[:200], "passed": ok})
             log.info("%s: the heavy tests ran on %s (%s): %s", self.p.slug, sha[:12], why, "green" if ok else "RED")
-            if ok:
-                self.heavy_tests_mark(sha)
         elif self.p.heavy_tests_cfg["cmd"]:
             log.info("%s: the heavy tests are not run on %s: %s", self.p.slug, sha[:12], why)
+        for kind, cmd, w in e2e:
+            if cmd:
+                ok = command_passed(report, cmd)
+                self.store.event("review.e2e_tests", sha[:12], "dispatcher", {"kind": kind, "why": w[:200], "passed": ok})
+                log.info("%s: %s ran on %s (%s): %s", self.p.slug, kind, sha[:12], w, "green" if ok else "RED")
+            elif w != "off":
+                log.info("%s: %s is not run on %s: %s", self.p.slug, kind, sha[:12], w)
+        self.extra_tests_record(extras, report, sha)
         return report
 
-    def heavy_tests_file(self) -> Path:
-        return self.st.data_dir / "cache" / "suite" / self.p.slug / "heavy.json"
+    def extra_tests_file(self, kind: str) -> Path:
+        """The record of the last green run of one command apart from the suite: heavy.json, e2e_smoke.json, e2e_full.json."""
+        return self.st.data_dir / "cache" / "suite" / self.p.slug / f"{kind}.json"
 
-    def heavy_tests_mark(self, sha: str) -> None:
-        f = self.heavy_tests_file()
+    def heavy_tests_file(self) -> Path:
+        return self.extra_tests_file("heavy")
+
+    def extra_tests_mark(self, kind: str, sha: str, at: datetime | None = None) -> None:
+        f = self.extra_tests_file(kind)
         f.parent.mkdir(parents=True, exist_ok=True)
         tmp = f.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"sha": sha, "at": utcnow()}), encoding="utf-8")
+        tmp.write_text(json.dumps({"sha": sha, "at": (at or _now()).isoformat()}), encoding="utf-8")
         tmp.replace(f)
+
+    def heavy_tests_mark(self, sha: str) -> None:
+        self.extra_tests_mark("heavy", sha)
+
+    def extra_tests_record(self, extras: list[tuple[str, str, str]], report: str, sha: str) -> None:
+        """Marks every extra command of this suite run that exited with 0 — each on its own: a red night run does not
+        cost the smoke its record."""
+        for kind, cmd, _ in extras:
+            if cmd and command_passed(report, cmd):
+                self.extra_tests_mark(kind, sha)
+
+    def _script_missing(self, cmd: str, sha: str) -> str:
+        """"" when `cmd` is not `npm run <script>` or the commit's package.json has that script; else why not."""
+        m = re.match(r"^npm run ([\w:.-]+)", cmd)
+        if not m:
+            return ""
+        try:
+            scripts = json.loads(gitops.git(self.p.repo_dir, "show", f"{sha}:package.json", check=False) or "{}").get("scripts") or {}
+        except ValueError:
+            scripts = {}
+        return "" if m.group(1) in scripts else f"package.json at {sha[:12]} has no script {m.group(1)}"
+
+    def _last_green(self, kind: str) -> tuple[str, datetime | None]:
+        try:
+            rec = json.loads(self.extra_tests_file(kind).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return "", None
+        return str(rec.get("sha") or ""), parse_ts(rec.get("at"))
+
+    def _changed_since(self, kind: str, sha: str, paths: list[str], name: str, what: str) -> tuple[bool, str]:
+        """(True, why) when the merges since the last green run of `kind` touched `paths` or that run is not in the history."""
+        last, _ = self._last_green(kind)
+        if not last:
+            return True, f"no green {name} run on record"
+        if not gitops.is_ancestor(self.p.repo_dir, last, sha):
+            return True, f"the last green {name} run ({last[:12]}) is not in the history of {sha[:12]}"
+        changed = [f for f in gitops.git(self.p.repo_dir, "diff", "--name-only", f"{last}..{sha}", check=False).splitlines() if f.strip()]
+        hit = [f for f in changed if writer_mod.matches(f, list(paths))]
+        if hit:
+            return True, f"{len(hit)} file(s) of {what} changed since {last[:12]}: {', '.join(hit[:3])}"
+        return False, f"nothing of {what} changed since {last[:12]} ({len(changed)} file(s) changed)"
 
     def heavy_tests_for(self, sha: str) -> tuple[str, str]:
         """`cycle.heavy_tests`: (the command to add to this suite run, why) — ("", why not). Added when the merges since the
@@ -605,29 +672,49 @@ class Cycle:
         cmd = str(cfg["cmd"])
         if not cmd:
             return "", "off"
-        m = re.match(r"^npm run ([\w:.-]+)", cmd)
-        if m:
-            try:
-                scripts = json.loads(gitops.git(self.p.repo_dir, "show", f"{sha}:package.json", check=False) or "{}").get("scripts") or {}
-            except ValueError:
-                scripts = {}
-            if m.group(1) not in scripts:
-                return "", f"package.json at {sha[:12]} has no script {m.group(1)}"
-        try:
-            rec = json.loads(self.heavy_tests_file().read_text(encoding="utf-8"))
-        except (OSError, ValueError):
+        missing = self._script_missing(cmd, sha)
+        if missing:
+            return "", missing
+        last, at = self._last_green("heavy")
+        if not last and at is None:
             return cmd, "no green heavy run on record"
-        at = parse_ts(rec.get("at"))
         if at is None or (_now() - at).total_seconds() >= float(cfg["every_h"]) * 3600:
             return cmd, f"the last green heavy run is older than {cfg['every_h']:g} h"
-        last = str(rec.get("sha") or "")
-        if not last or not gitops.is_ancestor(self.p.repo_dir, last, sha):
-            return cmd, f"the last green heavy run ({last[:12]}) is not in the history of {sha[:12]}"
-        changed = [f for f in gitops.git(self.p.repo_dir, "diff", "--name-only", f"{last}..{sha}", check=False).splitlines() if f.strip()]
-        hit = [f for f in changed if writer_mod.matches(f, list(cfg["paths"]))]
-        if hit:
-            return cmd, f"{len(hit)} file(s) of heavy_tests.paths changed since {last[:12]}: {', '.join(hit[:3])}"
-        return "", f"nothing of heavy_tests.paths changed since {last[:12]} ({len(changed)} file(s) changed)"
+        hit, why = self._changed_since("heavy", sha, list(cfg["paths"]), "heavy", "heavy_tests.paths")
+        return (cmd if hit else ""), why
+
+    def e2e_tests_for(self, sha: str, now: datetime | None = None) -> list[tuple[str, str, str]]:
+        """`cycle.e2e_tests`: [(kind, command or "", why)] for "e2e_smoke" and "e2e_full" — the browser commands to add to this
+        suite run on the head. Smoke: the merges since its last green run touched `smoke_paths`, or there was none. Full:
+        its last green run is older than `every_h` hours and the hour is inside `hours_utc`."""
+        cfg = self.p.e2e_tests_cfg
+        now = now or _now()
+        out: list[tuple[str, str, str]] = []
+        cmd = str(cfg["smoke_cmd"])
+        if not cmd:
+            out.append(("e2e_smoke", "", "off"))
+        elif (missing := self._script_missing(cmd, sha)):
+            out.append(("e2e_smoke", "", missing))
+        else:
+            hit, why = self._changed_since("e2e_smoke", sha, list(cfg["smoke_paths"]), "smoke", "e2e_tests.smoke_paths")
+            out.append(("e2e_smoke", cmd if hit else "", why))
+        cmd = str(cfg["full_cmd"])
+        hours = list(cfg["hours_utc"])
+        if not cmd:
+            out.append(("e2e_full", "", "off"))
+        elif (missing := self._script_missing(cmd, sha)):
+            out.append(("e2e_full", "", missing))
+        elif hours and not (hours[0] <= now.hour < hours[1] if hours[0] < hours[1] else (now.hour >= hours[0] or now.hour < hours[1])):
+            out.append(("e2e_full", "", f"the hour {now.hour} UTC is outside {hours[0]}..{hours[1]}"))
+        else:
+            _, at = self._last_green("e2e_full")
+            if at is None:
+                out.append(("e2e_full", cmd, "no green full browser run on record"))
+            elif (now - at).total_seconds() >= float(cfg["every_h"]) * 3600:
+                out.append(("e2e_full", cmd, f"the last green full browser run is older than {cfg['every_h']:g} h"))
+            else:
+                out.append(("e2e_full", "", f"the last green full browser run was at {at.isoformat()[:16]}"))
+        return out
 
     def run_scope(self, run_id: str, env: dict[str, str] | None) -> tuple[str, dict[str, Any], dict[str, str] | None]:
         """`cycle.isolation`: (the unit of this run, what to pass to the runner, the run's environment). The run starts as

@@ -92,6 +92,14 @@ REVIEW_TESTS_DEFAULTS: dict[str, bool] = {
 # touched `paths`, or that run is older than `every_h` hours (the nightly run); "" = off. A head whose package.json has no such
 # script runs without it. ai-battles 01.12: 46 % of the suite's time, while 3 % of the week's merges touched the engine or the tables
 HEAVY_TESTS_DEFAULTS: dict[str, Any] = {"cmd": "", "paths": [], "every_h": 24.0}
+# `cycle.e2e_tests` (01.12, point Г of the test review): the product's browser tests apart from its suite, run by the
+# dispatcher on the head. `smoke_cmd` (e.g. "npm run e2e:smoke", 8–12 specs: entry, garage, battle, tower, rooms) is added to
+# the suite run when the merges since the last green smoke touched `smoke_paths` (or there was none); `full_cmd` (the whole
+# browser suite) when the last green full run is older than `every_h` hours and the hour (UTC) is inside `hours_utc`
+# ([start, end), may wrap past midnight; [] = any hour). `map` — the repository file that names the specs of each screen,
+# put in the developer's rule under `test_budget.related_only`. "" = off; a head whose package.json lacks the script runs
+# without it. ai-battles 30.11–01.12: 442 browser runs inside developer runs, 14.3 h; related_only left nobody running them all
+E2E_TESTS_DEFAULTS: dict[str, Any] = {"smoke_cmd": "", "smoke_paths": [], "full_cmd": "", "every_h": 24.0, "hours_utc": [], "map": ""}
 NODE_CACHE_DEFAULTS: dict[str, bool] = {"enabled": False}   # `cycle.node_cache`, see DEFAULTS
 # `cycle.guards` (rework slice 4): what stops a run that goes wrong, beside the time limit and the inactivity watchdog
 # `cycle.test_budget` (28.11): how often a role's run may run the product's WHOLE test suite. ai-battles 27.11: 247 runs of the
@@ -237,6 +245,7 @@ DEFAULTS: dict[str, Any] = {
               "isolation": dict(ISOLATION_DEFAULTS),
               "test_budget": dict(TEST_BUDGET_DEFAULTS),
               "heavy_tests": dict(HEAVY_TESTS_DEFAULTS),
+              "e2e_tests": dict(E2E_TESTS_DEFAULTS),
               # a ready node_modules per lock file (27.11, team/nodecache.py): `enabled` true = a checkout without node_modules gets
               # a copy from the cache and the commands run without their `npm ci`; off by default
               "node_cache": dict(NODE_CACHE_DEFAULTS)},
@@ -840,6 +849,38 @@ class Product:
                     out["every_h"] = float(e)
                 else:
                     log.warning("%s: cycle.heavy_tests.every_h=%r is not a number of hours in 1..336 — %s in use", where, e, out["every_h"])
+        return out
+
+    @property
+    def e2e_tests_cfg(self) -> dict[str, Any]:
+        """`cycle.e2e_tests`: team.yaml first, this product's block on top; a wrong value keeps the default."""
+        out: dict[str, Any] = {k: (list(v) if isinstance(v, list) else v) for k, v in E2E_TESTS_DEFAULTS.items()}
+        own = self.raw.get("cycle")
+        for where, src in (("team.yaml", self.st.cycle.get("e2e_tests")), (f"{self.slug} product.yaml", own.get("e2e_tests") if isinstance(own, dict) else None)):
+            if not isinstance(src, dict):
+                continue
+            for k in ("smoke_cmd", "full_cmd", "map"):
+                if isinstance(src.get(k), str):
+                    out[k] = src[k].strip()
+            p = src.get("smoke_paths")
+            if p is not None:
+                if isinstance(p, list) and all(isinstance(x, str) and x.strip() for x in p):
+                    out["smoke_paths"] = [x.strip() for x in p]
+                else:
+                    log.warning("%s: cycle.e2e_tests.smoke_paths=%r is not a list of globs — ignored", where, p)
+            e = src.get("every_h")
+            if e is not None:
+                if isinstance(e, (int, float)) and not isinstance(e, bool) and 1 <= e <= 24 * 14:
+                    out["every_h"] = float(e)
+                else:
+                    log.warning("%s: cycle.e2e_tests.every_h=%r is not a number of hours in 1..336 — %s in use", where, e, out["every_h"])
+            h = src.get("hours_utc")
+            if h is not None:
+                if (isinstance(h, list) and (not h or (len(h) == 2 and all(isinstance(x, int) and not isinstance(x, bool) and 0 <= x <= 24 for x in h)
+                                                       and h[0] % 24 != h[1] % 24))):
+                    out["hours_utc"] = list(h)
+                else:
+                    log.warning("%s: cycle.e2e_tests.hours_utc=%r is not [start, end] in hours 0..24 — %s in use", where, h, out["hours_utc"])
         return out
 
     @property
