@@ -526,11 +526,12 @@ def cmd_task(st: C.Settings, a: argparse.Namespace) -> int:
         if warn:
             print(f"WARNING: {warn}", file=sys.stderr)
     elif a.action == "move":
+        unsplit_too = bool(getattr(a, "unsplit", False))        # callers that build the namespace by hand have no such key
         rc = _move_task(st, p, s, a) if a.to else 0
-        if not a.to and not a.unsplit:
+        if not a.to and not unsplit_too:
             print("team task move: --to <state> is needed (or --unsplit alone)", file=sys.stderr)
             rc = 2
-        if rc == 0 and a.unsplit:
+        if rc == 0 and unsplit_too:
             rc = _unsplit_task(p, s, a)
     elif a.action == "prio":
         rc = _prio_task(st, p, s, a)
