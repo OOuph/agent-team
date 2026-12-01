@@ -3,3 +3,5 @@ cycle:
   escalation:
     split_own_count: true
     continue_branch: true
+  guards:
+    stop_drains: true
