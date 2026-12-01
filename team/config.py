@@ -45,7 +45,12 @@ ESCALATION_DEFAULTS: dict[str, bool] = {"needs_context": False, "review_return":
                                         "reask_blocks": False,
                                         # the lifecycle table's F-15 (28.11): `successor_runs` true = a task with no failed
                                         # attempt of its own is not stopped as stuck for the failures of the tasks it continues
-                                        "successor_runs": False}   # `cycle.escalation`, see DEFAULTS
+                                        "successor_runs": False,
+                                        # 01.12 (ai-battles T-1146 → T-1175, T-1176): `split_own_count` true = when the PO answered a
+                                        # stuck task's question by cutting it into slices, the slices count their own failures
+                                        # only (the split was the decision on the chain); `continue_branch` true = a new task
+                                        # that `continues` others starts from the latest base with their unmerged branches merged in
+                                        "split_own_count": False, "continue_branch": False}   # `cycle.escalation`, see DEFAULTS
 DUPLICATES_DEFAULTS: dict[str, bool] = {"closed_list": False, "closed_check": False}   # `cycle.duplicates`, see DEFAULTS
 VISIBLE_DEFAULTS: dict[str, bool] = {"review_before_merge": False, "redesign_gate": False}   # `cycle.visible`, see DEFAULTS
 # `cycle.queue` (rework slice 9): the PO cuts tasks ahead
