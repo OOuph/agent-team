@@ -5,6 +5,10 @@ request that changes behaviour (roles, phases, states, tools, policies) updates 
 PR, citing the friction records (F-xxxx) or the owner decision behind it. The retro role proposes, the developer writes
 the PR, a human merges.
 
+## 2026-12-02
+
+- After `--unsplit` the goal's count of failed attempts starts again (02.12, ai-battles T-1146: rolled back at 22:09, at 23:07 the partial results of 08:35 and 11:05 were counted with 22:15 — «stuck: 3 failed attempts on this goal» — and the PO replanned and closed the task again). Under `cycle.guards.stuck_progress_aware` the replan counter counts only results and «committed nothing» records after `unsplit.at`.
+
 ## 2026-12-01
 
 - Browser tests apart from the suite (point Г of the test review, 01.12; ai-battles 30.11–01.12: 442 browser runs inside developer runs, 14.3 h; after `related_only` at 21:14 a developer run spends 54 s on them instead of 249 s, and nobody runs the whole browser suite any more). `cycle.e2e_tests`: `smoke_cmd` (8–12 specs of the main screens) is added to the dispatcher's suite run on the head when the merges since its last green run touched `smoke_paths`; `full_cmd` (the whole browser suite) when its last green run is older than `every_h` and the hour is inside `hours_utc` (the night); `map` — the repository file naming the specs of every screen, put in the developer's `related_only` rule. Off by default. Each extra command of the suite run (the heavy tests too) now keeps its own «last green» record: a red night run does not cost the heavy tests or the smoke theirs.
