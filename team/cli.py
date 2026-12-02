@@ -656,6 +656,10 @@ def cmd_answer(st: C.Settings, a: argparse.Namespace) -> int:
     s = Store(p.dir)
     s.fast = bool(p.flow.fast_store)        # `cycle.flow.fast_store`: the C parser and the per-file cache
     q = s.answer(a.id, a.text, a.by, not_before=getattr(a, "not_before", None))
+    prev = q.get("overwritten")
+    if prev:
+        print(f"{q['id']}: was already answered by {prev.get('by')} at {prev.get('answered')} — that answer is overwritten "
+              f"(kept in previous_answers): {str(prev.get('answer'))[:160]}")
     print(f"{q['id']} answered; unblocked: {q.get('blocks')}" + (f" (not before {a.not_before})" if getattr(a, "not_before", None) else ""))
     s.close()
     return 0

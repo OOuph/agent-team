@@ -1089,6 +1089,8 @@ class Cycle:
         try:
             if not unmet_dependencies(self.store, t, self._dep_merged):
                 return False
+            if self.p.dependencies_cfg["gate_notice"] and dead_gates(self.store, t):
+                return False                      # a dead `after_accepted`: `startable` says it, not skipped in silence
             return not dead_dependencies(self.store, t, self.p.dependencies_cfg["report_stuck"])
         except Exception as exc:  # noqa: BLE001 — when in doubt the task is picked and `startable` decides, as before
             log.debug("%s: %s: dependencies not read for the pick: %s", self.p.slug, t.get("id"), exc)
@@ -2915,7 +2917,45 @@ class Cycle:
             for t in self.store.tasks(["proposed", "ready", "deferred", "blocked", "waiting_owner", "in_progress"]):
                 if t["id"] not in made and any(str(d) in closed for d in t.get("depends_on") or []):
                     settle(t, [str(d) for d in t.get("depends_on") or []])
+            if self.p.dependencies_cfg["gate_notice"]:
+                for t in self.store.tasks(["proposed", "ready", "deferred", "blocked", "waiting_owner", "in_progress"]):
+                    for g in [str(x) for x in t.get("after_accepted") or [] if str(x) in closed]:
+                        r = resolve_dependency(self.store, g)
+                        to = r["id"] if r is not None and r.get("state") != "rejected" and r["id"] != g else None
+                        if self.gate_notice(t, g, to):
+                            notes.append(f"{t['id']} «{t['title'][:50]}»: after_accepted ждёт закрытую {g} — " +
+                                         (f"теперь ждёт её замену {to}; проверь, вся ли это замена" if to else
+                                          "замены нет, задача не стартует; поправь team task sched --after-accepted"))
         return notes
+
+    def gate_notice(self, t: dict[str, Any], gate: str, to: str | None) -> bool:
+        """`cycle.dependencies.gate_notice`: a task of `after_accepted` (set by the operator: `team task sched
+        --after-accepted`) was closed. `to`: the replacement the gate now follows through `replaced_by`; None = dead —
+        nothing replaced it, the task never starts. A WARNING every time; once per task and gate: an event and an
+        observation that names the command to fix it. The operator's list itself is never rewritten. True = said now."""
+        what = f"its gate {gate} was closed and now follows the replacement {to}" if to else \
+            f"its gate {gate} was closed with nothing in its place (or does not exist): it can never be met"
+        log.warning("%s: %s (after_accepted %s): %s", self.p.slug, t["id"], t.get("after_accepted"), what)
+        if self.dry_run:
+            return False
+        with self.store.lock:
+            cur = self.store.task(t["id"]) or t
+            said = cur.get("gate_notices") or []
+            if gate in said:
+                return False
+            cur["gate_notices"] = [*said, gate]
+            self.store.save_task(cur)
+            self.store.event("task.gate_moved" if to else "task.gate_dead", t["id"], "dispatcher", {"gate": gate, "to": to})
+            rest = [str(x) for x in cur.get("after_accepted") or [] if str(x) != gate]
+            fix = ",".join([*rest, *([to] if to else [])]) or "none"
+            self.store.add_observation({
+                "title": (f"{t['id']} waits (after_accepted) for {gate}, which was closed" + (f": now for {to}" if to else ": never starts"))[:140],
+                "classification": "need_hypothesis", "source": "dispatcher", "task": t["id"], "fingerprint": f"gate-{t['id']}-{gate}",
+                "run_id": f"{self.cycle_id}-gate",
+                "detail": (f"{t['id']} ({_short_text(t.get('title'), 80)}) {what}. If {gate} was split into several tasks, "
+                           f"list all of them: `team task {self.p.slug} sched --id {t['id']} --after-accepted {fix}` "
+                           f"(none clears the gate).")})
+        return True
 
     def normalize_roles(self) -> None:
         """Before the seats are filled: a ready task whose role is a product's word for a role (`artist`) gets the role's
@@ -2955,6 +2995,9 @@ class Cycle:
             dead = dead_dependencies(self.store, t, self.p.dependencies_cfg["report_stuck"])
             if dead:
                 self.report_dead_dependency(t, dead)
+            if self.p.dependencies_cfg["gate_notice"]:
+                for g in dead_gates(self.store, t):
+                    self.gate_notice(t, g, None)
             return None         # `depends_on`: a dependency is not done yet or its result is a stub
         if t.get("state") == "ready" and hypothesis.applies(t):
             problems = self.hypothesis_problems(t)
@@ -5393,6 +5436,12 @@ def dead_dependencies(store: Any, t: dict[str, Any], wide: bool = False) -> list
     """Ids from `depends_on` that can never be met (`dead_reason`): the task does not exist, or it was rejected and nothing
     replaced it (hittheline 26.11: three ready tasks waited 100 minutes for tasks the same PO answer had closed)."""
     return [str(dep) for dep in t.get("depends_on") or [] if dead_reason(store, t, str(dep), wide)]
+
+
+def dead_gates(store: Any, t: dict[str, Any]) -> list[str]:
+    """Ids from `after_accepted` that can never be met: the task does not exist, or it was rejected and nothing replaced
+    it (`cycle.dependencies.gate_notice`, ai-battles 02.12)."""
+    return [str(g) for g in t.get("after_accepted") or [] if dead_reason(store, t, str(g))]
 
 
 def proven(d: dict[str, Any]) -> bool:

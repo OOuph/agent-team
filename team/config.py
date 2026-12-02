@@ -75,6 +75,10 @@ DEPENDENCIES_DEFAULTS: dict[str, Any] = {
     "in_answers": False,          # true = the PO may answer a question with `wait_for: [T-…]`: the blocked task returns to ready
                                   # with those tasks as dependencies instead of an hour guessed for `not_before` (28.11: T-0690 and
                                   # T-0742 of the game were put off to 12:30 and 14:00 when they waited for another task's acceptance)
+    "gate_notice": False,         # true = a task of an operator's `after_accepted` that was closed is said aloud: moved to its
+                                  # replacement or dead (nothing replaced it) — a WARNING, an event and one observation per task and
+                                  # gate naming `team task sched`; a dead gate is no longer skipped in silence (ai-battles 02.12,
+                                  # T-1129 waited for T-1261, which the PO split into three)
 }
 ANALYST_PROMPT_DEFAULTS: dict[str, bool] = {"compact_tasks": False}   # `cycle.analyst_prompt`, see DEFAULTS
 MEASURE_DEFAULTS: dict[str, bool] = {"by_day": False}   # `cycle.measure`, see DEFAULTS
@@ -682,7 +686,7 @@ class Product:
     @property
     def dependencies_cfg(self) -> dict[str, Any]:
         """`cycle.dependencies`: team.yaml first, this product's block on top; a wrong value keeps the default."""
-        out = {"at_merge": False, "roles": [], "report_stuck": False, "in_answers": False}
+        out = {"at_merge": False, "roles": [], "report_stuck": False, "in_answers": False, "gate_notice": False}
         own = self.raw.get("cycle")
         for where, src in (("team.yaml", self.st.cycle.get("dependencies")), (f"{self.slug} product.yaml", own.get("dependencies") if isinstance(own, dict) else None)):
             if not isinstance(src, dict):
@@ -690,7 +694,7 @@ class Product:
                     log.warning("%s: cycle.dependencies=%r is not a mapping — ignored", where, src)
                 continue
             for k, v in src.items():
-                if k in ("at_merge", "report_stuck", "in_answers"):
+                if k in ("at_merge", "report_stuck", "in_answers", "gate_notice"):
                     if isinstance(v, bool):
                         out[k] = v
                     else:
