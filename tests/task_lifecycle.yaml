@@ -3,7 +3,7 @@
 # Settings: `game` of tests/cycle_invariants.py (every switch on). Read with tests/task_lifecycle_rules.yaml
 # (intent, findings) and docs/task-lifecycle.md. tests/test_lifecycle_table.py fails when the code and this file part.
 settings: game
-pairs: 1340
+pairs: 1345
 situations:
   proposed:
     state: proposed
@@ -16278,6 +16278,71 @@ cells:
     cleared: []
     history: 1
     events: [execute.early, question.asked_again, question.open, run, task.needs_context, task.transition, worktree.created]
+    dependent: waits
+    runs: 1
+    breaks: []
+  ready × execute_partial_no_progress:
+    to: in_progress
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: [assignee_run, results]
+    cleared: []
+    history: 3
+    events: [execute.early, run, task.transition, worktree.created]
+    dependent: waits
+    runs: 1
+    breaks: []
+  ready.successor × execute_partial_no_progress:
+    to: in_progress
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: [assignee_run, results]
+    cleared: []
+    history: 3
+    events: [execute.early, run, task.transition, worktree.created]
+    dependent: waits
+    runs: 1
+    breaks: []
+  in_progress.orphan × execute_partial_no_progress:
+    to: in_progress
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: [assignee_run, results]
+    cleared: []
+    history: 4
+    events: [execute.early, run, task.run_orphaned, task.transition, worktree.created]
+    dependent: waits
+    runs: 1
+    breaks: []
+  in_progress.returned × execute_partial_no_progress:
+    to: in_progress
+    error: ''
+    question: []
+    blocked_by: ''
+    lease: false
+    set: [assignee_run, results]
+    cleared: [last_review]
+    history: 1
+    events: [execute.early, run, task.transition, worktree.created]
+    dependent: waits
+    runs: 1
+    breaks: []
+  in_progress.partial × execute_partial_no_progress:
+    to: blocked
+    error: ''
+    question: [po]
+    blocked_by: ''
+    lease: false
+    set: [results]
+    cleared: [assignee_run]
+    history: 1
+    events: [execute.early, question.open, run, task.partial_same_unmet, task.transition, worktree.created]
     dependent: waits
     runs: 1
     breaks: []

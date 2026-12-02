@@ -63,6 +63,8 @@ FAKE_SHA = "0" * 40                                  # a commit id in a world wi
 LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s %(message)s"
 PROPERTY_STEPS = 12                                  # events in one random sequence
 PRODUCT_EXTRA = "review:\n  inconclusive: ask\n"     # as the game profile: three unproven reviews are not an acceptance
+HALF_CHECK = [{"criterion": "the screen is drawn", "met": True, "evidence": "seen"},        # a partial result: one criterion the role
+              {"criterion": "an observation is filed for the developer", "met": False, "evidence": "cannot see it"}]   # cannot meet (T-0962)
 SIGNAL_ERROR = "no result event (exit 143): "        # what a run killed by another process leaves (ai-battles 27.11 23:52)
 BUDGET_ERROR = "error_max_budget_usd: the run reached its cap"
 OUTAGE_ERROR = "API Error: 529 overloaded"
@@ -191,7 +193,7 @@ def put(w: World, sit: str, *, role: str = "developer", type_: str = "defect", t
         s.transition(tid, "in_progress", "reviewer", "failed: it does not work", review_fails=1, last_review=dict(FAIL))
     elif sit == "in_progress.partial":
         start()
-        s.add_result(tid, {"run_id": run, "status": "partial", "summary": "half of it is written"})
+        s.add_result(tid, {"run_id": run, "status": "partial", "summary": "half of it is written", "self_check": list(HALF_CHECK)})
         s.transition(tid, "in_progress", "dispatcher", "partial — continues next cycle", force=True, last_review=None)
         s.release(tid)
     elif sit in ("review", "review.pre_merge"):
@@ -427,6 +429,9 @@ def _dev(outcome: str) -> Callable[[Path, int], Any]:
         if outcome == "partial":
             _commit(cwd, f"src/part-{cwd.name}.ts", f"half {n} {time.time_ns()}\n")
             return {**DONE, "status": "partial", "summary": f"half of it is written, pass {n} of {cwd.name}"}
+        if outcome == "partial_no_progress":       # no commit, the same criterion unmet, new words every time
+            return {**DONE, "status": "partial", "summary": f"still one criterion open, looked at it again in pass {n} at {time.time_ns()}",
+                    "self_check": [dict(c) for c in HALF_CHECK]}
         if outcome == "failed":
             return RunResult(False, None, None, 0.2, 3, "no structured answer", duration_s=30.0)
         if outcome == "killed":
@@ -600,6 +605,9 @@ def _events() -> dict[str, Event]:
     ev.append(Event("execute_question_again", "диспетчер + разработчик", "фаза исполнения: роль задаёт тот же вопрос, на который PO уже ответил",
                     "cycle.exec_developer → store.ask: повтор отвеченного вопроса", _execute("question_again"), prepare=_asked_and_answered, git=True,
                     only=PICKABLE, over=EXECUTE_OVER))
+    ev.append(Event("execute_partial_no_progress", "диспетчер + разработчик",
+                    "фаза исполнения: снова частичный итог, тот же критерий не выполнен, нового коммита нет, слова другие",
+                    "cycle.exec_developer: same_unmet + no_new_commit", _execute("partial_no_progress"), git=True, only=PICKABLE, over=EXECUTE_OVER))
     ev.append(Event("execute_failed_3rd", "диспетчер + разработчик", "фаза исполнения: запуск без ответа, третья попытка", "cycle.exec_developer: attempts >= 3",
                     _execute("failed"), prepare=_set(attempts=2), git=True, only=PICKABLE, over=EXECUTE_OVER))
     return {e.name: e for e in ev}
@@ -708,6 +716,7 @@ INVARIANTS: dict[str, str] = {
     "L10": "когда задача закрывается, привязанные к ней открытые вопросы закрываются вместе с ней",
     "L11": "если роль остановилась с вопросом, задача ждёт ответа: она в blocked или waiting_owner с открытым привязанным вопросом",
     "L12": "задачу без единой собственной неудачи диспетчер не останавливает как застрявшую за неудачи других задач цепочки",
+    "L13": "частичный итог без продвижения (тот же невыполненный критерий, нового коммита нет) второй раз подряд не оставляет задачу в работе: она получает вопрос с адресатом",
 }
 STATIC = ("L1", "L2", "L3", "L7")      # hold or do not hold for a task as it stands; an event is blamed only for what it adds
 CLI_REFUSALS = ("exit 2", "exit 75")
@@ -774,6 +783,10 @@ def broken(w: World, tid: str, *, before: dict[str, Any] | None = None, cell: di
         if any(str(h.get("note") or "").startswith("stuck") for h in (t.get("history") or [])[len(before.get("history") or []):]) or note.startswith("stuck"):
             if replan.failures(t) == 0:
                 bad.append("L12")                   # stopped as stuck, and not one failed attempt is its own
+    if before is not None and state == "in_progress" and len(t.get("results") or []) > len(before.get("results") or []):
+        last = (t.get("results") or [{}])[-1]
+        if last.get("status") == "partial" and last.get("no_new_commit") and cycle_mod.same_unmet(before, last):
+            bad.append("L13")                       # round and round: nothing new on the branch, the same criterion unmet
     if before is not None and len(t.get("results") or []) > len(before.get("results") or []):
         asked = str((t.get("results") or [{}])[-1].get("status") or "") in ("blocked", cycle_mod.NEEDS_CONTEXT)
         if asked and state not in ("blocked", "waiting_owner"):
@@ -920,6 +933,8 @@ NIGHT_CHECK = [
     ("Мёртвая зависимость после `accepted → done` (до PR 572)", "`proven()` возвращает False", "179 красных: все пары положений accepted, measured, done (столбец «для зависимой» стал «dead: … without a usable result») и `test_a_task_accepted_or_merged_is_a_met_dependency…` на двух наборах"),
     ("Место берёт задачу, которую держит дорожка ревью (до PR 565)", "проверка `lanes.busy` в `seat_lane` снята", "19 красных: все пары события `seat_beside_review_lane` (в клетке появляется `RuntimeError`)"),
     ("Замена уходит владельцу до первого запуска (живая игра 28.11, T-0916; не исправлено)", "—", "положение `ready.successor` и находка F-15: 13 пар фазы исполнения нарушают L12"),
+    ("Частичный итог по кругу без продвижения (живая игра 29.11, T-0962; до PR 636)", "`cycle.guards.partial_limit` выключен (набор по умолчанию)",
+     "пара `in_progress.partial × execute_partial_no_progress` остаётся в in_progress и нарушает L13; на наборе игры задача встаёт с вопросом PO"),
     ("Убитый сигналом запуск закрывает пополнение (до PR 565)", "проверка `SIGNALLED_RE` в `is_outage` снята", "5 красных: четыре пары `execute_signalled` (в клетке появляется событие `flow.refill_closed`) и `test_a_run_another_process_killed…`"),
 ]
 
