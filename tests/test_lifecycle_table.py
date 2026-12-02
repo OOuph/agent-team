@@ -234,7 +234,8 @@ def _dispatch(w: M.World, role: str, type_: str) -> str:
 def test_the_role_alone_decides_how_a_task_is_executed(tmp_path: Path):
     """What is: the type of a task does not change the way it runs — with one exception since #599: on the set with every
     switch on (`cycle.guards.tester_load_only`), a `tester` task that is not a load task is blocked with a question to the
-    PO instead of being sent into a load run."""
+    PO instead of being sent into a load run; and since 02.12 a `tester` task of type `cjm` goes to the journeys check
+    (`exec_cjm`), which on a product with `cycle.cjm` off rejects it: no journeys to play."""
     w = M.World(tmp_path)
     try:
         ways = {"developer": "exec_developer", "designer": "exec_developer:designer", "game-designer": "exec_game_designer",
@@ -244,6 +245,8 @@ def test_the_role_alone_decides_how_a_task_is_executed(tmp_path: Path):
         for role, way in ways.items():
             for type_ in TASK_TYPES:
                 want = "blocked" if role == "tester" and type_ not in cycle_mod.LOAD_TASK_TYPES else way
+                if role == "tester" and type_ == "cjm":
+                    want = "rejected"
                 assert _dispatch(w, role, type_) == want, (role, type_)
         assert _dispatch(w, "reviewer", "defect") == "blocked"          # «unknown role»: found at the start of the run, not at creation
         t = w.store.create_task(title="a check", type_="check", problem="p", scope="s", acceptance=["a"], goal="G1", created_by="po")

@@ -1,0 +1,354 @@
+"""Player journeys (CJM) of a game product (owner 02.12: «нужно максимальное тестирование - составить все логичные CJM и
+потом проверить их»).
+
+Three duties, all off until `cycle.cjm.file` names the journeys file in the product's repository (e.g. `tests/e2e/cjm.json`):
+
+1. The file is written from VISION by a role (`cycle.cjm.author`, default `game-designer`): when the file is missing, or
+   VISION changed since the last request, the dispatcher puts one task for that role into the backlog (never two open).
+2. Every journey names its e2e spec. A journey whose spec file is not in the repository is listed for the PO, who gives
+   the developer a task to write it.
+3. Once in `cycle.cjm.every_h` hours (inside `hours_utc`, when set) the dispatcher puts one task of type `cjm` for the
+   tester: play every journey on the live site, on the phone and the desktop, with frames. Every journey that fails
+   becomes a task in the backlog (state `cycle.cjm.fail_state`, default `proposed`: the PO takes it into work), one open
+   task per journey.
+
+The file (JSON):
+    {"journeys": [{"id": "first-entry", "title": "First entry", "steps": [{"do": "...", "expect": "..."}],
+                   "spec": "tests/e2e/cjm-first-entry.spec.ts", "devices": ["desktop", "mobile"]}]}
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+import re
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+
+log = logging.getLogger("team.cjm")
+
+# --- parameters -------------------------------------------------------------------------------------------------------
+CJM_DEFAULTS: dict[str, Any] = {"file": "", "every_h": 24.0, "hours_utc": [], "author": "game-designer",
+                                "devices": ["desktop", "mobile"], "fail_state": "proposed", "budget_usd": 0.0}
+CJM_AUTHORS = ("game-designer", "designer", "analyst", "po")
+CJM_DEVICES = ("desktop", "mobile", "mobile-webkit")
+CJM_FAIL_STATES = ("proposed", "ready")
+MARK_FILE = "cjm-last.json"                 # products/<slug>/: vision hash asked for, last check, last failures
+TASK_TYPE = "cjm"
+AUTHOR_TITLE = "CJM: write the player journeys file from VISION"
+CHECK_TITLE = "CJM check: play every player journey on the live site"   # no date: a date in a title trips the not_before guard
+FAIL_TITLE = "CJM `{jid}` fails on the live site: {title}"
+OPEN_STATES_EXCLUDED = ("done", "rejected", "measured", "accepted")   # a task in one of these no longer counts as open
+MAX_JOURNEYS = 40
+MAX_STEPS = 30
+_ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,60}$")
+_CRIT_RE = re.compile(r"^\s*`?([a-z0-9][a-z0-9._-]{0,60})`?\s*[:—-]")
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _iso(t: datetime) -> str:
+    return t.isoformat(timespec="seconds")
+
+
+def _parse(v: Any) -> datetime | None:
+    try:
+        t = datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    return t if t.tzinfo else t.replace(tzinfo=timezone.utc)
+
+
+# --- config -----------------------------------------------------------------------------------------------------------
+
+def settings(raw_cycle: dict[str, Any] | None, own_cycle: dict[str, Any] | None, slug: str = "") -> dict[str, Any]:
+    """`cycle.cjm`: team.yaml first, this product's block on top; a wrong value keeps the default with a WARNING."""
+    out: dict[str, Any] = {k: (list(v) if isinstance(v, list) else v) for k, v in CJM_DEFAULTS.items()}
+    for where, src in (("team.yaml", (raw_cycle or {}).get("cjm")), (f"{slug} product.yaml", (own_cycle or {}).get("cjm"))):
+        if not isinstance(src, dict):
+            continue
+        f = src.get("file")
+        if isinstance(f, str):
+            out["file"] = f.strip()
+        a = src.get("author")
+        if a is not None:
+            if a in CJM_AUTHORS:
+                out["author"] = a
+            else:
+                log.warning("%s: cycle.cjm.author=%r is not one of %s — %s in use", where, a, CJM_AUTHORS, out["author"])
+        s = src.get("fail_state")
+        if s is not None:
+            if s in CJM_FAIL_STATES:
+                out["fail_state"] = s
+            else:
+                log.warning("%s: cycle.cjm.fail_state=%r is not one of %s — %s in use", where, s, CJM_FAIL_STATES, out["fail_state"])
+        d = src.get("devices")
+        if d is not None:
+            if isinstance(d, list) and d and all(x in CJM_DEVICES for x in d):
+                out["devices"] = list(dict.fromkeys(d))
+            else:
+                log.warning("%s: cycle.cjm.devices=%r is not a list of %s — %s in use", where, d, CJM_DEVICES, out["devices"])
+        e = src.get("every_h")
+        if e is not None:
+            if isinstance(e, (int, float)) and not isinstance(e, bool) and 1 <= e <= 24 * 14:
+                out["every_h"] = float(e)
+            else:
+                log.warning("%s: cycle.cjm.every_h=%r is not a number of hours in 1..336 — %s in use", where, e, out["every_h"])
+        b = src.get("budget_usd")
+        if b is not None:
+            if isinstance(b, (int, float)) and not isinstance(b, bool) and 0 <= b <= 50:
+                out["budget_usd"] = float(b)
+            else:
+                log.warning("%s: cycle.cjm.budget_usd=%r is not a number in 0..50 — %s in use", where, b, out["budget_usd"])
+        h = src.get("hours_utc")
+        if h is not None:
+            if isinstance(h, list) and (not h or (len(h) == 2 and all(isinstance(x, int) and not isinstance(x, bool) and 0 <= x <= 24 for x in h)
+                                                  and h[0] % 24 != h[1] % 24)):
+                out["hours_utc"] = list(h)
+            else:
+                log.warning("%s: cycle.cjm.hours_utc=%r is not [start, end] in hours 0..24 — %s in use", where, h, out["hours_utc"])
+    return out
+
+
+def in_hours(hours: list[int], now: datetime) -> bool:
+    """[start, end) in UTC, across midnight when start > end; [] = any hour."""
+    if not hours:
+        return True
+    a, b, h = hours[0] % 24, hours[1] % 24, now.hour
+    return a <= h < b if a < b else (h >= a or h < b)
+
+
+# --- the journeys file ------------------------------------------------------------------------------------------------
+
+def load(path: Path) -> tuple[list[dict[str, Any]], str]:
+    """The journeys of the file and an error text ("" when the file is good). A journey without an id or a title is
+    dropped with the reason in the error; steps and devices are cut to what the schema allows."""
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return [], "no file"
+    except (OSError, ValueError) as exc:
+        return [], f"unreadable: {exc}"[:300]
+    items = data.get("journeys") if isinstance(data, dict) else None
+    if not isinstance(items, list):
+        return [], "no `journeys` list"
+    out: list[dict[str, Any]] = []
+    bad: list[str] = []
+    seen: set[str] = set()
+    for i, j in enumerate(items[:MAX_JOURNEYS]):
+        jid = str((j or {}).get("id") or "").strip() if isinstance(j, dict) else ""
+        title = str(j.get("title") or "").strip() if isinstance(j, dict) else ""
+        if not _ID_RE.match(jid) or not title or jid in seen:
+            bad.append(f"#{i + 1} {jid or '?'}")
+            continue
+        seen.add(jid)
+        steps = [{"do": str(s.get("do") or "")[:300], "expect": str(s.get("expect") or "")[:300]}
+                 for s in (j.get("steps") or [])[:MAX_STEPS] if isinstance(s, dict)]
+        devices = [d for d in (j.get("devices") or []) if d in CJM_DEVICES]
+        out.append({"id": jid, "title": title[:120], "steps": steps, "spec": str(j.get("spec") or "").strip(), "devices": devices})
+    err = (f"journeys dropped (no id, no title or a repeated id): {', '.join(bad)}" if bad else "")
+    if len(items) > MAX_JOURNEYS:
+        err = (err + "; " if err else "") + f"only the first {MAX_JOURNEYS} journeys are read"
+    return out, err
+
+
+def uncovered(checkout: Path, journeys: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Journeys whose e2e spec is not named or not in the checkout."""
+    return [j for j in journeys if not j["spec"] or not (Path(checkout) / j["spec"]).is_file()]
+
+
+def vision_hash(text: str) -> str:
+    return hashlib.sha256((text or "").encode("utf-8")).hexdigest()[:16]
+
+
+# --- the mark ---------------------------------------------------------------------------------------------------------
+
+def read_mark(product_dir: Path) -> dict[str, Any]:
+    try:
+        d = json.loads((Path(product_dir) / MARK_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return d if isinstance(d, dict) else {}
+
+
+def write_mark(product_dir: Path, mark: dict[str, Any]) -> None:
+    p = Path(product_dir) / MARK_FILE
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(mark, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp.replace(p)
+
+
+# --- tasks ------------------------------------------------------------------------------------------------------------
+
+def _open(store: Any, pred: Any) -> dict[str, Any] | None:
+    for t in store.tasks():
+        if t.get("state") not in OPEN_STATES_EXCLUDED and pred(t):
+            return t
+    return None
+
+
+def tick(product: Any, store: Any, now: datetime | None = None, *, checkout: Path | None = None) -> list[str]:
+    """One look per cycle: the author's task when the file is missing or VISION changed, the tester's check when due.
+    Returns the ids of the tasks it created (logged and recorded as events)."""
+    cfg = product.cjm_cfg
+    if not cfg["file"]:
+        return []
+    now = now or _now()
+    repo = Path(checkout or product.repo_dir)
+    path = repo / cfg["file"]
+    mark = read_mark(product.dir)
+    made: list[str] = []
+    vh = vision_hash(product.vision())
+    journeys, err = load(path)
+    exists = path.is_file()
+    log.debug("%s: cjm tick — file %s exists=%s journeys=%d err=%r vision=%s asked=%s", product.slug, cfg["file"], exists,
+              len(journeys), err, vh, mark.get("vision_asked"))
+    if not exists and not repo.exists():
+        log.info("%s: cjm — no repository checkout yet at %s, nothing to do", product.slug, repo)
+        return []
+    if exists and not err and "vision_asked" not in mark:
+        mark["vision_asked"] = vh                 # first sight of a good file: it is taken as written for this VISION
+    need = (not exists) or bool(err and not journeys) or mark.get("vision_asked") != vh
+    if need and not _open(store, lambda t: t.get("title") == AUTHOR_TITLE):
+        why = ("the file is missing" if not exists else f"the file is broken: {err}" if err and not journeys else "VISION changed since the file was written")
+        t = store.create_task(
+            title=AUTHOR_TITLE, type_="design", role=cfg["author"], state="ready", priority="P1", size="M",
+            goal="Every logical player journey of VISION is written down with steps and expected results, and checked daily",
+            problem=(f"`{cfg['file']}` holds the player journeys (CJM) the team tests every day; {why}. Owner 02.12: «нужно "
+                     "максимальное тестирование - составить все логичные CJM и потом проверить их»."),
+            scope=(f"Write `{cfg['file']}` from VISION.md and the game as it is: {{\"journeys\": [{{\"id\", \"title\", \"steps\": "
+                   "[{\"do\", \"expect\"}], \"spec\": \"tests/e2e/cjm-<id>.spec.ts\", \"devices\": [\"desktop\", \"mobile\"]}]}. "
+                   "Cover at least: first entry, garage, battle with bots, room with a friend, tower, cups, losing the car, "
+                   "the phone, and every other path VISION promises (entry from CrazyGames once it is in VISION). Keep "
+                   "existing ids; add, never silently drop, a journey. Each step's `expect` is something a tester can see."),
+            acceptance=[f"`{cfg['file']}` exists, is valid JSON and every journey has an id, a title, steps with `expect` and a `spec` path",
+                        "every path VISION promises to the player is a journey (list in the result which VISION line each covers)",
+                        "existing journey ids are kept"],
+            created_by="dispatcher", note=f"cjm: {why}")
+        mark["vision_asked"] = vh
+        made.append(t["id"])
+        store.event("cjm.author_task", t["id"], "dispatcher", {"why": why, "file": cfg["file"]})
+        log.info("%s: cjm — task %s for %s: %s", product.slug, t["id"], cfg["author"], why)
+    last = _parse(mark.get("check_at"))
+    due = journeys and (last is None or now - last >= timedelta(hours=cfg["every_h"])) and in_hours(cfg["hours_utc"], now)
+    if due and not _open(store, lambda t: t.get("type") == TASK_TYPE):
+        t = store.create_task(
+            title=CHECK_TITLE, type_=TASK_TYPE, role="tester", state="ready", priority="P1", size="M",
+            goal="Every player journey works on the live site, on the phone and the desktop",
+            problem=f"Daily check ({now.strftime('%Y-%m-%d')}) of the player journeys in `{cfg['file']}` ({len(journeys)} journeys).",
+            scope="Play every journey on the live site; one criterion per journey; frames of the phone and the desktop.",
+            acceptance=[f"{j['id']}: {j['title']}" for j in journeys],
+            budget_usd=cfg["budget_usd"] or None, created_by="dispatcher", note="cjm: daily check")
+        mark["check_at"] = _iso(now)
+        made.append(t["id"])
+        store.event("cjm.check_task", t["id"], "dispatcher", {"journeys": len(journeys)})
+        log.info("%s: cjm — check task %s, %d journeys", product.slug, t["id"], len(journeys))
+    elif journeys and not due:
+        log.debug("%s: cjm — check not due (last %s, every %.0f h, hours %s)", product.slug, mark.get("check_at"), cfg["every_h"], cfg["hours_utc"])
+    write_mark(product.dir, mark)
+    return made
+
+
+def failed_journeys(report: dict[str, Any], journeys: list[dict[str, Any]]) -> list[tuple[dict[str, Any], str]]:
+    """(journey, evidence) for every journey the report did not pass: a criterion `<id>: …` with met=false, or a journey
+    with no criterion at all (not played is not passed)."""
+    by_id = {j["id"]: j for j in journeys}
+    seen: dict[str, tuple[bool, str]] = {}
+    for c in report.get("criteria") or []:
+        m = _CRIT_RE.match(str(c.get("criterion") or ""))
+        if m and m.group(1) in by_id:
+            ok, ev = bool(c.get("met")), str(c.get("evidence") or "")
+            prev = seen.get(m.group(1))
+            seen[m.group(1)] = (ok and (prev[0] if prev else True), ev if not ok else (prev[1] if prev else ev))
+    out = []
+    for j in journeys:
+        ok, ev = seen.get(j["id"], (False, "no criterion for this journey in the report: it was not played"))
+        if not ok:
+            out.append((j, ev))
+    return out
+
+
+def file_failures(product: Any, store: Any, check: dict[str, Any], report: dict[str, Any], journeys: list[dict[str, Any]]) -> list[str]:
+    """A task in the backlog for every failed journey that has no open one; a repeat is an event on the open task."""
+    cfg = product.cjm_cfg
+    made: list[str] = []
+    for j, ev in failed_journeys(report, journeys):
+        title = FAIL_TITLE.format(jid=j["id"], title=j["title"])[:140]
+        prefix = f"CJM `{j['id']}` fails"
+        old = _open(store, lambda t: str(t.get("title") or "").startswith(prefix))
+        if old:
+            store.event("cjm.fail_repeat", old["id"], "dispatcher", {"check": check["id"], "evidence": ev[:300]})
+            log.info("%s: cjm — %s fails again, open task %s", product.slug, j["id"], old["id"])
+            continue
+        steps = "; ".join(f"{s['do']} → {s['expect']}" for s in j["steps"])[:900]
+        t = store.create_task(
+            title=title, type_="defect", role="developer", state=cfg["fail_state"], priority="P1", size="S",
+            goal="Every player journey works on the live site, on the phone and the desktop",
+            problem=f"The daily CJM check {check['id']} failed journey `{j['id']}` on the live site: {ev}"[:1200],
+            scope=f"Journey `{j['id']}` ({j['title']}): {steps or 'see the journeys file'}. Spec: {j['spec'] or '(none yet)'}.",
+            acceptance=[f"journey `{j['id']}` passes on {', '.join(j['devices'] or cfg['devices'])} on the live site",
+                        f"the spec {j['spec'] or 'for this journey'} passes"],
+            links=[check["id"]], created_by="dispatcher", note=f"cjm: failed in {check['id']}")
+        made.append(t["id"])
+        store.event("cjm.fail_task", t["id"], "dispatcher", {"check": check["id"], "journey": j["id"]})
+        log.warning("%s: cjm — journey %s failed in %s → task %s", product.slug, j["id"], check["id"], t["id"])
+    mark = read_mark(product.dir)
+    mark["last_failed"] = [j["id"] for j, _ in failed_journeys(report, journeys)]
+    mark["last_check_task"] = check["id"]
+    write_mark(product.dir, mark)
+    return made
+
+
+# --- prompts ----------------------------------------------------------------------------------------------------------
+
+def po_block(product: Any, checkout: Path | None = None) -> str:
+    """What the PO sees: journeys that have no e2e spec yet (a developer task each), the last check's failures."""
+    cfg = getattr(product, "cjm_cfg", None)
+    if not cfg or not cfg["file"]:
+        return ""
+    repo = Path(checkout or product.repo_dir)
+    journeys, err = load(repo / cfg["file"])
+    if not journeys:
+        return (f"# PLAYER JOURNEYS (CJM)\n`{cfg['file']}`: {err or 'empty'}. The dispatcher has given the {cfg['author']} a task "
+                "to write it; nothing to do for you until it is merged.")
+    miss = uncovered(repo, journeys)
+    mark = read_mark(product.dir)
+    lines = [f"# PLAYER JOURNEYS (CJM)\n`{cfg['file']}`: {len(journeys)} journeys, checked daily by the tester on the live site."]
+    if miss:
+        lines.append("Journeys without an e2e spec in the repository — give the developer one task per journey (type `quality`, "
+                     "the spec file named in the journey, one Playwright test per step's `expect`, project desktop and mobile):")
+        lines += [f"- `{j['id']}` {j['title']} → {j['spec'] or '(no spec path: name tests/e2e/cjm-' + j['id'] + '.spec.ts)'}" for j in miss]
+    else:
+        lines.append("Every journey has its e2e spec.")
+    if mark.get("last_failed"):
+        lines.append(f"Last check {mark.get('last_check_task', '?')} failed: {', '.join(mark['last_failed'])} (tasks are in the backlog).")
+    return "\n".join(lines)
+
+
+def tester_prompt(product: Any, task: dict[str, Any], journeys: list[dict[str, Any]], *, base_url: str, local: bool, checkout: Path,
+                  out_dir: Path, sha: str) -> str:
+    cfg = product.cjm_cfg
+    jtxt = []
+    for j in journeys:
+        devs = j["devices"] or cfg["devices"]
+        st = "\n".join(f"   {i + 1}. {s['do']} → expect: {s['expect']}" for i, s in enumerate(j["steps"])) or "   (no steps written)"
+        have = bool(j["spec"]) and (checkout / j["spec"]).is_file()
+        jtxt.append(f"- `{j['id']}` — {j['title']} — devices: {', '.join(devs)} — spec: "
+                    + (f"`{j['spec']}`" if have else f"none in the checkout ({j['spec'] or 'not named'}): play it by screenshots") + "\n" + st)
+    return (f"# CJM CHECK {task['id']} — product `{product.slug}` — every player journey on the live site\n\n"
+            f"Base URL: {base_url} — " + ("a local server of commit " + sha[:10] + " (no live host)" if local else "the deployed host") + ".\n"
+            f"Checkout to read: `{checkout}`. Review folder: `{out_dir}`.\n\n"
+            "# JOURNEYS\n" + "\n".join(jtxt) + "\n\n"
+            "# HOW\n"
+            "For every journey and every device it names:\n"
+            "1. a journey with a spec: `team-play test --spec <spec> --project <device>` (desktop | mobile | mobile-webkit); quote the line;\n"
+            "2. a frame of where the journey ends: `team-play screenshot <url> --out <id>-<device>.png` — phone 360×740 (default), "
+            "desktop `--width 1280 --height 720`; open every frame with Read and compare it with the steps' `expect`;\n"
+            "3. a journey without a spec: walk its steps by screenshots and say in `limits` that the spec is missing.\n"
+            "One criterion per journey, its text starting with the journey id and a colon (`first-entry: …`), `met` true only "
+            "when every device passed; the evidence names the test line or the frame. A journey you could not play is "
+            "`met: false` with the reason. Verdict: pass when every journey passed, fail when one did not, inconclusive only "
+            "when the site could not be reached. Never change code; the dispatcher files a task for every failed journey.\n")

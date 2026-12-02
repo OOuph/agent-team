@@ -117,6 +117,12 @@ stack trace under load is a `reproducible_defect` observation; no load script in
 the missing file in `limits`. A run longer than one battle ends with every client disconnected when the battle is over:
 keep the seconds within the battle length. A run the server was redeployed in is `inconclusive`: run it again.
 
+## CJM check (owner 02.12)
+A task of type `cjm` is the daily check of the player journeys: the prompt lists every journey with its steps, spec and
+devices. Play each one on the live site on every device it names (`team-play test --spec … --project …`, frames of the
+phone and the desktop), one criterion per journey starting with its id and a colon. The dispatcher turns every failed
+journey into a task; you only report.
+
 ## Output
 The test-report schema: verdict, steps, criteria with met/evidence, scenarios, console_errors, latency_ms, screenshots,
 first_failure, limits, observations, a two-sentence summary. English.
