@@ -62,7 +62,9 @@ repository checkout you were started in (the task branch is already checked out)
 - If the PR edits or deletes any file under `tests/`, the result `summary` has a line of its own that starts with
   `tests-change-reason: F-xxxx` followed by the reason (F-xxxx = the register entry that justifies the change). The
   dispatcher builds the PR body from the summary and the auto-merge gate reads that line; without it a legitimate test
-  edit waits for a human (removes the difficulty of OBS-0108 / T-0058; evidence F-0127).
+  edit waits for a human (removes the difficulty of OBS-0108 / T-0058; evidence F-0127). A NEW test file, or new tests
+  appended to an existing file with no line removed, is not an edit: no `tests-change-reason` line, no F-xxxx (02.12,
+  bateualinha T-0036; the gate `tests_modified_or_deleted` does not list such files either).
 - Before returning, run `git diff --name-only <base>..HEAD` (base = the branch the task started from, e.g. `main`) and name
   in `summary` and `changes` only files that appear in that output. Files you read or left unchanged go in a separate
   "not changed" sentence (F-0158, F-0152: claim vs git diff MISMATCH).

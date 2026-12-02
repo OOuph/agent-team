@@ -47,6 +47,7 @@ from . import taskcheck
 from . import keywords
 from . import lanes as lanes_mod
 from . import flow as flow_mod
+from . import live_build
 from . import cjm as cjm_mod
 from .lanes import LANE_EXECUTE, LANE_REVIEW
 
@@ -434,6 +435,8 @@ class Cycle:
         self.picks: dict[str, int] = {}                        # task → times a seat lane took it in this cycle (under `_seat_lock`)
         self._review_lock = threading.Lock()                   # `start_reviews`: one caller at a time decides which tasks get a review lane
         self._review_queued: set[str] = set()                  # tasks that got a review lane in this cycle
+        self._live_commit: str | None = None                   # `cycle.review_waits_deploy`: the live build's commit, read once a cycle
+        self._deploy_waits: set[str] = set()                   # tasks whose review waits for the live build (logged once a cycle)
         self._suite_mu = threading.Lock()                      # guards the two fields below
         self._suite_locks: dict[str, threading.Lock] = {}      # commit → the lock of the suite run on it
         self._suite_going = ""                                 # the commit a suite run is going on right now ("" = none)
@@ -1435,6 +1438,8 @@ class Cycle:
                 rel = parse_ts(t.get("released_at"))
                 if rel and _now() - rel < after:
                     continue
+                if self.waits_for_live_build(t, rel, quiet):
+                    continue
                 if self.lanes.busy(t["id"]):
                     # its merge or deploy is in flight in another lane of this cycle: never reviewed before that is over
                     if not quiet:
@@ -1446,6 +1451,39 @@ class Cycle:
                 self.lanes.submit("review", LANE_REVIEW, f"review-{t['id']}", self.review_task, t, task_id=t["id"], outside=self.light_review(t))
                 n += 1
         return n
+
+    def waits_for_live_build(self, t: dict[str, Any], released: datetime | None, quiet: bool = False) -> bool:
+        """`cycle.review_waits_deploy` (02.12): True = the live site is still built from a commit older than the task's
+        released commit, so its review would read the old site and fail (hittheline T-0319, bateualinha T-0036: «failed
+        review 2×», the developer's «already in main», blocked). Off, a pre-merge or repo-only review, an unreadable marker,
+        an unknown commit, or a wait longer than `max_wait_h`: False — the review runs as before. Never raises."""
+        cfg = self.p.review_deploy_cfg
+        sha = str(t.get("released_sha") or "")
+        if not cfg["marker"] or not sha or t.get(PRE_MERGE) or t.get("repo_only") or self.dry_run:
+            return False
+        try:
+            if released and _now() - released > timedelta(hours=float(cfg["max_wait_h"])):
+                if t["id"] not in self._deploy_waits:
+                    self._deploy_waits.add(t["id"])
+                    log.warning("%s: %s: released %s ago and the live build still lacks %s? the review runs anyway (max_wait_h %s)",
+                                self.p.slug, t["id"], _now() - released, sha[:12], cfg["max_wait_h"])
+                return False
+            if self._live_commit is None:
+                self._live_commit = live_build.live_commit(self.p.site_base, cfg, f"agent-team/{self.cycle_id} (dispatcher; {self.p.slug})")
+            with self.repo_lock:
+                got = live_build.state(self.p.repo_dir, sha, self._live_commit)
+        except Exception as exc:  # noqa: BLE001 — the check never costs a review
+            log.warning("%s: %s: live build check failed, the review runs: %s", self.p.slug, t["id"], str(exc)[:200])
+            return False
+        if got != live_build.WAIT:
+            return False
+        if t["id"] not in self._deploy_waits:
+            self._deploy_waits.add(t["id"])
+            self.store.event("review.wait_deploy", t["id"], "dispatcher", {"sha": sha[:12], "live": self._live_commit[:12]})
+            if not quiet:
+                log.info("%s: %s is not reviewed now: the live site is built from %s, before its commit %s", self.p.slug, t["id"],
+                         self._live_commit[:12], sha[:12])
+        return True
 
     def reviews_in_cycle(self, why: str) -> int:
         """`cycle.flow.review_in_cycle` (27.11): the tasks merged in THIS cycle are queued for their reviews now — after the
