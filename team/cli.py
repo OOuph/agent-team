@@ -452,6 +452,72 @@ def _prio_task(st: C.Settings, p: C.Product, s: Store, a: argparse.Namespace) ->
         time.sleep(min(MOVE_POLL_S, max(0.05, deadline - time.monotonic())))
 
 
+NOT_BEFORE_NONE = ("none", "")              # `team task sched --not-before none`: the pause is lifted
+
+
+def _sched_task(st: C.Settings, p: C.Product, s: Store, a: argparse.Namespace) -> int:
+    """`team task <product> sched --id T-… [--not-before none|<ISO UTC>] [--after-accepted T-a,T-b] [--by …] [--note …]
+    [--wait-s N]` (02.12, ai-battles T-1129): change when a task may start without editing its file. `--not-before none`
+    lifts the pause an answer set (Q-0395: not_before 07.12); `--after-accepted` makes it wait until those tasks are
+    accepted (`after_accepted`; «merged» is not enough, whatever `cycle.dependencies.at_merge` says); `--after-accepted
+    none` clears that. Same guard as `prio`: one section under the store lock, exit 75 while a lane of the running cycle
+    works on the task; a line in the task's history and a `task.schedule` event."""
+    from . import locks
+    from .store import parse_ts
+    if not a.id or (a.not_before is None and a.after_accepted is None):
+        print("team task sched: --id and --not-before (none|ISO) or --after-accepted (ids|none) are needed", file=sys.stderr)
+        return 2
+    nb_new: str | None = None
+    if a.not_before is not None and a.not_before.strip().lower() not in NOT_BEFORE_NONE:
+        ts = parse_ts(a.not_before.strip())
+        if ts is None:
+            print(f"team task sched: --not-before {a.not_before!r} is not an ISO time (or none)", file=sys.stderr)
+            return 2
+        nb_new = ts.isoformat(timespec="seconds")
+    deps_new: list[str] | None = None
+    if a.after_accepted is not None:
+        raw = a.after_accepted.strip()
+        deps_new = [] if raw.lower() in NOT_BEFORE_NONE else list(dict.fromkeys(x.strip() for x in raw.replace(" ", ",").split(",") if x.strip()))
+        unknown = [d for d in deps_new if s.task(d) is None or d == a.id]
+        if unknown:
+            print(f"team task sched: --after-accepted: {', '.join(unknown)} — no such task (or the task itself)", file=sys.stderr)
+            return 2
+    deadline = time.monotonic() + max(0.0, float(a.wait_s or 0.0))
+    while True:
+        with s.lock:
+            t = s.task(a.id)
+            if t is None:
+                print(f"{a.id}: not found", file=sys.stderr)
+                return 2
+            lane = s.working_lane(a.id) if locks.product_busy(st, p.slug) else None
+            if lane is None:
+                changes: dict = {}
+                if a.not_before is not None and (t.get("not_before") or None) != nb_new:
+                    changes["not_before"] = [t.get("not_before"), nb_new]
+                    t["not_before"] = nb_new
+                if deps_new is not None and list(t.get("after_accepted") or []) != deps_new:
+                    changes["after_accepted"] = [t.get("after_accepted") or [], deps_new]
+                    if deps_new:
+                        t["after_accepted"] = deps_new
+                    else:
+                        t.pop("after_accepted", None)
+                if not changes:
+                    print(f"{a.id}: nothing to change")
+                    return 0
+                what = "; ".join(f"{k} {v[0] or 'none'} → {v[1] or 'none'}" for k, v in changes.items())
+                t.setdefault("history", []).append({"ts": datetime.now(timezone.utc).isoformat(timespec="seconds"), "actor": a.by, "from": t.get("state"),
+                                                    "to": t.get("state"), "note": what + (f": {a.note}" if a.note else "")})
+                s.save_task(t)
+                s.event("task.schedule", a.id, a.by, {"changes": changes, "note": (a.note or "")[:200]})
+                log.info("task sched %s %s: %s by %s", p.slug, a.id, what, a.by)
+                print(f"{a.id}: {what}")
+                return 0
+        if time.monotonic() >= deadline:
+            print(f"{a.id}: not changed — lane {lane} of the running cycle is working on it; try again when it ends, or add --wait-s N", file=sys.stderr)
+            return locks.EX_TEMPFAIL
+        time.sleep(min(MOVE_POLL_S, max(0.05, deadline - time.monotonic())))
+
+
 def _hold_task(st: C.Settings, p: C.Product, s: Store, a: argparse.Namespace) -> int:
     """`team task <product> take --id T-… --by <who> [--note …] [--wait-s N]` and `… give --id T-… --by <who>`: the
     operator takes a task for manual work and gives it back (28.11, pokerbr К8). While it is taken the cycle leaves it
@@ -535,6 +601,8 @@ def cmd_task(st: C.Settings, a: argparse.Namespace) -> int:
             rc = _unsplit_task(p, s, a)
     elif a.action == "prio":
         rc = _prio_task(st, p, s, a)
+    elif a.action == "sched":
+        rc = _sched_task(st, p, s, a)
     elif a.action in ("take", "give"):
         rc = _hold_task(st, p, s, a)
     elif a.action == "show":
@@ -836,13 +904,15 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--dry-run", action="store_true"); s.add_argument("--due", action="store_true"); s.set_defaults(fn=cmd_cycle)
     s = sub.add_parser("status"); s.add_argument("product", nargs="?", default="all"); s.set_defaults(fn=cmd_status)
     s = sub.add_parser("tasks"); s.add_argument("product"); s.add_argument("--state", choices=TASK_STATES); s.set_defaults(fn=cmd_tasks)
-    s = sub.add_parser("task"); s.add_argument("product"); s.add_argument("action", choices=["new", "move", "show", "prio", "take", "give"])
+    s = sub.add_parser("task"); s.add_argument("product"); s.add_argument("action", choices=["new", "move", "show", "prio", "sched", "take", "give"])
     s.add_argument("--id"); s.add_argument("--to", choices=TASK_STATES); s.add_argument("--note"); s.add_argument("--force", action="store_true")
     s.add_argument("--unsplit", action="store_true", help="move: roll back the PO's split of this task (replaced_by, the split answer)")
     s.add_argument("--title"); s.add_argument("--type", default="feature"); s.add_argument("--problem"); s.add_argument("--scope")
     s.add_argument("--acceptance", action="append"); s.add_argument("--goal"); s.add_argument("--priority", choices=["P0", "P1", "P2", "P3"])
     s.add_argument("--role", default="developer"); s.add_argument("--ready", action="store_true"); s.add_argument("--by", default="owner")
     s.add_argument("--wait-s", dest="wait_s", type=float, default=0.0)      # move: wait this long for a lane of the running cycle to let go of the task
+    s.add_argument("--not-before", dest="not_before", help="sched: none (lift the pause) or an ISO UTC time")
+    s.add_argument("--after-accepted", dest="after_accepted", help="sched: T-a,T-b — start only once these are accepted; none clears")
     s.set_defaults(fn=cmd_task)
     s = sub.add_parser("ask"); s.add_argument("product"); s.add_argument("--from", dest="frm", default="owner"); s.add_argument("--to", default="po")
     s.add_argument("--text", required=True); s.add_argument("--task"); s.set_defaults(fn=cmd_ask)
