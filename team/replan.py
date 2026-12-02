@@ -106,15 +106,27 @@ def replanned_before(store: Any, t: dict[str, Any], depth: int = 10) -> bool:
     return False
 
 
-def failures(t: dict[str, Any]) -> int:
-    """Failed attempts on one task: partial/blocked/error results plus «committed nothing» records."""
-    n = sum(1 for r in (t.get("results") or []) if str(r.get("status")) in FAILED_STATUSES)
-    n += sum(1 for h in (t.get("history") or []) if "committed nothing" in str(h.get("note") or ""))
-    return n
+def _run_started(run_id: Any) -> str:
+    """«20261201T2215-exec-T-1146» → «2026-12-01T22:15» (the run id starts with its UTC start); "" when it does not."""
+    m = re.match(r"(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})", str(run_id or ""))
+    return f"{m[1]}-{m[2]}-{m[3]}T{m[4]}:{m[5]}" if m else ""
 
 
-def chain_failures(store: Any, t: dict[str, Any], own_first: bool = False, split_ends: bool = False) -> int:
-    return sum(failures(x) for x in chain(store, t, ends=CHAIN_ENDS_OWN if own_first else CHAIN_ENDS, split_ends=split_ends))
+def failures(t: dict[str, Any], since_unsplit: bool = False) -> int:
+    """Failed attempts on one task: partial/blocked/error results plus «committed nothing» records. `since_unsplit`
+    (`cycle.guards.stuck_progress_aware`, 02.12): a task whose split was rolled back counts only what came after
+    `unsplit.at` — the rollback is the owner's decision on the goal, as a finished replan is."""
+    since = str((t.get("unsplit") or {}).get("at") or "")[:16] if since_unsplit else ""
+    res = [r for r in (t.get("results") or []) if str(r.get("status")) in FAILED_STATUSES]
+    hist = [h for h in (t.get("history") or []) if "committed nothing" in str(h.get("note") or "")]
+    if since:
+        res = [r for r in res if (_run_started(r.get("run_id")) or since) >= since]
+        hist = [h for h in hist if str(h.get("ts") or h.get("at") or since)[:16] >= since]
+    return len(res) + len(hist)
+
+
+def chain_failures(store: Any, t: dict[str, Any], own_first: bool = False, split_ends: bool = False, since_unsplit: bool = False) -> int:
+    return sum(failures(x, since_unsplit) for x in chain(store, t, ends=CHAIN_ENDS_OWN if own_first else CHAIN_ENDS, split_ends=split_ends))
 
 
 def tried(store: Any, t: dict[str, Any], limit: int = 8) -> list[str]:
@@ -134,19 +146,20 @@ def is_probe(t: dict[str, Any]) -> bool:
     return bool(t.get("probe_of"))
 
 
-def needs_attention(store: Any, t: dict[str, Any], threshold: int, own_first: bool = False, split_ends: bool = False) -> str | None:
+def needs_attention(store: Any, t: dict[str, Any], threshold: int, own_first: bool = False, split_ends: bool = False,
+                    since_unsplit: bool = False) -> str | None:
     """None, or what to do with a developer task about to run: 'replan' (first time stuck) or 'owner' (stuck again
     after a replan on this chain). `own_first` (`cycle.escalation.successor_runs`): a task with no failed attempt of its
     own is never stopped for the failures of the tasks it continues — it runs at least once."""
     if (t.get("role") or "developer") != "developer" or is_probe(t):
         return None
-    if own_first and failures(t) == 0:
+    if own_first and failures(t, since_unsplit) == 0:
         # the lifecycle table's F-15 (28.11, ai-battles T-0916 and T-0919): a task cut to carry out the owner's or the
         # operator's decision on a stuck chain inherited the chain's failures and went to the owner before its first run
         return None
     if (t.get("replan") or {}).get("state"):
         return None                     # already in a replan (or the owner answered): the state machine owns it
-    if chain_failures(store, t, own_first, split_ends) < threshold:
+    if chain_failures(store, t, own_first, split_ends, since_unsplit) < threshold:
         return None
     if replanned_before(store, t) or (is_framework_fix(t) and same_title_replanned(store, t)):
         return "owner"

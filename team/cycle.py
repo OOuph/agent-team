@@ -3199,10 +3199,12 @@ class Cycle:
             return False
         cfg = self.replan_cfg()
         esc = self.p.escalation_cfg
-        what = replan.needs_attention(self.store, t, int(cfg["threshold"]), own_first=esc["successor_runs"], split_ends=esc["split_own_count"])
+        fresh = bool(self.p.guards_cfg.get("stuck_progress_aware"))     # 02.12: after an unsplit the goal's count starts again
+        what = replan.needs_attention(self.store, t, int(cfg["threshold"]), own_first=esc["successor_runs"], split_ends=esc["split_own_count"],
+                                      since_unsplit=fresh)
         if what is None:
             return False
-        n = replan.chain_failures(self.store, t, own_first=esc["successor_runs"], split_ends=esc["split_own_count"])
+        n = replan.chain_failures(self.store, t, own_first=esc["successor_runs"], split_ends=esc["split_own_count"], since_unsplit=fresh)
         if what == "replan":
             self.store.transition(t["id"], "blocked", "dispatcher", f"stuck: {n} failed attempts on this goal; the PO replans it with 3 alternatives",
                                   force=True, assignee_run=None, replan={"state": "asked", "at": utcnow(), "failures": n})
