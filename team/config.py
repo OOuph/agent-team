@@ -14,6 +14,7 @@ import yaml
 
 from .lanes import DEFAULTS as PARALLEL_DEFAULTS, Config as ParallelConfig, settings as parallel_settings
 from .flow import DEFAULTS as FLOW_DEFAULTS, Config as FlowConfig, settings as flow_settings
+from .live_build import settings as live_build_settings
 
 log = logging.getLogger("team.config")
 
@@ -882,6 +883,12 @@ class Product:
                 else:
                     log.warning("%s: cycle.e2e_tests.hours_utc=%r is not [start, end] in hours 0..24 — %s in use", where, h, out["hours_utc"])
         return out
+
+    @property
+    def review_deploy_cfg(self) -> dict[str, Any]:
+        """`cycle.review_waits_deploy` (02.12, team/live_build.py): the review waits for the live build; off while `marker` is ""."""
+        own = self.raw.get("cycle")
+        return live_build_settings(self.st.cycle, own if isinstance(own, dict) else None, self.slug)
 
     @property
     def node_cache_cfg(self) -> dict[str, bool]:

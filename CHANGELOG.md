@@ -7,6 +7,8 @@ the PR, a human merges.
 
 ## 2026-12-02
 
+- The review of a released task waits for the live build of its commit (02.12, hittheline T-0256/T-0317/T-0319, bateualinha T-0009/T-0021/T-0022/T-0036: the sites are rebuilt by a daily cron, the reviewer read the old build and failed each task twice; the developer's «already in main» left a branch with no diff and the next review failed again). `cycle.review_waits_deploy: {marker: /build.json, key: source_commit, max_wait_h: 30}` (off while `marker` is empty, team/live_build.py): while the marker's commit does not contain `released_sha` the task is not queued for review (event `review.wait_deploy`); an unreadable marker, an unknown commit or a wait beyond `max_wait_h` never hold it. The developer card says a new test file needs no `tests-change-reason` line.
+
 - After `--unsplit` the goal's count of failed attempts starts again (02.12, ai-battles T-1146: rolled back at 22:09, at 23:07 the partial results of 08:35 and 11:05 were counted with 22:15 — «stuck: 3 failed attempts on this goal» — and the PO replanned and closed the task again). Under `cycle.guards.stuck_progress_aware` the replan counter counts only results and «committed nothing» records after `unsplit.at`.
 
 ## 2026-12-01
