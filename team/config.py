@@ -52,7 +52,12 @@ ESCALATION_DEFAULTS: dict[str, bool] = {"needs_context": False, "review_return":
                                         # stuck task's question by cutting it into slices, the slices count their own failures
                                         # only (the split was the decision on the chain); `continue_branch` true = a new task
                                         # that `continues` others starts from the latest base with their unmerged branches merged in
-                                        "split_own_count": False, "continue_branch": False}   # `cycle.escalation`, see DEFAULTS
+                                        "split_own_count": False, "continue_branch": False,
+                                        # 02.12 (ai-battles T-1294): `partial_keeps_tools` true = the developer's card says that the
+                                        # scripts a task needs (scanners, replays, tables) live in the repository and are committed
+                                        # before `partial` — a file in /tmp is lost to the next run, which then adds no commit and
+                                        # is called stuck
+                                        "partial_keeps_tools": False}   # `cycle.escalation`, see DEFAULTS
 DUPLICATES_DEFAULTS: dict[str, bool] = {"closed_list": False, "closed_check": False}   # `cycle.duplicates`, see DEFAULTS
 VISIBLE_DEFAULTS: dict[str, bool] = {"review_before_merge": False, "redesign_gate": False}   # `cycle.visible`, see DEFAULTS
 # `cycle.queue` (rework slice 9): the PO cuts tasks ahead
