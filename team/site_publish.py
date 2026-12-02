@@ -6,12 +6,18 @@ reached «released» (its code in main) and the site showed it up to 3 h later.
 
 product.yaml `publish:` (no block, or `mode: ""` = off: nothing changes, the cron hours stay):
   mode          dev  — rebuild soon after code reaches main, from the cached data (no FootyStats requests)
-                data — the code waits for the data builds of cron (the fixed hours stay; a data trigger comes later)
+                data — a full build when the hourly check sees new results, plus one safety build a day; the code
+                       waits for it (owner 02.12: «раз в час»). The cron hours of the build are removed when a product
+                       is switched to data (they stay in dev mode: there they bring the new numbers).
   build         the product's build script on the server (…/run-daily.sh); started with FAST=1 in dev mode
   lock          the build's own flock file (default: daily.lock beside `build`); a running build is never doubled
   debounce_min  the last code commit must be this old: a burst of releases gives one build
   cooldown_min  after a build of a head started, the same head is not built again for this long (the host pulls the
                 new public/ every few minutes; the live marker lags behind)
+  check         data mode: the product's «new results?» script (…/data-check.sh), run once an hour at `check_minute`;
+                its last stdout line is JSON {"new": n, "requests": k}; exit 0 = new results → a full build (no FAST)
+  check_minute  minute of the hour for the check (default 23: off the top of the hour, the data limits count by hour)
+  safety_utc    data mode: one full build a day from this hour even when no check said «new»
   marker / key  the build marker on the live site (default /build.json, field source_commit)
   ignore        paths whose commits are the build's own output (default: the repo's public dir) — never a reason to build
 
@@ -35,7 +41,10 @@ log = logging.getLogger("team.site_publish")
 # ------------------------------------------------------------------ parameters
 MODES = ("dev", "data")
 DEFAULTS: dict[str, Any] = {"mode": "", "build": "", "lock": "", "debounce_min": 10.0, "cooldown_min": 25.0,
-                            "marker": "/build.json", "key": "source_commit", "ignore": []}
+                            "marker": "/build.json", "key": "source_commit", "ignore": [],
+                            "check": "", "check_minute": 23, "safety_utc": 6}
+CHECK_TIMEOUT_S = 900
+REQUESTS_KEEP_DAYS = 14
 MINUTES_RANGE = (0.0, 24.0 * 60)
 FAST_ENV = {"FAST": "1"}               # run-daily.sh: no collect / odds / card requests, metrics + build from the cache
 GIT_TIMEOUT_S = 60
@@ -62,7 +71,15 @@ def settings(raw: dict[str, Any] | None) -> dict[str, Any]:
             out["mode"] = m
         else:
             log.warning("publish.mode=%r is not one of %s — off", m, MODES)
-    for k in ("build", "lock", "marker", "key"):
+    for k, rng in (("check_minute", (0, 59)), ("safety_utc", (0, 23))):
+        v = src.get(k)
+        if v is None:
+            continue
+        if isinstance(v, int) and not isinstance(v, bool) and rng[0] <= v <= rng[1]:
+            out[k] = v
+        else:
+            log.warning("publish.%s=%r is not in %s — %s in use", k, v, rng, out[k])
+    for k in ("build", "lock", "marker", "key", "check"):
         v = src.get(k)
         if v is None:
             continue
@@ -87,8 +104,11 @@ def settings(raw: dict[str, Any] | None) -> dict[str, Any]:
         out["marker"] = "/" + out["marker"]
     if out["build"] and not out["lock"]:
         out["lock"] = str(Path(out["build"]).parent / "daily.lock")
-    if out["mode"] == "dev" and not out["build"]:
-        log.warning("publish.mode=dev without publish.build — off")
+    if out["mode"] and not out["build"]:
+        log.warning("publish.mode=%s without publish.build — off", out["mode"])
+        out["mode"] = ""
+    if out["mode"] == "data" and not out["check"]:
+        log.warning("publish.mode=data without publish.check — off")
         out["mode"] = ""
     return out
 
@@ -146,9 +166,9 @@ def _busy(lock_path: str) -> bool:
     return False
 
 
-def _start(cfg: dict[str, Any], log_path: Path) -> int:
-    """Start the build detached with FAST=1; its output goes to `log_path`. Returns the pid."""
-    env = {**os.environ, **FAST_ENV}
+def _start(cfg: dict[str, Any], log_path: Path, fast: bool = True) -> int:
+    """Start the build detached (FAST=1 in dev mode); its output goes to `log_path`. Returns the pid."""
+    env = {**os.environ, **(FAST_ENV if fast else {"FAST": "0"})}
     log_path.parent.mkdir(parents=True, exist_ok=True)
     with open(log_path, "ab") as out:
         proc = subprocess.Popen(["bash", cfg["build"]], stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT,
@@ -183,7 +203,7 @@ def tick(st: Any, p: Any, now: datetime | None = None, dry_run: bool = False) ->
     if not cfg["mode"]:
         return {**res, "action": "off"}
     if cfg["mode"] == "data":
-        return {**res, "action": "cron"}           # data builds stay on the cron hours for now
+        return _tick_data(st, p, cfg, now, res, dry_run)
     repo = Path(p.repo_dir)
     if not (repo / ".git").exists():
         log.warning("%s: no clone at %s — nothing to compare", p.slug, repo)
@@ -222,6 +242,78 @@ def tick(st: Any, p: Any, now: datetime | None = None, dry_run: bool = False) ->
     return {**res, "action": "started", "pid": pid}
 
 
+def _run_check(cfg: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    """Run the product's check; (exit code, its JSON line). A crash or a timeout is exit 2."""
+    try:
+        cp = subprocess.run(["bash", cfg["check"]], capture_output=True, text=True, timeout=CHECK_TIMEOUT_S,
+                            cwd=str(Path(cfg["check"]).parent), stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError) as exc:
+        log.warning("check %s failed: %s", cfg["check"], str(exc)[:200])
+        return 2, {}
+    out: dict[str, Any] = {}
+    for ln in reversed(cp.stdout.strip().splitlines()):
+        try:
+            got = json.loads(ln)
+        except ValueError:
+            continue
+        if isinstance(got, dict):
+            out = got
+            break
+    if cp.returncode not in (0, 1):
+        log.warning("check %s: exit %s: %s", cfg["check"], cp.returncode, cp.stderr.strip()[-300:])
+    return cp.returncode, out
+
+
+def _tick_data(st: Any, p: Any, cfg: dict[str, Any], now: datetime, res: dict[str, Any], dry_run: bool) -> dict[str, Any]:
+    """Data mode: the hourly check at `check_minute`, the daily safety build, a full build when either asks for one."""
+    spath = _state_path(st, p.slug)
+    state = _read_state(spath)
+    hour_key, day = now.strftime("%Y-%m-%dT%H"), now.strftime("%Y-%m-%d")
+    if now.minute >= cfg["check_minute"] and state.get("last_check_hour") != hour_key and not dry_run:
+        rc, got = _run_check(cfg)
+        reqs = dict(state.get("requests") or {})
+        n = got.get("requests")
+        if isinstance(n, int) and n >= 0:
+            reqs[day] = int(reqs.get(day, 0)) + n
+        state["requests"] = {d: reqs[d] for d in sorted(reqs)[-REQUESTS_KEEP_DAYS:]}
+        state["last_check_hour"] = hour_key
+        state["last_check"] = {"at": now.isoformat(), "exit": rc, "new": got.get("new"), "requests": n}
+        if rc == 0:
+            state["pending"] = "new results"
+        log.info("%s: data check exit %s, new %s, requests %s (today %s)", p.slug, rc, got.get("new"), n, state["requests"].get(day, 0))
+        res["check"] = state["last_check"]
+    if now.hour >= cfg["safety_utc"] and state.get("last_full_date") != day and not state.get("pending"):
+        state["pending"] = "daily safety build"
+    res["requests_today"] = int((state.get("requests") or {}).get(day, 0))
+    if not state.get("pending"):
+        _write_state(spath, state) if not dry_run else None
+        return {**res, "action": "waiting"}
+    if _busy(cfg["lock"]):
+        _write_state(spath, state) if not dry_run else None
+        return {**res, "action": "busy", "why": state["pending"]}
+    if dry_run:
+        return {**res, "action": "would-start", "why": state["pending"]}
+    pid = _start(cfg, Path(cfg["build"]).parent / LOG_NAME, fast=False)
+    why = state.pop("pending")
+    state.update({"started_at": now.isoformat(), "pid": pid, "last_full_date": day, "why": why})
+    _write_state(spath, state)
+    log.info("%s: full build started (pid %s): %s", p.slug, pid, why)
+    return {**res, "action": "started", "pid": pid, "why": why}
+
+
+def requests_today(st: Any, p: Any, now: datetime | None = None) -> int:
+    day = (now or datetime.now(timezone.utc)).strftime("%Y-%m-%d")
+    return int((_read_state(_state_path(st, p.slug)).get("requests") or {}).get(day, 0))
+
+
+def report_label(st: Any, p: Any) -> str:
+    """The mode for the 12-hour report ("" = no mode); data mode adds the data requests spent today."""
+    mode = settings(p.raw)["mode"]
+    if mode == "data":
+        return f"data (запросов данных сегодня: {requests_today(st, p)})"
+    return mode
+
+
 def status_line(p: Any) -> str:
     """One line for `team status` and the report: the mode and the last dev build this module started."""
     cfg = settings(p.raw)
@@ -236,5 +328,12 @@ def status_line(p: Any) -> str:
             if s.get("started_at"):
                 line += f"; last started {s['started_at'][:16]} UTC for {s.get('head', '')[:9]}"
     else:
-        line += " — the site follows the data builds of cron"
+        line += f" — check {Path(cfg['check']).name} at :{cfg['check_minute']:02d} every hour, safety build from {cfg['safety_utc']:02d}:00 UTC"
+        st_ = getattr(p, "st", None)
+        if st_ is not None:
+            s = _read_state(_state_path(st_, p.slug))
+            day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+            line += f"; data requests today {int((s.get('requests') or {}).get(day, 0))}"
+            if s.get("started_at"):
+                line += f"; last build {s['started_at'][:16]} UTC ({s.get('why', '')})"
     return line

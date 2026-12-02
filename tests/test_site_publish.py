@@ -37,7 +37,7 @@ def _old_commit(p, rel: str, msg: str, minutes_ago: float = 60) -> str:
 def _tick(st, p, monkeypatch, live: str, now=NOW):
     monkeypatch.setattr(live_build, "live_commit", lambda *a, **k: live)
     started: list[dict] = []
-    monkeypatch.setattr(site_publish, "_start", lambda cfg, log_path: started.append(cfg) or 4242)
+    monkeypatch.setattr(site_publish, "_start", lambda cfg, log_path, fast=True: started.append({**cfg, "fast": fast}) or 4242)
     got = site_publish.tick(st, p, now=now)
     return got, started
 
@@ -97,12 +97,52 @@ def test_dev_unreadable_marker_builds_once_per_head(tmp_path: Path, monkeypatch)
     assert got2["action"] == "built" and not started2
 
 
-def test_data_mode_leaves_builds_to_cron(tmp_path: Path, monkeypatch):
-    st, p, _ = _setup(tmp_path, mode="data")
-    live = _old_commit(p, "src/a.txt", "built", 120)
-    _old_commit(p, "src/b.txt", "released fix", 30)
-    got, started = _tick(st, p, monkeypatch, live)
-    assert got["action"] == "cron" and not started
+def _data_setup(tmp_path: Path, exit_code: int, requests: int = 11):
+    check = tmp_path / "build" / "data-check.sh"
+    st, p, build = _setup(tmp_path, mode="data", extra=f"  check: {check}\n  check_minute: 23\n  safety_utc: 6\n")
+    check.write_text(f"#!/usr/bin/env bash\necho x >> \"$(dirname \"$0\")/checked\"\n"
+                     f"echo '{{\"new\": {1 if exit_code == 0 else 0}, \"requests\": {requests}}}'\nexit {exit_code}\n",
+                     encoding="utf-8")
+    return st, p, build
+
+
+def test_data_mode_without_check_is_off():
+    assert site_publish.settings({"publish": {"mode": "data", "build": "/x/run-daily.sh"}})["mode"] == ""
+
+
+def test_data_check_new_results_start_a_full_build_once_an_hour(tmp_path: Path, monkeypatch):
+    st, p, build = _data_setup(tmp_path, exit_code=0)
+    at = NOW.replace(minute=25)
+    # the safety build of the day already ran: only the check can ask for a build
+    site_publish._write_state(site_publish._state_path(st, p.slug), {"last_full_date": at.strftime("%Y-%m-%d")})
+    got, started = _tick(st, p, monkeypatch, "", now=at)
+    assert got["action"] == "started" and started[0]["fast"] is False and got["requests_today"] == 11
+    got2, started2 = _tick(st, p, monkeypatch, "", now=at + timedelta(minutes=10))
+    assert got2["action"] == "waiting" and not started2
+    assert (build.parent / "checked").read_text().count("x") == 1      # one check an hour
+    assert site_publish.requests_today(st, p, now=at) == 11
+
+
+def test_data_check_waits_for_its_minute_and_counts_requests(tmp_path: Path, monkeypatch):
+    st, p, build = _data_setup(tmp_path, exit_code=1, requests=2)
+    site_publish._write_state(site_publish._state_path(st, p.slug), {"last_full_date": "2026-12-02"})
+    got, _ = _tick(st, p, monkeypatch, "", now=NOW.replace(minute=5))
+    assert got["action"] == "waiting" and not (build.parent / "checked").exists()
+    got, started = _tick(st, p, monkeypatch, "", now=NOW.replace(minute=30))
+    assert got["action"] == "waiting" and not started and got["check"]["exit"] == 1
+    got, _ = _tick(st, p, monkeypatch, "", now=NOW.replace(hour=13, minute=24))
+    assert got["requests_today"] == 4
+    assert "запросов данных сегодня: 4" in site_publish.report_label(st, p)
+
+
+def test_data_safety_build_once_a_day(tmp_path: Path, monkeypatch):
+    st, p, _ = _data_setup(tmp_path, exit_code=1)
+    got, _ = _tick(st, p, monkeypatch, "", now=NOW.replace(hour=5, minute=0))
+    assert got["action"] == "waiting"
+    got, started = _tick(st, p, monkeypatch, "", now=NOW.replace(hour=6, minute=1))
+    assert got["action"] == "started" and got["why"] == "daily safety build"
+    got, started = _tick(st, p, monkeypatch, "", now=NOW.replace(hour=9, minute=1))
+    assert got["action"] == "waiting" and not started
 
 
 def test_start_runs_the_build_with_fast_and_status_line(tmp_path: Path):
@@ -123,10 +163,11 @@ def test_cli_tick_respects_stop(tmp_path: Path, monkeypatch, capsys):
 
 
 def test_cli_tick_prints_the_decision(tmp_path: Path, monkeypatch, capsys):
-    st, p, _ = _setup(tmp_path, mode="data")
+    st, p, _ = _setup(tmp_path)
     monkeypatch.setattr(cli.C, "load", lambda: st)
-    assert cli.main(["publish-tick", "--product", "site"]) == 0
-    assert '"action": "cron"' in capsys.readouterr().out
+    monkeypatch.setattr(live_build, "live_commit", lambda *a, **k: "")
+    assert cli.main(["publish-tick", "--product", "site", "--dry-run"]) == 0
+    assert '"action":' in capsys.readouterr().out
 
 
 def test_report_shows_the_mode():

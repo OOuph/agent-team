@@ -174,7 +174,7 @@ def product_ledger(p: Product, store: Store, since: datetime) -> dict[str, Any]:
         log.warning("%s: run time summary failed: %s", p.slug, exc)
         run_time = {"runs": 0, "wall_s": 0.0, "tool_s": 0.0, "killed": 0, "roles": {}}
     from . import site_publish                           # owner 02.12: the site publish mode is seen in the report
-    publish = site_publish.settings(p.raw)["mode"]
+    publish = site_publish.report_label(p.st, p)
     return {"product": p.slug, "name": p.raw.get("name") or p.slug, "site": p.site_base, "roles": roles, "po": po,
             "dispatcher": disp, "spend_usd": spend, "critic": crit, "run_time": run_time, "publish": publish}
 
