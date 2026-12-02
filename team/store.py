@@ -569,6 +569,15 @@ class Store:
         that moment — the fix for 'dated post → blocked → answered → restarted an hour later → blocked again'."""
         p = self._path("Q", qid)
         q = yaml.safe_load(p.read_text(encoding="utf-8"))
+        prev: dict[str, Any] | None = None
+        if q.get("state") == "answered" and q.get("answer"):
+            # 02.12, ai-battles Q-0431: the owner's answer of 09:50 went over the PO's of 09:47 without a trace. The new
+            # answer still wins (as before); the old one is kept and the overwrite is said
+            prev = {"answer": q.get("answer"), "by": q.get("answered_by"), "answered": q.get("answered")}
+            q.setdefault("previous_answers", []).append(prev)
+            self.event("question.reanswer", qid, by, {"was_by": prev["by"], "was_at": prev["answered"], "was": str(prev["answer"])[:200]})
+            log.warning("%s was already answered by %s at %s — that answer is overwritten by %s (kept in previous_answers)",
+                        qid, prev["by"], prev["answered"], by)
         q.update({"state": "answered", "answer": answer[:3000], "answered_by": by, "answered": utcnow()})
         _write(p, q)
         self.event("question.answer", qid, by, {"answer": answer[:200], "not_before": not_before})
@@ -586,7 +595,7 @@ class Store:
                 if not_before:
                     fields["not_before"] = not_before
                 self.transition(tid, "ready", by, f"answered {qid}" + (f"; not before {not_before}" if not_before else ""), **fields)
-        return q
+        return {**q, "overwritten": prev} if prev else q     # `overwritten`: for the caller to say; not written to the file
 
     # ------------------------------------------------------------ observations and reviews
 
