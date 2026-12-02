@@ -173,8 +173,10 @@ def product_ledger(p: Product, store: Store, since: datetime) -> dict[str, Any]:
     except Exception as exc:  # noqa: BLE001 — the report must go out even when a run.json is odd
         log.warning("%s: run time summary failed: %s", p.slug, exc)
         run_time = {"runs": 0, "wall_s": 0.0, "tool_s": 0.0, "killed": 0, "roles": {}}
+    from . import site_publish                           # owner 02.12: the site publish mode is seen in the report
+    publish = site_publish.report_label(p.st, p)
     return {"product": p.slug, "name": p.raw.get("name") or p.slug, "site": p.site_base, "roles": roles, "po": po,
-            "dispatcher": disp, "spend_usd": spend, "critic": crit, "run_time": run_time}
+            "dispatcher": disp, "spend_usd": spend, "critic": crit, "run_time": run_time, "publish": publish}
 
 
 def framework_items(st: Settings, since: datetime) -> dict[str, Any]:
@@ -266,6 +268,8 @@ def ledger_md(led: dict[str, Any]) -> str:
     lines = [f"# Ведомость ролей за {led['hours']:.0f} ч — {led['since'][:16]} → {led['until'][:16]} UTC", ""]
     for p in led["products"]:
         lines.append(f"## {p['name']} ({p['site'] or p['product']})")
+        if p.get("publish"):
+            lines.append(f"**Выкладка сайта:** режим {p['publish']}.")
         po = p["po"]
         lines.append("**PO** — выбрал: " + (", ".join(f"{k} {v}" for k, v in sorted(po["decisions"].items())) or "решений по наблюдениям нет")
                      + f"; ответов ролям {po['answers']}; задач создано {len(po['created'])}; закрыто {len(po['closed'])}.")
@@ -472,6 +476,9 @@ def narrative_text(n: dict[str, Any], led: dict[str, Any]) -> str:
     if (n.get("quiet") or "").strip():
         parts += ["", f"Без результата за окно: {n['quiet'].strip()}"]
     spend = sum(sum(p["spend_usd"].values()) for p in led["products"])
+    modes = [f"{p['name']} — {p['publish']}" for p in led["products"] if p.get("publish")]
+    if modes:
+        parts += ["", "Выкладка сайтов: " + ", ".join(modes) + "."]
     parts += ["", f"Окно {led['since'][11:16]}–{led['until'][11:16]} UTC, {led['hours']:.0f} ч · расход ${spend:.2f} · ведомость в data/reports/."]
     return "\n".join(parts)
 
