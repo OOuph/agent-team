@@ -23,6 +23,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import os
 import shutil
@@ -331,7 +332,9 @@ def cmd_status(st: C.Settings, a: argparse.Namespace) -> int:
         sm = summary(s)
         print(f"== {p.slug} ({p.site_base}) stop={'yes' if p.stop_file.exists() else 'no'}")
         print(f"   cadence: {_cadence_line(st, p)}")
-        print(f"   lanes: {p.parallel.describe()}")      # owner 21.11: what may run at once inside this product's cycle
+        print(f"   lanes: {p.parallel.describe()}")
+        from . import site_publish
+        print(f"   {site_publish.status_line(p)}")      # owner 02.12: when the site is rebuilt (dev | data)      # owner 21.11: what may run at once inside this product's cycle
         from . import flow as _flow
         _why = _flow.allowed(st, p.flow, _flow.role_models(st, p.raw, EXEC_ROLES)) if (p.flow.refill or p.flow.chain) else None
         print(f"   flow: {p.flow.describe()}" + (f" — off right now: {_why}" if _why else ""))   # owner 25.11: team/flow.py
@@ -349,6 +352,27 @@ def cmd_status(st: C.Settings, a: argparse.Namespace) -> int:
         for q in s.questions(["open"]):
             print(f"   Q {q['id']} {q['from']}→{q['to']}: {q['question'][:120]}")
         s.close()
+    return 0
+
+
+def cmd_publish_tick(st: C.Settings, a: argparse.Namespace) -> int:
+    """`team publish-tick` (cron, every 5 min; owner 02.12): the per-product site publish mode, team/site_publish.py."""
+    from . import site_publish
+    if (st.root / "STOP").exists():
+        print("publish-tick: global STOP — nothing runs")
+        return 0
+    for p in _products(st, a.product):
+        if p.stop_file.exists():
+            print(f"{p.slug}: stop")
+            continue
+        try:
+            got = site_publish.tick(st, p, dry_run=a.dry_run)
+        except Exception as exc:  # noqa: BLE001 — one product's trouble never stops the others
+            log.exception("%s: publish tick failed: %s", p.slug, exc)
+            continue
+        if got["action"] != "off":
+            log.info("publish %s", got)
+            print(json.dumps(got, ensure_ascii=False))
     return 0
 
 
@@ -948,6 +972,8 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("instructions"); s.add_argument("--send", action="store_true"); s.add_argument("--done"); s.add_argument("--as", dest="as_", choices=["accepted", "rejected"])
     s.set_defaults(fn=cmd_instructions)
     s = sub.add_parser("retro"); s.add_argument("--dry-run", action="store_true"); s.set_defaults(fn=cmd_retro)
+    s = sub.add_parser("publish-tick"); s.add_argument("--product", default="all"); s.add_argument("--dry-run", action="store_true")
+    s.set_defaults(fn=cmd_publish_tick)
     s = sub.add_parser("report"); s.add_argument("--product", default="all"); s.add_argument("--hours", type=float, default=12.0)
     s.add_argument("--send", action="store_true"); s.add_argument("--no-llm", action="store_true"); s.add_argument("--dry-run", action="store_true")
     s.add_argument("--out"); s.add_argument("--style", choices=["bonus", "plain"], default=os.environ.get("REPORT_STYLE", "bonus"))
