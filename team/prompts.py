@@ -460,7 +460,8 @@ def run_time_block(product: Product, store: Store) -> str:
     return ("\n\n" + txt) if txt else ""
 
 
-def budget_block(budget_s: int | None, continuation: dict[str, Any] | None = None, *, now: datetime | None = None) -> str:
+def budget_block(budget_s: int | None, continuation: dict[str, Any] | None = None, *, now: datetime | None = None,
+                 keep_tools: bool = False) -> str:
     """Owner 21.11 (frictions F23/F30): a role that works in a repository knows the time budget of its run and, on a
     continuation, what the stopped run left behind and where its time went. `continuation` comes from
     `Cycle.continuation_context` (wip commit, its --stat, the run profile, continuations used / allowed)."""
@@ -482,6 +483,11 @@ def budget_block(budget_s: int | None, continuation: dict[str, Any] | None = Non
                 "cycle on this branch with your summary in front of the next run; a run stopped by the limit loses its reasoning. "
                 "Long commands eat the same budget: while you work on one e2e spec run that spec, and the full suite once before "
                 "you report; do not repeat a command that already gave its answer.")
+        if keep_tools:          # `cycle.escalation.partial_keeps_tools` (02.12, ai-battles T-1294)
+            out += (" Scripts and tools you write for this task (a scanner, a replay driver, a classifier, a table) are part of the "
+                    "work: put them in the repository (`scripts/` or next to the tests), never only in /tmp, and commit them before "
+                    "you return `partial`. The next run starts from this branch and cannot see /tmp; a partial run that adds no "
+                    "commit looks the same as the last one, and two such runs make the dispatcher call the task stuck.")
     c = continuation
     if c:
         why = {"timeout": "was stopped by the time limit", "inactivity": "was stopped by the inactivity watchdog (no output for too long)",
@@ -685,7 +691,7 @@ def developer_prompt(product: Product, task: dict[str, Any], repo_dir: Path, bra
             + "\n" + tests +
             "# TASK\n" + _y(_task_brief(task)) + refs + answers_block(answers) + unsplit_block(task) + fix_block(task) + support_block(task) + prev + rev
             + conflict_block(conflict, base)
-            + budget_block(budget_s, continuation)
+            + budget_block(budget_s, continuation, keep_tools=bool(product.escalation_cfg.get("partial_keeps_tools")))
             + "\n\n# VISION\n" + product.vision()
             + service_block(product, repo_dir, role)
             + "\n\n# REPOSITORY NOTES" + (readme or "\n(no README — follow the conventions you find in the tree)") + "\n")
