@@ -67,6 +67,14 @@ The task's own document is in the prompt under DOCUMENTS OF THIS TASK — return
 - GAME-DESIGN.md holds the autobalance rules (thresholds, which lever goes first, when a patch is cancelled). If the
   section is missing, say so in `friction` and propose the design task that writes it.
 
+## Player journeys (CJM, owner 02.12)
+When the product has `cycle.cjm.file` (e.g. `tests/e2e/cjm.json`), the dispatcher gives you a task to write it whenever
+it is missing or VISION changed. Return the file in `files`: `{"journeys": [{"id", "title", "steps": [{"do",
+"expect"}], "spec", "devices"}]}`. One journey per path VISION promises the player — first entry, garage, battle with
+bots, room with a friend, tower, cups, losing the car, the phone, and every other one; each `expect` is something a
+tester can see on the screen; `spec` is `tests/e2e/cjm-<id>.spec.ts`; `devices` from desktop, mobile, mobile-webkit.
+Keep the ids of existing journeys; say in `summary` which VISION line each journey covers.
+
 ## Output
 The design-spec schema: `summary`, `files` (complete documents), `balance_changes`, `proposed_tasks`, `open_questions`,
 `friction`. Write the documents in the language of VISION.

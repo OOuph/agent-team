@@ -47,6 +47,7 @@ from . import taskcheck
 from . import keywords
 from . import lanes as lanes_mod
 from . import flow as flow_mod
+from . import cjm as cjm_mod
 from .lanes import LANE_EXECUTE, LANE_REVIEW
 
 # parallel lanes and per-task checkouts (owner 21.11, frictions F21/F29; team/lanes.py)
@@ -1168,6 +1169,25 @@ class Cycle:
         self.seo_check()
         if self.personas_due():
             self.run_personas()
+        self.cjm_tick()
+
+    def cjm_tick(self) -> list[str]:
+        """Player journeys (owner 02.12, team/cjm.py): the author's task when the journeys file is missing or VISION
+        changed, the tester's daily check when due. Off while `cycle.cjm.file` is empty; a failure here never stops the cycle."""
+        if not self.p.cjm_cfg["file"]:
+            return []
+        try:
+            repo = self.p.repo_dir
+            with self.repo_lock:                      # the file is read on the base branch, never on a task branch
+                if self.p.repo_url:
+                    gitops.ensure_clone(repo, self.p.repo_url, self.p.repo_branch)
+                if (repo / ".git").exists():
+                    gitops.park_on_base(repo, self.p.repo_branch)
+                return cjm_mod.tick(self.p, self.store)
+        except Exception as exc:                      # noqa: BLE001 — the journeys must not cost the cycle
+            log.error("%s: cjm tick failed: %s", self.p.slug, exc, exc_info=True)
+            self.store.event("cjm.error", "", "dispatcher", str(exc)[:400])
+            return []
 
     def personas_due(self) -> bool:
         """Personas run by the clock: every `cycle.persona_every_h` hours per product (default 12), the last run is
@@ -3350,6 +3370,8 @@ class Cycle:
             if role == "game-designer":
                 return self.exec_game_designer(t, run_id)
             if role == "tester":                      # slice 6: a load task — the tester plays N clients against a threshold
+                if t.get("type") == cjm_mod.TASK_TYPE:   # owner 02.12: the daily check of the player journeys
+                    return self.exec_cjm(t, run_id)
                 if self.p.guards_cfg["tester_load_only"] and t.get("type") != "load":
                     # the tester's only execute path is the load run; any other task of its was sent into it all the same
                     self.store.transition(t["id"], "blocked", "dispatcher", f"a tester task of type `{t.get('type')}`: the tester executes "
@@ -3951,6 +3973,80 @@ class Cycle:
             self.store.ask(from_="tester", to="po", question=f"Load task {t['id']} is inconclusive: {_short_text(rep.get('summary'), 300)} "
                            f"Limits: {_short_text(rep.get('limits'), 200)}. Add the load script (developer task) or re-state the thresholds.",
                            task_id=t["id"], blocks=[t["id"]])
+        return True
+
+    def exec_cjm(self, t: dict[str, Any], run_id: str) -> bool:
+        """The daily CJM check (owner 02.12, team/cjm.py): the tester plays every journey of the journeys file on the live
+        site (a local server of the base branch when there is no live host), phone and desktop, and returns a
+        `test-report` with one criterion per journey. The check task ends `done`; every failed journey becomes a task."""
+        cfg = self.p.cjm_cfg
+        repo = self.p.repo_dir
+        with self.repo_lock:
+            if self.p.repo_url:
+                gitops.ensure_clone(repo, self.p.repo_url, self.p.repo_branch)
+            has_repo = (repo / ".git").exists()
+            if has_repo:
+                gitops.park_on_base(repo, self.p.repo_branch)
+                sha = gitops.head(repo)
+        journeys, err = cjm_mod.load(repo / cfg["file"]) if has_repo and cfg["file"] else ([], "off or no repository")
+        if not journeys:
+            self.store.transition(t["id"], "rejected", "dispatcher", f"no journeys to play: {err}"[:300], force=True, assignee_run=None)
+            log.warning("%s: %s — no journeys to play (%s)", self.p.slug, t["id"], err)
+            return True
+        work = self.p.work_dir / self.cycle_id / f"cjm-{t['id']}"
+        out_dir = self.p.dir / "reviews" / t["id"]
+        out_dir.mkdir(parents=True, exist_ok=True)
+        try:
+            server = playtest.start(self.p, repo, sha, work, lock=self.repo_lock)
+        except (playtest.PlaytestError, gitops.GitError, OSError) as exc:
+            reason = str(exc)[:1200]
+            self.store.event("playtest.failed", t["id"], "dispatcher", {"reason": reason[:400], "cjm": True})
+            self.store.transition(t["id"], "blocked", "dispatcher", f"server not started: {reason.splitlines()[0][:200]}", force=True, assignee_run=None)
+            self.store.ask(from_="tester", to="po", question=f"CJM check {t['id']}: the dispatcher could not reach or start the server "
+                           f"({reason.splitlines()[0][:300]}). Fix the deploy or the run command (developer task), then set the check ready.",
+                           task_id=t["id"], blocks=[t["id"]])
+            return True
+        hosts = self._allowed_hosts("tester").split(",") + [playtest.HOST]
+        env = {"TEAM_PLAY_CWD": str(server.dest), "TEAM_PLAY_BASE_URL": server.base_url, "TEAM_PLAY_OUT": str(out_dir),
+               "TEAM_PLAY_SERVER_LOG": str(server.log_path or ""), "TEAM_ALLOWED_HOSTS": ",".join(dict.fromkeys(h for h in hosts if h))}
+        prompt = cjm_mod.tester_prompt(self.p, t, journeys, base_url=server.base_url, local=server.local, checkout=server.dest,
+                                       out_dir=out_dir, sha=sha)
+        self.store.event("playtest.started", t["id"], "dispatcher", {"base_url": server.base_url, "local": server.local, "cjm": True,
+                                                                     "journeys": len(journeys)})
+        cap = float(t.get("budget_usd") or TESTER_CAP_USD)
+        try:
+            with self.lanes.host.shared(not server.local):      # no deploy switches the live host under the check
+                rr = self.role_run("tester", prompt, "test-report", cwd=work, label=f"cjm-{t['id']}", cap=cap, max_turns=TESTER_MAX_TURNS,
+                                   allowed_tools=list(TESTER_TOOLS), env_extra=env)
+        finally:
+            playtest.stop(server)
+            self.drop_review_dirs(t["id"], labels=("cjm",))
+        if rr is None:
+            self.store.transition(t["id"], "ready", "dispatcher", "no run (budget or dry-run)", force=True, assignee_run=None)
+            return False
+        if not (rr.ok and rr.structured):
+            attempts = int(t.get("attempts") or 0) + 1
+            self.store.add_result(t["id"], {"run_id": run_id, "status": "error", "summary": f"run failed: {rr.error}"[:400]})
+            self.store.transition(t["id"], "blocked" if attempts >= 3 else "ready", "dispatcher", f"run failed: {rr.error}"[:300], force=True,
+                                  attempts=attempts, assignee_run=None)
+            return True
+        rep = rr.structured
+        verdict = str(rep.get("verdict") or "inconclusive")
+        (out_dir / f"cjm-report-{run_id}.yaml").write_text(yaml.safe_dump(rep, allow_unicode=True, sort_keys=False), encoding="utf-8")
+        self.store.add_result(t["id"], {"run_id": run_id, "status": "done", "verdict": verdict, "summary": str(rep.get("summary") or "")[:1200],
+                                        "criteria": rep.get("criteria") or [], "scenarios": rep.get("scenarios") or [],
+                                        "screenshots": rep.get("screenshots") or [], "limits": rep.get("limits") or "", "commit": sha,
+                                        "friction": rep.get("friction") or []})
+        if verdict == "inconclusive" and not any(c.get("met") for c in rep.get("criteria") or []):
+            self.store.transition(t["id"], "blocked", "tester", f"cjm inconclusive: {_short_text(rep.get('summary'), 250)}", force=True, assignee_run=None)
+            self.store.ask(from_="tester", to="po", question=f"CJM check {t['id']} could not play the site: {_short_text(rep.get('summary'), 300)} "
+                           f"Limits: {_short_text(rep.get('limits'), 200)}.", task_id=t["id"], blocks=[t["id"]])
+            return True
+        made = cjm_mod.file_failures(self.p, self.store, t, rep, journeys)
+        failed = len(cjm_mod.failed_journeys(rep, journeys))
+        note = f"cjm {verdict}: {len(journeys) - failed}/{len(journeys)} journeys passed" + (f"; new tasks {', '.join(made)}" if made else "")
+        self.store.transition(t["id"], "done", "tester", note, force=True, assignee_run=None)
+        log.info("%s: %s — %s", self.p.slug, t["id"], note)
         return True
 
     def deploy_after_merge(self, t: dict[str, Any], sha: str) -> bool:
