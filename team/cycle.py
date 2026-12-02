@@ -1081,7 +1081,7 @@ class Cycle:
         """`cycle.flow.skip_waiting`: the task is `ready`, a dependency of it is not finished, and none of them is a dead
         one (a dead dependency is `startable`'s to report: an event and a question). Such a task is not picked at all —
         picking it cost a seat 40 seconds a time (28.11) and got «not started: waits for …»."""
-        if t.get("state") != "ready" or not t.get("depends_on"):
+        if t.get("state") != "ready" or not (t.get("depends_on") or t.get("after_accepted")):
             return False
         try:
             if not unmet_dependencies(self.store, t, self._dep_merged):
@@ -5387,6 +5387,12 @@ def unmet_dependencies(store: Any, t: dict[str, Any], merged_ok: Any = None) -> 
         done = bool(d) and (d.get("state") in DEPENDENCY_DONE or (merged_ok is not None and merged_ok(d)))
         if not done or not (proven(d) or (res and not is_stub_result(str(res[-1].get("summary") or "")))):
             out.append(str(dep))
+    for dep in t.get("after_accepted") or []:
+        # `team task <p> sched --after-accepted` (02.12, ai-battles T-1129): wait for these tasks to be accepted, whatever
+        # `cycle.dependencies.at_merge` says — «merged» is not enough here
+        d = resolve_dependency(store, str(dep))
+        if not d or d.get("state") not in DEPENDENCY_DONE:
+            out.append(f"{dep} (accepted)")
     return out
 
 
