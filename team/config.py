@@ -14,6 +14,7 @@ import yaml
 
 from .lanes import DEFAULTS as PARALLEL_DEFAULTS, Config as ParallelConfig, settings as parallel_settings
 from .flow import DEFAULTS as FLOW_DEFAULTS, Config as FlowConfig, settings as flow_settings
+from .cjm import CJM_DEFAULTS, settings as cjm_settings
 
 log = logging.getLogger("team.config")
 
@@ -246,6 +247,9 @@ DEFAULTS: dict[str, Any] = {
               "test_budget": dict(TEST_BUDGET_DEFAULTS),
               "heavy_tests": dict(HEAVY_TESTS_DEFAULTS),
               "e2e_tests": dict(E2E_TESTS_DEFAULTS),
+              # player journeys (owner 02.12, team/cjm.py): `file` "" = off; the journeys file in the repository, the daily
+              # tester check on the live site, a task per failed journey
+              "cjm": dict(CJM_DEFAULTS),
               # a ready node_modules per lock file (27.11, team/nodecache.py): `enabled` true = a checkout without node_modules gets
               # a copy from the cache and the commands run without their `npm ci`; off by default
               "node_cache": dict(NODE_CACHE_DEFAULTS)},
@@ -882,6 +886,12 @@ class Product:
                 else:
                     log.warning("%s: cycle.e2e_tests.hours_utc=%r is not [start, end] in hours 0..24 — %s in use", where, h, out["hours_utc"])
         return out
+
+    @property
+    def cjm_cfg(self) -> dict[str, Any]:
+        """`cycle.cjm` (owner 02.12, team/cjm.py): team.yaml first, this product's block on top; off while `file` is ""."""
+        own = self.raw.get("cycle")
+        return cjm_settings(self.st.cycle, own if isinstance(own, dict) else None, self.slug)
 
     @property
     def node_cache_cfg(self) -> dict[str, bool]:

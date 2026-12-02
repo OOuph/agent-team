@@ -11,6 +11,7 @@ from typing import Any
 import yaml
 
 from . import style
+from . import cjm as cjm_mod
 from .config import Product
 from .store import Store
 
@@ -188,7 +189,7 @@ def po_prompt(product: Product, store: Store, *, cycle_id: str, observations: li
     answered_txt = "\n\n".join(_y({k: q.get(k) for k in ("id", "question", "answer", "answered_by", "answered")}) for q in answered) or "(none)"
     fw_txt = framework_context(product)
     mkt_txt = po_marketing_block(product, store, caps=channel_caps)
-    game_txt = "\n\n".join(x for x in (game_block(product), standing_block(product, store)) if x)
+    game_txt = "\n\n".join(x for x in (game_block(product), standing_block(product, store), cjm_mod.po_block(product)) if x)
     this_cycle = (f"Spend today ${spent_today:.2f} of the daily cap ${cap:.2f}. Propose at most {max_ready} Ready tasks."
                   + (" The team is idle: no task is ready or in progress — if VISION promises daily work, create it." if idle else "")
                   + (" The developer has no ready work: queue 1–2 tasks of type `defect` or `quality` (see the quality rule) from failing "
