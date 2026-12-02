@@ -132,6 +132,41 @@ class LoopGuard:
         return None
 
 
+GROUP_TERM_WAIT_S = 3.0              # SIGTERM to the run's process group, then this long, then SIGKILL
+
+
+def end_process_group(pgid: int, wait_s: float = GROUP_TERM_WAIT_S) -> int:
+    """End every process still in the process group `pgid` (the run's own, `start_new_session`); returns how many there
+    were. Never raises."""
+    import signal
+    def members() -> list[int]:
+        out = []
+        for d in Path("/proc").glob("[0-9]*"):
+            try:
+                if os.getpgid(int(d.name)) == pgid:
+                    out.append(int(d.name))
+            except (OSError, ValueError):
+                continue
+        return out
+    try:
+        os.killpg(pgid, signal.SIGTERM)
+    except OSError:
+        return 0
+    n = len(members()) if Path("/proc").exists() else 1
+    t0 = time.time()
+    while time.time() - t0 < wait_s:
+        try:
+            os.killpg(pgid, 0)
+        except OSError:
+            return n
+        time.sleep(0.2)
+    try:
+        os.killpg(pgid, signal.SIGKILL)
+    except OSError:
+        pass
+    return n
+
+
 class Runner:
     def __init__(self, claude_cfg: dict[str, Any], roles: dict[str, dict[str, Any]]):
         self.cfg, self.roles = claude_cfg, roles
@@ -141,7 +176,12 @@ class Runner:
             max_turns: int | None = None, cwd: Path, allowed_tools: list[str] | None = None, env_extra: dict[str, str] | None = None,
             timeout_s: int | None = None, inactivity_s: int | None = None, disallowed_tools: list[str] | None = None,
             add_dirs: list[Path] | None = None, run_dir: Path | None = None, run_id: str = "", loop_repeats: int = 0,
-            argv_prefix: list[str] | None = None) -> RunResult:
+            argv_prefix: list[str] | None = None, resume: str | None = None, resume_cost: float = 0.0,
+            end_group: bool = False) -> RunResult:
+        """`resume` continues the CLI session with that id in the same `cwd` (`cycle.po_prompt.after_session`): the earlier
+        prompt is read from the prompt cache instead of being sent and written again. The CLI reports the cost of a
+        resumed session as the total since its start (measured 30.11: $0.332, then $0.341 after a step of $0.009), so
+        `resume_cost` — what the session had cost before this run — is taken off the figure and added to the budget."""
         if role not in self.roles:
             return RunResult(False, None, None, 0.0, 0, f"role {role!r} is not defined")
         rdef = self.roles[role]
@@ -157,8 +197,11 @@ class Runner:
             agents_json = json.dumps({role: agent_def})
         argv = [self.binary, "-p", "--output-format", "stream-json", "--verbose",
                 "--agents", agents_json, "--agent", role, "--model", model,
-                "--max-turns", str(max_turns or self.cfg.get("max_turns", 60)), "--max-budget-usd", f"{max_usd:.2f}",
+                "--max-turns", str(max_turns or self.cfg.get("max_turns", 60)),
+                "--max-budget-usd", f"{max_usd + (max(0.0, float(resume_cost)) if resume else 0.0):.2f}",
                 "--permission-mode", "default"]
+        if resume:
+            argv += ["--resume", str(resume)]
         if schema:
             argv += ["--json-schema", json.dumps({k: v for k, v in schema.items() if k != "$schema"})]
         tools = list(allowed_tools if allowed_tools is not None else rdef.get("_tools") or [])
@@ -200,8 +243,11 @@ class Runner:
         killed: str | None = None
         try:
             # the prompt goes through stdin, not argv: argv is capped by the OS (issues #147/#149, "Argument list too long")
+            # `end_group` (`cycle.guards.end_run_tree`, 01.12): the run gets a process group of its own, and the whole group
+            # ends with it — the tests a shell call left running would otherwise go on under parent 1
             proc = subprocess.Popen(argv, cwd=str(cwd), env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                    stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace", bufsize=1)
+                                    stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace", bufsize=1,
+                                    start_new_session=bool(end_group))
         except FileNotFoundError:
             return RunResult(False, None, None, 0.0, 0, f"{self.binary}: not found")
 
@@ -273,6 +319,10 @@ class Runner:
                 proc.wait(timeout=10)
             except subprocess.TimeoutExpired:
                 proc.kill()
+            if end_group:
+                left = end_process_group(proc.pid)
+                if left:
+                    log.warning("run %s: %d process(es) it left behind were ended with its process group", run_id, left)
         dur = time.time() - t0
         from .billing import limit_info as _limit_info
         lim = _limit_info(events)
@@ -293,6 +343,13 @@ class Runner:
                              session_id=session_id, events=events, transcript=transcript, duration_s=dur, limit_info=lim, started=t0)
         cost = raw.get("total_cost_usd")
         cost = float(cost) if isinstance(cost, (int, float)) and cost > 0 else None
+        if resume and cost is not None and resume_cost > 0:
+            if cost >= resume_cost:                        # the session's total: this run's share is what was added to it
+                log.info("run %s: resumed session %s: total $%.3f, before this run $%.3f", run_id, resume, cost, resume_cost)
+                cost = round(cost - float(resume_cost), 6)
+            else:                                          # not a total after all: book the figure as it is, never less
+                log.warning("run %s: resumed session %s reports $%.3f, less than its cost before this run ($%.3f): booked as is",
+                            run_id, resume, cost, resume_cost)
         structured = raw.get("structured_output") if isinstance(raw.get("structured_output"), dict) else None
         err = None
         if raw.get("is_error"):

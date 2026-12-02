@@ -101,9 +101,39 @@ def start_task_branch(repo_dir: Path, task_id: str, base: str = "main") -> str:
     return _checkout_task_branch(repo_dir, br, base, base_ref)
 
 
-def _checkout_task_branch(repo_dir: Path, br: str, base: str, base_ref: str, start_point: str | None = None) -> str:
+def _unmerged_ref(repo_dir: Path, br: str, base_ref: str) -> str | None:
+    """`br` (local, else origin) when it exists and has commits the base has not; else None."""
+    for ref in (f"refs/heads/{br}", f"refs/remotes/origin/{br}"):
+        if git(repo_dir, "rev-parse", "--verify", "-q", ref, check=False) \
+                and git(repo_dir, "rev-list", "--count", f"{base_ref}..{ref}", check=False) not in ("", "0"):
+            return ref
+    return None
+
+
+def _merge_inherited(repo_dir: Path, br: str, base_ref: str, inherit: list[str], inherited: list[str] | None) -> None:
+    """`cycle.escalation.continue_branch`: merge into the new branch `br` the unmerged branches of the tasks it continues.
+    A branch that conflicts is left out (aborted, logged): the role sees the base and the predecessor's summary."""
+    for pb in inherit:
+        ref = _unmerged_ref(repo_dir, pb, base_ref)
+        if ref is None:
+            log.debug("branch %s: %s has nothing unmerged — not inherited", br, pb)
+            continue
+        try:
+            git(repo_dir, "merge", "-q", "--no-edit", "-m", f"{br}: continue {pb}", ref)
+            log.info("branch %s: inherited the unmerged work of %s", br, pb)
+            if inherited is not None:
+                inherited.append(pb)
+        except GitError as exc:
+            log.warning("branch %s: %s conflicts with %s — not inherited (%s)", br, pb, base_ref, redact(str(exc))[:160])
+            git(repo_dir, "merge", "--abort", check=False)
+            git(repo_dir, "reset", "--hard", check=False)
+
+
+def _checkout_task_branch(repo_dir: Path, br: str, base: str, base_ref: str, start_point: str | None = None,
+                          inherit: list[str] | None = None, inherited: list[str] | None = None) -> str:
     """In the checkout `repo_dir` (the clone or a task's worktree; clean): stand on `br` — the earlier attempt's branch
-    with the base merged in, or a new branch from `start_point` (default: the latest base)."""
+    with the base merged in, or a new branch from `start_point` (default: the latest base) with the unmerged branches
+    named in `inherit` merged in (the merged ones are appended to `inherited`)."""
     # A retry continues the earlier attempt: reuse task/<id> (local, else origin) when it has commits ahead of base.
     for cand in (br, f"origin/{br}"):
         if git(repo_dir, "rev-parse", "--verify", "-q", f"refs/heads/{br}" if cand == br else f"refs/remotes/{cand}", check=False) \
@@ -126,6 +156,8 @@ def _checkout_task_branch(repo_dir: Path, br: str, base: str, base_ref: str, sta
                 git(repo_dir, "reset", "--hard", check=False)
                 return br
     git(repo_dir, "checkout", "-q", "-B", br, start_point or base_ref)
+    if inherit:
+        _merge_inherited(repo_dir, br, base_ref, inherit, inherited)
     return br
 
 
@@ -182,7 +214,8 @@ def park_on_base(repo_dir: Path, base: str = "main") -> bool:
     return changed
 
 
-def start_task_worktree(repo_dir: Path, wt_dir: Path, task_id: str, base: str = "main", start_point: str | None = None) -> str:
+def start_task_worktree(repo_dir: Path, wt_dir: Path, task_id: str, base: str = "main", start_point: str | None = None,
+                        inherit: list[str] | None = None, inherited: list[str] | None = None) -> str:
     """The task's own checkout: a `git worktree` of the clone `repo_dir` at `wt_dir`, standing on `task/<id>` — a new
     branch from the latest base (or from `start_point`), or the earlier attempt's branch with the base merged in (same
     rules as `start_task_branch`). An existing worktree is reused: its commits (a wip commit of a stopped run included)
@@ -209,7 +242,7 @@ def start_task_worktree(repo_dir: Path, wt_dir: Path, task_id: str, base: str = 
         git(wt_dir, "reset", "--hard", check=False)                  # also ends a merge the role left half-way
         git(wt_dir, "clean", "-fdq", check=False)
         log.info("worktree %s: reused %s (on %s)", task_id, wt_dir, current_branch(wt_dir) or "?")
-    return _checkout_task_branch(wt_dir, br, base, base_ref, start_point)
+    return _checkout_task_branch(wt_dir, br, base, base_ref, start_point, inherit, inherited)
 
 
 def remove_task_worktree(repo_dir: Path, wt_dir: Path, task_id: str | None = None, delete_branch: bool = False) -> bool:

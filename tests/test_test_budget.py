@@ -32,12 +32,12 @@ def _product_with_tests(tmp_path: Path, over: dict):
 
 def test_off_by_default_and_bad_values(tmp_path: Path):
     st, p = _product_with_tests(tmp_path, {})
-    assert C.TEST_BUDGET_DEFAULTS == {"full_runs": 0, "roles": ["developer", "designer"]} and p.test_budget_cfg["full_runs"] == 0
+    assert C.TEST_BUDGET_DEFAULTS == {"full_runs": 0, "roles": ["developer", "designer"], "related_only": False} and p.test_budget_cfg["full_runs"] == 0
     r = Capture()
     cyc = Cycle(st, p, r, "c1"); cyc.role_run("developer", "do the task", None, cwd=tmp_path / "w", label="dev"); cyc.store.close()
     assert "THE WHOLE TEST SUITE" not in r.prompts[0]
     st2, p2 = _product_with_tests(tmp_path / "b", {"cycle": {"test_budget": {"full_runs": "few", "roles": "developer"}}})
-    assert p2.test_budget_cfg == {"full_runs": 0, "roles": ["developer", "designer"]}
+    assert p2.test_budget_cfg == {"full_runs": 0, "roles": ["developer", "designer"], "related_only": False}
 
 
 def test_the_named_roles_are_told_and_the_others_are_not(tmp_path: Path):

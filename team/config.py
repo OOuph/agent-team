@@ -21,7 +21,13 @@ ROOT = Path(os.environ.get("TEAM_ROOT") or Path(__file__).resolve().parent.paren
 
 # `merged_since` (28.11, pokerbr К5): every new observation in the PO's prompt lists the tasks merged AFTER it was recorded —
 # the PO cut a task from an observation that a merge had already answered
-PO_PROMPT_DEFAULTS: dict[str, bool] = {"compact_finished": False, "stable_first": False, "merged_since": False}   # `cycle.po_prompt`, see DEFAULTS
+# `after_light` (30.11, owner: «что ещё можно сделать с кэшем PO»): the PO's run right after a merged design task
+# (`po-after-T-…`) gets the unfinished tasks as cards, not their full text — except the merged task and its neighbours.
+# ai-battles 28–30.11: 61 of 101 PO runs were such runs, each carried the whole backlog (58 % of 199 000 characters)
+PO_PROMPT_DEFAULTS: dict[str, bool] = {"compact_finished": False, "stable_first": False, "merged_since": False, "after_light": False,
+                                       # `after_session` (30.11): that run continues the CLI session of the PO's earlier run of the
+                                       # same cycle and gets only what changed since; the earlier prompt is read from the cache
+                                       "after_session": False}   # `cycle.po_prompt`, see DEFAULTS
 ESCALATION_DEFAULTS: dict[str, bool] = {"needs_context": False, "review_return": False, "references": False, "budget_split": False, "review_exit": False,
                                         # 28.11 (pokerbr К7, К8): `owner_ping` true = every open question to the owner goes to
                                         # the owner's channel as one line, once; `operator_hold` true = a task taken with
@@ -39,7 +45,12 @@ ESCALATION_DEFAULTS: dict[str, bool] = {"needs_context": False, "review_return":
                                         "reask_blocks": False,
                                         # the lifecycle table's F-15 (28.11): `successor_runs` true = a task with no failed
                                         # attempt of its own is not stopped as stuck for the failures of the tasks it continues
-                                        "successor_runs": False}   # `cycle.escalation`, see DEFAULTS
+                                        "successor_runs": False,
+                                        # 01.12 (ai-battles T-1146 → T-1175, T-1176): `split_own_count` true = when the PO answered a
+                                        # stuck task's question by cutting it into slices, the slices count their own failures
+                                        # only (the split was the decision on the chain); `continue_branch` true = a new task
+                                        # that `continues` others starts from the latest base with their unmerged branches merged in
+                                        "split_own_count": False, "continue_branch": False}   # `cycle.escalation`, see DEFAULTS
 DUPLICATES_DEFAULTS: dict[str, bool] = {"closed_list": False, "closed_check": False}   # `cycle.duplicates`, see DEFAULTS
 VISIBLE_DEFAULTS: dict[str, bool] = {"review_before_merge": False, "redesign_gate": False}   # `cycle.visible`, see DEFAULTS
 # `cycle.queue` (rework slice 9): the PO cuts tasks ahead
@@ -76,12 +87,28 @@ REVIEW_TESTS_DEFAULTS: dict[str, bool] = {
     "docs_outside_slots": False,  # true = the review of a commit that changes documents only takes no run slot (it is a 12-second
                                   # read; 27.11 such reviews waited 19 minutes for a slot)
 }   # `cycle.review_tests`, see DEFAULTS
+# `cycle.heavy_tests` (01.12, owner «Да, делаем»): the product's heavy tests (balance, simulations) apart from its suite. `cmd`
+# (e.g. "npm run test:heavy") is added to the dispatcher's suite run on the head when the merges since the last green heavy run
+# touched `paths`, or that run is older than `every_h` hours (the nightly run); "" = off. A head whose package.json has no such
+# script runs without it. ai-battles 01.12: 46 % of the suite's time, while 3 % of the week's merges touched the engine or the tables
+HEAVY_TESTS_DEFAULTS: dict[str, Any] = {"cmd": "", "paths": [], "every_h": 24.0}
+# `cycle.e2e_tests` (01.12, point Г of the test review): the product's browser tests apart from its suite, run by the
+# dispatcher on the head. `smoke_cmd` (e.g. "npm run e2e:smoke", 8–12 specs: entry, garage, battle, tower, rooms) is added to
+# the suite run when the merges since the last green smoke touched `smoke_paths` (or there was none); `full_cmd` (the whole
+# browser suite) when the last green full run is older than `every_h` hours and the hour (UTC) is inside `hours_utc`
+# ([start, end), may wrap past midnight; [] = any hour). `map` — the repository file that names the specs of each screen,
+# put in the developer's rule under `test_budget.related_only`. "" = off; a head whose package.json lacks the script runs
+# without it. ai-battles 30.11–01.12: 442 browser runs inside developer runs, 14.3 h; related_only left nobody running them all
+E2E_TESTS_DEFAULTS: dict[str, Any] = {"smoke_cmd": "", "smoke_paths": [], "full_cmd": "", "every_h": 24.0, "hours_utc": [], "map": ""}
 NODE_CACHE_DEFAULTS: dict[str, bool] = {"enabled": False}   # `cycle.node_cache`, see DEFAULTS
 # `cycle.guards` (rework slice 4): what stops a run that goes wrong, beside the time limit and the inactivity watchdog
 # `cycle.test_budget` (28.11): how often a role's run may run the product's WHOLE test suite. ai-battles 27.11: 247 runs of the
 # suite inside developer runs, 2.6 per run, ~1000 CPU seconds each — a third of an 8-core server. `full_runs`: 0 = no rule (as
 # before); N = the role is told to run the tests of what it touched while it works and the whole suite at most N times, at the end.
-TEST_BUDGET_DEFAULTS: dict[str, Any] = {"full_runs": 0, "roles": ["developer", "designer"]}
+TEST_BUDGET_DEFAULTS: dict[str, Any] = {"full_runs": 0, "roles": ["developer", "designer"], "related_only": False}
+# `related_only` (01.12, owner «Да, делаем»): true = the role runs only the tests of what it touched and NEVER the whole suite —
+# the dispatcher runs it on the merged head (`review_tests.once_per_batch`) and a red result comes back through the review.
+# 30.11–01.12, ai-battles: 79 % of a developer run went to tests and to polling them; 169 whole-suite runs, 35 at the 600 s limit
 # `cycle.heavy_runs` (27.11): commands a role's run must not start on the team's server — load tests, simulations of hundreds of
 # battles. `deny`: Claude Code permission rules, e.g. "Bash(npx tsx tests/load/*)"; `roles`: whose runs ([] = every role).
 # `queue`: rules denied as typed but allowed through `team-heavy <command>` — one such run at a time on the server, at `nice`.
@@ -92,7 +119,22 @@ TEST_BUDGET_DEFAULTS: dict[str, Any] = {"full_runs": 0, "roles": ["developer", "
 # `cpu_quota`: 0 = off; N = every heavy run of the server (`team-heavy` and the dispatcher's own test runs) goes into one
 # systemd slice of the user that may use at most N % of one core in all (600 = six cores) — the limit the queue cannot be
 # since a run that waited `wait_s` starts all the same (28.11: five heavy runs at two places, load 38 on 8 cores).
-HEAVY_RUNS_DEFAULTS: dict[str, Any] = {"deny": [], "queue": [], "roles": [], "nice": 15, "wait_s": 1800, "slots": 1, "busy": "refuse", "cpu_quota": 0, "cpu_weight": 0}
+HEAVY_RUNS_DEFAULTS: dict[str, Any] = {"deny": [], "queue": [], "roles": [], "nice": 15, "wait_s": 1800, "slots": 1, "busy": "refuse", "cpu_quota": 0, "cpu_weight": 0,
+                                       "priority": [], "priority_weight": 0, "priority_slots": 1,
+                                       "memory_max_mb": 0, "slice_memory_max_mb": 0, "mem_min_mb": 0, "mem_wait_s": 240, "call_limit_s": 0}
+# `call_limit_s` (01.12, point Д of the test review): 0 = off; N = `team-heavy` runs the command as a job of its own and waits
+# for it at most N seconds inside the call (below the shell's 600 s): done — output and exit code as before; not done — exit
+# 124 and a job id, and `team-heavy --wait <job>` waits for the rest. 30.11–01.12, ai-battles: 42.8 h of polling tests started
+# in the background, 141 calls at the 600 s limit.
+# memory (01.12: test workers of runs that had ended took 3.5 GB each; the server had 77 MB left and ssh timed out):
+# `memory_max_mb` > 0 = one heavy run's scope may hold at most this much (systemd MemoryMax; the kernel ends it inside its
+# scope, not the server); `slice_memory_max_mb` > 0 = all heavy runs together (team-heavy.slice, set at the cycle start);
+# `mem_min_mb` > 0 = a heavy run waits inside its call (at most `mem_wait_s`) while the server has less memory available,
+# then starts all the same — a refusal broke the roles' runs before (28.11)
+# `priority` (30.11): the beginnings of commands that are sensitive to waiting for a processor — a browser test — e.g.
+# ["npx playwright", "team-play test"]. Such a run takes a place of its own set (`priority_slots`, not one of `slots`) and
+# gets `priority_weight` inside the shared slice instead of `cpu_weight`. 30.11, ai-battles at a load of 29: one key press
+# in a browser took 255 s beside three unit-test suites of equal weight, and a 420-second spec could not pass.
 # `cpu_weight`: 0 = the system's default (100); N = the weight of THIS product's heavy runs inside the shared slice — a
 # product with 20 gets a fifth of what one with 100 gets when both want the processor (a probe product beside the game)
 # `cycle.isolation` (29.11, plan «в», step 2): every run of a role starts in its own systemd scope of the user, inside
@@ -115,6 +157,12 @@ GUARDS_DEFAULTS: dict[str, Any] = {
                                   # a role without a seat lay three hours and nothing said why)
     "reap_orphans": False,        # true = before the seats start, processes whose working folder is a DELETED folder of this product's
                                   # work directory are ended (28.11: vitest of worktrees removed hours ago was still running)
+    "end_run_tree": False,        # true = when a role's run ends — done, killed, failed — the dispatcher ends what it left: the whole
+                                  # process group of the run and the scopes of its heavy runs (`team-heavy-<run id>-…`). 01.12: test
+                                  # workers of a run that had finished twenty minutes before held 3.5 GB each; the server ran out
+    "stop_drains": False,         # true = a STOP (file, `paused`) that appears while a cycle runs acts as a drain request: no new task,
+                                  # review or phase is started, the runs in flight finish (01.12, ai-battles: STOP at 20:22, a new
+                                  # review run started at 20:37 inside the running cycle)
     "no_name_kill": False,        # true = a role's run may not stop processes by name or pattern: pkill, killall, pgrep are denied
                                   # to it and its request says how to stop what it started (28.11: one run killed three others)
     "tester_load_only": False,    # true = a task for the `tester` that is not of type `load` is not sent into a load run: it is
@@ -125,6 +173,10 @@ GUARDS_DEFAULTS: dict[str, Any] = {
     "budget_halt": False,         # true = once the day's budget is used up and nothing in flight can free any, the seats take
                                   # no further task in this cycle (27.11, found by a scenario: with retake and three passes
                                   # every ready task went ready → in_progress → ready three times per cycle)
+    "stuck_progress_aware": False,  # true = «the same partial twice = stuck» skips a run that moved the task's branch (a new commit,
+                                  # saved work) and does not compare with results from before an owner's rollback of the split
+                                  # (01.12, ai-battles T-1146: a run that merged main and committed was blocked as stuck because
+                                  # its friction kind matched a result from before the rollback; the PO was asked to split again)
     "crash_release": False,       # true = a task whose lane raised an exception goes back to `ready` (after CRASHES_MAX times: to
                                   # the PO with a question) instead of staying `in_progress` with a run id nobody holds (27.11)
 }
@@ -140,7 +192,7 @@ DEFAULTS: dict[str, Any] = {
                "roles_by_repo_kind": {"service": {"developer": {"timeout_s": 2700}}},
                "models": {"po": "opus", "developer": "sonnet", "reviewer": "sonnet", "analyst": "sonnet",
                           "marketer": "sonnet", "persona": "sonnet", "geo-probe": "sonnet", "onboarding": "opus",
-                          "designer": "sonnet", "game-designer": "opus", "tester": "sonnet"}},
+                          "designer": "sonnet", "game-designer": "opus", "tester": "sonnet", "writer": "opus"}},
     "budget": {"max_usd_per_product_per_day": 20.0, "max_usd_per_run": 3.0, "min_usd_per_run": 0.3, "unknown_cost_reserve_usd": 0.5, "warn_share": 0.8},
     "cycle": {"review_after_min": 6, "measure_after_h": 24, "max_review_fails": 2, "persona_every_h": 12,
               "digest_hour_utc": 7, "digest_hours_utc": [7, 19], "measure_every_h": 6, "seo_every_h": 12, "geo_every_h": 168, "voice_every_h": 84, "dev_idle_po_every_h": 12,
@@ -192,6 +244,8 @@ DEFAULTS: dict[str, Any] = {
               "heavy_runs": dict(HEAVY_RUNS_DEFAULTS),
               "isolation": dict(ISOLATION_DEFAULTS),
               "test_budget": dict(TEST_BUDGET_DEFAULTS),
+              "heavy_tests": dict(HEAVY_TESTS_DEFAULTS),
+              "e2e_tests": dict(E2E_TESTS_DEFAULTS),
               # a ready node_modules per lock file (27.11, team/nodecache.py): `enabled` true = a checkout without node_modules gets
               # a copy from the cache and the commands run without their `npm ci`; off by default
               "node_cache": dict(NODE_CACHE_DEFAULTS)},
@@ -599,7 +653,7 @@ class Product:
             for k, v in src.items():
                 if k not in out:
                     continue
-                if k in ("loop", "cost", "crash_release", "idle_reasons", "budget_halt", "no_name_kill", "reap_orphans", "tester_load_only"):
+                if k in ("loop", "cost", "crash_release", "idle_reasons", "budget_halt", "no_name_kill", "reap_orphans", "tester_load_only", "end_run_tree", "stop_drains", "stuck_progress_aware"):
                     if isinstance(v, bool):
                         out[k] = v
                     else:
@@ -646,7 +700,7 @@ class Product:
     @property
     def test_budget_cfg(self) -> dict[str, Any]:
         """`cycle.test_budget`: team.yaml first, this product's block on top; a wrong value keeps the default."""
-        out: dict[str, Any] = {"full_runs": 0, "roles": list(TEST_BUDGET_DEFAULTS["roles"])}
+        out: dict[str, Any] = {"full_runs": 0, "roles": list(TEST_BUDGET_DEFAULTS["roles"]), "related_only": False}
         own = self.raw.get("cycle")
         for where, src in (("team.yaml", self.st.cycle.get("test_budget")), (f"{self.slug} product.yaml", own.get("test_budget") if isinstance(own, dict) else None)):
             if not isinstance(src, dict):
@@ -663,6 +717,12 @@ class Product:
                     out["roles"] = [x.strip() for x in r]
                 else:
                     log.warning("%s: cycle.test_budget.roles=%r is not a list of role names — ignored", where, r)
+            ro = src.get("related_only")
+            if ro is not None:
+                if isinstance(ro, bool):
+                    out["related_only"] = ro
+                else:
+                    log.warning("%s: cycle.test_budget.related_only=%r is not true/false — %s in use", where, ro, out["related_only"])
         return out
 
     @property
@@ -674,7 +734,7 @@ class Product:
         for where, src in (("team.yaml", self.st.cycle.get("heavy_runs")), (f"{self.slug} product.yaml", own.get("heavy_runs") if isinstance(own, dict) else None)):
             if not isinstance(src, dict):
                 continue
-            for k in ("deny", "queue", "roles"):
+            for k in ("deny", "queue", "roles", "priority"):
                 v = src.get(k)
                 if v is None:
                     continue
@@ -688,7 +748,10 @@ class Product:
                     out["busy"] = b
                 else:
                     log.warning("%s: cycle.heavy_runs.busy=%r is not \"refuse\" or \"run\" — %s in use", where, b, out["busy"])
-            for k, lo, hi in (("nice", 0, 19), ("wait_s", 0, 86400), ("slots", 1, 64), ("cpu_quota", 0, 6400), ("cpu_weight", 0, 10000)):
+            for k, lo, hi in (("nice", 0, 19), ("wait_s", 0, 86400), ("slots", 1, 64), ("cpu_quota", 0, 6400), ("cpu_weight", 0, 10000),
+                              ("priority_weight", 0, 10000), ("priority_slots", 1, 16), ("memory_max_mb", 0, 1048576),
+                              ("slice_memory_max_mb", 0, 1048576), ("mem_min_mb", 0, 1048576), ("mem_wait_s", 0, 3600),
+                              ("call_limit_s", 0, 590)):
                 v = src.get(k)
                 if v is None:
                     continue
@@ -763,6 +826,62 @@ class Product:
     def review_tests_cfg(self) -> dict[str, bool]:
         """`cycle.review_tests` (27.11): {skip_for_docs}, off by default."""
         return self.switches("review_tests", REVIEW_TESTS_DEFAULTS)
+
+    @property
+    def heavy_tests_cfg(self) -> dict[str, Any]:
+        """`cycle.heavy_tests`: team.yaml first, this product's block on top; a wrong value keeps the default."""
+        out: dict[str, Any] = {"cmd": "", "paths": [], "every_h": 24.0}
+        own = self.raw.get("cycle")
+        for where, src in (("team.yaml", self.st.cycle.get("heavy_tests")), (f"{self.slug} product.yaml", own.get("heavy_tests") if isinstance(own, dict) else None)):
+            if not isinstance(src, dict):
+                continue
+            if isinstance(src.get("cmd"), str):
+                out["cmd"] = src["cmd"].strip()
+            p = src.get("paths")
+            if p is not None:
+                if isinstance(p, list) and all(isinstance(x, str) and x.strip() for x in p):
+                    out["paths"] = [x.strip() for x in p]
+                else:
+                    log.warning("%s: cycle.heavy_tests.paths=%r is not a list of globs — ignored", where, p)
+            e = src.get("every_h")
+            if e is not None:
+                if isinstance(e, (int, float)) and not isinstance(e, bool) and 1 <= e <= 24 * 14:
+                    out["every_h"] = float(e)
+                else:
+                    log.warning("%s: cycle.heavy_tests.every_h=%r is not a number of hours in 1..336 — %s in use", where, e, out["every_h"])
+        return out
+
+    @property
+    def e2e_tests_cfg(self) -> dict[str, Any]:
+        """`cycle.e2e_tests`: team.yaml first, this product's block on top; a wrong value keeps the default."""
+        out: dict[str, Any] = {k: (list(v) if isinstance(v, list) else v) for k, v in E2E_TESTS_DEFAULTS.items()}
+        own = self.raw.get("cycle")
+        for where, src in (("team.yaml", self.st.cycle.get("e2e_tests")), (f"{self.slug} product.yaml", own.get("e2e_tests") if isinstance(own, dict) else None)):
+            if not isinstance(src, dict):
+                continue
+            for k in ("smoke_cmd", "full_cmd", "map"):
+                if isinstance(src.get(k), str):
+                    out[k] = src[k].strip()
+            p = src.get("smoke_paths")
+            if p is not None:
+                if isinstance(p, list) and all(isinstance(x, str) and x.strip() for x in p):
+                    out["smoke_paths"] = [x.strip() for x in p]
+                else:
+                    log.warning("%s: cycle.e2e_tests.smoke_paths=%r is not a list of globs — ignored", where, p)
+            e = src.get("every_h")
+            if e is not None:
+                if isinstance(e, (int, float)) and not isinstance(e, bool) and 1 <= e <= 24 * 14:
+                    out["every_h"] = float(e)
+                else:
+                    log.warning("%s: cycle.e2e_tests.every_h=%r is not a number of hours in 1..336 — %s in use", where, e, out["every_h"])
+            h = src.get("hours_utc")
+            if h is not None:
+                if (isinstance(h, list) and (not h or (len(h) == 2 and all(isinstance(x, int) and not isinstance(x, bool) and 0 <= x <= 24 for x in h)
+                                                       and h[0] % 24 != h[1] % 24))):
+                    out["hours_utc"] = list(h)
+                else:
+                    log.warning("%s: cycle.e2e_tests.hours_utc=%r is not [start, end] in hours 0..24 — %s in use", where, h, out["hours_utc"])
+        return out
 
     @property
     def node_cache_cfg(self) -> dict[str, bool]:

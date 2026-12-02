@@ -378,6 +378,50 @@ def test_a_chained_cycle_waits_for_the_script_that_took_the_product_lock_in_the_
     assert "New section" in (p.dir / "VISION.md").read_text(encoding="utf-8")
 
 
+def test_a_chained_cycle_runs_on_the_settings_the_script_wrote_in_the_window(tmp_path: Path, monkeypatch):
+    """30.11, ai-battles: the designer and the reviewer were moved to Opus by a script that took the product lock in
+    the window between two chained cycles; the next cycle waited for that lock and ran on the product.yaml it had read
+    BEFORE it — the edit took effect one cycle later than the operator was told."""
+    st, p, ids, r = _chain_setup(tmp_path, monkeypatch, 2, "    chain: true\n    chain_pause_s: 0\n    chain_lock_wait_s: 20\n")
+    seen_models: list[dict] = []
+    real = cli.Cycle
+
+    class Seen(real):
+        def __init__(self, st_, p_, *a, **k):
+            seen_models.append(dict(p_.raw.get("models") or {}))
+            super().__init__(st_, p_, *a, **k)
+    monkeypatch.setattr(cli, "Cycle", Seen)
+
+    def operator_script(_s):                                                 # the edit lands while the chained cycle waits for the lock
+        def hold():
+            with locks.product_cycle(st, p.slug, note="operator script") as free:
+                assert free
+                f = p.dir / "product.yaml"
+                f.write_text(f.read_text(encoding="utf-8") + "models:\n  reviewer: opus\n", encoding="utf-8")
+                started.set()
+                time.sleep(0.5)
+        started = threading.Event()
+        threading.Thread(target=hold, daemon=True).start()
+        assert started.wait(10)
+    monkeypatch.setattr(cli, "_chain_sleep", operator_script)
+    assert cli.main(["cycle", "--due"]) == 0
+    assert len(seen_models) == 2
+    assert seen_models[0].get("reviewer") != "opus" and seen_models[1].get("reviewer") == "opus"
+
+
+def test_a_product_yaml_broken_meanwhile_does_not_cost_the_cycle(tmp_path: Path, monkeypatch, caplog):
+    st, p, ids, r = _chain_setup(tmp_path, monkeypatch, 1)
+    real = C.load_product
+    before = real(st, p.slug)
+
+    def broken(st_, slug):                                                   # the read after the lock fails
+        raise ValueError("broken yaml")
+    monkeypatch.setattr(cli.C, "load_product", broken)
+    with caplog.at_level("WARNING"):
+        cli._run_cycles(st, cli.argparse.Namespace(cycle=None, dry_run=False, due=False, product=p.slug), [before], None, False)
+    assert len(_cycles(p)) == 1 and "cannot be read again after the product lock" in caplog.text
+
+
 # ------------------------------------------------------------------ writes from another process beside a running cycle
 
 WRITER = """
@@ -482,3 +526,80 @@ def test_obs_and_task_new_from_the_cli_pass_while_the_product_lock_is_held(tmp_p
         assert time.monotonic() - t0 < 5
     out = capsys.readouterr().out.split()
     assert out[0].startswith("OBS-") and out[1].startswith("T-") and _state(p, out[1])["state"] == "ready"
+
+
+# ------------------------------------------------------------------ the limit of the model the roles run on (30.11)
+
+FABLE, OPUS = "claude-fable-5-2", "opus"
+WEEK_AHEAD = 4_000_000_000.0          # a reset far in the future
+
+
+def _info(window: str, util: float, status: str = "allowed_warning", using: bool = False, resets: float = WEEK_AHEAD) -> dict:
+    wins = {"seven_day": {"utilization": min(util, 0.68), "resetsAt": resets, "status": "allowed"}}
+    wins[window] = {"utilization": util, "resetsAt": resets, "status": status}
+    return {"status": status, "resetsAt": resets, "rateLimitType": window, "overageStatus": "allowed", "isUsingOverage": using,
+            "unifiedWindows": wins}
+
+
+def test_a_run_leaves_the_limit_of_its_own_model(tmp_path: Path):
+    from team import billing
+    st = _settings(tmp_path)
+    billing.observe(st, _info("seven_day", 0.68), "dev-1", now=1000.0, model=OPUS)
+    billing.observe(st, _info("seven_day_overage_included", 0.97), "po-1", now=1001.0, model=FABLE)
+    s = billing.load(st)
+    assert s["utilization"] == 0.97 and s["run_id"] == "po-1"                       # the old fields: whatever ran last
+    assert billing.model_limits(st, OPUS, now=1002.0)["utilization"] == 0.68
+    assert billing.model_limits(st, FABLE, now=1002.0)["window"] == "seven_day_overage_included"
+    assert billing.model_limits(st, "sonnet", now=1002.0) is None                   # no run on it yet
+    assert billing.model_limits(st, FABLE, now=WEEK_AHEAD + 1) is None              # the window has reset: the figure is stale
+    billing.observe(st, None, "dev-2", now=1003.0, cost=0.5, model=OPUS)            # a run without limit info changes nothing
+    assert billing.model_limits(st, OPUS, now=1004.0)["run_id"] == "dev-1"
+
+
+def test_the_limit_of_a_model_the_executing_roles_do_not_run_on_does_not_stop_them(tmp_path: Path):
+    """29.11 19:42 UTC: the PO's dearer model stood at 97 % of its own window; the developers ran on another model at
+    68 % of the common one, and refill closed for the whole team because the PO's run was the last to finish."""
+    from team import billing
+    st = _settings(tmp_path)
+    billing.observe(st, _info("seven_day", 0.68), "dev-1", now=1000.0, model=OPUS)
+    billing.observe(st, _info("seven_day_overage_included", 0.97), "po-1", now=1001.0, model=FABLE)
+    off, on = flow.Config(max_utilization=0.9), flow.Config(max_utilization=0.9, limit_by_model=True)
+    assert "97%" in flow.allowed(st, off, [OPUS])                                   # as before: the last run decides
+    assert flow.allowed(st, on, [OPUS]) is None
+    why = flow.allowed(st, on, [OPUS, FABLE])
+    assert "97%" in why and FABLE in why                                            # a role on that model is still held
+    assert flow.allowed(st, on, ["sonnet"]) is None                                 # nothing known against the model
+    assert "97%" in flow.allowed(st, on)                                            # no models given: the old check
+    billing.observe(st, _info("seven_day_overage_included", 1.01, "rejected", using=True), "po-2", now=1002.0, model=FABLE)
+    assert "credits" in flow.allowed(st, off, [OPUS])
+    assert flow.allowed(st, on, [OPUS]) is None                                     # the credits are the PO's model's, not theirs
+    assert "credits" in flow.allowed(st, on, [FABLE])
+    billing.observe(st, _info("seven_day", 0.93), "dev-2", now=1003.0, model=OPUS)
+    assert "93%" in flow.allowed(st, on, [OPUS])                                    # their own limit holds them as before
+
+
+def test_role_models_follow_the_product_then_the_dispatcher(tmp_path: Path):
+    st = _settings(tmp_path)
+    shared = st.claude["models"]
+    got = flow.role_models(st, {"models": {"developer": OPUS, "po": FABLE}}, ["developer", "designer", "tester", "nobody"])
+    assert got[0] == OPUS and shared["designer"] in got and flow.DEFAULT_MODEL in got and FABLE not in got
+    assert len(got) == len(set(got))
+    assert flow.role_models(st, None, ["developer"]) == [shared["developer"]]
+
+
+def test_refill_goes_on_while_only_another_model_is_at_its_limit(tmp_path: Path):
+    for name, over, expect in (("as-before", {}, 1), ("by-model", {"limit_by_model": True}, 3)):
+        st = _settings(tmp_path / name, {"cycle": {"flow": {"refill": True, "max_utilization": 0.9, **over}}})
+        p = _product(st)
+        for i in range(3):
+            _task(p, "developer", f"task {i}")
+        dev = flow.role_models(st, p.raw, ["developer"])[0]
+        _billing(st, utilization=0.97, using_credits=False, run_id="po-1",
+                 by_model={FABLE: {"utilization": 0.97, "using_credits": False, "resets": WEEK_AHEAD},
+                           dev: {"utilization": 0.68, "using_credits": False, "resets": WEEK_AHEAD}})
+        r = LaneRunner()
+        _dev_files(r)
+        cyc = Cycle(st, p, r, "c1")
+        cyc.run(["execute"])
+        cyc.store.close()
+        assert len(r.calls) == expect, name

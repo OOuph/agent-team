@@ -29,6 +29,7 @@ from typing import Any
 
 import yaml
 
+from . import writer as writer_mod
 from . import balance, geo, gitops, hypothesis, playtest, prompts, prfacts, publish, replan, servicedeploy, standing, voice
 from .config import HYPOTHESIS_FROM_STAGE, Product, Settings, stage_index
 from .config import WORKTREES_DIRNAME
@@ -65,9 +66,13 @@ HEAVY_QUEUE_PROMPT = ("\n\n# HEAVY COMMANDS GO THROUGH `team-heavy` — ONLY {sl
                       "These commands are denied to you as typed:\n{rules}\n"
                       "Start them as `team-heavy <the same command>` — `team-heavy npm test`, `team-heavy npx vitest run tests/unit/x.test.ts`, "
                       "`team-heavy npm run sim:weapons`. The tool waits for a free place (up to {wait} minutes), then runs the command at low "
-                      "priority and gives you its output and exit code. Call it with the longest timeout your shell tool allows (600000 ms) "
-                      "or in the background: it may wait before it starts. {busy} Never start the work another way, and never run two "
+                      "priority and gives you its output and exit code. {how} {busy} Never start the work another way, and never run two "
                       "of them at once. The tests of your task ARE part of the task: a wait is not a reason to report without them.\n")
+HEAVY_HOW_OLD = "Call it with the longest timeout your shell tool allows (600000 ms) or in the background: it may wait before it starts."
+HEAVY_HOW_CALL = ("Call it in the foreground with the longest timeout your shell tool allows (600000 ms): it waits at most {lim} "
+                  "inside the call, then prints the output and the exit code. If the command is still running then, it exits 124 and "
+                  "names a job: run `team-heavy --wait <job>` to wait for the rest (the command keeps running meanwhile). Do not run "
+                  "it in the background, do not start it again and do not poll it another way.")
 HEAVY_BUSY_REFUSE = "Exit code 75 means no place came free — run the same `team-heavy` command again."
 HEAVY_BUSY_RUN = "It never refuses: when no place comes free in that time, your command starts all the same."
 TEST_BUDGET_PROMPT = ("\n\n# THE WHOLE TEST SUITE: AT MOST {times} IN THIS RUN (the server is shared: every whole run costs every other run minutes)\n"
@@ -76,6 +81,19 @@ TEST_BUDGET_PROMPT = ("\n\n# THE WHOLE TEST SUITE: AT MOST {times} IN THIS RUN (
                       "suite — `{cmd}` or its test part — at most {times}: at the end, when you believe the task is done. If it is red, fix "
                       "it and check the fix with the failing files only; do not repeat the whole suite after every fix. The dispatcher runs "
                       "the whole suite again on the merged commit before the review, so nothing reaches the players untested.\n")
+RELATED_ONLY_PROMPT = ("\n\n# RUN ONLY THE TESTS OF WHAT YOU TOUCHED — NEVER THE WHOLE SUITE\n"
+                       "Run the test files of the modules you changed and the files that import them, naming them on the command "
+                       "line: for Vitest `npx vitest related --run <the source files you changed>` or `npx vitest run <test files>`; "
+                       "for a browser test only the spec of the screen you changed. Do NOT run the whole suite (`{cmd}`, `npm test` "
+                       "and the like) and do not start tests in the background to wait for them: the dispatcher runs the whole "
+                       "suite on the merged commit, and a red result comes back to your task through the review with the failing "
+                       "files named. A related run that is red is yours to fix before you report done.\n")
+# `cycle.e2e_tests.map` (01.12, point Г): which browser specs belong to a screen, and that the smoke set and the whole
+# browser suite are the dispatcher's
+E2E_MAP_PROMPT = ("For browser tests the file `{map}` in the repository names the specs of every screen: run only the specs "
+                  "it lists for the screens you changed (with `--grep` for one test while you fix it). The smoke set of the "
+                  "main screens and, once a night, the whole browser suite are run by the dispatcher on the merged commit. "
+                  "A new spec you add goes into that file under its screen.\n")
 # `cycle.guards.no_name_kill`. 27.11 23:33 and 23:52 UTC, ai-battles: a designer's run stopped «its» server with
 # `pkill -f "dist/server/index.js"`, and later with `kill` of two PIDs that `pgrep -f "dist/server/index"` had printed. The
 # pattern matched the command lines of OTHER roles' runs (the role card in their arguments quotes that very path): one
@@ -115,7 +133,7 @@ WORKDIR_HEAVY_NAME = "node_modules"                      # removed wherever it l
 WORKDIR_KEEP = (WORKTREES_DIRNAME, "deploy", "onboarding")   # folders of data/work/<slug> that are not cycle folders: never swept
 WORKDIR_SWEPT_MARK = ".swept"                            # written into a swept cycle folder: the next sweeps skip it
 WORKDIR_SWEEP_MAX_S = 120.0                              # one sweep stops after this long; the rest waits for the next cycle
-CONTINUE_ROLES = ("developer", "designer")               # roles that work in a product repository checkout
+CONTINUE_ROLES = ("developer", "designer", "writer")               # roles that work in a product repository checkout
 INTERRUPTED = "interrupted"                               # result status of a run the dispatcher stopped: not a failed attempt for the replan counter
 WIP_WHY = {"timeout": "run stopped by the time limit, continues next cycle",          # text of the service commit, by reason
            "inactivity": "run stopped by the inactivity watchdog, continues next cycle",
@@ -282,7 +300,8 @@ def remove_named_dirs(root: Path, name: str = WORKDIR_HEAVY_NAME) -> list[Path]:
 
 
 def run_tests_for_review(repo_dir: Path, sha: str, dest: Path, test_cmd: str = "", lock: Any = None, full_log: Path | None = None,
-                         prepare: Any = None, timeout_s: int | None = None, wrap: list[str] | None = None) -> str:
+                         prepare: Any = None, timeout_s: int | None = None, wrap: list[str] | None = None,
+                         extra_cmds: list[str] | None = None) -> str:
     """Runs the repository's tests on `sha` in a writable clone (tests may write scratch files, #163) with no secrets in the
     environment; returns «command / exit code / output tail» for the reviewer's prompt. Without `repo.test_cmd`:
     `python3 -m unittest discover -s <dir>` for every top-level directory that holds test_*.py files. `lock`: the
@@ -306,6 +325,7 @@ def run_tests_for_review(repo_dir: Path, sha: str, dest: Path, test_cmd: str = "
         cmds = [f"python3 -m unittest discover -s {d}" for d in dirs]   # no -t: works without __init__.py
     if not cmds:
         return "(no tests found in the repository: no test_*.py files and no repo.test_cmd)"
+    cmds += list(extra_cmds or [])                     # `cycle.heavy_tests`: the heavy tests, a command of their own after the suite
     env = {k: v for k, v in os.environ.items() if not k.startswith(SECRET_ENV_PREFIXES)}
     env.update({"TEAM_PUBLISH_DRY_RUN": "1", "PYTHONDONTWRITEBYTECODE": "1"})
     out, full = [], []
@@ -330,6 +350,12 @@ def run_tests_for_review(repo_dir: Path, sha: str, dest: Path, test_cmd: str = "
         except OSError as exc:
             log.warning("full test output not kept in %s: %s", full_log, exc)
     return "\n\n".join(out)
+
+
+def command_passed(report: str, cmd: str) -> bool:
+    """`run_tests_for_review` output → did this one command run and exit with 0?"""
+    m = re.search(r"^\$ " + re.escape(cmd) + r"\nexit code: (\S+)$", report or "", re.M)
+    return bool(m) and m.group(1) == "0"
 
 
 def tests_passed(report: str) -> bool:
@@ -452,6 +478,9 @@ class Cycle:
     def draining(self) -> str | None:
         """A drain request stands (team/drain.py): nothing new is started in this cycle. Said once, as an event."""
         why = None if self.dry_run else self._drain()
+        if not why and not self.dry_run and self.p.guards_cfg.get("stop_drains"):
+            stop = self.stopped()             # `cycle.guards.stop_drains` (01.12): a STOP that came mid-cycle starts nothing new
+            why = f"stopped ({stop})" if stop else None
         if why and not self._drain_said:
             self._drain_said = True
             self.close_refill(f"drain requested ({why})")
@@ -503,13 +532,18 @@ class Cycle:
         if cfg["deny"]:
             out += HEAVY_RUNS_PROMPT.format(rules="\n".join(f"- `{d}`" for d in cfg["deny"]))
         if cfg["queue"]:
-            out += HEAVY_QUEUE_PROMPT.format(rules="\n".join(f"- `{d}`" for d in cfg["queue"]), wait=max(1, int(cfg["wait_s"]) // 60), slots=int(cfg["slots"]),
+            lim = int(cfg["call_limit_s"])
+            how = HEAVY_HOW_CALL.format(lim=f"{lim // 60} minutes" if lim >= 120 and lim % 60 == 0 else f"{lim} seconds") if lim else HEAVY_HOW_OLD
+            out += HEAVY_QUEUE_PROMPT.format(rules="\n".join(f"- `{d}`" for d in cfg["queue"]), wait=max(1, int(cfg["wait_s"]) // 60), slots=int(cfg["slots"]), how=how,
                                              busy=HEAVY_BUSY_RUN if cfg["busy"] == "run" else HEAVY_BUSY_REFUSE)
         return out
 
     def test_budget_prompt(self, role: str) -> str:
         """`cycle.test_budget`: the block that tells a role how often it may run the WHOLE test suite ("" = no rule)."""
         cfg = self.p.test_budget_cfg
+        if cfg["related_only"] and role in cfg["roles"] and self.p.test_cmd:
+            e2e_map = self.p.e2e_tests_cfg["map"]
+            return RELATED_ONLY_PROMPT.format(cmd=self.p.test_cmd) + (E2E_MAP_PROMPT.format(map=e2e_map) if e2e_map else "")
         n = int(cfg["full_runs"])
         if n <= 0 or role not in cfg["roles"] or not self.p.test_cmd:
             return ""
@@ -522,7 +556,13 @@ class Cycle:
         return {"TEAM_HEAVY_LOCK": str(self.st.data_dir / "locks" / "heavy.lock"), "TEAM_HEAVY_NICE": str(cfg["nice"]), "TEAM_HEAVY_WAIT_S": str(cfg["wait_s"]),
                 "TEAM_HEAVY_SLOTS": str(cfg["slots"]), "TEAM_HEAVY_BUSY": str(cfg["busy"]),
                 **({"TEAM_HEAVY_CPU_QUOTA": str(cfg["cpu_quota"])} if cfg["cpu_quota"] else {}),
-                **({"TEAM_HEAVY_CPU_WEIGHT": str(cfg["cpu_weight"])} if cfg["cpu_quota"] and cfg["cpu_weight"] else {})}
+                **({"TEAM_HEAVY_CPU_WEIGHT": str(cfg["cpu_weight"])} if cfg["cpu_quota"] and cfg["cpu_weight"] else {}),
+                **({"TEAM_HEAVY_PRIORITY": json.dumps(cfg["priority"]), "TEAM_HEAVY_PRIORITY_WEIGHT": str(cfg["priority_weight"]),
+                    "TEAM_HEAVY_PRIORITY_SLOTS": str(cfg["priority_slots"])} if cfg["priority"] and cfg["priority_weight"] else {}),
+                **({"TEAM_HEAVY_MEMORY_MAX_MB": str(cfg["memory_max_mb"])} if cfg["memory_max_mb"] else {}),
+                **({"TEAM_HEAVY_MEM_MIN_MB": str(cfg["mem_min_mb"]), "TEAM_HEAVY_MEM_WAIT_S": str(cfg["mem_wait_s"])} if cfg["mem_min_mb"] else {}),
+                **({"TEAM_HEAVY_CALL_LIMIT_S": str(cfg["call_limit_s"])} if cfg["call_limit_s"] else {}),
+                **({"TEAM_HEAVY_RUN_NAMED": "1"} if self.p.guards_cfg["end_run_tree"] else {})}
 
     def suite_tests(self, sha: str, dest: Path, full_log: Path | None = None) -> str:
         """`run_tests_for_review` for this product — in one of the server's places for heavy runs when the product queues
@@ -543,12 +583,138 @@ class Cycle:
             wrap, why = heavy_mod.scope_prefix(int(cfg["cpu_quota"]), weight=int(cfg["cpu_weight"]))     # the dispatcher's own suite shares the limit of the heavy runs
             if not wrap:
                 log.warning("%s: the test run on %s goes outside the shared processor limit: %s", self.p.slug, sha[:12], why)
+        heavy, why = self.heavy_tests_for(sha)
+        e2e = self.e2e_tests_for(sha)
+        extras = ([("heavy", heavy, why)] if heavy else []) + [e for e in e2e if e[1]]
         try:
-            return run_tests_for_review(self.p.repo_dir, sha, dest, self.p.test_cmd, lock=self.repo_lock, prepare=self.seed_node_modules,
-                                        timeout_s=self.review_tests_timeout(), full_log=full_log, wrap=wrap)
+            report = run_tests_for_review(self.p.repo_dir, sha, dest, self.p.test_cmd, lock=self.repo_lock, prepare=self.seed_node_modules,
+                                          timeout_s=self.review_tests_timeout(), full_log=full_log, wrap=wrap,
+                                          extra_cmds=[c for _, c, _ in extras] or None)
         finally:
             if fh is not None:
                 fh.close()
+        if heavy:
+            ok = command_passed(report, heavy)
+            self.store.event("review.heavy_tests", sha[:12], "dispatcher", {"why": why[:200], "passed": ok})
+            log.info("%s: the heavy tests ran on %s (%s): %s", self.p.slug, sha[:12], why, "green" if ok else "RED")
+        elif self.p.heavy_tests_cfg["cmd"]:
+            log.info("%s: the heavy tests are not run on %s: %s", self.p.slug, sha[:12], why)
+        for kind, cmd, w in e2e:
+            if cmd:
+                ok = command_passed(report, cmd)
+                self.store.event("review.e2e_tests", sha[:12], "dispatcher", {"kind": kind, "why": w[:200], "passed": ok})
+                log.info("%s: %s ran on %s (%s): %s", self.p.slug, kind, sha[:12], w, "green" if ok else "RED")
+            elif w != "off":
+                log.info("%s: %s is not run on %s: %s", self.p.slug, kind, sha[:12], w)
+        self.extra_tests_record(extras, report, sha)
+        return report
+
+    def extra_tests_file(self, kind: str) -> Path:
+        """The record of the last green run of one command apart from the suite: heavy.json, e2e_smoke.json, e2e_full.json."""
+        return self.st.data_dir / "cache" / "suite" / self.p.slug / f"{kind}.json"
+
+    def heavy_tests_file(self) -> Path:
+        return self.extra_tests_file("heavy")
+
+    def extra_tests_mark(self, kind: str, sha: str, at: datetime | None = None) -> None:
+        f = self.extra_tests_file(kind)
+        f.parent.mkdir(parents=True, exist_ok=True)
+        tmp = f.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"sha": sha, "at": (at or _now()).isoformat()}), encoding="utf-8")
+        tmp.replace(f)
+
+    def heavy_tests_mark(self, sha: str) -> None:
+        self.extra_tests_mark("heavy", sha)
+
+    def extra_tests_record(self, extras: list[tuple[str, str, str]], report: str, sha: str) -> None:
+        """Marks every extra command of this suite run that exited with 0 — each on its own: a red night run does not
+        cost the smoke its record."""
+        for kind, cmd, _ in extras:
+            if cmd and command_passed(report, cmd):
+                self.extra_tests_mark(kind, sha)
+
+    def _script_missing(self, cmd: str, sha: str) -> str:
+        """"" when `cmd` is not `npm run <script>` or the commit's package.json has that script; else why not."""
+        m = re.match(r"^npm run ([\w:.-]+)", cmd)
+        if not m:
+            return ""
+        try:
+            scripts = json.loads(gitops.git(self.p.repo_dir, "show", f"{sha}:package.json", check=False) or "{}").get("scripts") or {}
+        except ValueError:
+            scripts = {}
+        return "" if m.group(1) in scripts else f"package.json at {sha[:12]} has no script {m.group(1)}"
+
+    def _last_green(self, kind: str) -> tuple[str, datetime | None]:
+        try:
+            rec = json.loads(self.extra_tests_file(kind).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return "", None
+        return str(rec.get("sha") or ""), parse_ts(rec.get("at"))
+
+    def _changed_since(self, kind: str, sha: str, paths: list[str], name: str, what: str) -> tuple[bool, str]:
+        """(True, why) when the merges since the last green run of `kind` touched `paths` or that run is not in the history."""
+        last, _ = self._last_green(kind)
+        if not last:
+            return True, f"no green {name} run on record"
+        if not gitops.is_ancestor(self.p.repo_dir, last, sha):
+            return True, f"the last green {name} run ({last[:12]}) is not in the history of {sha[:12]}"
+        changed = [f for f in gitops.git(self.p.repo_dir, "diff", "--name-only", f"{last}..{sha}", check=False).splitlines() if f.strip()]
+        hit = [f for f in changed if writer_mod.matches(f, list(paths))]
+        if hit:
+            return True, f"{len(hit)} file(s) of {what} changed since {last[:12]}: {', '.join(hit[:3])}"
+        return False, f"nothing of {what} changed since {last[:12]} ({len(changed)} file(s) changed)"
+
+    def heavy_tests_for(self, sha: str) -> tuple[str, str]:
+        """`cycle.heavy_tests`: (the command to add to this suite run, why) — ("", why not). Added when the merges since the
+        last green heavy run touched `paths`, when that run is older than `every_h` hours, or when there was none; never
+        when the commit's package.json has no such script (the product has not split its tests yet)."""
+        cfg = self.p.heavy_tests_cfg
+        cmd = str(cfg["cmd"])
+        if not cmd:
+            return "", "off"
+        missing = self._script_missing(cmd, sha)
+        if missing:
+            return "", missing
+        last, at = self._last_green("heavy")
+        if not last and at is None:
+            return cmd, "no green heavy run on record"
+        if at is None or (_now() - at).total_seconds() >= float(cfg["every_h"]) * 3600:
+            return cmd, f"the last green heavy run is older than {cfg['every_h']:g} h"
+        hit, why = self._changed_since("heavy", sha, list(cfg["paths"]), "heavy", "heavy_tests.paths")
+        return (cmd if hit else ""), why
+
+    def e2e_tests_for(self, sha: str, now: datetime | None = None) -> list[tuple[str, str, str]]:
+        """`cycle.e2e_tests`: [(kind, command or "", why)] for "e2e_smoke" and "e2e_full" — the browser commands to add to this
+        suite run on the head. Smoke: the merges since its last green run touched `smoke_paths`, or there was none. Full:
+        its last green run is older than `every_h` hours and the hour is inside `hours_utc`."""
+        cfg = self.p.e2e_tests_cfg
+        now = now or _now()
+        out: list[tuple[str, str, str]] = []
+        cmd = str(cfg["smoke_cmd"])
+        if not cmd:
+            out.append(("e2e_smoke", "", "off"))
+        elif (missing := self._script_missing(cmd, sha)):
+            out.append(("e2e_smoke", "", missing))
+        else:
+            hit, why = self._changed_since("e2e_smoke", sha, list(cfg["smoke_paths"]), "smoke", "e2e_tests.smoke_paths")
+            out.append(("e2e_smoke", cmd if hit else "", why))
+        cmd = str(cfg["full_cmd"])
+        hours = list(cfg["hours_utc"])
+        if not cmd:
+            out.append(("e2e_full", "", "off"))
+        elif (missing := self._script_missing(cmd, sha)):
+            out.append(("e2e_full", "", missing))
+        elif hours and not (hours[0] <= now.hour < hours[1] if hours[0] < hours[1] else (now.hour >= hours[0] or now.hour < hours[1])):
+            out.append(("e2e_full", "", f"the hour {now.hour} UTC is outside {hours[0]}..{hours[1]}"))
+        else:
+            _, at = self._last_green("e2e_full")
+            if at is None:
+                out.append(("e2e_full", cmd, "no green full browser run on record"))
+            elif (now - at).total_seconds() >= float(cfg["every_h"]) * 3600:
+                out.append(("e2e_full", cmd, f"the last green full browser run is older than {cfg['every_h']:g} h"))
+            else:
+                out.append(("e2e_full", "", f"the last green full browser run was at {at.isoformat()[:16]}"))
+        return out
 
     def run_scope(self, run_id: str, env: dict[str, str] | None) -> tuple[str, dict[str, Any], dict[str, str] | None]:
         """`cycle.isolation`: (the unit of this run, what to pass to the runner, the run's environment). The run starts as
@@ -578,6 +744,12 @@ class Cycle:
                 bad = heavy_mod.set_slice_weight(name, int(w))
                 if bad:
                     log.warning("%s: %s: %s", self.p.slug, name, bad)
+        mem = int(self.p.heavy_runs_cfg["slice_memory_max_mb"])
+        if mem and not self.dry_run:                 # 01.12: all heavy runs together, so they cannot take the server's memory
+            bad = heavy_mod.set_slice_memory(mem)
+            self.store.event("heavy.memory_limit", self.cycle_id, "dispatcher", {"ok": not bad, "max_mb": mem, "why": bad[:200]})
+            log.log(logging.WARNING if bad else logging.INFO, "%s: memory of the heavy runs together: %d MB — %s", self.p.slug, mem,
+                    f"NOT in use: {bad}" if bad else "in use")
         if not quota:
             return None
         try:
@@ -614,7 +786,9 @@ class Cycle:
 
     def role_run(self, role: str, prompt: str, schema_name: str | None, *, cwd: Path, label: str, cap: float | None = None,
                  allowed_tools: list[str] | None = None, env_extra: dict[str, str] | None = None,
-                 max_turns: int | None = None, model: str | None = None, schema_obj: dict[str, Any] | None = None) -> RunResult | None:
+                 max_turns: int | None = None, model: str | None = None, schema_obj: dict[str, Any] | None = None,
+                 resume: tuple[str, float] | None = None) -> RunResult | None:
+        """`resume` = (session id, what that session has cost so far): the run continues that CLI session (Runner.run)."""
         self._tl.run_ok = False                                     # until a run really finished well (read by `seat_lane` for refill)
         if self.runner is None:
             log.error("no runner: %s skipped", label)
@@ -686,23 +860,31 @@ class Cycle:
                 unit, iso = "", {}
                 if self.p.isolation_cfg["enabled"] and not self.dry_run:
                     unit, iso, env = self.run_scope(run_id, env)
+                tree = bool(self.p.guards_cfg["end_run_tree"]) and not self.dry_run
                 try:
                     rr = self.runner.run(role, prompt, schema_obj or (schema(schema_name) if schema_name else None), max_usd=cap, cwd=cwd, model=str(model) if model else None,
                                          allowed_tools=allowed_tools, env_extra=env, run_dir=rd, run_id=run_id, max_turns=max_turns,
                                          timeout_s=int(limits["timeout_s"]), inactivity_s=int(limits["inactivity_s"]), **({"disallowed_tools": deny} if deny else {}),
-                                         **({"loop_repeats": int(guards["loop_repeats"])} if guards["loop"] else {}), **iso)
+                                         **({"loop_repeats": int(guards["loop_repeats"])} if guards["loop"] else {}), **iso,
+                                         **({"resume": resume[0], "resume_cost": float(resume[1])} if resume else {}),
+                                         **({"end_group": True} if tree else {}))
                 finally:
                     if unit:                      # whatever the run left behind — a server, a test runner, its heavy runs — ends with it
                         why = heavy_mod.stop_units(f"{unit}*")
                         if why:
                             log.warning("%s: run %s: what it left behind was not ended: %s", self.p.slug, run_id, why)
+                    if tree:                      # `cycle.guards.end_run_tree` (01.12): the heavy runs of this run end with it
+                        why = heavy_mod.stop_units(f"{heavy_mod.heavy_unit_prefix(run_id)}*")
+                        if why:
+                            log.warning("%s: run %s: its heavy runs were not ended: %s", self.p.slug, run_id, why)
         finally:
             with self._budget_lock:                                       # the spend is booked and the reservation dropped in one step
                 if rr is not None:
                     cost = rr.cost_usd if rr.cost_usd is not None else float(self.st.budget["unknown_cost_reserve_usd"])
                     self.store.book_spend(run_id, role, cost, rr.cost_usd is not None)
                 self._reserved.pop(run_id, None)
-        for kind in billing.observe(self.st, rr.limit_info, run_id, notify=billing.owner_notify(), cost=cost):
+        for kind in billing.observe(self.st, rr.limit_info, run_id, notify=billing.owner_notify(), cost=cost,
+                                    model=model or flow_mod.role_models(self.st, self.p.raw, [role])[0]):
             self.store.event(f"billing.{kind}", self.p.slug, "dispatcher", {"run": run_id, "line": billing.status_line(self.st)})
         rec = {"run_id": run_id, "role": role, "ok": rr.ok, "error": rr.error, "cost_usd": cost, "cost_reported": rr.cost_usd is not None,
                "num_turns": rr.num_turns, "duration_s": round(rr.duration_s, 1), "session_id": rr.session_id,
@@ -834,6 +1016,10 @@ class Cycle:
 
     REFILL_FAILURES_MAX = 3               # `refill_keep_on_failure`: failed runs of one cycle after which refill closes all the same
 
+    def exec_models(self) -> list[str]:
+        """The models of the roles that take tasks in the execute phase: whose limit `cycle.flow.limit_by_model` looks at."""
+        return flow_mod.role_models(self.st, self.p.raw, EXEC_ROLES)
+
     def refill_open(self) -> bool:
         """May a seat that finished its task take one more in this execute phase? Only in a parallel cycle with
         `cycle.flow.refill`, while the phase is younger than `refill_min`, nothing stopped the product, the last run of
@@ -849,7 +1035,7 @@ class Cycle:
             if now >= (getattr(self, "_refill_hard", None) or self._refill_last or self._refill_deadline):
                 why = f"the execute phase is older than cycle.flow.refill_idle_max_min ({self.flow.refill_idle_max_min:g} min)"
             else:
-                why = self.stopped() or flow_mod.allowed(self.st, self.flow)
+                why = self.stopped() or flow_mod.allowed(self.st, self.flow, self.exec_models())
         elif now >= (self._refill_last or self._refill_deadline):
             why = f"the execute phase is older than cycle.flow.refill_max_min ({self.flow.refill_max_min:g} min)"
         elif now >= self._refill_deadline and not self.lanes.gate.in_flight(LANE_REVIEW) and not (
@@ -859,7 +1045,7 @@ class Cycle:
             why = (f"the execute phase is older than cycle.flow.refill_min ({self.flow.refill_min:g} min) and no review is running"
                    + (" and no other seat is at work" if self.flow.refill_while_running else ""))
         else:
-            why = self.stopped() or flow_mod.allowed(self.st, self.flow)
+            why = self.stopped() or flow_mod.allowed(self.st, self.flow, self.exec_models())
         if why:
             self.close_refill(why)
             return False
@@ -947,7 +1133,7 @@ class Cycle:
             return False, "the execute phase did not finish"
         if not self.n_executed:
             return False, "this cycle carried no task through"
-        why = flow_mod.allowed(self.st, self.flow)
+        why = flow_mod.allowed(self.st, self.flow, self.exec_models())
         if why:
             return False, why
         waiting = self.work_waiting()
@@ -1951,6 +2137,19 @@ class Cycle:
         with self._po_lock:
             self._triage(cut_for)
 
+    PO_SESSION_MAX_AGE_S = 3000           # the prompt cache lives an hour from its last use; an older session is not continued
+
+    def po_session(self) -> dict[str, Any] | None:
+        """The PO's CLI session of this cycle that a step after a merged task may continue (`cycle.po_prompt.after_session`):
+        {id, cost, at, mono}, or None — the key is off, no PO run of this cycle left one, or it is older than the cache."""
+        sess = getattr(self, "_po_session", None)
+        if not sess or not self.p.po_prompt_cfg.get("after_session") or self.dry_run:
+            return None
+        if time.monotonic() - float(sess["mono"]) > self.PO_SESSION_MAX_AGE_S:
+            log.info("%s: the PO session %s is older than %d s: not continued", self.p.slug, sess["id"], self.PO_SESSION_MAX_AGE_S)
+            return None
+        return sess
+
     def _triage(self, cut_for: dict[str, Any] | None = None) -> None:
         from . import deputy
         if cut_for is None:
@@ -2010,12 +2209,13 @@ class Cycle:
         latest = self.p.dir / "metrics" / "latest.md"
         gsc_md = self.p.dir / "metrics" / "gsc.md"               # owner 10.11: Search Console next to the log metrics
         seen_upto = runprofile.last_event_id(self.store)         # what this prompt can include; reviews go on writing beside it
+        built = utcnow()                                         # what a later step in the same session counts «changed since» from
         prompt = prompts.po_prompt(self.p, self.store, cycle_id=self.cycle_id, observations=new_obs[:25], questions=qs,
                                    metrics_md=(latest.read_text(encoding="utf-8") if latest.exists() else "")
                                    + ("\n\n" + gsc_md.read_text(encoding="utf-8")[:3000] if gsc_md.exists() else ""),
                                    spent_today=self.store.spent_today(), cap=self.p.daily_cap,
                                    max_ready=max_ready, idle=idle, dev_idle=dev_idle,
-                                   channel_caps=self.channel_caps(), stuck_md=stuck_md, queue_md=queue_md)
+                                   channel_caps=self.channel_caps(), stuck_md=stuck_md, queue_md=queue_md, after=cut_for)
         if dev_wake:
             self.mark_dev_idle()
         work = self.p.work_dir / self.cycle_id / "po"
@@ -2023,7 +2223,34 @@ class Cycle:
         if max_ready > int(po_schema["properties"]["ready_tasks"].get("maxItems") or 0):
             po_schema["properties"]["ready_tasks"]["maxItems"] = max_ready      # the schema's own limit is the default of three
         label = "po" if cut_for is None else f"po-after-{cut_for['id']}"
-        rr = self.role_run("po", prompt, "po-decision", cwd=work, label=label, cap=2.0, allowed_tools=[], max_turns=8, schema_obj=po_schema)
+        rr = None
+        sess = self.po_session() if cut_for is not None else None
+        if sess:
+            # `cycle.po_prompt.after_session`: the step after a merged task continues the PO's session of this cycle — it
+            # gets what changed since, the rest is read from the prompt cache of the earlier run
+            step = prompts.po_after_prompt(self.p, self.store, cycle_id=self.cycle_id, after=cut_for, since=sess["at"],
+                                           observations=new_obs[:25], questions=qs, spent_today=self.store.spent_today(),
+                                           cap=self.p.daily_cap, max_ready=max_ready, stuck_md=stuck_md, queue_md=queue_md)
+            log.info("%s: %s continues the PO session %s of this cycle (%d chars instead of %d)", self.p.slug, label, sess["id"],
+                     len(step), len(prompt))
+            rr = self.role_run("po", step, "po-decision", cwd=work, label=label, cap=2.0, allowed_tools=[], max_turns=8,
+                               schema_obj=po_schema, resume=(sess["id"], sess["cost"]))
+            if rr is not None and rr.ok and rr.structured:
+                self._po_session = {"id": rr.session_id or sess["id"], "cost": sess["cost"] + float(rr.cost_usd or 0.0), "at": built,
+                                    "mono": time.monotonic()}
+                self.store.event("po.session_step", self.cycle_id, "dispatcher", {"label": label, "session": sess["id"], "chars": len(step),
+                                                                                 "full_chars": len(prompt), "cost_usd": rr.cost_usd})
+            else:
+                log.warning("%s: %s: the step in the PO session %s gave no decision (%s): the whole prompt goes in a run of its own",
+                            self.p.slug, label, sess["id"], getattr(rr, "error", None) or "no run")
+                self.store.event("po.session_lost", self.cycle_id, "dispatcher", {"label": label, "session": sess["id"],
+                                                                                 "error": str(getattr(rr, "error", None) or "no run")[:300]})
+                self._po_session = None
+                rr, label = None, label + "-full"
+        if rr is None:
+            rr = self.role_run("po", prompt, "po-decision", cwd=work, label=label, cap=2.0, allowed_tools=[], max_turns=8, schema_obj=po_schema)
+            if rr is not None and rr.ok and rr.structured and rr.session_id and self.p.po_prompt_cfg.get("after_session"):
+                self._po_session = {"id": rr.session_id, "cost": float(rr.cost_usd or 0.0), "at": built, "mono": time.monotonic()}
         if rr is not None:                                       # a run profile written while the PO ran is shown to it next time
             self.store.event(runprofile.PO_SEEN_EVENT, self.cycle_id, "dispatcher", {"upto": seen_upto})
         if rr is None or not (rr.ok and rr.structured):
@@ -2902,13 +3129,21 @@ class Cycle:
         """The task's own checkout and its branch (created, reused, or taken over from the layout before 21.11, where
         `task/<id>` was checked out in the clone itself). Under the repository lock: it fetches and may move the clone."""
         wt = self.p.worktree_dir(t["id"])
+        inherit: list[str] = []
+        if start_point is None and self.p.escalation_cfg["continue_branch"]:
+            # 01.12 (ai-battles T-1146): the PO cut a stuck task into slices that «continue the branch», yet each slice
+            # started from main with nothing ahead, and the PO wrote «git merge task/T-1146» into its scope by hand
+            inherit = [f"task/{x}" for x in replan.predecessors(t)]
+        merged: list[str] = []
         with self.repo_lock:
             fresh = not wt.exists()
-            branch = gitops.start_task_worktree(self.p.repo_dir, wt, t["id"], self.p.repo_branch, start_point=start_point)
+            branch = gitops.start_task_worktree(self.p.repo_dir, wt, t["id"], self.p.repo_branch, start_point=start_point,
+                                                inherit=inherit, inherited=merged)
         self.seed_node_modules(wt)                    # 27.11: a ready node_modules instead of the role's own `npm ci` (no-op when off or present)
         if fresh:
             self.store.event("worktree.created", t["id"], "dispatcher", {"path": str(wt), "branch": branch,
-                                                                         "ahead": gitops.commits_ahead(wt, self.p.repo_branch)})
+                                                                         "ahead": gitops.commits_ahead(wt, self.p.repo_branch),
+                                                                         **({"inherited": merged} if inherit else {})})
         return wt, branch
 
     def merge_conflict_back(self, t: dict[str, Any], exc: gitops.MergeConflict, role: str, run_id: str, *, rerun: bool = False) -> None:
@@ -2963,10 +3198,13 @@ class Cycle:
             self.store.save_task(t)
             return False
         cfg = self.replan_cfg()
-        what = replan.needs_attention(self.store, t, int(cfg["threshold"]), own_first=self.p.escalation_cfg["successor_runs"])
+        esc = self.p.escalation_cfg
+        fresh = bool(self.p.guards_cfg.get("stuck_progress_aware"))     # 02.12: after an unsplit the goal's count starts again
+        what = replan.needs_attention(self.store, t, int(cfg["threshold"]), own_first=esc["successor_runs"], split_ends=esc["split_own_count"],
+                                      since_unsplit=fresh)
         if what is None:
             return False
-        n = replan.chain_failures(self.store, t, own_first=self.p.escalation_cfg["successor_runs"])
+        n = replan.chain_failures(self.store, t, own_first=esc["successor_runs"], split_ends=esc["split_own_count"], since_unsplit=fresh)
         if what == "replan":
             self.store.transition(t["id"], "blocked", "dispatcher", f"stuck: {n} failed attempts on this goal; the PO replans it with 3 alternatives",
                                   force=True, assignee_run=None, replan={"state": "asked", "at": utcnow(), "failures": n})
@@ -3100,6 +3338,15 @@ class Cycle:
                 return self.exec_developer(t, run_id)
             if role == "designer":                    # owner 20.11: same path as the developer, its own card and model
                 return self.exec_developer(t, run_id, role="designer")
+            if role == "writer":                      # owner 30.11: the developer's path, its own card, and the editor (team/writer.py)
+                if writer_mod.settings(self.p) is None:
+                    self.store.transition(t["id"], "blocked", "dispatcher", "no writer: this product has no `writer:` block in product.yaml",
+                                          force=True, assignee_run=None)
+                    self.store.ask(from_="dispatcher", to="po", question=f"Task {t['id']} is for the writer, and this product has no writer "
+                                   "(no `writer:` block in product.yaml). Give the task to another role, or ask the operator to add the "
+                                   "writer with its guide and glossary.", task_id=t["id"], blocks=[t["id"]])
+                    return True
+                return self.exec_developer(t, run_id, role="writer")
             if role == "game-designer":
                 return self.exec_game_designer(t, run_id)
             if role == "tester":                      # slice 6: a load task — the tester plays N clients against a threshold
@@ -3241,7 +3488,8 @@ class Cycle:
         """Answered questions this task was stopped on, oldest first — for the role's prompt. Empty while the switch is off."""
         if not (self.p.escalation_cfg["needs_context"] or self.p.escalation_cfg["review_exit"]):
             return []
-        qs = [q for q in self.store.questions(["answered"]) if t["id"] in (q.get("blocks") or []) or q.get("task") == t["id"]]
+        qs = [q for q in self.store.questions(["answered"]) if (t["id"] in (q.get("blocks") or []) or q.get("task") == t["id"])
+              and not q.get("revoked")]                  # 01.12: a split answer the owner rolled back (team/unsplit.py) is no decision
         return sorted(qs, key=lambda q: str(q.get("answered") or ""))
 
     def exec_developer(self, t: dict[str, Any], run_id: str, role: str = "developer") -> bool:
@@ -3265,6 +3513,9 @@ class Cycle:
                                           budget_s=int(self.p.run_limits(role)["timeout_s"]), continuation=self.continuation_context(t, repo),
                                           conflict=conflict, base=self.p.repo_branch, port=port, answers=self.task_answers(t), refs=self.task_refs_block(t))
         prompt += taskcheck.developer_note(t.get("after_deploy") or [])       # set only with `cycle.escalation.task_checks` (pack 2)
+        wcfg = writer_mod.settings(self.p) if role == "writer" else None
+        if wcfg is not None:
+            prompt += writer_mod.prompt_block(self.p, repo, wcfg)
         cap = float(t.get("budget_usd") or self.st.budget["max_usd_per_run"])
         try:
             head_before = gitops.head(repo)           # did the run itself add a commit? (`same_unmet`: stuck or moving on)
@@ -3315,7 +3566,7 @@ class Cycle:
             self.store.ask(from_="developer", to="po", question=str(res.get("question") or res.get("summary"))[:1200], task_id=t["id"])
             return True
         if res.get("status") == "partial":
-            if repeated_partial(t, res):
+            if repeated_partial(t, res, bool(self.p.guards_cfg.get("stuck_progress_aware"))):
                 # the same partial twice in a row = the task is stuck, not progressing (release-radar T-0033 burned three cycles
                 # on a report that did not exist); the PO re-scopes or closes it
                 self.store.transition(t["id"], "blocked", "dispatcher", "partial repeated with the same summary: stuck", force=True, assignee_run=None)
@@ -3381,12 +3632,102 @@ class Cycle:
                 return True
             self.store.transition(t["id"], "ready", "dispatcher", note, force=True, attempts=attempts, assignee_run=None)
             return True
+        if wcfg is not None and not self.writer_gate(t, repo, branch, run_id, wcfg, port):
+            return True                                 # the editor sent it to the PO, or the writer stepped outside its files
         if self.p.repo_mode == "pr":
             return self.release_as_pull_request(t, repo, res)
         if self.review_first(t):
             return self.hold_for_review(t, repo)
         self.merge_task(t, repo, role, run_id)
         return True
+
+    def writer_gate(self, t: dict[str, Any], repo: Path, branch: str, run_id: str, cfg: dict[str, Any], port: int | None) -> bool:
+        """The writer's texts before the review (owner 30.11, team/writer.py). True: go on to the review and the merge.
+        False: the task was given to the PO (files outside `writer.texts`, the editor rejected, a revision failed) or put
+        back to ready (an editor or a revision run that gave nothing)."""
+        def to_po(note: str, question: str) -> bool:
+            self.store.transition(t["id"], "blocked", "dispatcher", note[:300], force=True, assignee_run=None)
+            self.store.ask(from_="writer", to="po", question=question[:1200], task_id=t["id"], blocks=[t["id"]])
+            return False
+
+        def back(note: str) -> bool:
+            self.store.transition(t["id"], "ready", "dispatcher", note[:300], force=True, assignee_run=None)
+            return False
+
+        guide = writer_mod._read(repo, str(cfg.get("guide") or ""), writer_mod.GUIDE_CHARS)
+        prev: list[str] | None = None
+        rounds = int(cfg["rounds"])
+        for round_no in range(1, rounds + 1):
+            files = gitops.changed_files(repo, self.p.repo_branch)
+            out = writer_mod.outside(files, cfg["texts"])
+            if out:
+                log.warning("%s: %s: the writer changed files outside writer.texts: %s", self.p.slug, t["id"], out[:8])
+                self.store.event("writer.outside", t["id"], "dispatcher", {"files": out[:20], "texts": cfg["texts"]})
+                return to_po(f"the writer changed files outside writer.texts: {', '.join(out[:5])}",
+                             f"Task {t['id']}: the writer changed files that are not texts ({', '.join(out[:8])}); the writer may change "
+                             f"only {', '.join(cfg['texts'])}. Give the code part to the developer, or widen `writer.texts` in product.yaml.")
+            if not cfg["editor"]:
+                return True
+            names = [f for f in writer_mod.texts(files, cfg["texts"]) if (repo / f).is_file()][: writer_mod.TEXTS_MAX]
+            if not names:
+                log.info("%s: %s: the writer's branch changes no text the editor reads", self.p.slug, t["id"])
+                return True
+            drafts = [(f, writer_mod._read(repo, f, writer_mod.TEXT_CHARS)) for f in names]
+            prompt = writer_mod.editor_prompt(self.p, t, drafts, guide, writer_mod.read_lessons(self.p), round_no, rounds, prev)
+            work = self.p.work_dir / self.cycle_id / f"writer-editor-{t['id']}-{round_no}"
+            rr = self.role_run("editor", prompt, "editor-review", cwd=work, label=f"editor-{t['id']}-{round_no}", cap=float(cfg["editor_cap"]),
+                               max_turns=16, model=str(cfg.get("editor_model") or "") or None)
+            if rr is None or not (rr.ok and rr.structured):
+                log.warning("%s: %s: the editor run gave no review in round %d", self.p.slug, t["id"], round_no)
+                return back(f"the editor run gave no review in round {round_no}: {getattr(rr, 'error', None) or 'no run'}")
+            verdicts = {str(r.get("draft")): r for r in rr.structured.get("reviews") or []}
+            lessons = [ls for r in verdicts.values() for ls in (r.get("lessons") or [])][: writer_mod.MAX_LESSONS_PER_REVIEW]
+            if lessons:
+                writer_mod.add_lessons(self.p, lessons, "editor")
+            from . import editorial
+            for name in names:
+                r = verdicts.get(name) or {}
+                editorial.record_score(self.st, {"product": self.p.slug, "task": t["id"], "channel": "site", "round": round_no, "role": "writer",
+                                                 "verdict": r.get("verdict") or "none", "scores": r.get("scores") or {},
+                                                 "mean": editorial.mean_score(r.get("scores") or {}), "issues": r.get("issues") or []})
+            got = {n: str((verdicts.get(n) or {}).get("verdict") or "none") for n in names}
+            self.store.event("writer.editor", t["id"], "editor", {"round": round_no, "verdicts": got,
+                                                                  "summary": str(rr.structured.get("summary") or "")[:300]})
+            issues = [f"{n}: {i}" for n in names for i in ((verdicts.get(n) or {}).get("issues") or [])]
+            if all(v == "approve" for v in got.values()):
+                for n in names:
+                    p = repo / n
+                    p.write_text(writer_mod.mark_approved(p.read_text(encoding="utf-8")), encoding="utf-8")
+                gitops.git(repo, "add", "--", *names)
+                if gitops.dirty_tracked(repo):
+                    gitops.git(repo, "commit", "-q", "-m", f"{t['id']}: editor approved {len(names)} text(s) (round {round_no})")
+                log.info("%s: %s: the editor approved %d text(s) in round %d", self.p.slug, t["id"], len(names), round_no)
+                self.store.add_result(t["id"], {"run_id": run_id, "status": "done", "summary": f"editor approved {len(names)} text(s) in round {round_no}",
+                                                 "commit": gitops.head(repo)})
+                return True
+            if any(v not in ("approve", "revise") for v in got.values()) or round_no >= rounds:
+                return to_po(f"the editor did not approve the writer's texts (round {round_no}): {', '.join(f'{n} {v}' for n, v in got.items())}"[:300],
+                             f"Task {t['id']}: the editor did not approve the writer's texts in round {round_no} of {rounds} "
+                             f"({', '.join(f'{n}: {v}' for n, v in got.items())}). The editor's issues: " + "; ".join(issues[:8])
+                             + " Re-scope the task (other data, another angle) or close it.")
+            # revise: one more run of the writer with exactly these issues, in the same checkout
+            prev = issues
+            wprompt = prompts.developer_prompt(self.p, t, repo, branch, t.get("results") or [], None, role="writer",
+                                               budget_s=int(self.p.run_limits("writer")["timeout_s"]), base=self.p.repo_branch, port=port,
+                                               answers=self.task_answers(t), refs=self.task_refs_block(t))
+            wprompt += writer_mod.prompt_block(self.p, repo, cfg, editor_issues=issues)
+            rr2 = self.role_run("writer", wprompt, "task-result", cwd=repo, label=f"writer-{t['id']}-rev{round_no}",
+                                cap=float(t.get("budget_usd") or self.st.budget["max_usd_per_run"]),
+                                allowed_tools=["Bash", "Read", "Edit", "Write", "Glob", "Grep"], env_extra={RUN_PORT_ENV: str(port)} if port else None)
+            if rr2 is None or not (rr2.ok and rr2.structured):
+                return back(f"the writer's revision after the editor gave no result: {getattr(rr2, 'error', None) or 'no run'}")
+            res2 = self.context_result(rr2.structured)
+            res2["run_id"] = f"{run_id}-rev{round_no}"
+            res2["commit"] = gitops.head(repo)
+            self.store.add_result(t["id"], res2)
+            if res2.get("status") != "done":
+                return back(f"the writer's revision after the editor came back {res2.get('status')}: {_short_text(res2.get('summary'), 200)}")
+        return False
 
     def merge_task(self, t: dict[str, Any], repo: Path | None, role: str, run_id: str, *, reviewed: str = "") -> bool:
         """task/<id> → the base branch, push, deploy. `reviewed` (rework slice 5): the task passed its review BEFORE the
@@ -5056,12 +5397,27 @@ def partial_streak(t: dict[str, Any]) -> int:
     return n
 
 
-def repeated_partial(t: dict[str, Any], res: dict[str, Any]) -> bool:
-    """True when the previous recorded result was also partial with the same summary (first 200 chars) or the same frictions."""
+def _run_started(run_id: Any) -> str | None:
+    """`20261201T2215-exec-T-1146` → `2026-12-01T22:15` (UTC, the dispatcher's run ids); None for a run id without a time."""
+    m = re.match(r"(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})", str(run_id or ""))
+    return f"{m[1]}-{m[2]}-{m[3]}T{m[4]}:{m[5]}" if m else None
+
+
+def repeated_partial(t: dict[str, Any], res: dict[str, Any], progress_aware: bool = False) -> bool:
+    """True when the previous recorded result was also partial with the same summary (first 200 chars) or the same frictions.
+    `progress_aware` (guards.stuck_progress_aware): a run that moved the branch is not stuck, and results from before an
+    owner's rollback of the split (`t["unsplit"]["at"]`) are not compared."""
     prev = [r for r in (t.get("results") or []) if r.get("status") in ("partial", "blocked")]
+    if progress_aware:
+        since = str((t.get("unsplit") or {}).get("at") or "")[:16]
+        if since:
+            prev = [r for r in prev if (_run_started(r.get("run_id")) or since) >= since]
     if not prev:
         return False
     last = prev[-1]
+    if progress_aware and (res.get("wip_commit") or (not res.get("no_new_commit") and res.get("commit") and res.get("commit") != last.get("commit"))):
+        log.info("stuck guard: %s moved the branch (%s → %s): not stuck", res.get("run_id"), last.get("commit"), res.get("commit") or res.get("wip_commit"))
+        return False
     k_old = {str(f.get("kind")) for f in (last.get("friction") or []) if isinstance(f, dict) and f.get("kind")}
     k_new = {str(f.get("kind")) for f in (res.get("friction") or []) if isinstance(f, dict) and f.get("kind")}
     # a shared friction category on two consecutive attempts = stuck (T-0024); `environment` is ignored when other kinds are present,
@@ -5138,7 +5494,7 @@ def closed_twin(closed: list[dict[str, Any]], rt: dict[str, Any]) -> dict[str, A
 
 SLOT_ROLES = ("marketer",)                 # roles whose task with a start moment is a slot (one post per channel and moment)
 ROLE_ALIASES = {"artist": "designer"}      # words products use for a role → the role's name (owner 26.11: a task for the «artist»)
-EXEC_ROLES = ("developer", "designer", "game-designer", "tester", "marketer", "analyst")   # roles `execute_task` can run
+EXEC_ROLES = ("developer", "designer", "game-designer", "tester", "marketer", "analyst", "writer")   # roles `execute_task` can run
 
 
 def canonical_role(role: Any) -> str:

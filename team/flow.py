@@ -34,7 +34,7 @@ import logging
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable
 
 log = logging.getLogger("team.flow")
 
@@ -81,7 +81,11 @@ DEFAULTS: dict[str, Any] = {
     "chain_lock_wait_s": 120,     # the next chained cycle waits this long for whoever took the product lock in that window
     "max_utilization": 1.0,       # share of the subscription's weekly window above which refill and chain are off (0.05..1.0)
     "on_credits": False,          # true = refill and chain also while the team runs on bought credits (real money)
+    "limit_by_model": False,      # true = the two checks above read the limit of the models the executing roles run on,
+                                  # not what the last run of ANY model left (29.11: the dearer model of the PO stood at 97 %
+                                  # of its own window and closed refill for developers on another model at 68 %)
 }
+DEFAULT_MODEL = "sonnet"          # what the runner takes when neither the product nor the dispatcher names a model
 GIT_TIMEOUT_S = 10                # `git rev-parse HEAD` of the dispatcher checkout, between two chained cycles
 
 
@@ -108,6 +112,7 @@ class Config:
     chain_lock_wait_s: float = 120.0
     max_utilization: float = 1.0
     on_credits: bool = False
+    limit_by_model: bool = False
 
     def describe(self) -> str:
         parts = []
@@ -118,7 +123,8 @@ class Config:
             parts.append(f"up to {self.chain_max} cycles back to back while work waits")
         if not parts:
             return "one task per seat per cycle, a pause between cycles (cycle.flow is off)"
-        limit = f"; off above {self.max_utilization:.0%} of the weekly limit" + ("" if self.on_credits else " and on credits")
+        limit = (f"; off above {self.max_utilization:.0%} of the weekly limit" + ("" if self.on_credits else " and on credits")
+                 + (" (by the model of the executing roles)" if self.limit_by_model else ""))
         return "; ".join(parts) + limit
 
 
@@ -177,23 +183,51 @@ def settings(team_cycle: dict[str, Any] | None, product_raw: dict[str, Any] | No
                  chain_pause_s=_num(raw["chain_pause_s"], float(DEFAULTS["chain_pause_s"]), 0, 600, pre + "chain_pause_s"),
                  chain_lock_wait_s=_num(raw["chain_lock_wait_s"], float(DEFAULTS["chain_lock_wait_s"]), 0, 3600, pre + "chain_lock_wait_s"),
                  max_utilization=_num(raw["max_utilization"], float(DEFAULTS["max_utilization"]), 0.05, 1.0, pre + "max_utilization"),
-                 on_credits=_bool(raw["on_credits"], bool(DEFAULTS["on_credits"]), pre + "on_credits"))
+                 on_credits=_bool(raw["on_credits"], bool(DEFAULTS["on_credits"]), pre + "on_credits"),
+                 limit_by_model=_bool(raw["limit_by_model"], False, pre + "limit_by_model"))
     log.debug("%s: flow: %s", slug, cfg.describe())
     return cfg
 
 
-def allowed(st: Any, cfg: Config) -> str | None:
-    """None while extra work (refill, chain) may start; else the reason it may not. Reads data/billing.json — the state
-    the last finished run of any product left there (team/billing.py); no state yet = nothing is known against it."""
-    from . import billing
-    s = billing.load(st)
+def role_models(st: Any, raw: dict[str, Any] | None, roles: Iterable[str]) -> list[str]:
+    """The models `roles` run on in this product, in the order of `roles`, each once: product.yaml `models`, else the
+    dispatcher's `claude.models`, else the runner's default — the same order the run itself resolves it in."""
+    own = (raw or {}).get("models") or {}
+    shared = (getattr(st, "claude", None) or {}).get("models") or {}
+    out: list[str] = []
+    for role in roles:
+        m = str(own.get(role) or shared.get(role) or DEFAULT_MODEL)
+        if m not in out:
+            out.append(m)
+    return out
+
+
+def _over(s: dict[str, Any], cfg: Config, who: str = "") -> str | None:
     if s.get("using_credits") and not cfg.on_credits:
-        return "the team runs on bought credits (cycle.flow.on_credits is false)"
+        return f"the team runs on bought credits{who} (cycle.flow.on_credits is false)"
     util = s.get("utilization")
     # at 100 % the CLI switches to credits by itself, so a ceiling of 1.0 means «no ceiling»: `using_credits` is the stop there
     if cfg.max_utilization < 1.0 and isinstance(util, (int, float)) and not isinstance(util, bool) and util >= cfg.max_utilization:
-        return f"the weekly limit of the subscription is at {util:.0%}, cycle.flow.max_utilization is {cfg.max_utilization:.0%}"
+        return f"the weekly limit of the subscription is at {util:.0%}{who}, cycle.flow.max_utilization is {cfg.max_utilization:.0%}"
     return None
+
+
+def allowed(st: Any, cfg: Config, models: Iterable[str] | None = None) -> str | None:
+    """None while extra work (refill, chain) may start; else the reason it may not. Reads data/billing.json — the state
+    the last finished run of any product left there (team/billing.py); no state yet = nothing is known against it.
+
+    With `limit_by_model` and the models of the roles that would do the extra work, each of those models is judged by
+    what ITS last run learned; a model with no run in the current window has nothing against it. The limit of a model
+    none of them runs on does not count."""
+    from . import billing
+    if cfg.limit_by_model and models:
+        for m in models:
+            rec = billing.model_limits(st, m)
+            why = _over(rec, cfg, f" on the model {m}") if rec else None
+            if why:
+                return why
+        return None
+    return _over(billing.load(st), cfg)
 
 
 def code_version(root: Path) -> str:

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -12,6 +13,8 @@ import yaml
 from . import style
 from .config import Product
 from .store import Store
+
+log = logging.getLogger("team.prompts")
 
 MARKETING_PLAN = "marketing-plan.md"       # products/<slug>/marketing-plan.md — the marketer's week, cut by the PO into post tasks
 PLAN_MAX_AGE_DAYS = 7                      # older than this → the PO creates a new plan task
@@ -43,6 +46,29 @@ FINISHED_KEYS = ("id", "title", "state", "type", "role", "goal", "links", "accep
 FINISHED_OUTCOME_CHARS = 200               # of the last result's summary on that card, one line
 
 
+OPEN_KEYS = ("id", "title", "state", "type", "role", "milestone", "depends_on", "continues", "blocked_by", "not_before")
+OPEN_GOAL_CHARS = 200                      # of `goal` (else `problem`) on the card of an unfinished task, one line
+
+
+def open_brief(t: dict[str, Any]) -> dict[str, Any]:
+    """The card of an unfinished task for the PO's run after a merged task (`cycle.po_prompt.after_light`): what the PO
+    needs to not cut a duplicate and to name a dependency — not the text it wrote itself."""
+    out = {k: t.get(k) for k in OPEN_KEYS if t.get(k) not in (None, [], "")}
+    about = " ".join(str(t.get("goal") or t.get("problem") or "").split())
+    if about:
+        out["about"] = about if len(about) <= OPEN_GOAL_CHARS else about[:OPEN_GOAL_CHARS - 1] + "…"
+    return out
+
+
+def near(t: dict[str, Any], focus: dict[str, Any]) -> bool:
+    """Is `t` the task `focus` or tied to it: depends on it, continues it, or is what it depends on or continues."""
+    fid, tid = focus.get("id"), t.get("id")
+    def ids(x: dict[str, Any]) -> set[str]:
+        c = x.get("continues")
+        return {str(d) for d in (x.get("depends_on") or [])} | ({str(c)} if isinstance(c, str) and c else {str(d) for d in c} if isinstance(c, list) else set())
+    return tid == fid or str(fid) in ids(t) or str(tid) in ids(focus)
+
+
 def finished_brief(t: dict[str, Any]) -> dict[str, Any]:
     """The card of a task whose work is done (owner 26.11, rework slice 1): enough for the PO to avoid a duplicate, to
     continue the work with a new task (`continues`) and to see what came out — `outcome` is one line of the last result's
@@ -57,12 +83,12 @@ def finished_brief(t: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-def _po_backlog(tasks: list[dict[str, Any]], compact_finished: bool) -> str:
+def _po_backlog(tasks: list[dict[str, Any]], compact_finished: bool, light_for: dict[str, Any] | None = None) -> str:
     """`# BACKLOG (open tasks)`: every task that is not done or rejected. With `compact_finished` the finished ones come
     first as cards (they change least from cycle to cycle), the unfinished ones follow with their full text."""
     if not tasks:
         return "(empty)"
-    if not compact_finished:
+    if not compact_finished and light_for is None:
         return _y([_task_brief(t) for t in tasks])
     fin = [t for t in tasks if t.get("state") in FINISHED_STATES]
     rest = [t for t in tasks if t.get("state") not in FINISHED_STATES]
@@ -71,6 +97,16 @@ def _po_backlog(tasks: list[dict[str, Any]], compact_finished: bool) -> str:
         out.append(f"## Work already done ({len(fin)}: accepted, released, measured) — a card per task; `outcome` is one line of its last "
                    "result. Do not create a task that repeats one of these; to build on one, name it in `continues`.\n"
                    + _y([finished_brief(t) for t in fin]))
+    if light_for is not None:
+        full = [t for t in rest if near(t, light_for)]
+        cards = [t for t in rest if not near(t, light_for)]
+        log.debug("po prompt after %s: %d unfinished task(s) in full, %d as cards", light_for.get("id"), len(full), len(cards))
+        out.append(f"## Unfinished tasks tied to {light_for.get('id')} ({len(full)}) — full text\n" + (_y([_task_brief(t) for t in full]) if full else "(none)"))
+        out.append(f"## Other unfinished tasks ({len(cards)}) — a card per task; `about` is one line of its goal. This run is about what "
+                   f"{light_for.get('id')} calls for: do not create a task that repeats one of these, name one in `depends_on` where the "
+                   "order matters, and leave their texts as they are — your regular triage reads them in full.\n"
+                   + (_y([open_brief(t) for t in cards]) if cards else "(none)"))
+        return "\n".join(out)
     out.append(f"## Unfinished tasks ({len(rest)}) — full text\n" + (_y([_task_brief(t) for t in rest]) if rest else "(none)"))
     return "\n".join(out)
 
@@ -128,8 +164,12 @@ def merged_since(tasks: list[dict[str, Any]], obs: dict[str, Any]) -> list[str]:
 
 def po_prompt(product: Product, store: Store, *, cycle_id: str, observations: list[dict[str, Any]], questions: list[dict[str, Any]],
               metrics_md: str, spent_today: float, cap: float, max_ready: int, idle: bool, dev_idle: bool = False,
-              channel_caps: dict[str, Any] | None = None, stuck_md: str = "", queue_md: str = "") -> str:
+              channel_caps: dict[str, Any] | None = None, stuck_md: str = "", queue_md: str = "",
+              after: dict[str, Any] | None = None) -> str:
+    """`after` is the task whose merge woke this run (`po-after-T-…`); with `cycle.po_prompt.after_light` the unfinished
+    tasks not tied to it travel as cards."""
     cfg = product.po_prompt_cfg
+    light_for = after if (after is not None and cfg.get("after_light")) else None
     tasks = [t for t in store.tasks() if t.get("state") not in ("done", "rejected")]
     recent_done = [t for t in store.tasks(["done", "measured", "accepted", "released"])][-10:]
     if cfg["merged_since"]:
@@ -159,7 +199,7 @@ def po_prompt(product: Product, store: Store, *, cycle_id: str, observations: li
     body = ("# VISION\n" + product.vision()
             + (("\n\n" + stuck_md) if stuck_md else "")
             + run_time_block(product, store)
-            + "\n\n# BACKLOG (open tasks)\n" + _po_backlog(tasks, cfg["compact_finished"])
+            + "\n\n# BACKLOG (open tasks)\n" + _po_backlog(tasks, cfg["compact_finished"] or light_for is not None, light_for)
             + "\n\n# RECENTLY FINISHED\n" + (_y([{k: t.get(k) for k in ("id", "title", "state")} for t in recent_done]) if recent_done else "(none)")
             + (closed_block(store) if product.duplicates_cfg["closed_list"] else "")
             + "\n\n# OPEN QUESTIONS TO YOU\n" + q_txt
@@ -177,6 +217,37 @@ def po_prompt(product: Product, store: Store, *, cycle_id: str, observations: li
         return (f"# PO triage for product `{product.slug}` ({product.site_base})\n\n" + body
                 + f"\n# THIS CYCLE\nCycle {cycle_id}. " + this_cycle + "\n")
     return f"# Cycle {cycle_id} — PO triage for product `{product.slug}` ({product.site_base})\n\n" + this_cycle + "\n\n" + body
+
+
+def po_after_prompt(product: Product, store: Store, *, cycle_id: str, after: dict[str, Any], since: str,
+                    observations: list[dict[str, Any]], questions: list[dict[str, Any]], spent_today: float, cap: float,
+                    max_ready: int, stuck_md: str = "", queue_md: str = "") -> str:
+    """The step the PO takes in the session of its earlier run of this cycle, right after `after` was merged
+    (`cycle.po_prompt.after_session`): only what changed since `since` (the time of that run) — the tasks created or
+    changed, the new observations, the open questions. VISION, the rest of the backlog, the answers and the metrics are
+    in the conversation already."""
+    changed = [t for t in store.tasks() if str(t.get("updated") or t.get("created") or "") >= since or near(t, after)]
+    full = [t for t in changed if near(t, after) and t.get("state") not in FINISHED_STATES + CLOSED_STATES]
+    cards = [t for t in changed if t not in full]
+    def card(t: dict[str, Any]) -> dict[str, Any]:
+        return finished_brief(t) if t.get("state") in FINISHED_STATES + CLOSED_STATES else open_brief(t)
+    obs_txt = "\n\n".join(_y({k: v for k, v in o.items() if k not in ("fingerprint",)}) for o in observations) or "(none)"
+    q_txt = "\n\n".join(_y(q) for q in questions) or "(none)"
+    log.debug("po step after %s: %d task(s) changed since %s (%d in full), %d observation(s)", after.get("id"), len(changed), since,
+              len(full), len(observations))
+    return (f"# NEXT STEP OF THE SAME TRIAGE — product `{product.slug}`, cycle {cycle_id}\n\n"
+            "This continues your triage above. VISION, the backlog, the owner's answers, the metrics and every rule are as you read "
+            "them there, except what this message lists. Your decisions above are applied: the tasks you created are in the "
+            "backlog under the ids shown below. Decide ONLY what is new here and answer in the same form; do not repeat a "
+            "decision you already made.\n\n"
+            f"Spend today ${spent_today:.2f} of the daily cap ${cap:.2f}. Propose at most {max_ready} Ready tasks."
+            + (("\n\n" + queue_md) if queue_md else "")
+            + (("\n\n" + stuck_md) if stuck_md else "")
+            + f"\n\n# TASKS TIED TO {after.get('id')} — full text\n" + (_y([_task_brief(t) for t in full]) if full else "(none unfinished)")
+            + f"\n\n# TASKS CREATED OR CHANGED SINCE YOUR LAST MESSAGE ({len(cards)}) — a card per task, their current state\n"
+            + (_y([card(t) for t in cards]) if cards else "(none)")
+            + "\n\n# OPEN QUESTIONS TO YOU (the current list)\n" + q_txt
+            + "\n\n# NEW OBSERVATIONS (the current list: the ones you decided above are gone from it)\n" + obs_txt + "\n")
 
 
 def _voice_block(product: Product) -> str:
@@ -503,6 +574,19 @@ def support_block(task: dict[str, Any] | None) -> str:
             + _y([{"task": n.get("task"), "at": n.get("at"), "why": n.get("why")} for n in notes]))
 
 
+def unsplit_block(task: dict[str, Any] | None) -> str:
+    """`# THE SPLIT OF THIS TASK WAS ROLLED BACK` (01.12, ai-battles T-1146, team/unsplit.py): the PO had cut this task into
+    slices and the owner rolled that back. Without this block the developer read the old split and refused to work."""
+    u = (task or {}).get("unsplit")
+    if not isinstance(u, dict):
+        return ""
+    sl = ", ".join(str(x) for x in (u.get("slices") or [])) or "(none recorded)"
+    return ("\n\n# THE SPLIT OF THIS TASK WAS ROLLED BACK (the task is yours again, whole)\n"
+            f"The PO had cut this task into slices ({sl}); {u.get('by') or 'the owner'} rolled that back at {u.get('at')}: "
+            f"{u.get('why') or 'split rolled back'}. The slices are cancelled, this task is not closed and not replaced. "
+            "Continue it on its own branch: what earlier runs committed there is yours to keep. Do not ask whether to close it.")
+
+
 def fix_block(task: dict[str, Any] | None) -> str:
     """`# THE PO SENT THIS TASK BACK TO WORK` (`cycle.escalation.review_exit`): what the PO said to fix when he returned a
     task its review had given up on. Empty when the card has no such instruction."""
@@ -568,8 +652,15 @@ def developer_prompt(product: Product, task: dict[str, Any], repo_dir: Path, bra
     from . import nodecache
     ready = nodecache.seeded(repo_dir)             # 27.11: the dispatcher put a ready node_modules for this lock file into the checkout
     test_cmd = nodecache.strip_install(product.test_cmd) if ready and product.test_cmd else product.test_cmd
-    tests = (f"Tests: run `{test_cmd}` from the checkout root before reporting done (it creates its own venv; "
-             "the checkout has no .venv). A task is not done while that command fails.\n\n") if test_cmd else ""
+    tb = product.test_budget_cfg
+    if test_cmd and tb["related_only"] and role in tb["roles"]:
+        # `cycle.test_budget.related_only` (01.12): the whole suite is the dispatcher's; the block `# RUN ONLY THE TESTS …` says how
+        tests = ("Tests: run the tests of what you changed (see `# RUN ONLY THE TESTS OF WHAT YOU TOUCHED`) before reporting done; "
+                 f"the whole suite (`{test_cmd}`) is run by the dispatcher on the merged commit. A task is not done while a test "
+                 "of what you changed fails.\n\n")
+    else:
+        tests = (f"Tests: run `{test_cmd}` from the checkout root before reporting done (it creates its own venv; "
+                 "the checkout has no .venv). A task is not done while that command fails.\n\n") if test_cmd else ""
     if ready:
         tests += ("Dependencies are already installed: `node_modules` here matches this checkout's `package-lock.json`. Do NOT run `npm ci` "
                   "or `npm install` (it takes minutes and removes what is there) unless your task changes `package.json` or the lock file — "
@@ -591,7 +682,7 @@ def developer_prompt(product: Product, task: dict[str, Any], repo_dir: Path, bra
                f"`PORT={port}` for the server and `BASE_URL=http://127.0.0.1:{port}` for the tests. Another role's run may be using the "
                "repository's default port at this very moment. Stop what you started before you report.\n" if port else "")
             + "\n" + tests +
-            "# TASK\n" + _y(_task_brief(task)) + refs + answers_block(answers) + fix_block(task) + support_block(task) + prev + rev
+            "# TASK\n" + _y(_task_brief(task)) + refs + answers_block(answers) + unsplit_block(task) + fix_block(task) + support_block(task) + prev + rev
             + conflict_block(conflict, base)
             + budget_block(budget_s, continuation)
             + "\n\n# VISION\n" + product.vision()
@@ -729,7 +820,7 @@ def game_designer_prompt(product: Product, task: dict[str, Any], gdd_dir: Path, 
             f"e.g. `{GDD_FILE}`, `{BALANCE_DIR}/ships.json`); `balance_changes` say what changed and how the effect will be read in the "
             "metrics; `proposed_tasks` are suggestions for the PO (not tasks yet); `open_questions` only for what changes the genre, "
             "the audience or money (the owner decides those).\n\n"
-            "# TASK\n" + _y(_task_brief(task)) + refs + answers_block(answers) + fix_block(task) + support_block(task)
+            "# TASK\n" + _y(_task_brief(task)) + refs + answers_block(answers) + unsplit_block(task) + fix_block(task) + support_block(task)
             + "\n\n# VISION\n" + product.vision()
             + "\n\n# CURRENT GAME-DESIGN.md\n" + (gdd or "(none yet — write v1)")
             + ("\n\n# BALANCE TABLES" + tables if tables else "")

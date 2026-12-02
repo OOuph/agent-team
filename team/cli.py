@@ -1,6 +1,7 @@
 """`team` — the dispatcher's command line.
 
   team init <slug> --name N --host H [--repo URL] [--channel telegram=@chan ...]   create products/<slug>/ from the template
+  team vision <slug> show | apply --file F --tag T [--expect-sha H] [--by X --why …]   VISION.md at once, no product lock
   team onboard <slug> --brief F [--host H --repo URL --profile game|site] | --answers [F] | --status [--dry-run]   brief → questions/accounts → VISION + backlog
   team deploy <slug> [--sha S | --rollback] [--force] [--show]   service deploy by hand (deploy.mode: service; the cycle does it after a merge)
   team cycle [--product SLUG|all] [--phase collect,review,...] [--dry-run] [--cycle ID]
@@ -35,7 +36,7 @@ import yaml
 
 from . import config as C
 from . import lanes
-from .cycle import PHASES, Cycle, daily_digest
+from .cycle import EXEC_ROLES, PHASES, Cycle, daily_digest
 from .runner import Runner, load_roles
 from .store import TASK_STATES, Store, summary
 
@@ -252,6 +253,14 @@ def _run_cycles(st: C.Settings, a: argparse.Namespace, products: list[C.Product]
                 print(f"{p.slug}: skipped ({why})")
                 skipped.append(p.slug)
                 continue
+            # 30.11: product.yaml read again now that the lock is ours — a script that held the lock in the window
+            # before (a chained cycle waits for it `chain_lock_wait_s`) has just changed it, and «from the next cycle»
+            # must mean this one. A file broken meanwhile keeps the settings read before; the cycle is not lost.
+            try:
+                p = C.load_product(st, p.slug)
+            except Exception as exc:  # noqa: BLE001
+                log.warning("cycle %s: product.yaml cannot be read again after the product lock (%s): the settings read "
+                            "before it are used", p.slug, exc)
             (p.runs_dir / cycle_id).mkdir(parents=True, exist_ok=True)
             fh = logging.FileHandler(p.runs_dir / cycle_id / "cycle.log", encoding="utf-8")
             fh.setFormatter(logging.Formatter(CYCLE_LOG_FORMAT))
@@ -324,7 +333,7 @@ def cmd_status(st: C.Settings, a: argparse.Namespace) -> int:
         print(f"   cadence: {_cadence_line(st, p)}")
         print(f"   lanes: {p.parallel.describe()}")      # owner 21.11: what may run at once inside this product's cycle
         from . import flow as _flow
-        _why = _flow.allowed(st, p.flow) if (p.flow.refill or p.flow.chain) else None
+        _why = _flow.allowed(st, p.flow, _flow.role_models(st, p.raw, EXEC_ROLES)) if (p.flow.refill or p.flow.chain) else None
         print(f"   flow: {p.flow.describe()}" + (f" — off right now: {_why}" if _why else ""))   # owner 25.11: team/flow.py
         from . import standing
         for ln in standing.status_lines(p, s):        # owner 21.11: one line per standing direction — cadence, next due or the open task
@@ -385,6 +394,25 @@ def _move_task(st: C.Settings, p: C.Product, s: Store, a: argparse.Namespace) ->
             print(f"{a.id}: not moved — lane {lane} of the running cycle is working on it; try again when it ends, or add --wait-s N", file=sys.stderr)
             return EX_TEMPFAIL
         time.sleep(min(MOVE_POLL_S, max(0.05, deadline - time.monotonic())))
+
+
+def _unsplit_task(p: C.Product, s: Store, a: argparse.Namespace) -> int:
+    """`team task <product> move --id T-… [--to ready] --unsplit [--by owner] [--note why]` (01.12, ai-battles T-1146): roll
+    back the PO's split of a task — `replaced_by` cleared, the split answer revoked, the executor told (team/unsplit.py).
+    The slices are not moved: the open ones are listed, to be rejected with `team task move --to rejected`."""
+    from . import unsplit
+    try:
+        rep = unsplit.rollback(s, a.id, a.by, a.note or "")
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+    print(f"{a.id}: split rolled back" + (f"; replaced_by cleared (was {rep['replaced_by']})" if rep["replaced_by"] else "")
+          + (f"; answers revoked: {', '.join(rep['revoked'])}" if rep["revoked"] else "; no split answer to revoke")
+          + (f"; slices: {', '.join(rep['slices'])}" if rep["slices"] else ""))
+    if rep["open_slices"]:
+        print(f"WARNING: slices still open: {', '.join(rep['open_slices'])} — reject them with `team task {p.slug} move --id <T> --to rejected`",
+              file=sys.stderr)
+    return 0
 
 
 def _prio_task(st: C.Settings, p: C.Product, s: Store, a: argparse.Namespace) -> int:
@@ -498,7 +526,13 @@ def cmd_task(st: C.Settings, a: argparse.Namespace) -> int:
         if warn:
             print(f"WARNING: {warn}", file=sys.stderr)
     elif a.action == "move":
-        rc = _move_task(st, p, s, a)
+        unsplit_too = bool(getattr(a, "unsplit", False))        # callers that build the namespace by hand have no such key
+        rc = _move_task(st, p, s, a) if a.to else 0
+        if not a.to and not unsplit_too:
+            print("team task move: --to <state> is needed (or --unsplit alone)", file=sys.stderr)
+            rc = 2
+        if rc == 0 and unsplit_too:
+            rc = _unsplit_task(p, s, a)
     elif a.action == "prio":
         rc = _prio_task(st, p, s, a)
     elif a.action in ("take", "give"):
@@ -543,6 +577,54 @@ def cmd_obs(st: C.Settings, a: argparse.Namespace) -> int:
                            "expected": "", "evidence": []})
     print(o["id"])
     s.close()
+    return 0
+
+
+def cmd_reap(st: C.Settings, a: argparse.Namespace) -> int:
+    """`team reap [--dry-run] [--orphan-min N]`: end what the runs of this user left behind (team/reap.py) — processes of
+    a run that has ended, test runners under parent 1. For cron, every minute; one line per process in data/logs/reap.log."""
+    from . import reap
+    done = reap.sweep(st.data_dir / "logs", orphan_min=a.orphan_min, dry_run=a.dry_run)
+    for p in done:
+        print(f"{'would end' if a.dry_run else 'ended'} {p['pid']} ({p['age_s'] / 60:.0f} min, run {p.get('run') or '-'}): {p['why']} — {p['cmd'][:120]}")
+    if a.work_keep_h > 0:                       # 01.12: +34 GB a day of test checkouts nobody removed
+        gone = reap.prune_work(st.data_dir / "work", keep_h=a.work_keep_h, dry_run=a.dry_run)
+        if gone:
+            stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            with (st.data_dir / "logs" / reap.LOG_FILE).open("a", encoding="utf-8") as fh:
+                fh.write(f"{stamp} {'DRY ' if a.dry_run else ''}removed {len(gone)} checkout(s) of cycles older than {a.work_keep_h:g} h: "
+                         + ", ".join(str(g.relative_to(st.data_dir)) for g in gone[:20]) + ("…" if len(gone) > 20 else "") + "\n")
+            print(f"{'would remove' if a.dry_run else 'removed'} {len(gone)} checkout(s) of old cycles")
+    return 0
+
+
+def cmd_vision(st: C.Settings, a: argparse.Namespace) -> int:
+    """`team vision <product> show` — size and sha256 of VISION.md; `team vision <product> apply --file F --tag T` — the
+    new text goes in at once, without the product lock: a copy, a temporary file and a rename, an event (team/vision.py)."""
+    from . import vision
+    p = _products(st, a.product)[0]
+    if a.action == "show":
+        text, h = vision.current(p)
+        print(f"{p.slug}: {vision.path(p)} {len(text)} chars sha256 {h}")
+        return 0
+    if not a.file:
+        print("team vision apply: --file is needed (the whole new text of VISION.md)")
+        return vision.EXIT_REFUSED
+    try:
+        new = Path(a.file).read_text(encoding="utf-8")
+    except OSError as exc:
+        print(f"team vision apply: {a.file}: {exc}")
+        return vision.EXIT_REFUSED
+    try:
+        rec = vision.apply(p, new, tag=a.tag or "", by=a.by, why=a.why or "", expect_sha=a.expect_sha, allow_shrink=a.allow_shrink)
+    except vision.VisionError as exc:
+        print(f"team vision apply: {exc}")
+        return exc.code
+    if not rec["changed"]:
+        print(f"{p.slug}: VISION.md is already this text (sha256 {rec['sha'][:12]}); nothing written")
+        return 0
+    print(f"{p.slug}: VISION.md {rec['chars_before']} → {rec['chars']} chars, sha256 {rec['sha_before'][:12]} → {rec['sha'][:12]}; "
+          f"copy {rec['backup'] or '(there was no file)'}; every prompt built from now on has the new text")
     return 0
 
 
@@ -756,6 +838,7 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("tasks"); s.add_argument("product"); s.add_argument("--state", choices=TASK_STATES); s.set_defaults(fn=cmd_tasks)
     s = sub.add_parser("task"); s.add_argument("product"); s.add_argument("action", choices=["new", "move", "show", "prio", "take", "give"])
     s.add_argument("--id"); s.add_argument("--to", choices=TASK_STATES); s.add_argument("--note"); s.add_argument("--force", action="store_true")
+    s.add_argument("--unsplit", action="store_true", help="move: roll back the PO's split of this task (replaced_by, the split answer)")
     s.add_argument("--title"); s.add_argument("--type", default="feature"); s.add_argument("--problem"); s.add_argument("--scope")
     s.add_argument("--acceptance", action="append"); s.add_argument("--goal"); s.add_argument("--priority", choices=["P0", "P1", "P2", "P3"])
     s.add_argument("--role", default="developer"); s.add_argument("--ready", action="store_true"); s.add_argument("--by", default="owner")
@@ -767,6 +850,13 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--by", default="owner"); s.add_argument("--not-before", dest="not_before"); s.set_defaults(fn=cmd_answer)
     s = sub.add_parser("obs"); s.add_argument("product"); s.add_argument("--title", required=True); s.add_argument("--text", required=True)
     s.add_argument("--class", dest="cls", default="need_hypothesis"); s.add_argument("--url"); s.add_argument("--by", default="owner"); s.set_defaults(fn=cmd_obs)
+    s = sub.add_parser("reap"); s.add_argument("--dry-run", action="store_true"); s.add_argument("--orphan-min", dest="orphan_min", type=float, default=15.0)
+    s.add_argument("--work-keep-h", dest="work_keep_h", type=float, default=0.0)
+    s.set_defaults(fn=cmd_reap)
+    s = sub.add_parser("vision"); s.add_argument("product"); s.add_argument("action", choices=["show", "apply"])
+    s.add_argument("--file"); s.add_argument("--tag"); s.add_argument("--by", default="operator"); s.add_argument("--why")
+    s.add_argument("--expect-sha", dest="expect_sha"); s.add_argument("--allow-shrink", dest="allow_shrink", action="store_true")
+    s.set_defaults(fn=cmd_vision)
     s = sub.add_parser("window"); s.add_argument("product"); s.add_argument("--from", dest="frm"); s.add_argument("--to")
     s.add_argument("--vs-from", dest="vs_from"); s.add_argument("--vs-to", dest="vs_to"); s.add_argument("--night"); s.add_argument("--seats", type=int)
     s.set_defaults(fn=cmd_window)
