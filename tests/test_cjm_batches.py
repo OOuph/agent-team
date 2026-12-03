@@ -181,3 +181,45 @@ def test_a_pass_on_a_local_server_is_not_a_pass_of_the_live_site(tmp_path: Path)
     titles = [x["title"] for x in _tasks(p)]
     assert any(x.startswith("CJM `tower`: its spec needs a @live") for x in titles)
     assert not any(x.startswith("CJM `tower` fails") for x in titles)        # not a defect of the site
+
+
+def test_a_spec_with_no_live_test_does_not_hold_the_check(tmp_path: Path, monkeypatch):
+    """ai-battles 03.12, T-1469: garage-fast's spec has no @live test — prerun «no_tests_live» in 3 s, the tester «cannot click
+    by screenshots», «played none» three parts in a row while 16 journeys waited. Now: the «local only» path — a later try
+    at the end of the queue, then reported not-on-the-live-site with a @live spec task; the other journeys go on."""
+    from team import playtest
+    from team.cycle import cjm_mod
+    st = _settings(tmp_path)
+    p, check = _check(st, block={**BLOCK, "per_run": 1, "parallel": 2})
+    real_start = playtest.start
+
+    def live_start(*a, **kw):
+        srv = real_start(*a, **kw)
+        srv.local = False                                    # as on the server: the deployed host
+        return srv
+    monkeypatch.setattr(playtest, "start", live_start)
+    monkeypatch.setattr(playtest, "live_base_url", lambda product: "https://live.example")
+    monkeypatch.setattr(cjm_mod, "prerun", lambda journeys, *a, **kw: {
+        j["id"]: [{"device": "desktop", "rc": 2, "reason": "no_tests_live" if j["id"] == "first-entry" else "passed",
+                   "seconds": 3.0, "file": "f", "tail": ""}] for j in journeys})
+    class NoClickRunner(PartRunner):
+        def run(self, role, prompt, schema, **kw):
+            rr = super().run(role, prompt, schema, **kw)
+            for c in rr.structured["criteria"]:
+                if c["criterion"].startswith("first-entry"):
+                    c["met"], c["evidence"] = False, "Not run: interactive steps need a @live test; screenshots can't click"
+            return rr
+    r = NoClickRunner()
+    first_part = []
+    for i in range(1, 8):
+        t = {x["id"]: x for x in _tasks(p)}[check]
+        if t["state"] == "done":
+            break
+        _cycle(st, p, r, f"c{i}")
+        first_part.append(re.findall(r"(?m)^- `([a-z0-9._-]+)` — ", r.prompts[-1]))
+    assert first_part[:3] == [["first-entry"], ["tower"], ["duel"]]          # the waiting journey went last, the others went on
+    t = {x["id"]: x for x in _tasks(p)}[check]
+    assert t["state"] == "done"
+    assert t["cjm_progress"]["played"]["first-entry"]["local"] is True
+    titles = [x["title"] for x in _tasks(p)]
+    assert any(x.startswith("CJM `first-entry`: its spec needs a @live") for x in titles)

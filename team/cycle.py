@@ -4266,6 +4266,8 @@ class Cycle:
         played: dict[str, dict[str, Any]] = dict(prog.get("played") or {})
         batch_n = max(1, int(prog.get("batch") or per_run)) if per_run else 0
         todo = [j for j in journeys if j["id"] not in played]
+        if per_run and prog.get("local"):          # 03.12 (T-1469): a journey waiting for its second try goes last, it does not hold the part
+            todo = [j for j in todo if j["id"] not in prog["local"]] + [j for j in todo if j["id"] in prog["local"]]
         part_list = todo[:batch_n] if per_run else journeys
         if per_run and cfg["part_s"]:              # 03.12 (T-1466): the part by the journeys' measured time, not their number
             part_list = cjm_mod.part_by_time(todo, cfg["devices"], prog.get("dur") or {}, max(1, cfg["parallel"]), cfg["part_s"], batch_n)
@@ -4298,6 +4300,7 @@ class Cycle:
                                                                      "journeys": len(journeys)})
         cap = float(t.get("budget_usd") or TESTER_CAP_USD)
         rr = None
+        res: dict[str, list[dict[str, Any]]] = {}
         try:
             with self.lanes.host.shared(not server.local):      # no deploy switches the live host under the check
                 pre = ""
@@ -4357,8 +4360,13 @@ class Cycle:
             res_by = cjm_mod.journey_results(rep, part_list, live=not local_server)
             got = 0
             loc = prog.setdefault("local", {})
+            no_live = {jid for jid, rs in res.items() if rs and all(r["reason"] in ("no_tests_live", "no_tests") for r in rs)}
             for j in part_list:
                 state, ev = res_by[j["id"]]
+                if j["id"] in no_live and state in ("unplayed", "failed", "local"):
+                    # 03.12 (T-1469): the spec has no @live test — the tester cannot click by screenshots; not a defect of
+                    # the site, not playable on it either: the «local only» path (a later try, then a @live spec task)
+                    state, ev = "local", f"the spec {j['spec']} has no @live test for the deployed host (team-play: no_tests_live); {ev}"[:600]
                 if state == "unplayed":            # 03.12 (T-1390): not played is not a failure — it waits for the next part
                     continue
                 if state == "local":               # 03.12 (T-1466): a pass on a local server is not one of the live site
