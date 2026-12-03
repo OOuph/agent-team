@@ -132,7 +132,7 @@ def test_data_check_waits_for_its_minute_and_counts_requests(tmp_path: Path, mon
     assert got["action"] == "waiting" and not started and got["check"]["exit"] == 1
     got, _ = _tick(st, p, monkeypatch, "", now=NOW.replace(hour=13, minute=24))
     assert got["requests_today"] == 4
-    assert "запросов данных сегодня: 4" in site_publish.report_label(st, p)
+    assert "запросов данных сегодня: 4" in site_publish.report_label(st, p, NOW)       # the test's day, not the real one
 
 
 def test_data_safety_build_once_a_day(tmp_path: Path, monkeypatch):
