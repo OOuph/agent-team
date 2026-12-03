@@ -454,3 +454,15 @@ def test_game_designer_gets_reports_named_by_the_task_and_standing_docs_always(t
     s.save_task(m)
     mp = prompts.game_designer_prompt(p, m, p.repo_dir, s)
     assert "# DOCUMENTS OF THIS TASK" in mp and "--- design/ideas/mechanics.md ---" in mp
+
+
+def test_a_site_direction_can_be_led_by_the_writer(tmp_path: Path):
+    """Hit the Line 03.12: «превью» — a standing direction of the writer role (team/writer.py), not only of the six old roles."""
+    st = _settings(tmp_path)
+    entry = {"id": "previews", "role": "writer", "type": "content", "every_h": 24, "title": "Previews of the next matches",
+             "problem": "p", "scope": "docs/reviews/drafts/", "acceptance": ["a draft per match of the next 7 days"], "priority": "P2"}
+    p = _product(st, slug="site", profile="site", extra={"standing": [entry]})
+    dirs, errors = standing.load(p)
+    assert errors == []
+    assert [(d.id, d.role) for d in dirs] == [("previews", "writer")]
+    assert _due(p) == ["previews"]
