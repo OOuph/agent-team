@@ -71,6 +71,8 @@ def settings(product: Product) -> dict[str, Any] | None:
     else:
         log.warning("%s: writer.voices=%r is not a list of file paths — no voices", product.slug, v)
         cfg["voices"] = []
+    from . import factcheck
+    cfg["factcheck"] = factcheck.settings(raw.get("factcheck"), product.slug)   # 03.12: None = off, as before
     return cfg
 
 
