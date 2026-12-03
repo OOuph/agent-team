@@ -233,3 +233,28 @@ def prompt_block(store: Any, cfg: dict[str, Any]) -> str:
             "developer can run in one run without committing (a command, a URL to fetch, a value to compare) that answers "
             "«does this approach give what the goal needs». The dispatcher runs the 3 probes; a working one comes back to "
             "you as a question; if none works, the goal goes to the owner.\n\n" + "\n\n".join(parts))
+
+
+def rollback_asked(store: Any, task_id: str, by: str, why: str = "") -> dict[str, Any] | None:
+    """`team task <p> move --id T-… [--to ready] --unreplan` (03.12, hittheline T-0443…T-0445: a replan asked on three
+    runs refused at the login): drop a replan the PO has not answered yet. Only the state `asked` — after it there are
+    probe tasks or an owner's question, which this does not undo. The old record is kept under `replan_dropped`.
+    None = no replan to drop; ValueError = the task is unknown or its replan went further."""
+    from datetime import datetime, timezone
+    with store.lock:
+        t = store.task(task_id)
+        if t is None:
+            raise ValueError(f"{task_id}: not found")
+        rp = t.get("replan")
+        if not rp:
+            return None
+        if rp.get("state") != "asked":
+            raise ValueError(f"{task_id}: its replan is {rp.get('state')!r}, not 'asked' — probes or an owner's question exist; not dropped")
+        at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        t.pop("replan", None)
+        t.setdefault("replan_dropped", []).append({**rp, "dropped_at": at, "by": by, "why": why or "replan dropped"})
+        t.setdefault("history", []).append({"ts": at, "actor": by, "from": t.get("state"), "to": t.get("state"),
+                                            "note": f"replan dropped (was asked on {rp.get('failures')} failures)" + (f" ({why})" if why else "")})
+        store.save_task(t)
+        store.event("task.unreplan", task_id, by, {"failures": rp.get("failures"), "why": (why or "")[:200]})
+        return rp

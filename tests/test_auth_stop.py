@@ -122,3 +122,22 @@ def test_a_refused_login_is_not_a_failure_of_the_goal():
     assert replan.failures(t) == 0
     t["results"].append({"run_id": "20261203T1707-exec-T-1", "status": "error", "summary": "run failed: no structured_output in the result"})
     assert replan.failures(t) == 1
+
+
+def test_a_replan_the_po_has_not_answered_can_be_dropped(tmp_path: Path):
+    """03.12, hittheline T-0443…T-0445: replans asked on runs refused at the login; the operator drops them."""
+    import pytest
+    from team import replan
+    s = Store(tmp_path / "p")
+    t = s.create_task(title="t", type_="feature", problem="p", scope="s", acceptance=["a"], goal="g", created_by="po", state="ready")
+    s.transition(t["id"], "blocked", "dispatcher", "stuck", force=True, replan={"state": "asked", "at": "x", "failures": 3})
+    rp = replan.rollback_asked(s, t["id"], "operator", "401")
+    assert rp["failures"] == 3
+    after = s.task(t["id"])
+    assert "replan" not in after and after["replan_dropped"][0]["why"] == "401"
+    assert replan.rollback_asked(s, t["id"], "operator") is None              # nothing more to drop
+    s.transition(t["id"], "blocked", "dispatcher", "stuck", force=True, replan={"state": "probing"})
+    with pytest.raises(ValueError):
+        replan.rollback_asked(s, t["id"], "operator")                         # probes exist: not undone here
+    assert [e for e in s.events() if e["kind"] == "task.unreplan"]
+    s.close()
