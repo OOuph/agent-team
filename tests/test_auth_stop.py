@@ -136,8 +136,20 @@ def test_a_replan_the_po_has_not_answered_can_be_dropped(tmp_path: Path):
     after = s.task(t["id"])
     assert "replan" not in after and after["replan_dropped"][0]["why"] == "401"
     assert replan.rollback_asked(s, t["id"], "operator") is None              # nothing more to drop
-    s.transition(t["id"], "blocked", "dispatcher", "stuck", force=True, replan={"state": "probing"})
+    probes = [s.create_task(title=f"probe {i}", type_="feature", problem="p", scope="s", acceptance=["a"], goal="g", created_by="po",
+                            state="ready") for i in range(3)]
+    for pr in probes:
+        pr["probe_of"] = t["id"]; s.save_task(pr)
+    ids = [pr["id"] for pr in probes]
+    s.transition(t["id"], "blocked", "dispatcher", "stuck", force=True, replan={"state": "probing", "probes": ids})
+    rp = replan.rollback_asked(s, t["id"], "operator", "401")                  # no probe has run: the probes are rejected
+    assert rp["probes_rejected"] == ids and all(s.task(i)["state"] == "rejected" for i in ids)
+    s.transition(t["id"], "blocked", "dispatcher", "stuck", force=True, replan={"state": "probing", "probes": ids})
+    s.add_result(ids[0], {"run_id": "r", "status": "partial", "summary": "half"})
     with pytest.raises(ValueError):
-        replan.rollback_asked(s, t["id"], "operator")                         # probes exist: not undone here
+        replan.rollback_asked(s, t["id"], "operator")                         # a probe ran: its result is evidence, kept
+    s.transition(t["id"], "blocked", "dispatcher", "stuck", force=True, replan={"state": "exhausted"})
+    with pytest.raises(ValueError):
+        replan.rollback_asked(s, t["id"], "operator")
     assert [e for e in s.events() if e["kind"] == "task.unreplan"]
     s.close()

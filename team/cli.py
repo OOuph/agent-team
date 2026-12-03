@@ -448,7 +448,8 @@ def _unreplan_task(s: Store, a: argparse.Namespace) -> int:
     except ValueError as exc:
         print(str(exc), file=sys.stderr)
         return 2
-    print(f"{a.id}: " + (f"replan dropped (was asked on {rp.get('failures')} failures)" if rp else "no replan to drop"))
+    print(f"{a.id}: " + (f"replan dropped (was {rp.get('state')} on {rp.get('failures')} failures)"
+                         + (f"; probes rejected: {', '.join(rp['probes_rejected'])}" if rp.get("probes_rejected") else "") if rp else "no replan to drop"))
     return 0
 
 
@@ -951,7 +952,7 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("task"); s.add_argument("product"); s.add_argument("action", choices=["new", "move", "show", "prio", "sched", "take", "give"])
     s.add_argument("--id"); s.add_argument("--to", choices=TASK_STATES); s.add_argument("--note"); s.add_argument("--force", action="store_true")
     s.add_argument("--unsplit", action="store_true", help="move: roll back the PO's split of this task (replaced_by, the split answer)")
-    s.add_argument("--unreplan", action="store_true", help="move: drop a replan the PO has not answered yet (state asked)")
+    s.add_argument("--unreplan", action="store_true", help="move: drop a replan in state asked, or probing while no probe has run (its probes are rejected)")
     s.add_argument("--title"); s.add_argument("--type", default="feature"); s.add_argument("--problem"); s.add_argument("--scope")
     s.add_argument("--acceptance", action="append"); s.add_argument("--goal"); s.add_argument("--priority", choices=["P0", "P1", "P2", "P3"])
     s.add_argument("--role", default="developer"); s.add_argument("--ready", action="store_true"); s.add_argument("--by", default="owner")
