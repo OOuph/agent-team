@@ -34,7 +34,13 @@ CJM_DEFAULTS: dict[str, Any] = {"file": "", "every_h": 24.0, "hours_utc": [], "a
                                 # 03.12 (ai-battles T-1390: 19 journeys did not fit one 1500 s run four times): at most this many
                                 # journeys a run, the played ones kept on the task, half as many after a timeout, the PO's note in
                                 # the prompt, a question to the PO after three failed runs; 0 = every journey in one run, as before
-                                "per_run": 0}
+                                "per_run": 0,
+                                # 03.12 (ai-battles T-1466: a part of 4 journeys ran 680 s of e2e one after another, the next part
+                                # hit the 1500 s limit; a live match lasts 3 minutes): `parallel` N > 0 = the dispatcher runs the
+                                # specs of a part itself, N browsers at once against the deployed host, before the tester, who gets
+                                # the results and only frames and judges; `part_s` S > 0 = a part takes journeys while their
+                                # measured (else PRERUN_DEFAULT_S) spec time / N fits S — long journeys go one or two at a time
+                                "parallel": 0, "part_s": 0}
 CJM_AUTHORS = ("game-designer", "designer", "analyst", "po")
 CJM_DEVICES = ("desktop", "mobile", "mobile-webkit")
 CJM_FAIL_STATES = ("proposed", "ready")
@@ -113,6 +119,13 @@ def settings(raw_cycle: dict[str, Any] | None, own_cycle: dict[str, Any] | None,
                 out["per_run"] = n
             else:
                 log.warning("%s: cycle.cjm.per_run=%r is not a whole number in 0..%d — %s in use", where, n, MAX_JOURNEYS, out["per_run"])
+        for key, hi in (("parallel", 4), ("part_s", 1400)):
+            v = src.get(key)
+            if v is not None:
+                if isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= hi:
+                    out[key] = v
+                else:
+                    log.warning("%s: cycle.cjm.%s=%r is not a whole number in 0..%d — %s in use", where, key, v, hi, out[key])
         h = src.get("hours_utc")
         if h is not None:
             if isinstance(h, list) and (not h or (len(h) == 2 and all(isinstance(x, int) and not isinstance(x, bool) and 0 <= x <= 24 for x in h)
@@ -268,6 +281,8 @@ _NOT_PLAYED = re.compile(r"\bnot (?:run|played)\b|\bskipped\b|\bpaused\b", re.I)
 # a pass that was not on the deployed host (ai-battles 03.12, T-1466: «The deployed host has no @live test for this spec.
 # Local server of the same checkout: passed 4») proves the code, not the live site: «local», never «passed»
 _LOCAL = re.compile(r"\blocal server\b|\bno @live\b|\blocalhost\b|\b127\.0\.0\.1\b|\bnot (?:on|against) the (?:deployed|live)\b", re.I)
+PRERUN_DEFAULT_S = 300            # a journey's spec time on one device before it was ever measured
+PRERUN_TIMEOUT_S = 900            # one spec on one device, the dispatcher's own run (a live match lasts 3 minutes)
 LOCAL_MAX = 2                     # local-only results of one journey before it is reported as such and a @live spec task is filed
 LIVE_SPEC_TITLE = "CJM `{jid}`: its spec needs a @live variant to be played on the live site"
 
@@ -429,8 +444,78 @@ def merged_report(played: dict[str, dict[str, Any]], journeys: list[dict[str, An
                        + ", played in parts"}
 
 
+def part_by_time(todo: list[dict[str, Any]], devices: list[str], durations: dict[str, dict[str, float]], parallel: int, part_s: int,
+                 most: int) -> list[dict[str, Any]]:
+    """`part_s`: the journeys of the next part, in order, while their spec time (measured per device, else
+    PRERUN_DEFAULT_S) divided by the browsers at once fits `part_s`; at least one, at most `most`."""
+    out: list[dict[str, Any]] = []
+    total = 0.0
+    for j in todo[:max(1, most)]:
+        cost = sum(float((durations.get(j["id"]) or {}).get(d) or PRERUN_DEFAULT_S) for d in (j["devices"] or devices))
+        if out and (total + cost) / max(1, parallel) > part_s:
+            break
+        out.append(j)
+        total += cost
+    return out
+
+
+def prerun(journeys: list[dict[str, Any]], devices: list[str], *, checkout: Path, base_url: str, out_dir: Path, parallel: int,
+           play_bin: str, env: dict[str, str], timeout_s: int = PRERUN_TIMEOUT_S) -> dict[str, list[dict[str, Any]]]:
+    """`cycle.cjm.parallel`: every spec of the part on every device, `parallel` at once, against the deployed host only (no
+    local fallback; the repository's one-run-per-host lock off for these live runs). {journey id: [{device, reason, rc,
+    seconds, file, tail}]}; a journey without a spec in the checkout is left out (the tester walks it by screenshots)."""
+    import concurrent.futures as cf
+    import subprocess
+    import time as _time
+    items = [(j, d) for j in journeys if j["spec"] and (checkout / j["spec"]).is_file() for d in (j["devices"] or devices)]
+    out: dict[str, list[dict[str, Any]]] = {}
+    if not items:
+        return out
+    base_env = {**env, "TEAM_PLAY_CWD": str(checkout), "TEAM_PLAY_BASE_URL": base_url, "TEAM_PLAY_OUT": str(out_dir),
+                "TEAM_PLAY_LOCAL_FALLBACK": "0", "E2E_HOST_LOCK": "off", "TEAM_PLAY_TIMEOUT_S": str(timeout_s)}
+
+    def one(j: dict[str, Any], dev: str) -> dict[str, Any]:
+        t0 = _time.time()
+        f = out_dir / f"prerun-{j['id']}-{dev}.txt"
+        try:
+            r = subprocess.run(["nice", "-n", "5", play_bin, "test", "--spec", j["spec"], "--project", dev], cwd=str(checkout),
+                               env=base_env, capture_output=True, text=True, timeout=timeout_s + 120)
+            text, rc = (r.stdout or "") + ("\n" + r.stderr if r.stderr else ""), r.returncode
+        except subprocess.TimeoutExpired as exc:
+            text, rc = f"{exc.stdout or ''}\nthe dispatcher stopped it after {timeout_s + 120}s", 124
+        except OSError as exc:
+            text, rc = f"could not start team-play: {exc}", 2
+        f.write_text(text, encoding="utf-8")
+        m = re.findall(r"team-play: result (\w+)", text)
+        sec = round(_time.time() - t0, 1)
+        log.info("cjm prerun %s %s: rc=%s %s in %.0fs", j["id"], dev, rc, m[-1] if m else "?", sec)
+        return {"device": dev, "rc": rc, "reason": m[-1] if m else ("stopped" if rc == 124 else "no_result"), "seconds": sec,
+                "file": str(f), "tail": "\n".join(text.strip().splitlines()[-12:])[-1500:]}
+    with cf.ThreadPoolExecutor(max_workers=max(1, parallel)) as pool:
+        futs = {pool.submit(one, j, d): j["id"] for j, d in items}
+        for fu in cf.as_completed(futs):
+            out.setdefault(futs[fu], []).append(fu.result())
+    return out
+
+
+def prerun_block(results: dict[str, list[dict[str, Any]]]) -> str:
+    """What the tester reads instead of running the specs itself."""
+    if not results:
+        return ""
+    lines = ["# SPECS THE DISPATCHER ALREADY RAN ON THE BASE URL (do not run them again)",
+             "Each journey's spec ran against the deployed host, one browser per device, several journeys at once. Read the "
+             "result and the tail below (the whole output is in the named file). passed → take the end frame per device and judge "
+             "it; tests_failed or stopped → read the file, the journey fails unless the output shows the site was not at fault "
+             "(say so); no_tests_live → the spec has no @live test: walk the journey by screenshots on the base URL."]
+    for jid, rs in results.items():
+        for r in sorted(rs, key=lambda x: x["device"]):
+            lines.append(f"- `{jid}` {r['device']}: {r['reason']} (exit {r['rc']}, {r['seconds']:.0f} s) — `{r['file']}`\n"
+                         + "\n".join("    " + ln for ln in r["tail"].splitlines()))
+    return "\n".join(lines) + "\n\n"
+
+
 def tester_prompt(product: Any, task: dict[str, Any], journeys: list[dict[str, Any]], *, base_url: str, local: bool, checkout: Path,
-                  out_dir: Path, sha: str, part: str = "", note: str = "") -> str:
+                  out_dir: Path, sha: str, part: str = "", note: str = "", pre: str = "") -> str:
     cfg = product.cjm_cfg
     jtxt = []
     for j in journeys:
@@ -444,10 +529,10 @@ def tester_prompt(product: Any, task: dict[str, Any], journeys: list[dict[str, A
     return (head +
             f"Base URL: {base_url} — " + ("a local server of commit " + sha[:10] + " (no live host)" if local else "the deployed host") + ".\n"
             f"Checkout to read: `{checkout}`. Review folder: `{out_dir}`.\n\n"
-            "# JOURNEYS\n" + "\n".join(jtxt) + "\n\n"
+            "# JOURNEYS\n" + "\n".join(jtxt) + "\n\n" + pre +
             "# HOW\n"
             "For every journey and every device it names:\n"
-            "1. a journey with a spec: `team-play test --spec <spec> --project <device>` (desktop | mobile | mobile-webkit); quote the line;\n"
+            "1. a journey with a spec (and no result above): `team-play test --spec <spec> --project <device>` (desktop | mobile | mobile-webkit); quote the line;\n"
             "2. a frame of where the journey ends: `team-play screenshot <url> --out <id>-<device>.png` — phone 360×740 (default), "
             "desktop `--width 1280 --height 720`; open every frame with Read and compare it with the steps' `expect`;\n"
             "3. a journey without a spec: walk its steps by screenshots and say in `limits` that the spec is missing.\n"
