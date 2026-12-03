@@ -16,6 +16,7 @@ Off while `writer.factcheck.prompt` is empty (product.yaml).
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import re
@@ -116,6 +117,15 @@ def checked_part(text: str, cfg: dict[str, Any]) -> str:
     return text[span[0]:span[1]] if span else text
 
 
+def checked_sha256(text: str, cfg: dict[str, Any]) -> str:
+    """sha256 of the checked part, so a site can tell whether the text it shows is the text that was checked (Hit the Line
+    03.12: the editor's `approved: true` changes the file after the check, a «report newer than the file» gate would hide
+    every review). The part as `checked_part` gives it — the body under `section` up to the next heading of the same or a
+    higher level, the heading line not included; the whole file without `section` — with CRLF → LF and outer whitespace
+    stripped, as UTF-8."""
+    return hashlib.sha256(checked_part(text, cfg).replace("\r\n", "\n").strip().encode("utf-8")).hexdigest()
+
+
 def put_part(text: str, part: str, cfg: dict[str, Any]) -> str:
     """`part` in place of the checked part of `text`; the blank lines around the old part are kept."""
     span = section_span(text, cfg["section"])
@@ -203,7 +213,8 @@ def fix_prompt(product: Any, task: dict[str, Any], name: str, text: str, dossier
             "changed sentence; `rejected` — a finding you left as it was, and why. You write no files.")
 
 
-def write_report(repo: Path, name: str, report: dict[str, Any], *, round_no: int, source: str, task_id: str) -> str:
+def write_report(repo: Path, name: str, report: dict[str, Any], *, round_no: int, source: str, task_id: str,
+                 cfg: dict[str, Any] | None = None) -> str:
     rel = report_path(name)
     bad = bad_findings(report)
     summary = dict(report.get("summary") or {})
@@ -211,5 +222,8 @@ def write_report(repo: Path, name: str, report: dict[str, Any], *, round_no: int
     body = {"draft": name, "task": task_id, "check": round_no, "clean": not bad,
             "checked_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "findings": bad, "summary": summary}
+    if cfg is not None and (repo / name).is_file():         # what was checked: the gate of a site compares it with what it shows
+        body["section"] = cfg.get("section") or ""
+        body["checked_sha256"] = checked_sha256((repo / name).read_text(encoding="utf-8"), cfg)
     (repo / rel).write_text(json.dumps(body, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return rel

@@ -3975,7 +3975,7 @@ class Cycle:
                     log.warning("%s: %s: the fact-check run of %s gave nothing: %s", self.p.slug, t["id"], name, getattr(rr, "error", None))
                     return None
                 bad = factcheck_mod.bad_findings(rr.structured)
-                rel = factcheck_mod.write_report(repo, name, rr.structured, round_no=k + 1, source=source, task_id=t["id"])
+                rel = factcheck_mod.write_report(repo, name, rr.structured, round_no=k + 1, source=source, task_id=t["id"], cfg=fc)
                 gitops.git(repo, "add", "--", rel)
                 if gitops.dirty_tracked(repo):
                     gitops.git(repo, "commit", "-q", "-m", f"{t['id']}: fact-check {k + 1} of {name}: {len(bad)} finding(s)")
