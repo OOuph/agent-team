@@ -145,3 +145,39 @@ def test_a_part_that_plays_nothing_is_a_failed_attempt(tmp_path: Path):
     t = {x["id"]: x for x in _tasks(p)}[check]
     assert t["state"] == "ready" and t["attempts"] == 1 and t["cjm_progress"]["batch"] == 1 and not t["cjm_progress"]["played"]
     assert not [x for x in _tasks(p) if x["title"].startswith("CJM `")]
+
+
+class LocalRunner(PartRunner):
+    """ai-battles 03.12, T-1466: the deployed host has no @live test — the tester ran the spec on a local server, met=true."""
+
+    def __init__(self, local: tuple[str, ...]):
+        super().__init__()
+        self.local = set(local)
+
+    def run(self, role, prompt, schema, **kw):
+        rr = super().run(role, prompt, schema, **kw)
+        for c in rr.structured["criteria"]:
+            if c["criterion"].split(":")[0] in self.local:
+                c["evidence"] = "The deployed host has no @live test for this spec. Local server of the same checkout: passed 4"
+        return rr
+
+
+def test_a_pass_on_a_local_server_is_not_a_pass_of_the_live_site(tmp_path: Path):
+    st = _settings(tmp_path)
+    p, check = _check(st)
+    r = LocalRunner(local=("tower",))
+    for i in range(1, 7):
+        t = {x["id"]: x for x in _tasks(p)}[check]
+        if t["state"] == "done":
+            break
+        _cycle(st, p, r, f"c{i}")
+    t = {x["id"]: x for x in _tasks(p)}[check]
+    assert t["state"] == "done"
+    played = t["cjm_progress"]["played"]
+    assert played["tower"]["met"] is False and played["tower"]["local"] is True
+    assert played["first-entry"]["met"] is True
+    last = t["results"][-1]
+    assert last["verdict"] == "fail" and "only on a local server" in last["summary"]
+    titles = [x["title"] for x in _tasks(p)]
+    assert any(x.startswith("CJM `tower`: its spec needs a @live") for x in titles)
+    assert not any(x.startswith("CJM `tower` fails") for x in titles)        # not a defect of the site
