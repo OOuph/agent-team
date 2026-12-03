@@ -306,11 +306,11 @@ def requests_today(st: Any, p: Any, now: datetime | None = None) -> int:
     return int((_read_state(_state_path(st, p.slug)).get("requests") or {}).get(day, 0))
 
 
-def report_label(st: Any, p: Any) -> str:
+def report_label(st: Any, p: Any, now: datetime | None = None) -> str:
     """The mode for the 12-hour report ("" = no mode); data mode adds the data requests spent today."""
     mode = settings(p.raw)["mode"]
     if mode == "data":
-        return f"data (запросов данных сегодня: {requests_today(st, p)})"
+        return f"data (запросов данных сегодня: {requests_today(st, p, now)})"
     return mode
 
 
