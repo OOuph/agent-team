@@ -30,6 +30,7 @@ from typing import Any
 import yaml
 
 from . import writer as writer_mod
+from . import authstop
 from . import balance, geo, gitops, hypothesis, playtest, prompts, prfacts, publish, replan, servicedeploy, standing, voice
 from .config import HYPOTHESIS_FROM_STAGE, Product, Settings, stage_index
 from .config import WORKTREES_DIRNAME
@@ -805,6 +806,14 @@ class Cycle:
             log.warning("%s: %s skipped: %s", self.p.slug, label, stop)
             return None
         run_id = f"{self.cycle_id}-{label}"
+        auth_on = bool(self.p.guards_cfg["auth_stop"]) and not self.dry_run
+        if auth_on:                                                 # 03.12: the login refused → one probe run per interval
+            why = authstop.gate(self.st.data_dir, int(self.p.guards_cfg["auth_probe_min"]), run_id)
+            if why:
+                self.store.event("auth.skip", self.p.slug, "dispatcher", {"label": label, "reason": why})
+                log.warning("%s: %s skipped: %s", self.p.slug, label, why)
+                self.close_refill(why)
+                return None
         with self._budget_lock:
             # Reserve before the run starts (team/lanes.py invariant 7): the caps of the runs in flight count as spent, so
             # N lanes starting together cannot each see the same «remaining» and overshoot the daily cap between them.
@@ -886,6 +895,8 @@ class Cycle:
             with self._budget_lock:                                       # the spend is booked and the reservation dropped in one step
                 if rr is not None:
                     cost = rr.cost_usd if rr.cost_usd is not None else float(self.st.budget["unknown_cost_reserve_usd"])
+                    if auth_on and rr.cost_usd is None and not rr.ok and authstop.is_auth_error(rr.error):
+                        cost = 0.0                                # refused at the login: nothing was spent (03.12: booked $0.50 each)
                     self.store.book_spend(run_id, role, cost, rr.cost_usd is not None)
                 self._reserved.pop(run_id, None)
         for kind in billing.observe(self.st, rr.limit_info, run_id, notify=billing.owner_notify(), cost=cost,
@@ -907,7 +918,29 @@ class Cycle:
                         guards["cost_factor"], self._role_median.get(role))
         self._tl.run_ok = bool(rr.ok)
         self._tl.run_error = rr.error
+        if auth_on and self.auth_outcome(rr, run_id, label):
+            return None                       # like a run over the budget: the caller puts its task back, no attempt counted
         return rr
+
+    def auth_outcome(self, rr: RunResult, run_id: str, label: str) -> bool:
+        """`cycle.guards.auth_stop`, after a run: True = it was refused by the login (the flag is set, the owner is told
+        the first time); a run that got through clears the flag and tells the owner the login is back."""
+        if not rr.ok and authstop.is_auth_error(rr.error):
+            first = authstop.mark_down(self.st.data_dir, run_id, str(rr.error))
+            self.store.event("auth.down", self.p.slug, "dispatcher", {"run": run_id, "error": str(rr.error)[:200], "first": first})
+            self.close_refill("the Claude login is refused (401)")
+            if first:
+                self.tell_owner(f"agent-team: вход Claude на сервере не принимается (401, прогон {run_id}). Все прогоны всех продуктов "
+                                f"остановлены, пробный прогон раз в {self.p.guards_cfg['auth_probe_min']} мин. Нужен повторный вход "
+                                f"на сервере (токен в .env или claude login).")
+            return True
+        if rr.ok or rr.raw is not None:            # the CLI got an answer from the service: the login works
+            was = authstop.mark_up(self.st.data_dir, run_id)
+            if was is not None:
+                self.store.event("auth.up", self.p.slug, "dispatcher", {"run": run_id, "since": was.get("since"), "failures": was.get("failures")})
+                self.tell_owner(f"agent-team: вход Claude на сервере снова работает (прогон {run_id}); не работал с {was.get('since')}, "
+                                f"отказано прогонов: {was.get('failures')}.")
+        return False
 
     def cost_guard_cap(self, role: str, guards: dict[str, Any] | None = None) -> float | None:
         """`cycle.guards.cost`: the most one run of `role` may spend — `cost_factor` × the median of the role's runs of
