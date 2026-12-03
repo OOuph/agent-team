@@ -100,3 +100,18 @@ def test_helpers():
     assert factcheck.checked_part(DRAFT, cfg).strip().startswith("Norwich won")
     out = factcheck.put_part(DRAFT, "New body.\n", cfg)
     assert out == DRAFT.split("## Review text")[0] + "## Review text\n\nNew body.\n\n## Dossier facts used\n\nLAST: Norwich 1-3 Millwall (H)\n"
+
+
+def test_the_report_names_the_checked_text_by_its_hash_and_the_editor_mark_does_not_change_it(tmp_path: Path):
+    """Hit the Line 03.12: the editor's `approved: true` comes after the check; a site gate compares the hash of the checked
+    section with `checked_sha256` instead of file times."""
+    import hashlib
+    import re
+    st, p, tid, r = _fc_setup(tmp_path, [_report()])                         # the editor approves (see _fc_setup)
+    _run(st, p, r)
+    merged = gitops.git(p.repo_dir, "show", "main:docs/reviews/drafts/nor-wre.md")
+    rep = json.loads(gitops.git(p.repo_dir, "show", "main:docs/reviews/drafts/nor-wre.factcheck.json"))
+    assert "approved: true" in merged and rep["section"] == "## Review text"
+    # the gate's own reading, as written for the product: the body under the heading up to the next «## », CRLF → LF, stripped
+    body = re.search(r"(?ms)^## Review text[ \t]*\n(.*?)(?=^#{1,2}\s|\Z)", merged).group(1)
+    assert rep["checked_sha256"] == hashlib.sha256(body.replace("\r\n", "\n").strip().encode("utf-8")).hexdigest()
