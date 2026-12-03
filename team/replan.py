@@ -21,6 +21,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from . import authstop
+
 DEFAULTS = {"threshold": 3, "probe_budget_usd": 1.5, "tried_max": 8}
 PREDECESSOR_RE = re.compile(r"\b(?:replaces|supersedes|retry of|retries|instead of|re-?opens?|continues|follow-?up (?:of|to))\s+(T-\d{3,5})",
                             re.IGNORECASE)
@@ -112,12 +114,19 @@ def _run_started(run_id: Any) -> str:
     return f"{m[1]}-{m[2]}-{m[3]}T{m[4]}:{m[5]}" if m else ""
 
 
+def _refused_login(r: dict[str, Any]) -> bool:
+    """A run the login refused (401) never ran the task: it is not a failure of the goal (03.12, 17:38–18:47 UTC: a cut
+    token; hittheline T-0445 went to the PO for a replan on three such «attempts»). Results written before
+    `cycle.guards.auth_stop` are read the same way."""
+    return str(r.get("status")) == "error" and authstop.is_auth_error(r.get("summary"))
+
+
 def failures(t: dict[str, Any], since_unsplit: bool = False) -> int:
     """Failed attempts on one task: partial/blocked/error results plus «committed nothing» records. `since_unsplit`
     (`cycle.guards.stuck_progress_aware`, 02.12): a task whose split was rolled back counts only what came after
     `unsplit.at` — the rollback is the owner's decision on the goal, as a finished replan is."""
     since = str((t.get("unsplit") or {}).get("at") or "")[:16] if since_unsplit else ""
-    res = [r for r in (t.get("results") or []) if str(r.get("status")) in FAILED_STATUSES]
+    res = [r for r in (t.get("results") or []) if str(r.get("status")) in FAILED_STATUSES and not _refused_login(r)]
     hist = [h for h in (t.get("history") or []) if "committed nothing" in str(h.get("note") or "")]
     if since:
         res = [r for r in res if (_run_started(r.get("run_id")) or since) >= since]
@@ -134,7 +143,7 @@ def tried(store: Any, t: dict[str, Any], limit: int = 8) -> list[str]:
     lines = []
     for x in reversed(chain(store, t)):
         for r in x.get("results") or []:
-            if str(r.get("status")) in FAILED_STATUSES or str(r.get("status")) == "done":
+            if (str(r.get("status")) in FAILED_STATUSES or str(r.get("status")) == "done") and not _refused_login(r):
                 lines.append(f"{x['id']} [{r.get('status')}]: {' '.join(str(r.get('summary') or '').split())[:260]}")
         for h in x.get("history") or []:
             if "committed nothing" in str(h.get("note") or ""):

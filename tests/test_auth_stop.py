@@ -112,3 +112,13 @@ def test_a_refused_login_stops_the_seats_of_the_cycle(tmp_path: Path, monkeypatc
     assert c2.role_run("developer", "prompt", None, cwd=tmp_path / "w", label="dev-T-2") is None
     assert "login" in c2._budget_out
     c.store.close(); c2.store.close()
+
+
+def test_a_refused_login_is_not_a_failure_of_the_goal():
+    """03.12 18:50, hittheline T-0445: three runs refused at the login (written before auth_stop) sent it to a replan."""
+    from team import replan
+    refused = "run failed: Failed to authenticate. API Error: 401 OAuth access token is invalid."
+    t = {"id": "T-1", "results": [{"run_id": f"20261203T18{i}0-exec-T-1", "status": "error", "summary": refused} for i in range(3)]}
+    assert replan.failures(t) == 0
+    t["results"].append({"run_id": "20261203T1707-exec-T-1", "status": "error", "summary": "run failed: no structured_output in the result"})
+    assert replan.failures(t) == 1
