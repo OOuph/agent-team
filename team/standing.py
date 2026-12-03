@@ -56,7 +56,7 @@ EVERY_H_RANGE = (1, 24 * 60)            # hours between two tasks of one directi
 DEFAULT_PRIORITY = "P2"
 DEFAULT_SIZE = "S"
 DEFAULT_TYPE = "quality"                # for a custom direction that names no type
-ROLES = ("developer", "designer", "game-designer", "tester", "marketer", "analyst")   # roles the cycle can execute
+ROLES = ("developer", "designer", "game-designer", "tester", "marketer", "analyst", "writer")   # roles the cycle can execute (writer: Hit the Line 03.12)
 GAME_PROFILE = "game"
 GAME_FROM_STAGE = "M1"                  # built-in game directions start once the playable core exists (M0 passed)
 

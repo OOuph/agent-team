@@ -58,7 +58,7 @@
 ```yaml
 standing:
   - id: balance            # уникальный; задача направления несёт поле `standing: balance`
-    role: game-designer    # кто исполняет: developer, designer, game-designer, tester, marketer, analyst
+    role: game-designer    # кто исполняет: developer, designer, game-designer, tester, marketer, analyst, writer
     type: design
     every_h: 24            # новая задача не чаще, чем раз в столько часов (1…1440), счёт от создания предыдущей
     title: "…"
