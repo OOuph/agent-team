@@ -98,3 +98,17 @@ def test_one_probe_per_interval_across_callers(tmp_path: Path):
     assert authstop.gate(d, 10, "r2", now=NOW + timedelta(minutes=10)) is None  # the probe
     assert authstop.gate(d, 10, "r3", now=NOW + timedelta(minutes=11))          # the next waits again
     assert authstop.gate(tmp_path / "other", 10, "r4") is None                  # no flag: every run starts
+
+
+def test_a_refused_login_stops_the_seats_of_the_cycle(tmp_path: Path, monkeypatch):
+    """03.12 18:35, ai-battles: each seat went through its whole list — 12 picks, every task ready → in_progress → ready."""
+    st, p = _setup(tmp_path, {"auth_stop": True})
+    monkeypatch.setattr(Cycle, "tell_owner", lambda self, text: None)
+    c = Cycle(st, p, CapRunner(REFUSED), "c1")
+    assert c.role_run("developer", "prompt", None, cwd=tmp_path / "w", label="dev-T-1") is None
+    assert "login" in c._budget_out
+    assert c.start_seat_lanes(0) == 0
+    c2 = Cycle(st, p, CapRunner(OK), "c2")                  # the next cycle: the flag stands, its first run is skipped
+    assert c2.role_run("developer", "prompt", None, cwd=tmp_path / "w", label="dev-T-2") is None
+    assert "login" in c2._budget_out
+    c.store.close(); c2.store.close()
