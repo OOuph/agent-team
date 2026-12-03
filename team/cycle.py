@@ -4267,6 +4267,8 @@ class Cycle:
         batch_n = max(1, int(prog.get("batch") or per_run)) if per_run else 0
         todo = [j for j in journeys if j["id"] not in played]
         part_list = todo[:batch_n] if per_run else journeys
+        if per_run and cfg["part_s"]:              # 03.12 (T-1466): the part by the journeys' measured time, not their number
+            part_list = cjm_mod.part_by_time(todo, cfg["devices"], prog.get("dur") or {}, max(1, cfg["parallel"]), cfg["part_s"], batch_n)
         if per_run and not part_list:              # everything played already (a crash after the last part): finish
             return self.finish_cjm(t, run_id, journeys, played, sha)
         part = (f"Journeys {len(played) + 1}–{len(played) + len(part_list)} of {len(journeys)}: play only the {len(part_list)} below "
@@ -4292,13 +4294,26 @@ class Cycle:
         # 03.12 (T-1466): a product that HAS a live host but was played on a local server has no pass of the live site;
         # a product with no live host at all is played locally by design, and its passes count as before
         local_server = bool(server.local) and bool(playtest.live_base_url(self.p))
-        prompt = cjm_mod.tester_prompt(self.p, t, part_list, base_url=server.base_url, local=server.local, checkout=server.dest,
-                                       out_dir=out_dir, sha=sha, part=part, note=cjm_mod.po_note(t) if per_run else "")
         self.store.event("playtest.started", t["id"], "dispatcher", {"base_url": server.base_url, "local": server.local, "cjm": True,
                                                                      "journeys": len(journeys)})
         cap = float(t.get("budget_usd") or TESTER_CAP_USD)
+        rr = None
         try:
             with self.lanes.host.shared(not server.local):      # no deploy switches the live host under the check
+                pre = ""
+                if cfg["parallel"] and not server.local and not self.dry_run:
+                    # 03.12 (T-1466): the specs of the part, N browsers at once on the deployed host, before the tester
+                    res = cjm_mod.prerun(part_list, cfg["devices"], checkout=server.dest, base_url=server.base_url, out_dir=out_dir,
+                                         parallel=cfg["parallel"], play_bin=str(self.st.root / "bin" / "team-play"), env={**os.environ, **env})
+                    dur = prog.setdefault("dur", {})
+                    for jid, rs in res.items():
+                        for r in rs:
+                            dur.setdefault(jid, {})[r["device"]] = r["seconds"]
+                    self.store.event("cjm.prerun", t["id"], "dispatcher", {"journeys": len(res), "parallel": cfg["parallel"],
+                                                                         "seconds": max([r["seconds"] for rs in res.values() for r in rs] or [0])})
+                    pre = cjm_mod.prerun_block(res)
+                prompt = cjm_mod.tester_prompt(self.p, t, part_list, base_url=server.base_url, local=server.local, checkout=server.dest,
+                                               out_dir=out_dir, sha=sha, part=part, note=cjm_mod.po_note(t) if per_run else "", pre=pre)
                 rr = self.role_run("tester", prompt, "test-report", cwd=work, label=f"cjm-{t['id']}", cap=cap, max_turns=TESTER_MAX_TURNS,
                                    allowed_tools=list(TESTER_TOOLS), env_extra=env)
         finally:
