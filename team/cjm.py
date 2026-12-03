@@ -30,7 +30,11 @@ log = logging.getLogger("team.cjm")
 
 # --- parameters -------------------------------------------------------------------------------------------------------
 CJM_DEFAULTS: dict[str, Any] = {"file": "", "every_h": 24.0, "hours_utc": [], "author": "game-designer",
-                                "devices": ["desktop", "mobile"], "fail_state": "proposed", "budget_usd": 0.0}
+                                "devices": ["desktop", "mobile"], "fail_state": "proposed", "budget_usd": 0.0,
+                                # 03.12 (ai-battles T-1390: 19 journeys did not fit one 1500 s run four times): at most this many
+                                # journeys a run, the played ones kept on the task, half as many after a timeout, the PO's note in
+                                # the prompt, a question to the PO after three failed runs; 0 = every journey in one run, as before
+                                "per_run": 0}
 CJM_AUTHORS = ("game-designer", "designer", "analyst", "po")
 CJM_DEVICES = ("desktop", "mobile", "mobile-webkit")
 CJM_FAIL_STATES = ("proposed", "ready")
@@ -103,6 +107,12 @@ def settings(raw_cycle: dict[str, Any] | None, own_cycle: dict[str, Any] | None,
                 out["budget_usd"] = float(b)
             else:
                 log.warning("%s: cycle.cjm.budget_usd=%r is not a number in 0..50 — %s in use", where, b, out["budget_usd"])
+        n = src.get("per_run")
+        if n is not None:
+            if isinstance(n, int) and not isinstance(n, bool) and 0 <= n <= MAX_JOURNEYS:
+                out["per_run"] = n
+            else:
+                log.warning("%s: cycle.cjm.per_run=%r is not a whole number in 0..%d — %s in use", where, n, MAX_JOURNEYS, out["per_run"])
         h = src.get("hours_utc")
         if h is not None:
             if isinstance(h, list) and (not h or (len(h) == 2 and all(isinstance(x, int) and not isinstance(x, bool) and 0 <= x <= 24 for x in h)
@@ -328,8 +338,27 @@ def po_block(product: Any, checkout: Path | None = None) -> str:
     return "\n".join(lines)
 
 
+def po_note(task: dict[str, Any]) -> str:
+    """The PO's last word on the check (a return to work, an answer): `per_run` puts it in the tester's prompt — ai-battles
+    T-1390, «use the desktop frame only» never reached the run that followed it."""
+    for h in reversed(task.get("history") or []):
+        if h.get("actor") == "po" and str(h.get("note") or "").strip():
+            return str(h["note"]).strip()[:800]
+    return ""
+
+
+def merged_report(played: dict[str, dict[str, Any]], journeys: list[dict[str, Any]]) -> dict[str, Any]:
+    """One report from the parts: a criterion per played journey, as the tester would have written it in one run."""
+    crit = [{"criterion": f"{j['id']}: {'passed' if played[j['id']].get('met') else 'failed'} (part {played[j['id']].get('run', '?')})",
+             "met": bool(played[j["id"]].get("met")), "evidence": str(played[j["id"]].get("evidence") or "")[:600]}
+            for j in journeys if j["id"] in played]
+    failed = [c for c in crit if not c["met"]]
+    return {"verdict": "fail" if failed or len(crit) < len(journeys) else "pass", "criteria": crit,
+            "summary": f"{len(crit) - len(failed)}/{len(journeys)} journeys passed, played in parts"}
+
+
 def tester_prompt(product: Any, task: dict[str, Any], journeys: list[dict[str, Any]], *, base_url: str, local: bool, checkout: Path,
-                  out_dir: Path, sha: str) -> str:
+                  out_dir: Path, sha: str, part: str = "", note: str = "") -> str:
     cfg = product.cjm_cfg
     jtxt = []
     for j in journeys:
@@ -338,7 +367,9 @@ def tester_prompt(product: Any, task: dict[str, Any], journeys: list[dict[str, A
         have = bool(j["spec"]) and (checkout / j["spec"]).is_file()
         jtxt.append(f"- `{j['id']}` — {j['title']} — devices: {', '.join(devs)} — spec: "
                     + (f"`{j['spec']}`" if have else f"none in the checkout ({j['spec'] or 'not named'}): play it by screenshots") + "\n" + st)
-    return (f"# CJM CHECK {task['id']} — product `{product.slug}` — every player journey on the live site\n\n"
+    head = (f"# CJM CHECK {task['id']} — product `{product.slug}` — every player journey on the live site\n\n"
+            + (f"# THIS PART\n{part}\n\n" if part else "") + (f"# THE PO'S NOTE ON THIS CHECK (follow it)\n{note}\n\n" if note else ""))
+    return (head +
             f"Base URL: {base_url} — " + ("a local server of commit " + sha[:10] + " (no live host)" if local else "the deployed host") + ".\n"
             f"Checkout to read: `{checkout}`. Review folder: `{out_dir}`.\n\n"
             "# JOURNEYS\n" + "\n".join(jtxt) + "\n\n"

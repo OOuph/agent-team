@@ -1,0 +1,112 @@
+"""The CJM check in parts (ai-battles 03.12, T-1390): one tester run had to play 19 journeys on two devices in 1500 s;
+four runs ended by the time limit, nothing they played was kept, the PO's «desktop only» never reached the tester, and
+after the third failure the task was blocked with no question. `cycle.cjm.per_run`: at most N journeys a run, the
+played ones kept on the task, half as many after a timeout, the PO's note in the prompt, a question after three failures."""
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+from team import cjm
+from team.cycle import Cycle
+from team.runner import RunResult
+from team.store import Store
+
+from test_cjm import DAY, _tasks, _with_cjm
+from test_game_metrics import _settings
+
+THREE = {"journeys": [
+    {"id": "first-entry", "title": "First entry", "steps": [{"do": "open /", "expect": "the garage"}], "spec": "tests/e2e/cjm-first-entry.spec.ts"},
+    {"id": "tower", "title": "Tower", "steps": [{"do": "open the tower", "expect": "floor 1"}], "spec": "tests/e2e/cjm-tower.spec.ts"},
+    {"id": "duel", "title": "Duel", "steps": [{"do": "start a duel", "expect": "a battle"}], "spec": "tests/e2e/cjm-duel.spec.ts"},
+]}
+BLOCK = {"file": "tests/e2e/cjm.json", "hours_utc": [6, 10], "per_run": 2}
+
+
+class PartRunner:
+    """Answers for the journeys named in the prompt; `timeouts` first calls end by the time limit."""
+
+    def __init__(self, fail: tuple[str, ...] = (), timeouts: int = 0):
+        self.fail, self.timeouts, self.prompts = set(fail), timeouts, []
+
+    def run(self, role, prompt, schema, *, max_usd, cwd, allowed_tools=None, env_extra=None, run_dir=None, run_id="", max_turns=None, **kw):
+        self.prompts.append(prompt)
+        if self.timeouts:
+            self.timeouts -= 1
+            return RunResult(False, None, {}, 0.5, 0, "timeout after 1500s", session_id="s", duration_s=1500.0)
+        ids = re.findall(r"(?m)^- `([a-z0-9._-]+)` — ", prompt)
+        crit = [{"criterion": f"{j}: desktop", "met": j not in self.fail, "evidence": "team-play: passed" if j not in self.fail else "broken"}
+                for j in ids]
+        out = {"verdict": "fail" if self.fail & set(ids) else "pass", "steps": [], "scenarios": [], "criteria": crit, "summary": "part."}
+        return RunResult(True, out, {"total_cost_usd": 0.1}, 0.1, 2, None, session_id="s", duration_s=1.0)
+
+
+def _check(st, block=BLOCK):
+    p = _with_cjm(st, block=block, journeys=THREE, specs=("first-entry", "tower", "duel"))
+    s = Store(p.dir)
+    check = cjm.tick(p, s, DAY)[0]
+    s.close()
+    return p, check
+
+
+def _cycle(st, p, runner, cid):
+    c = Cycle(st, p, runner, cid)
+    c.run(["execute"])
+    c.store.close()
+
+
+def test_the_check_goes_in_parts_and_ends_with_all_the_journeys(tmp_path: Path):
+    st = _settings(tmp_path)
+    p, check = _check(st)
+    r = PartRunner(fail=("duel",))
+    _cycle(st, p, r, "c1")
+    assert re.findall(r"(?m)^- `([a-z0-9._-]+)` — ", r.prompts[0]) == ["first-entry", "tower"]
+    t = {x["id"]: x for x in _tasks(p)}[check]
+    assert t["state"] == "ready" and sorted(t["cjm_progress"]["played"]) == ["first-entry", "tower"]
+    assert not [x for x in _tasks(p) if x["title"].startswith("CJM `")]
+    _cycle(st, p, r, "c2")
+    assert re.findall(r"(?m)^- `([a-z0-9._-]+)` — ", r.prompts[1]) == ["duel"] and "2 of 3 already played" in r.prompts[1]
+    ts = {x["id"]: x for x in _tasks(p)}
+    assert ts[check]["state"] == "done" and "2/3 journeys passed" in ts[check]["history"][-1]["note"]
+    assert [x["title"] for x in ts.values() if x["title"].startswith("CJM `")] == ["CJM `duel` fails on the live site: Duel"]
+
+
+def test_a_timeout_halves_the_part_and_three_failures_ask_the_po(tmp_path: Path):
+    st = _settings(tmp_path)
+    p, check = _check(st)
+    r = PartRunner(timeouts=3)
+    _cycle(st, p, r, "c1")
+    t = {x["id"]: x for x in _tasks(p)}[check]
+    assert t["state"] == "ready" and t["cjm_progress"]["batch"] == 1
+    _cycle(st, p, r, "c2")
+    assert re.findall(r"(?m)^- `([a-z0-9._-]+)` — ", r.prompts[1]) == ["first-entry"]
+    _cycle(st, p, r, "c3")
+    s = Store(p.dir)
+    t = s.task(check)
+    qs = [q for q in s.questions() if check in (q.get("blocks") or [])]
+    assert t["state"] == "blocked" and len(qs) == 1 and "1500" in qs[0]["question"] and qs[0]["to"] == "po"
+    s.close()
+
+
+def test_the_po_note_reaches_the_tester(tmp_path: Path):
+    st = _settings(tmp_path)
+    p, check = _check(st)
+    s = Store(p.dir)
+    s.transition(check, "blocked", "dispatcher", "run failed: timeout after 1500s", force=True)
+    s.transition(check, "ready", "po", "returned to work by the PO: Use the desktop frame only; skip phone and crazygames.", force=True)
+    s.close()
+    r = PartRunner()
+    _cycle(st, p, r, "c1")
+    assert "Use the desktop frame only; skip phone and crazygames." in r.prompts[0]
+
+
+def test_without_per_run_one_run_plays_everything_as_before(tmp_path: Path):
+    st = _settings(tmp_path)
+    p, check = _check(st, block={"file": "tests/e2e/cjm.json", "hours_utc": [6, 10]})
+    r = PartRunner(timeouts=3)
+    for i in range(3):
+        _cycle(st, p, r, f"c{i}")
+    s = Store(p.dir)
+    assert s.task(check)["state"] == "blocked" and "cjm_progress" not in s.task(check)
+    s.close()
+    assert all(re.findall(r"(?m)^- `([a-z0-9._-]+)` — ", pr) == ["first-entry", "tower", "duel"] for pr in r.prompts)
