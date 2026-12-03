@@ -4029,8 +4029,19 @@ class Cycle:
         if not (rr.ok and rr.structured):
             attempts = int(t.get("attempts") or 0) + 1
             self.store.add_result(t["id"], {"run_id": run_id, "status": "error", "summary": f"run failed: {rr.error}"[:400]})
+            extra: dict[str, Any] = {}
+            if per_run:
+                if "timeout" in str(rr.error or ""):
+                    prog["batch"] = max(1, len(part_list) // 2)      # the part did not fit the run: half as many next time
+                    log.warning("%s: %s — part of %d journeys hit the time limit; next part: %d", self.p.slug, t["id"], len(part_list), prog["batch"])
+                extra["cjm_progress"] = {**prog, "played": played}
             self.store.transition(t["id"], "blocked" if attempts >= 3 else "ready", "dispatcher", f"run failed: {rr.error}"[:300], force=True,
-                                  attempts=attempts, assignee_run=None)
+                                  attempts=attempts, assignee_run=None, **extra)
+            if per_run and attempts >= 3:          # T-1390: blocked with no question was a dead end
+                self.store.ask(from_="tester", to="po", task_id=t["id"], blocks=[t["id"]], question=(
+                    f"CJM check {t['id']} failed {attempts} runs in a row (last: {_short_text(rr.error, 120)}); {len(played)} of "
+                    f"{len(journeys)} journeys are played, the last part had {len(part_list)}. Narrow it (devices, journeys) in your "
+                    f"answer and set it ready, or close it."))
             return True
         rep = rr.structured
         verdict = str(rep.get("verdict") or "inconclusive")
@@ -4074,6 +4085,17 @@ class Cycle:
             self.store.transition(t["id"], "rejected", "dispatcher", f"no journeys to play: {err}"[:300], force=True, assignee_run=None)
             log.warning("%s: %s — no journeys to play (%s)", self.p.slug, t["id"], err)
             return True
+        per_run = int(cfg.get("per_run") or 0)
+        prog: dict[str, Any] = dict(t.get("cjm_progress") or {}) if per_run else {}
+        played: dict[str, dict[str, Any]] = dict(prog.get("played") or {})
+        batch_n = max(1, int(prog.get("batch") or per_run)) if per_run else 0
+        todo = [j for j in journeys if j["id"] not in played]
+        part_list = todo[:batch_n] if per_run else journeys
+        if per_run and not part_list:              # everything played already (a crash after the last part): finish
+            return self.finish_cjm(t, run_id, journeys, played, sha)
+        part = (f"Journeys {len(played) + 1}–{len(played) + len(part_list)} of {len(journeys)}: play only the {len(part_list)} below "
+                f"({len(played)} of {len(journeys)} already played in earlier parts; the next run takes the rest). "
+                "Stop at the last one; a run that hits the time limit keeps nothing.") if per_run else ""
         work = self.p.work_dir / self.cycle_id / f"cjm-{t['id']}"
         out_dir = self.p.dir / "reviews" / t["id"]
         out_dir.mkdir(parents=True, exist_ok=True)
@@ -4090,8 +4112,8 @@ class Cycle:
         hosts = self._allowed_hosts("tester").split(",") + [playtest.HOST]
         env = {"TEAM_PLAY_CWD": str(server.dest), "TEAM_PLAY_BASE_URL": server.base_url, "TEAM_PLAY_OUT": str(out_dir),
                "TEAM_PLAY_SERVER_LOG": str(server.log_path or ""), "TEAM_ALLOWED_HOSTS": ",".join(dict.fromkeys(h for h in hosts if h))}
-        prompt = cjm_mod.tester_prompt(self.p, t, journeys, base_url=server.base_url, local=server.local, checkout=server.dest,
-                                       out_dir=out_dir, sha=sha)
+        prompt = cjm_mod.tester_prompt(self.p, t, part_list, base_url=server.base_url, local=server.local, checkout=server.dest,
+                                       out_dir=out_dir, sha=sha, part=part, note=cjm_mod.po_note(t) if per_run else "")
         self.store.event("playtest.started", t["id"], "dispatcher", {"base_url": server.base_url, "local": server.local, "cjm": True,
                                                                      "journeys": len(journeys)})
         cap = float(t.get("budget_usd") or TESTER_CAP_USD)
@@ -4108,8 +4130,19 @@ class Cycle:
         if not (rr.ok and rr.structured):
             attempts = int(t.get("attempts") or 0) + 1
             self.store.add_result(t["id"], {"run_id": run_id, "status": "error", "summary": f"run failed: {rr.error}"[:400]})
+            extra: dict[str, Any] = {}
+            if per_run:
+                if "timeout" in str(rr.error or ""):
+                    prog["batch"] = max(1, len(part_list) // 2)      # the part did not fit the run: half as many next time
+                    log.warning("%s: %s — part of %d journeys hit the time limit; next part: %d", self.p.slug, t["id"], len(part_list), prog["batch"])
+                extra["cjm_progress"] = {**prog, "played": played}
             self.store.transition(t["id"], "blocked" if attempts >= 3 else "ready", "dispatcher", f"run failed: {rr.error}"[:300], force=True,
-                                  attempts=attempts, assignee_run=None)
+                                  attempts=attempts, assignee_run=None, **extra)
+            if per_run and attempts >= 3:          # T-1390: blocked with no question was a dead end
+                self.store.ask(from_="tester", to="po", task_id=t["id"], blocks=[t["id"]], question=(
+                    f"CJM check {t['id']} failed {attempts} runs in a row (last: {_short_text(rr.error, 120)}); {len(played)} of "
+                    f"{len(journeys)} journeys are played, the last part had {len(part_list)}. Narrow it (devices, journeys) in your "
+                    f"answer and set it ready, or close it."))
             return True
         rep = rr.structured
         verdict = str(rep.get("verdict") or "inconclusive")
@@ -4123,10 +4156,34 @@ class Cycle:
             self.store.ask(from_="tester", to="po", question=f"CJM check {t['id']} could not play the site: {_short_text(rep.get('summary'), 300)} "
                            f"Limits: {_short_text(rep.get('limits'), 200)}.", task_id=t["id"], blocks=[t["id"]])
             return True
+        if per_run:
+            bad = {j["id"]: ev for j, ev in cjm_mod.failed_journeys(rep, part_list)}
+            for j in part_list:
+                played[j["id"]] = {"met": j["id"] not in bad, "evidence": bad.get(j["id"], "passed")[:600], "run": run_id, "sha": sha[:12]}
+            left = len(journeys) - len([j for j in journeys if j["id"] in played])
+            if left:
+                self.store.transition(t["id"], "ready", "tester", f"cjm part: {len(journeys) - left}/{len(journeys)} journeys played, "
+                                      f"{left} left for the next run", force=True, assignee_run=None, attempts=0,
+                                      cjm_progress={**prog, "played": played})
+                log.info("%s: %s — cjm part done: %d of %d journeys played", self.p.slug, t["id"], len(journeys) - left, len(journeys))
+                return True
+            return self.finish_cjm(t, run_id, journeys, played, sha)
         made = cjm_mod.file_failures(self.p, self.store, t, rep, journeys)
         failed = len(cjm_mod.failed_journeys(rep, journeys))
         note = f"cjm {verdict}: {len(journeys) - failed}/{len(journeys)} journeys passed" + (f"; new tasks {', '.join(made)}" if made else "")
         self.store.transition(t["id"], "done", "tester", note, force=True, assignee_run=None)
+        log.info("%s: %s — %s", self.p.slug, t["id"], note)
+        return True
+
+    def finish_cjm(self, t: dict[str, Any], run_id: str, journeys: list[dict[str, Any]], played: dict[str, dict[str, Any]], sha: str) -> bool:
+        """`cycle.cjm.per_run`: every journey is played — one report from the parts, a task per failed journey, the check done."""
+        rep = cjm_mod.merged_report(played, journeys)
+        made = cjm_mod.file_failures(self.p, self.store, t, rep, journeys)
+        failed = len(cjm_mod.failed_journeys(rep, journeys))
+        note = f"cjm {rep['verdict']}: {len(journeys) - failed}/{len(journeys)} journeys passed" + (f"; new tasks {', '.join(made)}" if made else "")
+        self.store.add_result(t["id"], {"run_id": run_id, "status": "done", "verdict": rep["verdict"], "summary": rep["summary"],
+                                        "criteria": rep["criteria"], "commit": sha})
+        self.store.transition(t["id"], "done", "tester", note, force=True, assignee_run=None, cjm_progress={"played": played, "finished": True})
         log.info("%s: %s — %s", self.p.slug, t["id"], note)
         return True
 

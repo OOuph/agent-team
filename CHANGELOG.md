@@ -5,6 +5,10 @@ request that changes behaviour (roles, phases, states, tools, policies) updates 
 PR, citing the friction records (F-xxxx) or the owner decision behind it. The retro role proposes, the developer writes
 the PR, a human merges.
 
+## 2026-12-03
+
+- The CJM check in parts (03.12, ai-battles T-1390: one tester run had to play 19 journeys on two devices in 1500 s; four runs ended by the time limit, nothing they played was kept, the PO's «desktop only» never reached the tester, and after the third failure the task was blocked with no question). `cycle.cjm.per_run` (0 = every journey in one run, as before): at most N journeys a run, the played ones kept on the task (`cjm_progress`) and the task back to ready until the last one, then one report and a task per failed journey; after a timeout the next part is half as big; the PO's last note on the check goes into the tester's prompt; three failed runs in a row block it with a question to the PO.
+
 ## 2026-12-02
 
 - A partial run keeps its tools in the repository (02.12, ai-battles T-1294: both runs stopped at two thirds and returned `partial`; the seek scanner and the classifier lived in /tmp/t1294 and were never committed, so the second run added no commit, `guards.partial_limit` called the task stuck and the PO split it). `cycle.escalation.partial_keeps_tools` (off by default): the developer's time-budget block says that the scripts a task needs go into the repository and are committed before `partial`.
