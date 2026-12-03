@@ -57,7 +57,11 @@ ESCALATION_DEFAULTS: dict[str, bool] = {"needs_context": False, "review_return":
                                         # scripts a task needs (scanners, replays, tables) live in the repository and are committed
                                         # before `partial` — a file in /tmp is lost to the next run, which then adds no commit and
                                         # is called stuck
-                                        "partial_keeps_tools": False}   # `cycle.escalation`, see DEFAULTS
+                                        "partial_keeps_tools": False,
+                                        # 03.12 (owner, after ai-battles T-1294): `no_split_when_moving` true = the question of a
+                                        # stuck task whose branch has commits of its own offers «re-scope it or close it» only — the
+                                        # PO does not cut a task that is moving into slices; a branch with none: as before
+                                        "no_split_when_moving": False}   # `cycle.escalation`, see DEFAULTS
 DUPLICATES_DEFAULTS: dict[str, bool] = {"closed_list": False, "closed_check": False}   # `cycle.duplicates`, see DEFAULTS
 VISIBLE_DEFAULTS: dict[str, bool] = {"review_before_merge": False, "redesign_gate": False}   # `cycle.visible`, see DEFAULTS
 # `cycle.queue` (rework slice 9): the PO cuts tasks ahead

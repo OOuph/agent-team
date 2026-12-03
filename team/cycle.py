@@ -2928,6 +2928,24 @@ class Cycle:
                                           "замены нет, задача не стартует; поправь team task sched --after-accepted"))
         return notes
 
+    def branch_commits(self, repo: Path) -> int:
+        """Commits of the task's own branch that the base branch does not have (0 when git cannot tell)."""
+        try:
+            return gitops.commits_ahead(repo, self.p.repo_branch)
+        except Exception as exc:  # noqa: BLE001 — unknown = not moving: the question stays as before
+            log.debug("%s: commits ahead of %s not read in %s: %s", self.p.slug, self.p.repo_branch, repo, exc)
+            return 0
+
+    def stuck_choices_for(self, t: dict[str, Any], repo: Path) -> str:
+        """The end of a stuck task's question to the PO (`stuck_choices`). `cycle.escalation.no_split_when_moving` (owner
+        03.12): a task whose branch has commits of its own is not offered «split it»."""
+        no_split = bool(self.p.escalation_cfg.get("no_split_when_moving"))
+        n = self.branch_commits(repo) if no_split else 0
+        if no_split and n:
+            log.info("%s: %s is stuck but its branch has %d commit(s) of its own: the PO is not offered a split", self.p.slug, t["id"], n)
+            self.store.event("task.stuck_no_split", t["id"], "dispatcher", {"commits": n})
+        return stuck_choices(moving=n > 0, no_split=no_split, commits=n)
+
     def gate_notice(self, t: dict[str, Any], gate: str, to: str | None) -> bool:
         """`cycle.dependencies.gate_notice`: a task of `after_accepted` (set by the operator: `team task sched
         --after-accepted`) was closed. `to`: the replacement the gate now follows through `replaced_by`; None = dead —
@@ -3674,7 +3692,7 @@ class Cycle:
                 # on a report that did not exist); the PO re-scopes or closes it
                 self.store.transition(t["id"], "blocked", "dispatcher", "partial repeated with the same summary: stuck", force=True, assignee_run=None)
                 self.store.ask(from_="developer", to="po", question=f"Task {t['id']} returned the same partial result twice: "
-                               f"{_short_text(res.get('summary'), 300)} Re-scope it, split it, or close it.", task_id=t["id"], blocks=[t["id"]])
+                               f"{_short_text(res.get('summary'), 300)} {self.stuck_choices_for(t, repo)}", task_id=t["id"], blocks=[t["id"]])
                 return True
             limit = int(self.p.guards_cfg["partial_limit"])
             streak = partial_streak(t)
@@ -3700,10 +3718,13 @@ class Cycle:
                 # ran seven times; a count of partial results in a row stops it whatever the summaries say
                 self.store.transition(t["id"], "blocked", "dispatcher", f"{streak} partial results in a row (cycle.guards.partial_limit {limit}): stuck",
                                       force=True, assignee_run=None)
+                choices = self.stuck_choices_for(t, repo)
+                lacks = (" Say what it lacks (a tool, an access, a smaller scope): re-scope it, split it, or close it."
+                         if choices == stuck_choices(False, False) else f" Say what it lacks (a tool, an access, a smaller scope). {choices}")
                 self.store.ask(from_=role, to="po", question=f"Task {t['id']} returned a partial result {streak} times in a row; the last: "
                                f"{_short_text(res.get('summary'), 300)}"
                                + (f" Unmet criteria: {'; '.join(f'«{c}»' for c in unmet[:4])}." if unmet else "")
-                               + " Say what it lacks (a tool, an access, a smaller scope): re-scope it, split it, or close it.",
+                               + lacks,
                                task_id=t["id"], blocks=[t["id"]])
                 self.store.event("task.partial_limit", t["id"], "dispatcher", {"streak": streak, "limit": limit, "role": role})
                 log.warning("%s: %s blocked after %d partial results in a row — question to the PO", self.p.slug, t["id"], streak)
@@ -5493,6 +5514,15 @@ def dead_dependencies(store: Any, t: dict[str, Any], wide: bool = False) -> list
     """Ids from `depends_on` that can never be met (`dead_reason`): the task does not exist, or it was rejected and nothing
     replaced it (hittheline 26.11: three ready tasks waited 100 minutes for tasks the same PO answer had closed)."""
     return [str(dep) for dep in t.get("depends_on") or [] if dead_reason(store, t, str(dep), wide)]
+
+
+def stuck_choices(moving: bool, no_split: bool, commits: int = 0) -> str:
+    """What the PO may do with a stuck task. Owner 03.12 (`cycle.escalation.no_split_when_moving`): when the task's branch
+    moves (commits of its own) — «re-scope it or close it», no «split it»; otherwise the words as before."""
+    if moving and no_split:
+        return (f"Its branch already has {commits} commit(s) of its own, so the work is moving: do not split it into slices — "
+                "re-scope it (say what the next run must finish, on this branch) or close it.")
+    return "Re-scope it, split it, or close it."
 
 
 def dead_gates(store: Any, t: dict[str, Any]) -> list[str]:
