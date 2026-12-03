@@ -21,6 +21,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from . import authstop
+
 DEFAULTS = {"threshold": 3, "probe_budget_usd": 1.5, "tried_max": 8}
 PREDECESSOR_RE = re.compile(r"\b(?:replaces|supersedes|retry of|retries|instead of|re-?opens?|continues|follow-?up (?:of|to))\s+(T-\d{3,5})",
                             re.IGNORECASE)
@@ -112,12 +114,19 @@ def _run_started(run_id: Any) -> str:
     return f"{m[1]}-{m[2]}-{m[3]}T{m[4]}:{m[5]}" if m else ""
 
 
+def _refused_login(r: dict[str, Any]) -> bool:
+    """A run the login refused (401) never ran the task: it is not a failure of the goal (03.12, 17:38–18:47 UTC: a cut
+    token; hittheline T-0445 went to the PO for a replan on three such «attempts»). Results written before
+    `cycle.guards.auth_stop` are read the same way."""
+    return str(r.get("status")) == "error" and authstop.is_auth_error(r.get("summary"))
+
+
 def failures(t: dict[str, Any], since_unsplit: bool = False) -> int:
     """Failed attempts on one task: partial/blocked/error results plus «committed nothing» records. `since_unsplit`
     (`cycle.guards.stuck_progress_aware`, 02.12): a task whose split was rolled back counts only what came after
     `unsplit.at` — the rollback is the owner's decision on the goal, as a finished replan is."""
     since = str((t.get("unsplit") or {}).get("at") or "")[:16] if since_unsplit else ""
-    res = [r for r in (t.get("results") or []) if str(r.get("status")) in FAILED_STATUSES]
+    res = [r for r in (t.get("results") or []) if str(r.get("status")) in FAILED_STATUSES and not _refused_login(r)]
     hist = [h for h in (t.get("history") or []) if "committed nothing" in str(h.get("note") or "")]
     if since:
         res = [r for r in res if (_run_started(r.get("run_id")) or since) >= since]
@@ -134,7 +143,7 @@ def tried(store: Any, t: dict[str, Any], limit: int = 8) -> list[str]:
     lines = []
     for x in reversed(chain(store, t)):
         for r in x.get("results") or []:
-            if str(r.get("status")) in FAILED_STATUSES or str(r.get("status")) == "done":
+            if (str(r.get("status")) in FAILED_STATUSES or str(r.get("status")) == "done") and not _refused_login(r):
                 lines.append(f"{x['id']} [{r.get('status')}]: {' '.join(str(r.get('summary') or '').split())[:260]}")
         for h in x.get("history") or []:
             if "committed nothing" in str(h.get("note") or ""):
@@ -224,3 +233,28 @@ def prompt_block(store: Any, cfg: dict[str, Any]) -> str:
             "developer can run in one run without committing (a command, a URL to fetch, a value to compare) that answers "
             "«does this approach give what the goal needs». The dispatcher runs the 3 probes; a working one comes back to "
             "you as a question; if none works, the goal goes to the owner.\n\n" + "\n\n".join(parts))
+
+
+def rollback_asked(store: Any, task_id: str, by: str, why: str = "") -> dict[str, Any] | None:
+    """`team task <p> move --id T-… [--to ready] --unreplan` (03.12, hittheline T-0443…T-0445: a replan asked on three
+    runs refused at the login): drop a replan the PO has not answered yet. Only the state `asked` — after it there are
+    probe tasks or an owner's question, which this does not undo. The old record is kept under `replan_dropped`.
+    None = no replan to drop; ValueError = the task is unknown or its replan went further."""
+    from datetime import datetime, timezone
+    with store.lock:
+        t = store.task(task_id)
+        if t is None:
+            raise ValueError(f"{task_id}: not found")
+        rp = t.get("replan")
+        if not rp:
+            return None
+        if rp.get("state") != "asked":
+            raise ValueError(f"{task_id}: its replan is {rp.get('state')!r}, not 'asked' — probes or an owner's question exist; not dropped")
+        at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        t.pop("replan", None)
+        t.setdefault("replan_dropped", []).append({**rp, "dropped_at": at, "by": by, "why": why or "replan dropped"})
+        t.setdefault("history", []).append({"ts": at, "actor": by, "from": t.get("state"), "to": t.get("state"),
+                                            "note": f"replan dropped (was asked on {rp.get('failures')} failures)" + (f" ({why})" if why else "")})
+        store.save_task(t)
+        store.event("task.unreplan", task_id, by, {"failures": rp.get("failures"), "why": (why or "")[:200]})
+        return rp

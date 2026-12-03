@@ -433,7 +433,8 @@ class Cycle:
         self._cuts = 0                                         # PO runs made inside this execute phase for merged documents
         self._drain = drain_mod.Watch(st, product.slug)   # a request to finish what runs and end (team/drain.py)
         self._drain_said = False
-        self._budget_out = ""                                  # `cycle.guards.budget_halt`: why the seats stopped taking tasks ("" = they have not)
+        self._budget_out = ""                                  # `cycle.guards.budget_halt`: why the seats stopped taking tasks ("" = they have not);
+                                                               # also `cycle.guards.auth_stop`: the login is refused (03.12)
         self.picks: dict[str, int] = {}                        # task → times a seat lane took it in this cycle (under `_seat_lock`)
         self._review_lock = threading.Lock()                   # `start_reviews`: one caller at a time decides which tasks get a review lane
         self._review_queued: set[str] = set()                  # tasks that got a review lane in this cycle
@@ -812,7 +813,7 @@ class Cycle:
             if why:
                 self.store.event("auth.skip", self.p.slug, "dispatcher", {"label": label, "reason": why})
                 log.warning("%s: %s skipped: %s", self.p.slug, label, why)
-                self.close_refill(why)
+                self.auth_out(why)
                 return None
         with self._budget_lock:
             # Reserve before the run starts (team/lanes.py invariant 7): the caps of the runs in flight count as spent, so
@@ -928,7 +929,7 @@ class Cycle:
         if not rr.ok and authstop.is_auth_error(rr.error):
             first = authstop.mark_down(self.st.data_dir, run_id, str(rr.error))
             self.store.event("auth.down", self.p.slug, "dispatcher", {"run": run_id, "error": str(rr.error)[:200], "first": first})
-            self.close_refill("the Claude login is refused (401)")
+            self.auth_out("the Claude login is refused (401)")
             if first:
                 self.tell_owner(f"agent-team: вход Claude на сервере не принимается (401, прогон {run_id}). Все прогоны всех продуктов "
                                 f"остановлены, пробный прогон раз в {self.p.guards_cfg['auth_probe_min']} мин. Нужен повторный вход "
@@ -941,6 +942,15 @@ class Cycle:
                 self.tell_owner(f"agent-team: вход Claude на сервере снова работает (прогон {run_id}); не работал с {was.get('since')}, "
                                 f"отказано прогонов: {was.get('failures')}.")
         return False
+
+    def auth_out(self, why: str) -> None:
+        """The seats take no further task in this cycle: each would only walk ready → in_progress → ready (03.12 18:35,
+        ai-battles: 12 picks, 0 runs carried, the canary red). Refill closes, too."""
+        with self._budget_lock:
+            if not self._budget_out:
+                self._budget_out = why
+                log.info("%s: %s — the seats take no further task in this cycle", self.p.slug, why)
+        self.close_refill(why)
 
     def cost_guard_cap(self, role: str, guards: dict[str, Any] | None = None) -> float | None:
         """`cycle.guards.cost`: the most one run of `role` may spend — `cost_factor` × the median of the role's runs of

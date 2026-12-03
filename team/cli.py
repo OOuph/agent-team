@@ -439,6 +439,19 @@ def _unsplit_task(p: C.Product, s: Store, a: argparse.Namespace) -> int:
     return 0
 
 
+def _unreplan_task(s: Store, a: argparse.Namespace) -> int:
+    """`team task <product> move --id T-… [--to ready] --unreplan [--by …] [--note why]` (03.12): drop a replan the PO
+    has not answered yet (team/replan.py `rollback_asked`)."""
+    from . import replan
+    try:
+        rp = replan.rollback_asked(s, a.id, a.by, a.note or "")
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+    print(f"{a.id}: " + (f"replan dropped (was asked on {rp.get('failures')} failures)" if rp else "no replan to drop"))
+    return 0
+
+
 def _prio_task(st: C.Settings, p: C.Product, s: Store, a: argparse.Namespace) -> int:
     """`team task <product> prio --id T-… --priority P1 [--by …] [--note …] [--wait-s N]`: change the priority of a task
     beside a running cycle. 27.11: the operator raised ten tasks by editing their files — a lane that holds its own copy
@@ -617,9 +630,12 @@ def cmd_task(st: C.Settings, a: argparse.Namespace) -> int:
             print(f"WARNING: {warn}", file=sys.stderr)
     elif a.action == "move":
         unsplit_too = bool(getattr(a, "unsplit", False))        # callers that build the namespace by hand have no such key
-        rc = _move_task(st, p, s, a) if a.to else 0
-        if not a.to and not unsplit_too:
-            print("team task move: --to <state> is needed (or --unsplit alone)", file=sys.stderr)
+        unreplan_too = bool(getattr(a, "unreplan", False))
+        rc = _unreplan_task(s, a) if unreplan_too else 0      # first: a replan left in place would stop the task again
+        if rc == 0:
+            rc = _move_task(st, p, s, a) if a.to else 0
+        if not a.to and not unsplit_too and not unreplan_too:
+            print("team task move: --to <state> is needed (or --unsplit / --unreplan alone)", file=sys.stderr)
             rc = 2
         if rc == 0 and unsplit_too:
             rc = _unsplit_task(p, s, a)
@@ -935,6 +951,7 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("task"); s.add_argument("product"); s.add_argument("action", choices=["new", "move", "show", "prio", "sched", "take", "give"])
     s.add_argument("--id"); s.add_argument("--to", choices=TASK_STATES); s.add_argument("--note"); s.add_argument("--force", action="store_true")
     s.add_argument("--unsplit", action="store_true", help="move: roll back the PO's split of this task (replaced_by, the split answer)")
+    s.add_argument("--unreplan", action="store_true", help="move: drop a replan the PO has not answered yet (state asked)")
     s.add_argument("--title"); s.add_argument("--type", default="feature"); s.add_argument("--problem"); s.add_argument("--scope")
     s.add_argument("--acceptance", action="append"); s.add_argument("--goal"); s.add_argument("--priority", choices=["P0", "P1", "P2", "P3"])
     s.add_argument("--role", default="developer"); s.add_argument("--ready", action="store_true"); s.add_argument("--by", default="owner")
