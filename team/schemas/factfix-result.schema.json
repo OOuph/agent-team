@@ -1,0 +1,11 @@
+{
+ "title": "factfix-result",
+ "type": "object",
+ "additionalProperties": false,
+ "required": ["text", "changes", "rejected"],
+ "properties": {
+  "text": {"type": "string", "maxLength": 40000, "description": "the whole corrected text you were given, every untouched sentence word for word"},
+  "changes": {"type": "array", "maxItems": 60, "items": {"type": "string", "maxLength": 1200, "description": "old → new"}},
+  "rejected": {"type": "array", "maxItems": 60, "items": {"type": "string", "maxLength": 600, "description": "a finding left as it was, and why"}}
+ }
+}

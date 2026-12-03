@@ -49,6 +49,7 @@ from . import lanes as lanes_mod
 from . import flow as flow_mod
 from . import live_build
 from . import cjm as cjm_mod
+from . import factcheck as factcheck_mod
 from .lanes import LANE_EXECUTE, LANE_REVIEW
 
 # parallel lanes and per-task checkouts (owner 21.11, frictions F21/F29; team/lanes.py)
@@ -3783,6 +3784,8 @@ class Cycle:
         rounds = int(cfg["rounds"])
         for round_no in range(1, rounds + 1):
             files = gitops.changed_files(repo, self.p.repo_branch)
+            if cfg.get("factcheck"):                  # the fact-check reports are the dispatcher's, not the writer's
+                files = [f for f in files if not factcheck_mod.is_report(f)]
             out = writer_mod.outside(files, cfg["texts"])
             if out:
                 log.warning("%s: %s: the writer changed files outside writer.texts: %s", self.p.slug, t["id"], out[:8])
@@ -3790,6 +3793,18 @@ class Cycle:
                 return to_po(f"the writer changed files outside writer.texts: {', '.join(out[:5])}",
                              f"Task {t['id']}: the writer changed files that are not texts ({', '.join(out[:8])}); the writer may change "
                              f"only {', '.join(cfg['texts'])}. Give the code part to the developer, or widen `writer.texts` in product.yaml.")
+            if cfg.get("factcheck"):
+                fc_names = [f for f in writer_mod.texts(files, cfg["texts"]) if (repo / f).is_file()][: writer_mod.TEXTS_MAX]
+                bad = self.factcheck_texts(t, repo, fc_names, cfg["factcheck"], run_id, round_no)
+                if bad is None:
+                    return back(f"a fact-check run gave nothing (round {round_no})")
+                if bad:
+                    return to_po(f"the fact-check found errors left after {cfg['factcheck']['rounds']} fix(es): {', '.join(bad)}"[:300],
+                                 f"Task {t['id']}: the fact-checker still finds errors in {', '.join(bad)} after "
+                                 f"{cfg['factcheck']['rounds']} fix(es) — the findings are in "
+                                 f"{', '.join(factcheck_mod.report_path(n) for n in bad)} on branch task/{t['id']}: "
+                                 + "; ".join(self._fc_last.get(n, "")[:300] for n in bad)
+                                 + " Give the writer other data, narrow the text, or close the task.")
             if not cfg["editor"]:
                 return True
             names = [f for f in writer_mod.texts(files, cfg["texts"]) if (repo / f).is_file()][: writer_mod.TEXTS_MAX]
@@ -3852,6 +3867,61 @@ class Cycle:
             if res2.get("status") != "done":
                 return back(f"the writer's revision after the editor came back {res2.get('status')}: {_short_text(res2.get('summary'), 200)}")
         return False
+
+    def factcheck_texts(self, t: dict[str, Any], repo: Path, names: list[str], fc: dict[str, Any], run_id: str,
+                        gate_round: int = 1) -> list[str] | None:
+        """`writer.factcheck` (owner 02.12, team/factcheck.py): check → fix the flagged sentences → check, at most
+        `rounds` fixes per text; each check is written to `<stem>.factcheck.json` and committed. Returns the texts that are
+        still not clean ([] = all clean), or None when a run gave nothing."""
+        instr = factcheck_mod._read(repo, fc["prompt"], factcheck_mod.PROMPT_CHARS)
+        fix_instr = factcheck_mod._read(repo, fc["fix_prompt"], factcheck_mod.PROMPT_CHARS)
+        model = fc["model"] or None
+        self._fc_last = getattr(self, "_fc_last", {})
+        still: list[str] = []
+        for name in names:
+            path = repo / name
+            for k in range(fc["rounds"] + 1):
+                text = path.read_text(encoding="utf-8")
+                part = factcheck_mod.checked_part(text, fc)[: factcheck_mod.TEXT_CHARS]
+                dossier, source = factcheck_mod.dossier_for(repo, name, text, fc)
+                work = self.p.work_dir / self.cycle_id / f"factcheck-{t['id']}-{gate_round}-{k + 1}"
+                rr = self.role_run("factchecker", factcheck_mod.check_prompt(self.p, t, name, part, dossier, source, instr, k + 1),
+                                   "factcheck-report", cwd=work, label=f"factcheck-{t['id']}-{gate_round}-{k + 1}", cap=fc["cap"],
+                                   max_turns=factcheck_mod.MAX_TURNS, model=model, allowed_tools=["Read"])
+                if rr is None or not (rr.ok and rr.structured):
+                    log.warning("%s: %s: the fact-check run of %s gave nothing: %s", self.p.slug, t["id"], name, getattr(rr, "error", None))
+                    return None
+                bad = factcheck_mod.bad_findings(rr.structured)
+                rel = factcheck_mod.write_report(repo, name, rr.structured, round_no=k + 1, source=source, task_id=t["id"])
+                gitops.git(repo, "add", "--", rel)
+                if gitops.dirty_tracked(repo):
+                    gitops.git(repo, "commit", "-q", "-m", f"{t['id']}: fact-check {k + 1} of {name}: {len(bad)} finding(s)")
+                self.store.event("writer.factcheck", t["id"], "factchecker", {"text": name, "check": k + 1, "findings": len(bad),
+                                                                               "dossier": source})
+                log.info("%s: %s: fact-check %d of %s: %d finding(s) (data: %s)", self.p.slug, t["id"], k + 1, name, len(bad), source)
+                if not bad:
+                    break
+                self._fc_last[name] = "; ".join(f"{f['verdict']}: «{_short_text(f.get('quote'), 120)}»" for f in bad[:4])
+                if k >= fc["rounds"]:
+                    still.append(name)
+                    log.warning("%s: %s: %s still has %d finding(s) after %d fix(es)", self.p.slug, t["id"], name, len(bad), fc["rounds"])
+                    break
+                fx = self.role_run("factfix", factcheck_mod.fix_prompt(self.p, t, name, part, dossier, source, fix_instr, bad, k + 1),
+                                   "factfix-result", cwd=work, label=f"factfix-{t['id']}-{gate_round}-{k + 1}", cap=fc["cap"],
+                                   max_turns=factcheck_mod.MAX_TURNS, model=model, allowed_tools=["Read"])
+                if fx is None or not (fx.ok and fx.structured) or not str(fx.structured.get("text") or "").strip():
+                    log.warning("%s: %s: the fact fix of %s gave nothing: %s", self.p.slug, t["id"], name, getattr(fx, "error", None))
+                    return None
+                new_part, put_back = factcheck_mod.keep_lead(part, str(fx.structured["text"]), bad)
+                if put_back:
+                    log.warning("%s: %s: the fixer changed the lead of %s with no finding on it — put back: %s", self.p.slug, t["id"], name, put_back)
+                path.write_text(factcheck_mod.put_part(text, new_part, fc), encoding="utf-8")
+                gitops.git(repo, "add", "--", name)
+                if gitops.dirty_tracked(repo):
+                    gitops.git(repo, "commit", "-q", "-m", f"{t['id']}: fact fix {k + 1} of {name}: {len(fx.structured.get('changes') or [])} change(s)")
+                self.store.event("writer.factfix", t["id"], "factfix", {"text": name, "fix": k + 1, "changes": len(fx.structured.get("changes") or []),
+                                                                         "rejected": len(fx.structured.get("rejected") or []), "lead_put_back": len(put_back)})
+        return still
 
     def merge_task(self, t: dict[str, Any], repo: Path | None, role: str, run_id: str, *, reviewed: str = "") -> bool:
         """task/<id> → the base branch, push, deploy. `reviewed` (rework slice 5): the task passed its review BEFORE the
