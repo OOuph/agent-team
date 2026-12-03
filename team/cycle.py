@@ -1836,6 +1836,7 @@ class Cycle:
             self.store.save_task(t)
             if t["review_inconclusive"] >= 3 and not self.retry_review(t, "test_tooling", f"the review run failed: {rr.error}"):
                 self.store.transition(t["id"], "blocked", "reviewer", f"review failed to run 3×: {rr.error}", force=True)
+                self.ask_after_failures(t, "review", 3, rr.error)
             return
         v = rr.structured
         if v.get("verdict") == "inconclusive":
@@ -3619,6 +3620,23 @@ class Cycle:
         log.info("%s: %s: %s needs context (%d point(s)) → %s to the PO, the task waits", self.p.slug, t["id"], role, len(missing), q["id"])
         return q
 
+    def ask_after_failures(self, t: dict[str, Any], role: str, n: int, error: Any) -> None:
+        """`cycle.escalation.failed_asks`, the lifecycle table's F-05: the task was just blocked because its runs failed.
+        Without a question that blocks it nobody is asked and nothing brings it back (hittheline T-0443, T-0444 on 03.12
+        after three runs refused at the login). One question to the PO, unless an open one already blocks the task."""
+        if not self.p.escalation_cfg["failed_asks"]:
+            return
+        tid = t["id"]
+        if any(tid in (q.get("blocks") or []) for q in self.store.questions(states=("open",))):
+            return
+        what = "review runs" if role == "review" else f"{role} runs"
+        q = self.store.ask(from_="dispatcher", to="po", task_id=tid, blocks=[tid], question=(
+            f"Task {tid} ({_short_text(t.get('title'), 80)}) is blocked: {n} {what} in a row ended without an answer "
+            f"(last: {_short_text(error, 160)}). If the cause was the environment and is gone, answer «retry» and set it ready; "
+            "if the task is too big or unclear, narrow it in your answer; or close it."))
+        self.store.event("task.failed_ask", tid, "dispatcher", {"role": role, "failures": n, "question": q.get("id") if isinstance(q, dict) else q})
+        log.info("%s: %s blocked after %d failed %s — %s to the PO", self.p.slug, tid, n, what, q.get("id") if isinstance(q, dict) else q)
+
     def budget_split(self, t: dict[str, Any], role: str, rr: RunResult, run_id: str) -> bool:
         """`cycle.escalation.budget_split` (27.11): a run that ended at its budget (`error_max_budget_usd`) will end
         there again with the same task — ai-battles T-0610 did, three times, before the attempts ran out. After the
@@ -3708,6 +3726,7 @@ class Cycle:
             self.store.add_result(t["id"], {"run_id": run_id, "status": "error", "summary": note[:400]})
             if attempts >= 3:
                 self.store.transition(t["id"], "blocked", "dispatcher", note[:300], force=True, attempts=attempts)
+                self.ask_after_failures(t, role, attempts, rr.error)
             else:
                 self.store.transition(t["id"], "ready", "dispatcher", note[:300], force=True, attempts=attempts, assignee_run=None)
             return True
@@ -4197,6 +4216,8 @@ class Cycle:
                     f"CJM check {t['id']} failed {attempts} runs in a row (last: {_short_text(rr.error, 120)}); {len(played)} of "
                     f"{len(journeys)} journeys are played, the last part had {len(part_list)}. Narrow it (devices, journeys) in your "
                     f"answer and set it ready, or close it."))
+            elif attempts >= 3:
+                self.ask_after_failures(t, "tester", attempts, rr.error)
             return True
         rep = rr.structured
         verdict = str(rep.get("verdict") or "inconclusive")
@@ -4299,6 +4320,8 @@ class Cycle:
                     f"CJM check {t['id']} failed {attempts} runs in a row (last: {_short_text(rr.error, 120)}); {len(played)} of "
                     f"{len(journeys)} journeys are played, the last part had {len(part_list)}. Narrow it (devices, journeys) in your "
                     f"answer and set it ready, or close it."))
+            elif attempts >= 3:
+                self.ask_after_failures(t, "tester", attempts, rr.error)
             return True
         rep = rr.structured
         verdict = str(rep.get("verdict") or "inconclusive")
@@ -4581,6 +4604,8 @@ class Cycle:
             self.store.add_result(t["id"], {"run_id": run_id, "status": "error", "summary": f"run failed: {rr.error}"[:400]})
             self.store.transition(t["id"], "blocked" if attempts >= 3 else "ready", "dispatcher", f"run failed: {rr.error}"[:300], force=True,
                                   attempts=attempts, assignee_run=None)
+            if attempts >= 3:
+                self.ask_after_failures(t, "game-designer", attempts, rr.error)
             return True
         res = rr.structured
         files = [f for f in (res.get("files") or []) if isinstance(f, dict) and f.get("path") and prompts.safe_rel_path(str(f["path"]))]
