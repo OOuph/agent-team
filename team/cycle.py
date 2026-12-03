@@ -4207,7 +4207,8 @@ class Cycle:
             return self.finish_cjm(t, run_id, journeys, played, sha)
         part = (f"Journeys {len(played) + 1}–{len(played) + len(part_list)} of {len(journeys)}: play only the {len(part_list)} below "
                 f"({len(played)} of {len(journeys)} already played in earlier parts; the next run takes the rest). "
-                "Stop at the last one; a run that hits the time limit keeps nothing.") if per_run else ""
+                "Stop at the last one; a run that hits the time limit keeps nothing. A journey you do not get to: `met: false` with "
+                "«not run» in its evidence — it goes to the next part, it is not a failure of the site.") if per_run else ""
         work = self.p.work_dir / self.cycle_id / f"cjm-{t['id']}"
         out_dir = self.p.dir / "reviews" / t["id"]
         out_dir.mkdir(parents=True, exist_ok=True)
@@ -4269,9 +4270,26 @@ class Cycle:
                            f"Limits: {_short_text(rep.get('limits'), 200)}.", task_id=t["id"], blocks=[t["id"]])
             return True
         if per_run:
-            bad = {j["id"]: ev for j, ev in cjm_mod.failed_journeys(rep, part_list)}
+            res_by = cjm_mod.journey_results(rep, part_list)
+            got = 0
             for j in part_list:
-                played[j["id"]] = {"met": j["id"] not in bad, "evidence": bad.get(j["id"], "passed")[:600], "run": run_id, "sha": sha[:12]}
+                state, ev = res_by[j["id"]]
+                if state == "unplayed":            # 03.12 (T-1390): not played is not a failure — it waits for the next part
+                    continue
+                played[j["id"]] = {"met": state == "passed", "evidence": (ev or state)[:600], "run": run_id, "sha": sha[:12]}
+                got += 1
+            if not got:                            # the part played nothing: a failed attempt, the next part is smaller
+                attempts = int(t.get("attempts") or 0) + 1
+                prog["batch"] = max(1, len(part_list) // 2)
+                note = f"cjm part played none of its {len(part_list)} journeys: {_short_text(rep.get('limits') or rep.get('summary'), 200)}"
+                self.store.transition(t["id"], "blocked" if attempts >= 3 else "ready", "tester", note, force=True, assignee_run=None,
+                                      attempts=attempts, cjm_progress={**prog, "played": played})
+                if attempts >= 3:
+                    self.store.ask(from_="tester", to="po", task_id=t["id"], blocks=[t["id"]], question=(
+                        f"CJM check {t['id']}: {attempts} parts in a row played no journey ({note}). Narrow it (devices, journeys) "
+                        f"in your answer and set it ready, or close it."))
+                log.warning("%s: %s — %s", self.p.slug, t["id"], note)
+                return True
             left = len(journeys) - len([j for j in journeys if j["id"] in played])
             if left:
                 self.store.transition(t["id"], "ready", "tester", f"cjm part: {len(journeys) - left}/{len(journeys)} journeys played, "

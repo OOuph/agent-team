@@ -262,6 +262,36 @@ def tick(product: Any, store: Any, now: datetime | None = None, *, checkout: Pat
     return made
 
 
+# a criterion whose evidence says the journey was not played (ai-battles 03.12, T-1390: «Not run: the session budget was
+# spent», «not run: paused») — with `per_run` such a journey waits for the next part instead of becoming a defect task
+_NOT_PLAYED = re.compile(r"\bnot (?:run|played)\b|\bskipped\b|\bpaused\b", re.I)
+
+
+def journey_results(report: dict[str, Any], journeys: list[dict[str, Any]]) -> dict[str, tuple[str, str]]:
+    """{journey id: ("passed" | "failed" | "unplayed", evidence)}: a journey with no criterion of its own, or whose
+    failed criterion says it was not run, is unplayed — not a failure of the site."""
+    by_id = {j["id"]: j for j in journeys}
+    out: dict[str, tuple[str, str]] = {}
+    for c in report.get("criteria") or []:
+        m = _CRIT_RE.match(str(c.get("criterion") or ""))
+        if not (m and m.group(1) in by_id):
+            continue
+        jid, ev = m.group(1), str(c.get("evidence") or "")
+        if c.get("met"):
+            state = "passed"
+        elif _NOT_PLAYED.search(ev) or _NOT_PLAYED.search(str(c.get("criterion") or "")):
+            state = "unplayed"
+        else:
+            state = "failed"
+        prev = out.get(jid)
+        rank = {"failed": 2, "unplayed": 1, "passed": 0}
+        if not prev or rank[state] > rank[prev[0]]:
+            out[jid] = (state, ev)
+    for j in journeys:
+        out.setdefault(j["id"], ("unplayed", "no criterion for this journey in the report: it was not played"))
+    return out
+
+
 def failed_journeys(report: dict[str, Any], journeys: list[dict[str, Any]]) -> list[tuple[dict[str, Any], str]]:
     """(journey, evidence) for every journey the report did not pass: a criterion `<id>: …` with met=false, or a journey
     with no criterion at all (not played is not passed)."""
