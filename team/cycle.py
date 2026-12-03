@@ -3635,8 +3635,14 @@ class Cycle:
                                           conflict=conflict, base=self.p.repo_branch, port=port, answers=self.task_answers(t), refs=self.task_refs_block(t))
         prompt += taskcheck.developer_note(t.get("after_deploy") or [])       # set only with `cycle.escalation.task_checks` (pack 2)
         wcfg = writer_mod.settings(self.p) if role == "writer" else None
+        wvoice = ""
         if wcfg is not None:
-            prompt += writer_mod.prompt_block(self.p, repo, wcfg)
+            wvoice = writer_mod.pick_voice(wcfg, writer_mod.text_key(t, wcfg))      # `writer.voices` (03.12); "" = none
+            if wvoice:
+                log.info("%s: %s: the writer's voice: %s (by %s)", self.p.slug, t["id"], wvoice, writer_mod.text_key(t, wcfg))
+                self.store.event("writer.voice", t["id"], "dispatcher", {"voice": writer_mod.voice_name(wvoice), "file": wvoice,
+                                                                         "key": writer_mod.text_key(t, wcfg)})
+            prompt += writer_mod.prompt_block(self.p, repo, wcfg, voice=wvoice)
         cap = float(t.get("budget_usd") or self.st.budget["max_usd_per_run"])
         try:
             head_before = gitops.head(repo)           # did the run itself add a commit? (`same_unmet`: stuck or moving on)
@@ -3663,6 +3669,8 @@ class Cycle:
             return True
         res = self.context_result(rr.structured)
         res["run_id"] = run_id
+        if wvoice:
+            res["voice"] = writer_mod.voice_name(wvoice)
         if res.get("status") == "partial" and not replan.is_probe(t):
             try:                                        # uncommitted work of a partial result survives the next attempt's reset
                 wip = self.save_wip(t, repo, "partial", run_id)
@@ -3781,9 +3789,22 @@ class Cycle:
         guide = writer_mod._read(repo, str(cfg.get("guide") or ""), writer_mod.GUIDE_CHARS)
         prev: list[str] | None = None
         rounds = int(cfg["rounds"])
+        wvoice = writer_mod.pick_voice(cfg, writer_mod.text_key(t, cfg))
         for round_no in range(1, rounds + 1):
             files = gitops.changed_files(repo, self.p.repo_branch)
             out = writer_mod.outside(files, cfg["texts"])
+            if wvoice and not out:                     # `writer.voices`: the voice the text was written in, in its front matter
+                stamped = []
+                for n in [f for f in writer_mod.texts(files, cfg["texts"]) if (repo / f).is_file() and f.endswith(".md")]:
+                    p = repo / n
+                    old_text = p.read_text(encoding="utf-8")
+                    new_text = writer_mod.set_front(old_text, "voice", writer_mod.voice_name(wvoice))
+                    if new_text != old_text:
+                        p.write_text(new_text, encoding="utf-8")
+                        stamped.append(n)
+                if stamped:
+                    gitops.git(repo, "add", "--", *stamped)
+                    gitops.git(repo, "commit", "-q", "-m", f"{t['id']}: voice {writer_mod.voice_name(wvoice)} in the front matter")
             if out:
                 log.warning("%s: %s: the writer changed files outside writer.texts: %s", self.p.slug, t["id"], out[:8])
                 self.store.event("writer.outside", t["id"], "dispatcher", {"files": out[:20], "texts": cfg["texts"]})
@@ -3839,7 +3860,7 @@ class Cycle:
             wprompt = prompts.developer_prompt(self.p, t, repo, branch, t.get("results") or [], None, role="writer",
                                                budget_s=int(self.p.run_limits("writer")["timeout_s"]), base=self.p.repo_branch, port=port,
                                                answers=self.task_answers(t), refs=self.task_refs_block(t))
-            wprompt += writer_mod.prompt_block(self.p, repo, cfg, editor_issues=issues)
+            wprompt += writer_mod.prompt_block(self.p, repo, cfg, editor_issues=issues, voice=wvoice)
             rr2 = self.role_run("writer", wprompt, "task-result", cwd=repo, label=f"writer-{t['id']}-rev{round_no}",
                                 cap=float(t.get("budget_usd") or self.st.budget["max_usd_per_run"]),
                                 allowed_tools=["Bash", "Read", "Edit", "Write", "Glob", "Grep"], env_extra={RUN_PORT_ENV: str(port)} if port else None)

@@ -18,6 +18,7 @@ from __future__ import annotations
 import fnmatch
 import json
 import logging
+import random
 import re
 from datetime import datetime, timezone
 from pathlib import Path
@@ -35,6 +36,7 @@ DEFAULTS: dict[str, Any] = {
     "editor_model": "",           # empty = the editor's model of the product (`models.editor`, else the dispatcher's)
     "editor_cap": 1.0,            # USD of one editor run
     "rounds": 2,                  # editor rounds: 1 = approve or reject at once; 2 = one revision by the writer
+    "voices": [],                 # 03.12 (Hit the Line): files of the voices; one is picked per text, reproducibly by its stem
 }
 LESSONS_FILE = "writer-lessons.md"
 MAX_LESSONS = 40
@@ -63,6 +65,12 @@ def settings(product: Product) -> dict[str, Any] | None:
     except (TypeError, ValueError):
         cfg["rounds"], cfg["editor_cap"] = DEFAULTS["rounds"], DEFAULTS["editor_cap"]
     cfg["editor"] = bool(cfg["editor"])
+    v = cfg.get("voices")
+    if isinstance(v, list) and all(isinstance(x, str) and x.strip() for x in v):
+        cfg["voices"] = [x.strip() for x in v]
+    else:
+        log.warning("%s: writer.voices=%r is not a list of file paths — no voices", product.slug, v)
+        cfg["voices"] = []
     return cfg
 
 
@@ -125,7 +133,54 @@ def add_lessons(product: Product, lessons: list[str], by: str) -> int:
     return len(new)
 
 
-def prompt_block(product: Product, repo: Path, cfg: dict[str, Any], editor_issues: list[str] | None = None) -> str:
+_PATH = re.compile(r"[A-Za-z0-9_./-]+\.[A-Za-z0-9]+")
+
+
+def text_key(task: dict[str, Any], cfg: dict[str, Any]) -> str:
+    """What the voice is picked by: the stem of the first path in the task's title, scope or problem that matches
+    `writer.texts` (docs/reviews/drafts/2026-12-06-norwich-vs-wrexham.md → 2026-12-06-norwich-vs-wrexham), else the
+    task id. The same stem always gets the same voice — a repeated task, and the product's own scripts, agree."""
+    for field in ("scope", "title", "problem"):
+        for m in _PATH.findall(str(task.get(field) or "")):
+            if matches(m.strip("./"), cfg["texts"]) or matches(m, cfg["texts"]):
+                return Path(m).stem
+    return str(task.get("id") or "")
+
+
+def pick_voice(cfg: dict[str, Any], key: str) -> str:
+    """The voice file for the text `key`: `random.Random(key).choice(voices)` — the order of `writer.voices` matters;
+    "" without voices."""
+    voices = cfg.get("voices") or []
+    return random.Random(key).choice(voices) if voices else ""
+
+
+def voice_name(path: str) -> str:
+    return Path(path).stem if path else ""
+
+
+def set_front(text: str, key: str, value: str) -> str:
+    """`key: value` in the text's YAML front matter (a block is added when there is none); idempotent."""
+    m = _FM.match(text)
+    line = f"{key}: {value}"
+    if not m:
+        return f"---\n{line}\n---\n" + text
+    lines = [ln for ln in m.group(1).split("\n") if not re.match(rf"^{re.escape(key)}\s*:", ln)]
+    lines.append(line)
+    return "---\n" + "\n".join(lines) + "\n---\n" + text[m.end():]
+
+
+def po_block(product: Product) -> str:
+    """With voices, the PO must name the text's file in a writer task: the voice is picked by that name."""
+    cfg = settings(product)
+    if not cfg or not cfg["voices"]:
+        return ""
+    return ("# WRITER TASKS\nA task for the writer names the file of its text in `scope` — a path that matches "
+            f"{', '.join(cfg['texts'])} (for a match review: the draft path with its stem, e.g. `docs/reviews/drafts/<stem>.md`). "
+            f"The dispatcher picks the text's voice ({', '.join(voice_name(v) for v in cfg['voices'])}) from that name; "
+            "without it the voice follows the task id and the product's own scripts will not agree.")
+
+
+def prompt_block(product: Product, repo: Path, cfg: dict[str, Any], editor_issues: list[str] | None = None, voice: str = "") -> str:
     """What the writer's run gets on top of the task: the guide, the glossary, the lessons, the editor's issues."""
     guide = _read(repo, str(cfg.get("guide") or ""), GUIDE_CHARS)
     gloss = _read(repo, str(cfg.get("glossary") or ""), GLOSSARY_CHARS)
@@ -138,6 +193,10 @@ def prompt_block(product: Product, repo: Path, cfg: dict[str, Any], editor_issue
     parts.append("\n\n# GLOSSARY (" + (str(cfg.get("glossary")) or "none") + ")\n" + (gloss or "(no glossary in the repository yet)"))
     parts.append("\n\n# LESSONS FROM THE EDITOR (every text must respect these)\n"
                  + ("\n".join(f"- {x}" for x in lessons) if lessons else "(none yet)"))
+    if voice:
+        vtxt = _read(repo, voice, GUIDE_CHARS)
+        parts.append(f"\n\n# VOICE OF THIS TEXT — {voice_name(voice)} ({voice}; binding, picked by the dispatcher)\n"
+                     + (vtxt or "(the voice file is not in the repository yet: write in the guide's default voice)"))
     if editor_issues:
         parts.append("\n\n# THE EDITOR SENT YOUR TEXTS BACK — fix exactly these, then commit\n" + "\n".join(f"- {x}" for x in editor_issues))
     return "".join(parts)
