@@ -194,9 +194,15 @@ GUARDS_DEFAULTS: dict[str, Any] = {
                                   # its friction kind matched a result from before the rollback; the PO was asked to split again)
     "crash_release": False,       # true = a task whose lane raised an exception goes back to `ready` (after CRASHES_MAX times: to
                                   # the PO with a question) instead of staying `in_progress` with a run id nobody holds (27.11)
+    "auth_stop": False,           # true = a run refused by the login (401) costs $0, does not count as the task's attempt, and
+                                  # stops all runs of all products until one probe run every `auth_probe_min` minutes gets
+                                  # through; one line to the owner when the login goes and when it is back (03.12: from 17:55
+                                  # UTC every run failed with «401 OAuth access token is invalid», each booked $0.50, tasks blocked)
+    "auth_probe_min": 10,         # minutes between probe runs while the login is down
 }
 _GUARDS_RANGE = {"loop_repeats": (3, 50, int), "cost_factor": (2.0, 100.0, float), "cost_min_runs": (3, 10000, int),
-                 "cost_days": (1, 90, int), "cost_floor_usd": (0.0, 100.0, float), "partial_limit": (0, 20, int)}
+                 "cost_days": (1, 90, int), "cost_floor_usd": (0.0, 100.0, float), "partial_limit": (0, 20, int),
+                 "auth_probe_min": (1, 240, int)}
 DEFAULTS: dict[str, Any] = {
     "paths": {"products_dir": "products", "data_dir": "data", "repos_dir": "data/repos"},
     "claude": {"binary": "claude", "auth": "oauth_token", "timeout_s": 1500, "inactivity_s": 300, "max_turns": 60,
@@ -671,7 +677,7 @@ class Product:
             for k, v in src.items():
                 if k not in out:
                     continue
-                if k in ("loop", "cost", "crash_release", "idle_reasons", "budget_halt", "no_name_kill", "reap_orphans", "tester_load_only", "end_run_tree", "stop_drains", "stuck_progress_aware"):
+                if k in ("loop", "cost", "crash_release", "idle_reasons", "budget_halt", "no_name_kill", "reap_orphans", "tester_load_only", "end_run_tree", "stop_drains", "stuck_progress_aware", "auth_stop"):
                     if isinstance(v, bool):
                         out[k] = v
                     else:

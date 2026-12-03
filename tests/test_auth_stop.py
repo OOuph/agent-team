@@ -1,0 +1,100 @@
+"""`cycle.guards.auth_stop` (03.12): a run refused by the login costs $0, is not the task's attempt, and stops all runs.
+
+From 17:55 UTC on 03.12 every run on the server failed with «401 OAuth access token is invalid»; each was booked at the
+$0.50 reserve and hittheline T-0443 / T-0444 were blocked after three such runs."""
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from team import authstop
+from team import config as C
+from team.cycle import Cycle
+from team.runner import RunResult
+from team.store import Store
+
+
+class CapRunner:
+    def __init__(self, result: RunResult):
+        self.result, self.kw = result, []
+
+    def run(self, role, prompt, schema, **kw):
+        self.kw.append(kw)
+        return self.result
+
+
+def _setup(tmp_path: Path, guards: dict | None) -> tuple[C.Settings, C.Product]:
+    raw = C._merge(C.DEFAULTS, {"cycle": {"guards": guards}} if guards is not None else {})
+    st = C.Settings(raw, tmp_path, tmp_path / "products", tmp_path / "data", tmp_path / "data" / "repos")
+    d = st.products_dir / "p1"
+    d.mkdir(parents=True)
+    (d / "product.yaml").write_text("slug: p1\nname: p1\nhost: ''\nbudget_usd_per_day: 500\n")
+    (d / "VISION.md").write_text("# p1\n")
+    return st, C.load_product(st, d)
+
+REFUSED = RunResult(False, None, {"is_error": True, "result": "Failed to authenticate. API Error: 401 OAuth access token is invalid."},
+                    None, 1, "Failed to authenticate. API Error: 401 OAuth access token is invalid.", duration_s=4.2)
+OK = RunResult(True, {"x": 1}, {"total_cost_usd": 0.1}, 0.1, 3, None, session_id="s", duration_s=1.0)
+NOW = datetime(2026, 12, 3, 18, 0, tzinfo=timezone.utc)
+
+
+def _spent(p) -> float:
+    s = Store(p.dir)
+    try:
+        return s.spent_today()
+    finally:
+        s.close()
+
+
+def test_the_error_of_a_refused_login_is_told_apart():
+    assert authstop.is_auth_error("Failed to authenticate. API Error: 401 OAuth access token is invalid.")
+    assert authstop.is_auth_error("Invalid API key · Please run /login")
+    for other in ("no structured_output in the result", "error_max_budget_usd", "API Error: 529 overloaded",
+                  "no result event (exit 143): 401", "", None):
+        assert not authstop.is_auth_error(other), other
+
+
+def test_off_by_default_a_refused_run_is_booked_and_returned_as_before(tmp_path: Path):
+    st, p = _setup(tmp_path, None)
+    c = Cycle(st, p, CapRunner(REFUSED), "c1")
+    rr = c.role_run("developer", "prompt", None, cwd=tmp_path / "w", label="dev-T-1")
+    assert rr is REFUSED
+    assert _spent(p) > 0 and authstop.down(st.data_dir) is None
+    c.store.close()
+
+
+def test_a_refused_run_costs_nothing_returns_no_run_and_stops_the_next(tmp_path: Path, monkeypatch):
+    st, p = _setup(tmp_path, {"auth_stop": True, "auth_probe_min": 10})
+    told: list[str] = []
+    monkeypatch.setattr(Cycle, "tell_owner", lambda self, text: told.append(text))
+    r = CapRunner(REFUSED)
+    c = Cycle(st, p, r, "c1")
+    assert c.role_run("developer", "prompt", None, cwd=tmp_path / "w", label="dev-T-1") is None   # the caller: back to ready, no attempt
+    assert _spent(p) == 0.0
+    assert authstop.down(st.data_dir)["first_run"] == "c1-dev-T-1"
+    assert c.role_run("po", "prompt", None, cwd=tmp_path / "w", label="po") is None
+    assert len(r.kw) == 1                                   # the second run did not start: the probe is 10 min away
+    assert len(told) == 1 and "401" in told[0]
+    c.store.close()
+
+
+def test_the_probe_that_gets_through_clears_the_flag_and_tells_the_owner(tmp_path: Path, monkeypatch):
+    st, p = _setup(tmp_path, {"auth_stop": True, "auth_probe_min": 10})
+    authstop.mark_down(st.data_dir, "c0-po", "401 OAuth access token is invalid", now=datetime.now(timezone.utc) - timedelta(minutes=11))
+    told: list[str] = []
+    monkeypatch.setattr(Cycle, "tell_owner", lambda self, text: told.append(text))
+    r = CapRunner(OK)
+    c = Cycle(st, p, r, "c1")
+    assert c.role_run("po", "prompt", None, cwd=tmp_path / "w", label="po") is OK
+    assert authstop.down(st.data_dir) is None
+    assert len(told) == 1 and "снова работает" in told[0]
+    c.store.close()
+
+
+def test_one_probe_per_interval_across_callers(tmp_path: Path):
+    d = tmp_path / "data"
+    authstop.mark_down(d, "r0", "401", now=NOW)
+    assert authstop.gate(d, 10, "r1", now=NOW + timedelta(minutes=5))           # too soon: a reason
+    assert authstop.gate(d, 10, "r2", now=NOW + timedelta(minutes=10)) is None  # the probe
+    assert authstop.gate(d, 10, "r3", now=NOW + timedelta(minutes=11))          # the next waits again
+    assert authstop.gate(tmp_path / "other", 10, "r4") is None                  # no flag: every run starts
