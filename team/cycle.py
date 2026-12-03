@@ -3860,7 +3860,7 @@ class Cycle:
             out = writer_mod.outside(files, cfg["texts"])
             if wvoice and not out:                     # `writer.voices`: the voice the text was written in, in its front matter
                 stamped = []
-                for n in [f for f in writer_mod.texts(files, cfg["texts"]) if (repo / f).is_file() and f.endswith(".md")]:
+                for n in [f for f in writer_mod.texts(files, cfg["check"]) if (repo / f).is_file() and f.endswith(".md")]:
                     p = repo / n
                     old_text = p.read_text(encoding="utf-8")
                     new_text = writer_mod.set_front(old_text, "voice", writer_mod.voice_name(wvoice))
@@ -3877,7 +3877,7 @@ class Cycle:
                              f"Task {t['id']}: the writer changed files that are not texts ({', '.join(out[:8])}); the writer may change "
                              f"only {', '.join(cfg['texts'])}. Give the code part to the developer, or widen `writer.texts` in product.yaml.")
             if cfg.get("factcheck"):
-                fc_names = [f for f in writer_mod.texts(files, cfg["texts"]) if (repo / f).is_file()][: writer_mod.TEXTS_MAX]
+                fc_names = [f for f in writer_mod.texts(files, cfg["check"]) if (repo / f).is_file()][: writer_mod.TEXTS_MAX]
                 bad = self.factcheck_texts(t, repo, fc_names, cfg["factcheck"], run_id, round_no)
                 if bad is None:
                     return back(f"a fact-check run gave nothing (round {round_no})")
@@ -3890,7 +3890,7 @@ class Cycle:
                                  + " Give the writer other data, narrow the text, or close the task.")
             if not cfg["editor"]:
                 return True
-            names = [f for f in writer_mod.texts(files, cfg["texts"]) if (repo / f).is_file()][: writer_mod.TEXTS_MAX]
+            names = [f for f in writer_mod.texts(files, cfg["check"]) if (repo / f).is_file()][: writer_mod.TEXTS_MAX]
             if not names:
                 log.info("%s: %s: the writer's branch changes no text the editor reads", self.p.slug, t["id"])
                 return True

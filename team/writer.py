@@ -32,6 +32,8 @@ DEFAULTS: dict[str, Any] = {
     "guide": "",                  # path in the product repository: how this product's texts are written
     "glossary": "",               # path in the product repository: the jargon and set phrases of the subject
     "texts": ["**/*.md"],         # globs of the files the writer may change; anything else goes to the PO
+    "check": [],                  # globs of the texts the fact-check, the editor and the voice stamp read; [] = `texts`
+                                  # (03.12, Hit the Line: the writer also writes docs/reviews/dossiers/*.txt, which are data, not text)
     "editor": True,               # the editor reads the texts before the review
     "editor_model": "",           # empty = the editor's model of the product (`models.editor`, else the dispatcher's)
     "editor_cap": 1.0,            # USD of one editor run
@@ -59,6 +61,11 @@ def settings(product: Product) -> dict[str, Any] | None:
     cfg = {**DEFAULTS, **{k: v for k, v in raw.items() if k in DEFAULTS}}
     texts = cfg["texts"]
     cfg["texts"] = [str(x) for x in texts] if isinstance(texts, list) and texts else list(DEFAULTS["texts"])
+    chk = cfg.get("check")
+    if chk and not (isinstance(chk, list) and all(isinstance(x, str) and x.strip() for x in chk)):
+        log.warning("%s: writer.check=%r is not a list of globs — writer.texts in use", product.slug, chk)
+        chk = []
+    cfg["check"] = [str(x) for x in chk] if chk else list(cfg["texts"])
     try:
         cfg["rounds"] = max(1, min(3, int(cfg["rounds"])))
         cfg["editor_cap"] = max(0.1, float(cfg["editor_cap"]))
@@ -144,7 +151,7 @@ def text_key(task: dict[str, Any], cfg: dict[str, Any]) -> str:
     task id. The same stem always gets the same voice — a repeated task, and the product's own scripts, agree."""
     for field in ("scope", "title", "problem"):
         for m in _PATH.findall(str(task.get(field) or "")):
-            if matches(m.strip("./"), cfg["texts"]) or matches(m, cfg["texts"]):
+            if matches(m.strip("./"), cfg.get("check") or cfg["texts"]) or matches(m, cfg.get("check") or cfg["texts"]):
                 return Path(m).stem
     return str(task.get("id") or "")
 
