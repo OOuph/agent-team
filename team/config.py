@@ -61,7 +61,12 @@ ESCALATION_DEFAULTS: dict[str, bool] = {"needs_context": False, "review_return":
                                         # 03.12 (owner, after ai-battles T-1294): `no_split_when_moving` true = the question of a
                                         # stuck task whose branch has commits of its own offers «re-scope it or close it» only — the
                                         # PO does not cut a task that is moving into slices; a branch with none: as before
-                                        "no_split_when_moving": False}   # `cycle.escalation`, see DEFAULTS
+                                        "no_split_when_moving": False,
+                                        # the lifecycle table's F-05 (03.12, hittheline T-0443/T-0444 after three runs refused at
+                                        # the login): `failed_asks` true = a task the dispatcher blocks after its runs failed (three
+                                        # executions, three reviews that did not run) gets a question to the PO that blocks it —
+                                        # retry, narrow or close; before, `blocked` with no question and nobody to answer was a dead end
+                                        "failed_asks": False}   # `cycle.escalation`, see DEFAULTS
 DUPLICATES_DEFAULTS: dict[str, bool] = {"closed_list": False, "closed_check": False}   # `cycle.duplicates`, see DEFAULTS
 VISIBLE_DEFAULTS: dict[str, bool] = {"review_before_merge": False, "redesign_gate": False}   # `cycle.visible`, see DEFAULTS
 # `cycle.queue` (rework slice 9): the PO cuts tasks ahead

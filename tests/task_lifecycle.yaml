@@ -11669,39 +11669,39 @@ cells:
   proposed × review_run_failed_3rd:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [review_inconclusive]
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.failed_ask, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   ready × review_run_failed_3rd:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [review_inconclusive]
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.failed_ask, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   ready.successor × review_run_failed_3rd:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [review_inconclusive]
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.failed_ask, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   ready.question × review_run_failed_3rd:
     to: blocked
     error: ''
@@ -11717,135 +11717,135 @@ cells:
   claimed × review_run_failed_3rd:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [review_inconclusive]
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.failed_ask, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   in_progress.running × review_run_failed_3rd:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [review_inconclusive]
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.failed_ask, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   in_progress.orphan × review_run_failed_3rd:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [review_inconclusive]
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.failed_ask, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   in_progress.returned × review_run_failed_3rd:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [review_inconclusive]
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.failed_ask, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   in_progress.partial × review_run_failed_3rd:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [review_inconclusive]
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.failed_ask, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   review × review_run_failed_3rd:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [review_inconclusive]
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.failed_ask, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   review.pre_merge × review_run_failed_3rd:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [review_inconclusive]
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.failed_ask, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   released × review_run_failed_3rd:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [review_inconclusive]
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.failed_ask, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   accepted × review_run_failed_3rd:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [review_inconclusive]
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.failed_ask, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   measured × review_run_failed_3rd:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [review_inconclusive]
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.failed_ask, task.transition]
     dependent: waits
-    breaks: [L7]
+    breaks: []
   done × review_run_failed_3rd:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [review_inconclusive]
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.failed_ask, task.transition]
     dependent: waits
-    breaks: [L3, L7, L9]
+    breaks: [L9]
   blocked.question × review_run_failed_3rd:
     to: blocked
     error: ''
@@ -11861,13 +11861,13 @@ cells:
   blocked.bare × review_run_failed_3rd:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [review_inconclusive]
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.failed_ask, task.transition]
     dependent: waits
     breaks: []
   waiting_owner × review_run_failed_3rd:
@@ -11885,27 +11885,27 @@ cells:
   rejected × review_run_failed_3rd:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [review_inconclusive]
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.failed_ask, task.transition]
     dependent: waits
-    breaks: [L3, L7, L9]
+    breaks: [L9]
   deferred × review_run_failed_3rd:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [review_inconclusive]
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.failed_ask, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   proposed × po_close:
     to: rejected
     error: ''
@@ -16349,65 +16349,65 @@ cells:
   ready × execute_failed_3rd:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [assignee_run, attempts, results]
     cleared: []
     history: 3
-    events: [execute.early, flow.run_failed, run, task.transition, worktree.created]
+    events: [execute.early, flow.run_failed, question.open, run, task.failed_ask, task.transition, worktree.created]
     dependent: waits
     runs: 1
-    breaks: [L3, L7]
+    breaks: []
   ready.successor × execute_failed_3rd:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [assignee_run, attempts, results]
     cleared: []
     history: 3
-    events: [execute.early, flow.run_failed, run, task.transition, worktree.created]
+    events: [execute.early, flow.run_failed, question.open, run, task.failed_ask, task.transition, worktree.created]
     dependent: waits
     runs: 1
-    breaks: [L3, L7]
+    breaks: []
   in_progress.orphan × execute_failed_3rd:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [assignee_run, attempts, results]
     cleared: []
     history: 4
-    events: [execute.early, flow.run_failed, run, task.run_orphaned, task.transition, worktree.created]
+    events: [execute.early, flow.run_failed, question.open, run, task.failed_ask, task.run_orphaned, task.transition, worktree.created]
     dependent: waits
     runs: 1
-    breaks: [L3, L7]
+    breaks: []
   in_progress.returned × execute_failed_3rd:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [assignee_run, attempts, results]
     cleared: []
     history: 1
-    events: [execute.early, flow.run_failed, run, task.transition, worktree.created]
+    events: [execute.early, flow.run_failed, question.open, run, task.failed_ask, task.transition, worktree.created]
     dependent: waits
     runs: 1
-    breaks: [L3, L7]
+    breaks: []
   in_progress.partial × execute_failed_3rd:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [assignee_run, attempts, results]
     cleared: []
     history: 1
-    events: [execute.early, flow.run_failed, run, task.transition, worktree.created]
+    events: [execute.early, flow.run_failed, question.open, run, task.failed_ask, task.transition, worktree.created]
     dependent: waits
     runs: 1
-    breaks: [L3, L7]
+    breaks: []
