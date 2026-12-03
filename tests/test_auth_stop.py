@@ -98,3 +98,46 @@ def test_one_probe_per_interval_across_callers(tmp_path: Path):
     assert authstop.gate(d, 10, "r2", now=NOW + timedelta(minutes=10)) is None  # the probe
     assert authstop.gate(d, 10, "r3", now=NOW + timedelta(minutes=11))          # the next waits again
     assert authstop.gate(tmp_path / "other", 10, "r4") is None                  # no flag: every run starts
+
+
+def test_a_refused_login_stops_the_seats_of_the_cycle(tmp_path: Path, monkeypatch):
+    """03.12 18:35, ai-battles: each seat went through its whole list — 12 picks, every task ready → in_progress → ready."""
+    st, p = _setup(tmp_path, {"auth_stop": True})
+    monkeypatch.setattr(Cycle, "tell_owner", lambda self, text: None)
+    c = Cycle(st, p, CapRunner(REFUSED), "c1")
+    assert c.role_run("developer", "prompt", None, cwd=tmp_path / "w", label="dev-T-1") is None
+    assert "login" in c._budget_out
+    assert c.start_seat_lanes(0) == 0
+    c2 = Cycle(st, p, CapRunner(OK), "c2")                  # the next cycle: the flag stands, its first run is skipped
+    assert c2.role_run("developer", "prompt", None, cwd=tmp_path / "w", label="dev-T-2") is None
+    assert "login" in c2._budget_out
+    c.store.close(); c2.store.close()
+
+
+def test_a_refused_login_is_not_a_failure_of_the_goal():
+    """03.12 18:50, hittheline T-0445: three runs refused at the login (written before auth_stop) sent it to a replan."""
+    from team import replan
+    refused = "run failed: Failed to authenticate. API Error: 401 OAuth access token is invalid."
+    t = {"id": "T-1", "results": [{"run_id": f"20261203T18{i}0-exec-T-1", "status": "error", "summary": refused} for i in range(3)]}
+    assert replan.failures(t) == 0
+    t["results"].append({"run_id": "20261203T1707-exec-T-1", "status": "error", "summary": "run failed: no structured_output in the result"})
+    assert replan.failures(t) == 1
+
+
+def test_a_replan_the_po_has_not_answered_can_be_dropped(tmp_path: Path):
+    """03.12, hittheline T-0443…T-0445: replans asked on runs refused at the login; the operator drops them."""
+    import pytest
+    from team import replan
+    s = Store(tmp_path / "p")
+    t = s.create_task(title="t", type_="feature", problem="p", scope="s", acceptance=["a"], goal="g", created_by="po", state="ready")
+    s.transition(t["id"], "blocked", "dispatcher", "stuck", force=True, replan={"state": "asked", "at": "x", "failures": 3})
+    rp = replan.rollback_asked(s, t["id"], "operator", "401")
+    assert rp["failures"] == 3
+    after = s.task(t["id"])
+    assert "replan" not in after and after["replan_dropped"][0]["why"] == "401"
+    assert replan.rollback_asked(s, t["id"], "operator") is None              # nothing more to drop
+    s.transition(t["id"], "blocked", "dispatcher", "stuck", force=True, replan={"state": "probing"})
+    with pytest.raises(ValueError):
+        replan.rollback_asked(s, t["id"], "operator")                         # probes exist: not undone here
+    assert [e for e in s.events() if e["kind"] == "task.unreplan"]
+    s.close()
