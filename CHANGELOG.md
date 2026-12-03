@@ -8,6 +8,7 @@ the PR, a human merges.
 ## 2026-12-03
 
 - The fact-check of the writer's texts (owner 02.12, Hit the Line: «каждый текст разбора проходит фактчекер, правятся только факты, тон и структура не трогаются»; on 02.12 a second, strict pass found what the first missed). `writer.factcheck` (off without `prompt`): after the writer and before the editor, roles `factchecker` and `factfix` go round check → fix of exactly the flagged sentences → check, at most `rounds` fixes, until nothing is CONTRADICTED / UNSUPPORTED / OVERREACH; the full dossier of the text by a template, else the short one inside the draft (marked `embedded-short`); the headline and the standfirst are put back unless a finding quotes them; every check is written to `<stem>.factcheck.json` and committed; not clean after the last fix — the PO with the findings. Team/factcheck.py, schemas `factcheck-report` and `factfix-result`.
+- A stuck task whose branch moves is not offered a split (owner 03.12, after ai-battles T-1294: two partial runs, a commit of its own on its branch; the question «Re-scope it, split it, or close it.» made the PO cut it into slices). `cycle.escalation.no_split_when_moving` (off by default): when the task's branch has commits the base does not, the stuck questions (the same partial twice, `guards.partial_limit`) offer «re-scope it or close it» only, with an event `task.stuck_no_split`; a branch with none: the words as before.
 
 ## 2026-12-02
 
