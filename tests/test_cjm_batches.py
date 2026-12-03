@@ -26,8 +26,8 @@ BLOCK = {"file": "tests/e2e/cjm.json", "hours_utc": [6, 10], "per_run": 2}
 class PartRunner:
     """Answers for the journeys named in the prompt; `timeouts` first calls end by the time limit."""
 
-    def __init__(self, fail: tuple[str, ...] = (), timeouts: int = 0):
-        self.fail, self.timeouts, self.prompts = set(fail), timeouts, []
+    def __init__(self, fail: tuple[str, ...] = (), timeouts: int = 0, play_only: int = 0):
+        self.fail, self.timeouts, self.prompts, self.play_only = set(fail), timeouts, [], play_only
 
     def run(self, role, prompt, schema, *, max_usd, cwd, allowed_tools=None, env_extra=None, run_dir=None, run_id="", max_turns=None, **kw):
         self.prompts.append(prompt)
@@ -35,7 +35,9 @@ class PartRunner:
             self.timeouts -= 1
             return RunResult(False, None, {}, 0.5, 0, "timeout after 1500s", session_id="s", duration_s=1500.0)
         ids = re.findall(r"(?m)^- `([a-z0-9._-]+)` — ", prompt)
-        crit = [{"criterion": f"{j}: desktop", "met": j not in self.fail, "evidence": "team-play: passed" if j not in self.fail else "broken"}
+        skipped = ids[self.play_only:] if self.play_only else []
+        ids = ids[:self.play_only] if self.play_only else ids
+        crit = [{"criterion": f"{j}: desktop", "met": False, "evidence": "Not run: the session budget was spent"} for j in skipped] + [{"criterion": f"{j}: desktop", "met": j not in self.fail, "evidence": "team-play: passed" if j not in self.fail else "broken"}
                 for j in ids]
         out = {"verdict": "fail" if self.fail & set(ids) else "pass", "steps": [], "scenarios": [], "criteria": crit, "summary": "part."}
         return RunResult(True, out, {"total_cost_usd": 0.1}, 0.1, 2, None, session_id="s", duration_s=1.0)
@@ -110,3 +112,36 @@ def test_without_per_run_one_run_plays_everything_as_before(tmp_path: Path):
     assert s.task(check)["state"] == "blocked" and "cjm_progress" not in s.task(check)
     s.close()
     assert all(re.findall(r"(?m)^- `([a-z0-9._-]+)` — ", pr) == ["first-entry", "tower", "duel"] for pr in r.prompts)
+
+
+def test_a_journey_not_played_waits_for_the_next_part_and_is_not_a_failure(tmp_path: Path):
+    st = _settings(tmp_path)
+    p, check = _check(st)
+    r = PartRunner(play_only=1)
+    _cycle(st, p, r, "c1")
+    t = {x["id"]: x for x in _tasks(p)}[check]
+    assert t["state"] == "ready" and sorted(t["cjm_progress"]["played"]) == ["first-entry"]
+    assert not [x for x in _tasks(p) if x["title"].startswith("CJM `")]                     # «not run» filed nothing
+    _cycle(st, p, r, "c2")
+    assert re.findall(r"(?m)^- `([a-z0-9._-]+)` — ", r.prompts[1]) == ["tower", "duel"]
+    _cycle(st, p, r, "c3")
+    ts = {x["id"]: x for x in _tasks(p)}
+    assert ts[check]["state"] == "done" and "3/3 journeys passed" in ts[check]["history"][-1]["note"]
+
+
+def test_a_part_that_plays_nothing_is_a_failed_attempt(tmp_path: Path):
+    st = _settings(tmp_path)
+    p, check = _check(st)
+
+    class Nothing(PartRunner):
+        def run(self, role, prompt, schema, **kw):
+            self.prompts.append(prompt)
+            out = {"verdict": "inconclusive", "steps": [], "scenarios": [], "summary": "one passed elsewhere", "limits": "budget spent",
+                   "criteria": [{"criterion": "first-entry: desktop", "met": False, "evidence": "not run"},
+                                {"criterion": "tower: desktop", "met": False, "evidence": "not run"},
+                                {"criterion": "smoke: ok", "met": True, "evidence": "x"}]}
+            return RunResult(True, out, {"total_cost_usd": 0.1}, 0.1, 2, None, session_id="s", duration_s=1.0)
+    _cycle(st, p, Nothing(), "c1")
+    t = {x["id"]: x for x in _tasks(p)}[check]
+    assert t["state"] == "ready" and t["attempts"] == 1 and t["cjm_progress"]["batch"] == 1 and not t["cjm_progress"]["played"]
+    assert not [x for x in _tasks(p) if x["title"].startswith("CJM `")]
