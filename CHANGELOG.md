@@ -7,6 +7,7 @@ the PR, a human merges.
 
 ## 2026-12-03
 
+- The CJM check in parts (03.12, ai-battles T-1390: one tester run had to play 19 journeys on two devices in 1500 s; four runs ended by the time limit, nothing they played was kept, the PO's «desktop only» never reached the tester, and after the third failure the task was blocked with no question). `cycle.cjm.per_run` (0 = every journey in one run, as before): at most N journeys a run, the played ones kept on the task (`cjm_progress`) and the task back to ready until the last one, then one report and a task per failed journey; after a timeout the next part is half as big; the PO's last note on the check goes into the tester's prompt; three failed runs in a row block it with a question to the PO.
 - A stuck task whose branch moves is not offered a split (owner 03.12, after ai-battles T-1294: two partial runs, a commit of its own on its branch; the question «Re-scope it, split it, or close it.» made the PO cut it into slices). `cycle.escalation.no_split_when_moving` (off by default): when the task's branch has commits the base does not, the stuck questions (the same partial twice, `guards.partial_limit`) offer «re-scope it or close it» only, with an event `task.stuck_no_split`; a branch with none: the words as before.
 
 ## 2026-12-02
