@@ -128,3 +128,25 @@ def test_front_matter_marking(tmp_path: Path):
     assert once == "---\ntitle: A\napproved: true\n---\nBody\n" and writer.mark_approved(once) == once
     assert writer.is_approved(once) and not writer.is_approved("---\ntitle: A\n---\nx")
     assert writer.matches("a.md", ["**/*.md"]) and writer.matches("content/x/y.md", ["content/**/*.md"]) and not writer.matches("src/a.ts", ["**/*.md"])
+
+
+def test_data_files_the_writer_may_write_are_not_read_by_the_editor(tmp_path: Path):
+    """03.12, Hit the Line: the writer writes docs/reviews/dossiers/<stem>.txt beside the draft; `writer.texts` lets it,
+    `writer.check` keeps the editor (and the fact-check) on the drafts."""
+    extra = ("writer:\n  guide: docs/writer-guide.md\n  glossary: docs/glossary.md\n"
+             "  texts: ['content/**/*.md', 'data/dossiers/*.txt']\n  check: ['content/**/*.md']\n")
+    st, p, tid, r = _setup(tmp_path, extra=extra)
+
+    def work(cwd, n):
+        _commit(cwd, "data/dossiers/12.txt", "DOSSIER-MARKER facts\n", "T: dossier")
+        _commit(cwd, "content/matches/12.md", TEXT.replace("71", str(70 + n)), "T: write-up")
+    r.work["writer"] = work
+    r.answers["editor"] = _review("approve")
+    _run(st, p, r)
+    assert r.calls[:2] == ["writer", "editor"]                               # not sent to the PO as «outside the texts»
+    assert "content/matches/12.md" in r.prompts["editor"][0] and "DOSSIER-MARKER" not in r.prompts["editor"][0]
+    assert {"content/matches/12.md", "data/dossiers/12.txt"} <= set(_main_files(p))
+    cfg = writer.settings(p)
+    assert cfg["check"] == ["content/**/*.md"]
+    p2 = _product(_settings(tmp_path / "b", SLOTS), extra=WRITER)
+    assert writer.settings(p2)["check"] == ["content/**/*.md"]                # no `check`: the texts, as before
