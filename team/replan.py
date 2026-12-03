@@ -237,9 +237,10 @@ def prompt_block(store: Any, cfg: dict[str, Any]) -> str:
 
 def rollback_asked(store: Any, task_id: str, by: str, why: str = "") -> dict[str, Any] | None:
     """`team task <p> move --id T-… [--to ready] --unreplan` (03.12, hittheline T-0443…T-0445: a replan asked on three
-    runs refused at the login): drop a replan the PO has not answered yet. Only the state `asked` — after it there are
-    probe tasks or an owner's question, which this does not undo. The old record is kept under `replan_dropped`.
-    None = no replan to drop; ValueError = the task is unknown or its replan went further."""
+    runs refused at the login): drop a replan. `asked` — the PO has not answered; `probing` — its probe tasks are
+    rejected too, but only while none of them has run (no result): a probe with a result is evidence, kept. Later states
+    (done, exhausted, owner) have the PO's or the owner's work in them and are not undone. The old record is kept under
+    `replan_dropped`. None = no replan to drop; ValueError = the task is unknown or its replan cannot be dropped."""
     from datetime import datetime, timezone
     with store.lock:
         t = store.task(task_id)
@@ -248,13 +249,26 @@ def rollback_asked(store: Any, task_id: str, by: str, why: str = "") -> dict[str
         rp = t.get("replan")
         if not rp:
             return None
-        if rp.get("state") != "asked":
-            raise ValueError(f"{task_id}: its replan is {rp.get('state')!r}, not 'asked' — probes or an owner's question exist; not dropped")
+        probes: list[dict[str, Any]] = []
+        if rp.get("state") == "probing":
+            probes = [x for x in (store.task(pid) for pid in rp.get("probes") or []) if x]
+            ran = [x["id"] for x in probes if x.get("results")]
+            if ran:
+                raise ValueError(f"{task_id}: probes {', '.join(ran)} have run — their results are evidence; not dropped")
+        elif rp.get("state") != "asked":
+            raise ValueError(f"{task_id}: its replan is {rp.get('state')!r} — the PO's or the owner's answer is in it; not dropped")
         at = datetime.now(timezone.utc).isoformat(timespec="seconds")
         t.pop("replan", None)
         t.setdefault("replan_dropped", []).append({**rp, "dropped_at": at, "by": by, "why": why or "replan dropped"})
         t.setdefault("history", []).append({"ts": at, "actor": by, "from": t.get("state"), "to": t.get("state"),
                                             "note": f"replan dropped (was asked on {rp.get('failures')} failures)" + (f" ({why})" if why else "")})
         store.save_task(t)
-        store.event("task.unreplan", task_id, by, {"failures": rp.get("failures"), "why": (why or "")[:200]})
-        return rp
+        rejected = []
+        for x in probes:
+            if x.get("state") not in ("rejected", "done", "accepted", "measured"):
+                store.transition(x["id"], "rejected", by, f"the replan of {task_id} was dropped" + (f" ({why})" if why else ""), force=True,
+                                 assignee_run=None)
+                rejected.append(x["id"])
+        store.event("task.unreplan", task_id, by, {"failures": rp.get("failures"), "state": rp.get("state"), "probes_rejected": rejected,
+                                                   "why": (why or "")[:200]})
+        return {**rp, "probes_rejected": rejected}
