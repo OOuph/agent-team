@@ -4289,6 +4289,9 @@ class Cycle:
         hosts = self._allowed_hosts("tester").split(",") + [playtest.HOST]
         env = {"TEAM_PLAY_CWD": str(server.dest), "TEAM_PLAY_BASE_URL": server.base_url, "TEAM_PLAY_OUT": str(out_dir),
                "TEAM_PLAY_SERVER_LOG": str(server.log_path or ""), "TEAM_ALLOWED_HOSTS": ",".join(dict.fromkeys(h for h in hosts if h))}
+        # 03.12 (T-1466): a product that HAS a live host but was played on a local server has no pass of the live site;
+        # a product with no live host at all is played locally by design, and its passes count as before
+        local_server = bool(server.local) and bool(playtest.live_base_url(self.p))
         prompt = cjm_mod.tester_prompt(self.p, t, part_list, base_url=server.base_url, local=server.local, checkout=server.dest,
                                        out_dir=out_dir, sha=sha, part=part, note=cjm_mod.po_note(t) if per_run else "")
         self.store.event("playtest.started", t["id"], "dispatcher", {"base_url": server.base_url, "local": server.local, "cjm": True,
@@ -4336,11 +4339,20 @@ class Cycle:
                            f"Limits: {_short_text(rep.get('limits'), 200)}.", task_id=t["id"], blocks=[t["id"]])
             return True
         if per_run:
-            res_by = cjm_mod.journey_results(rep, part_list)
+            res_by = cjm_mod.journey_results(rep, part_list, live=not local_server)
             got = 0
+            loc = prog.setdefault("local", {})
             for j in part_list:
                 state, ev = res_by[j["id"]]
                 if state == "unplayed":            # 03.12 (T-1390): not played is not a failure — it waits for the next part
+                    continue
+                if state == "local":               # 03.12 (T-1466): a pass on a local server is not one of the live site
+                    n = int((loc.get(j["id"]) or {}).get("n") or 0) + 1
+                    loc[j["id"]] = {"n": n, "evidence": (ev or state)[:600], "run": run_id, "sha": sha[:12]}
+                    got += 1
+                    if n < cjm_mod.LOCAL_MAX:
+                        continue                   # once more in a later part, on the live site
+                    played[j["id"]] = {"met": False, "local": True, "evidence": (ev or state)[:600], "run": run_id, "sha": sha[:12]}
                     continue
                 played[j["id"]] = {"met": state == "passed", "evidence": (ev or state)[:600], "run": run_id, "sha": sha[:12]}
                 got += 1
@@ -4374,9 +4386,10 @@ class Cycle:
     def finish_cjm(self, t: dict[str, Any], run_id: str, journeys: list[dict[str, Any]], played: dict[str, dict[str, Any]], sha: str) -> bool:
         """`cycle.cjm.per_run`: every journey is played — one report from the parts, a task per failed journey, the check done."""
         rep = cjm_mod.merged_report(played, journeys)
-        made = cjm_mod.file_failures(self.p, self.store, t, rep, journeys)
-        failed = len(cjm_mod.failed_journeys(rep, journeys))
-        note = f"cjm {rep['verdict']}: {len(journeys) - failed}/{len(journeys)} journeys passed" + (f"; new tasks {', '.join(made)}" if made else "")
+        local = {jid: str(x.get("evidence") or "") for jid, x in played.items() if x.get("local")}
+        made = cjm_mod.file_failures(self.p, self.store, t, rep, journeys, skip=set(local))
+        made += cjm_mod.file_live_specs(self.p, self.store, t, local, journeys)
+        note = f"cjm {rep['verdict']}: {rep['summary']}" + (f"; new tasks {', '.join(made)}" if made else "")
         self.store.add_result(t["id"], {"run_id": run_id, "status": "done", "verdict": rep["verdict"], "summary": rep["summary"],
                                         "criteria": rep["criteria"], "commit": sha})
         self.store.transition(t["id"], "done", "tester", note, force=True, assignee_run=None, cjm_progress={"played": played, "finished": True})

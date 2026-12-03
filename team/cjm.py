@@ -265,11 +265,17 @@ def tick(product: Any, store: Any, now: datetime | None = None, *, checkout: Pat
 # a criterion whose evidence says the journey was not played (ai-battles 03.12, T-1390: «Not run: the session budget was
 # spent», «not run: paused») — with `per_run` such a journey waits for the next part instead of becoming a defect task
 _NOT_PLAYED = re.compile(r"\bnot (?:run|played)\b|\bskipped\b|\bpaused\b", re.I)
+# a pass that was not on the deployed host (ai-battles 03.12, T-1466: «The deployed host has no @live test for this spec.
+# Local server of the same checkout: passed 4») proves the code, not the live site: «local», never «passed»
+_LOCAL = re.compile(r"\blocal server\b|\bno @live\b|\blocalhost\b|\b127\.0\.0\.1\b|\bnot (?:on|against) the (?:deployed|live)\b", re.I)
+LOCAL_MAX = 2                     # local-only results of one journey before it is reported as such and a @live spec task is filed
+LIVE_SPEC_TITLE = "CJM `{jid}`: its spec needs a @live variant to be played on the live site"
 
 
-def journey_results(report: dict[str, Any], journeys: list[dict[str, Any]]) -> dict[str, tuple[str, str]]:
-    """{journey id: ("passed" | "failed" | "unplayed", evidence)}: a journey with no criterion of its own, or whose
-    failed criterion says it was not run, is unplayed — not a failure of the site."""
+def journey_results(report: dict[str, Any], journeys: list[dict[str, Any]], live: bool = True) -> dict[str, tuple[str, str]]:
+    """{journey id: ("passed" | "failed" | "unplayed" | "local", evidence)}: a journey with no criterion of its own, or whose
+    failed criterion says it was not run, is unplayed — not a failure of the site. A pass whose evidence says it ran on a
+    local server, or any pass of a run that had no live host (`live` false), is «local»: not a pass of the live site."""
     by_id = {j["id"]: j for j in journeys}
     out: dict[str, tuple[str, str]] = {}
     for c in report.get("criteria") or []:
@@ -278,13 +284,13 @@ def journey_results(report: dict[str, Any], journeys: list[dict[str, Any]]) -> d
             continue
         jid, ev = m.group(1), str(c.get("evidence") or "")
         if c.get("met"):
-            state = "passed"
+            state = "passed" if live and not _LOCAL.search(ev) else "local"
         elif _NOT_PLAYED.search(ev) or _NOT_PLAYED.search(str(c.get("criterion") or "")):
             state = "unplayed"
         else:
             state = "failed"
         prev = out.get(jid)
-        rank = {"failed": 2, "unplayed": 1, "passed": 0}
+        rank = {"failed": 3, "local": 2, "unplayed": 1, "passed": 0}
         if not prev or rank[state] > rank[prev[0]]:
             out[jid] = (state, ev)
     for j in journeys:
@@ -311,11 +317,43 @@ def failed_journeys(report: dict[str, Any], journeys: list[dict[str, Any]]) -> l
     return out
 
 
-def file_failures(product: Any, store: Any, check: dict[str, Any], report: dict[str, Any], journeys: list[dict[str, Any]]) -> list[str]:
-    """A task in the backlog for every failed journey that has no open one; a repeat is an event on the open task."""
+def file_live_specs(product: Any, store: Any, check: dict[str, Any], local: dict[str, str], journeys: list[dict[str, Any]]) -> list[str]:
+    """A developer task for every journey played only on a local server (its spec has no @live variant): the check cannot
+    say the live site works until it has one. One open task per journey; a repeat is an event on it."""
+    made: list[str] = []
+    for j in journeys:
+        if j["id"] not in local:
+            continue
+        prefix = f"CJM `{j['id']}`: its spec needs a @live"
+        old = _open(store, lambda t: str(t.get("title") or "").startswith(prefix))
+        if old:
+            store.event("cjm.local_repeat", old["id"], "dispatcher", {"check": check["id"], "evidence": local[j["id"]][:300]})
+            continue
+        t = store.create_task(
+            title=LIVE_SPEC_TITLE.format(jid=j["id"])[:140], type_="feature", role="developer", state=product.cjm_cfg["fail_state"],
+            priority="P1", size="S", goal="Every player journey works on the live site, on the phone and the desktop",
+            problem=(f"The CJM check {check['id']} could play journey `{j['id']}` ({j['title']}) only on a local server: "
+                     f"{local[j['id']]}"[:1200]),
+            scope=f"Spec {j['spec'] or '(none yet)'}: a variant tagged @live that runs against the deployed host (base URL from the "
+                  "environment), read-only for real players' data.",
+            acceptance=[f"`team-play test --spec {j['spec'] or '<spec>'}` against the deployed host runs the @live variant and passes",
+                        f"the next CJM check plays journey `{j['id']}` on the live site"],
+            links=[check["id"]], created_by="dispatcher", note=f"cjm: local only in {check['id']}")
+        made.append(t["id"])
+        store.event("cjm.live_spec_task", t["id"], "dispatcher", {"check": check["id"], "journey": j["id"]})
+        log.warning("%s: cjm — journey %s played only locally in %s → task %s", product.slug, j["id"], check["id"], t["id"])
+    return made
+
+
+def file_failures(product: Any, store: Any, check: dict[str, Any], report: dict[str, Any], journeys: list[dict[str, Any]],
+                  skip: set[str] | None = None) -> list[str]:
+    """A task in the backlog for every failed journey that has no open one; a repeat is an event on the open task.
+    `skip`: journeys not failed but played only locally — they get a @live spec task instead (`file_live_specs`)."""
     cfg = product.cjm_cfg
     made: list[str] = []
     for j, ev in failed_journeys(report, journeys):
+        if skip and j["id"] in skip:
+            continue
         title = FAIL_TITLE.format(jid=j["id"], title=j["title"])[:140]
         prefix = f"CJM `{j['id']}` fails"
         old = _open(store, lambda t: str(t.get("title") or "").startswith(prefix))
@@ -379,12 +417,16 @@ def po_note(task: dict[str, Any]) -> str:
 
 def merged_report(played: dict[str, dict[str, Any]], journeys: list[dict[str, Any]]) -> dict[str, Any]:
     """One report from the parts: a criterion per played journey, as the tester would have written it in one run."""
-    crit = [{"criterion": f"{j['id']}: {'passed' if played[j['id']].get('met') else 'failed'} (part {played[j['id']].get('run', '?')})",
+    def word(x: dict[str, Any]) -> str:
+        return "passed" if x.get("met") else "only on a local server, not on the live site" if x.get("local") else "failed"
+    crit = [{"criterion": f"{j['id']}: {word(played[j['id']])} (part {played[j['id']].get('run', '?')})",
              "met": bool(played[j["id"]].get("met")), "evidence": str(played[j["id"]].get("evidence") or "")[:600]}
             for j in journeys if j["id"] in played]
-    failed = [c for c in crit if not c["met"]]
-    return {"verdict": "fail" if failed or len(crit) < len(journeys) else "pass", "criteria": crit,
-            "summary": f"{len(crit) - len(failed)}/{len(journeys)} journeys passed, played in parts"}
+    passed = sum(1 for j in journeys if played.get(j["id"], {}).get("met"))
+    local = sum(1 for j in journeys if played.get(j["id"], {}).get("local"))
+    return {"verdict": "pass" if passed == len(journeys) else "fail", "criteria": crit,
+            "summary": f"{passed}/{len(journeys)} journeys passed on the live site" + (f", {local} only on a local server" if local else "")
+                       + ", played in parts"}
 
 
 def tester_prompt(product: Any, task: dict[str, Any], journeys: list[dict[str, Any]], *, base_url: str, local: bool, checkout: Path,
@@ -409,6 +451,9 @@ def tester_prompt(product: Any, task: dict[str, Any], journeys: list[dict[str, A
             "2. a frame of where the journey ends: `team-play screenshot <url> --out <id>-<device>.png` — phone 360×740 (default), "
             "desktop `--width 1280 --height 720`; open every frame with Read and compare it with the steps' `expect`;\n"
             "3. a journey without a spec: walk its steps by screenshots and say in `limits` that the spec is missing.\n"
+            "Only the base URL counts. Never start a local server: a spec with no @live test for the deployed host is played "
+            "by screenshots on the base URL, and its evidence says so. A pass on a local server is not a pass of the live site "
+            "(the dispatcher reads «local server» in the evidence as not passed).\n"
             "One criterion per journey, its text starting with the journey id and a colon (`first-entry: …`), `met` true only "
             "when every device passed; the evidence names the test line or the frame. A journey you could not play is "
             "`met: false` with the reason. Verdict: pass when every journey passed, fail when one did not, inconclusive only "
