@@ -5,6 +5,10 @@ request that changes behaviour (roles, phases, states, tools, policies) updates 
 PR, citing the friction records (F-xxxx) or the owner decision behind it. The retro role proposes, the developer writes
 the PR, a human merges.
 
+## 2026-12-03
+
+- The fact-check of the writer's texts (owner 02.12, Hit the Line: «каждый текст разбора проходит фактчекер, правятся только факты, тон и структура не трогаются»; on 02.12 a second, strict pass found what the first missed). `writer.factcheck` (off without `prompt`): after the writer and before the editor, roles `factchecker` and `factfix` go round check → fix of exactly the flagged sentences → check, at most `rounds` fixes, until nothing is CONTRADICTED / UNSUPPORTED / OVERREACH; the full dossier of the text by a template, else the short one inside the draft (marked `embedded-short`); the headline and the standfirst are put back unless a finding quotes them; every check is written to `<stem>.factcheck.json` and committed; not clean after the last fix — the PO with the findings. Team/factcheck.py, schemas `factcheck-report` and `factfix-result`.
+
 ## 2026-12-02
 
 - A partial run keeps its tools in the repository (02.12, ai-battles T-1294: both runs stopped at two thirds and returned `partial`; the seek scanner and the classifier lived in /tmp/t1294 and were never committed, so the second run added no commit, `guards.partial_limit` called the task stuck and the PO split it). `cycle.escalation.partial_keeps_tools` (off by default): the developer's time-budget block says that the scripts a task needs go into the repository and are committed before `partial`.

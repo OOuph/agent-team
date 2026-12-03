@@ -1,0 +1,37 @@
+{
+ "title": "factcheck-report",
+ "type": "object",
+ "additionalProperties": false,
+ "required": ["findings", "summary"],
+ "properties": {
+  "findings": {
+   "type": "array",
+   "maxItems": 60,
+   "description": "one object per claim that is not SUPPORTED and not an OK interpretation",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["quote", "verdict", "why", "data"],
+    "properties": {
+     "quote": {"type": "string", "maxLength": 600, "description": "the sentence or phrase exactly as it stands in the text"},
+     "verdict": {"type": "string", "enum": ["CONTRADICTED", "UNSUPPORTED", "OVERREACH"]},
+     "why": {"type": "string", "maxLength": 600},
+     "data": {"type": "string", "maxLength": 600, "description": "the dossier line, or 'not in data'"}
+    }
+   }
+  },
+  "summary": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["claims_checked", "supported", "interpretation_ok", "contradicted", "unsupported", "overreach"],
+   "properties": {
+    "claims_checked": {"type": "integer", "minimum": 0},
+    "supported": {"type": "integer", "minimum": 0},
+    "interpretation_ok": {"type": "integer", "minimum": 0},
+    "contradicted": {"type": "integer", "minimum": 0},
+    "unsupported": {"type": "integer", "minimum": 0},
+    "overreach": {"type": "integer", "minimum": 0}
+   }
+  }
+ }
+}

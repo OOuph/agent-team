@@ -63,6 +63,8 @@ def settings(product: Product) -> dict[str, Any] | None:
     except (TypeError, ValueError):
         cfg["rounds"], cfg["editor_cap"] = DEFAULTS["rounds"], DEFAULTS["editor_cap"]
     cfg["editor"] = bool(cfg["editor"])
+    from . import factcheck
+    cfg["factcheck"] = factcheck.settings(raw.get("factcheck"), product.slug)   # 03.12: None = off, as before
     return cfg
 
 
