@@ -795,6 +795,22 @@ def cmd_hold(st: C.Settings, a: argparse.Namespace) -> int:
     return drain.hold(st, p.slug, argv, a.by, a.why or "", float(a.wait_s))
 
 
+def cmd_parity(st: C.Settings, a: argparse.Namespace) -> int:
+    """`team parity <product|all> [--no-remote]` (04.12): every switch the reference product has on and this one off (game-only
+    keys and `parity.ignore` left out), a shorter inactivity watchdog, a private repository without repo.private."""
+    from . import parity
+    every = C.load_products(st)
+    ref = parity.reference_for(st, every)
+    rc = 0
+    for p in _products(st, a.product):
+        lines = parity.diff(p, ref, check_remote=not a.no_remote)
+        print(f"== {p.slug} (reference {ref.slug if ref else 'none'}): {len(lines)} difference(s)")
+        for ln in lines:
+            print(f"  {ln}")
+        rc = rc or (1 if lines else 0)
+    return rc
+
+
 def cmd_drain(st: C.Settings, a: argparse.Namespace) -> int:
     """`team drain <product|all> [--clear]`: place or remove the request by hand (`all` = data/locks/update.pending)."""
     from . import drain
@@ -981,6 +997,7 @@ def main(argv: list[str] | None = None) -> int:
     s.set_defaults(fn=cmd_hold)
     s = sub.add_parser("drain"); s.add_argument("product"); s.add_argument("--clear", action="store_true")
     s.add_argument("--by", default="operator"); s.add_argument("--why", default=""); s.set_defaults(fn=cmd_drain)
+    s = sub.add_parser("parity"); s.add_argument("product"); s.add_argument("--no-remote", action="store_true"); s.set_defaults(fn=cmd_parity)
     for name in ("stop", "resume"):
         s = sub.add_parser(name); s.add_argument("product"); s.add_argument("--by", default="owner"); s.set_defaults(fn=cmd_stop)
     s = sub.add_parser("digest"); s.add_argument("product"); s.set_defaults(fn=cmd_digest)

@@ -133,7 +133,7 @@ OK = RunResult(True, {"x": 1}, {"total_cost_usd": 0.1}, 0.1, 3, None, session_id
 def test_guards_are_off_by_default_and_bad_values_fall_back(tmp_path: Path):
     st, p = _setup(tmp_path, None)
     assert p.guards_cfg == {"loop": False, "loop_repeats": 5, "cost": False, "cost_factor": 8.0, "cost_min_runs": 20, "cost_days": 7, "cost_floor_usd": 1.0,
-                            "idle_reasons": False, "reap_orphans": False, "no_name_kill": False, "end_run_tree": False, "stop_drains": False, "budget_halt": False, "crash_release": False, "partial_limit": 0, "tester_load_only": False, "stuck_progress_aware": False, "auth_stop": False, "auth_probe_min": 10, "stall_signal": False, "stall_min": 30, "inconclusive_signal": False}
+                            "idle_reasons": False, "reap_orphans": False, "no_name_kill": False, "end_run_tree": False, "stop_drains": False, "budget_halt": False, "crash_release": False, "partial_limit": 0, "tester_load_only": False, "stuck_progress_aware": False, "auth_stop": False, "auth_probe_min": 10, "stall_signal": False, "stall_min": 30, "inconclusive_signal": False, "parity_signal": False}
     st2, p2 = _setup(tmp_path / "b", {"loop": "yes", "loop_repeats": 1, "cost": True, "cost_factor": "many"})
     g = p2.guards_cfg
     assert g["loop"] is False and g["loop_repeats"] == 5 and g["cost"] is True and g["cost_factor"] == 8.0

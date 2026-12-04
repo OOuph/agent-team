@@ -210,6 +210,8 @@ GUARDS_DEFAULTS: dict[str, Any] = {
     "stall_min": 30,
     "inconclusive_signal": False, # true = the second inconclusive review in a row with the same reason is said to the owner in one
                                   # line, before the third and «accepted without external proof» (04.12, T-0443: 3× «URLs 404, no checkout»)
+    "parity_signal": False,       # true = the daily digest says every switch the reference product (team.yaml parity.reference,
+                                  # ai-battles) has on and this one off, and a private repository without repo.private (team/parity.py)
 }
 _GUARDS_RANGE = {"loop_repeats": (3, 50, int), "cost_factor": (2.0, 100.0, float), "cost_min_runs": (3, 10000, int),
                  "cost_days": (1, 90, int), "cost_floor_usd": (0.0, 100.0, float), "partial_limit": (0, 20, int),
@@ -688,7 +690,7 @@ class Product:
             for k, v in src.items():
                 if k not in out:
                     continue
-                if k in ("loop", "cost", "crash_release", "idle_reasons", "budget_halt", "no_name_kill", "reap_orphans", "tester_load_only", "end_run_tree", "stop_drains", "stuck_progress_aware", "auth_stop", "stall_signal", "inconclusive_signal"):
+                if k in ("loop", "cost", "crash_release", "idle_reasons", "budget_halt", "no_name_kill", "reap_orphans", "tester_load_only", "end_run_tree", "stop_drains", "stuck_progress_aware", "auth_stop", "stall_signal", "inconclusive_signal", "parity_signal"):
                     if isinstance(v, bool):
                         out[k] = v
                     else:

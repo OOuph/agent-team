@@ -5598,6 +5598,17 @@ class Cycle:
         if out.exists():
             return
         text = daily_digest(self.p, self.store, day)
+        if self.p.guards_cfg["parity_signal"]:           # 04.12 (Hit the Line): protections the reference has on and this product off
+            try:
+                from . import parity
+                from .config import load_products
+                ref = parity.reference_for(self.st, load_products(self.st))
+                lines = parity.diff(self.p, ref)
+                if lines:
+                    text += "\n\n## Отличия от эталона (" + (ref.slug if ref else "—") + ")\n" + "\n".join(f"- {x}" for x in lines) + "\n"
+                    self.store.event("parity.diff", self.p.slug, "dispatcher", {"n": len(lines), "lines": lines[:40]})
+            except Exception as exc:  # noqa: BLE001 — the digest goes out all the same
+                log.warning("%s: parity check failed: %s", self.p.slug, exc)
         out.write_text(text, encoding="utf-8")
         chat = os.environ.get("TELEGRAM_OPS_CHAT_ID")
         if chat and os.environ.get("TELEGRAM_BOT_TOKEN") and not self.dry_run and os.environ.get("TEAM_PUBLISH_DRY_RUN") != "1":
