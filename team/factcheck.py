@@ -38,6 +38,9 @@ DEFAULTS: dict[str, Any] = {
     "model": "",                  # empty = the role's model
     "partial": False,             # true = texts still not clean after the last fix do not hold the clean ones: the task goes on
                                   # without them and the PO gets their findings (04.12, Hit the Line: one of 8 drafts blocked T-0454)
+    "report_wins": False,         # true = a merge conflict only in fact-check reports is settled for the task's branch: the report
+                                  # is the dispatcher's own check of that branch's text (04.12, Hit the Line T-0454: main deleted a
+                                  # hand-written report, the branch rewrote it — delete/modify, the task stuck)
 }
 CHECK_MAX = 20                    # texts of one task the fact-check reads (the editor reads them TEXTS_MAX at a time)
 BAD = ("CONTRADICTED", "UNSUPPORTED", "OVERREACH")
@@ -63,12 +66,13 @@ def settings(raw: Any, slug: str = "") -> dict[str, Any] | None:
                 cfg[k] = v.strip()
             else:
                 log.warning("%s: writer.factcheck.%s=%r is not text — %r in use", slug, k, v, cfg[k])
-    pa = raw.get("partial")
-    if pa is not None:
-        if isinstance(pa, bool):
-            cfg["partial"] = pa
-        else:
-            log.warning("%s: writer.factcheck.partial=%r is not true/false — %s in use", slug, pa, cfg["partial"])
+    for key in ("partial", "report_wins"):
+        pa = raw.get(key)
+        if pa is not None:
+            if isinstance(pa, bool):
+                cfg[key] = pa
+            else:
+                log.warning("%s: writer.factcheck.%s=%r is not true/false — %s in use", slug, key, pa, cfg[key])
     r = raw.get("rounds")
     if r is not None:
         if isinstance(r, int) and not isinstance(r, bool) and 1 <= r <= 3:

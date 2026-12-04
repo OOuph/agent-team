@@ -173,3 +173,19 @@ def test_a_draft_without_the_checked_section_is_not_clean(tmp_path: Path):
     rep = json.loads(gitops.git(p.repo_dir, "show", "task/" + tid + ":docs/reviews/drafts/nor-wre.factcheck.json"))
     assert rep["clean"] is False and "no section" in rep["findings"][0]["why"]
     assert "# STRUCTURE OF A DRAFT" in r.prompts["writer"][0] and "## Review text" in r.prompts["writer"][0]
+
+
+def test_the_products_check_runs_again_on_what_the_fact_fix_changed(tmp_path: Path):
+    """Hit the Line 04.12, T-0456: the check passed, the fact fix made two drafts too short, they were approved and hidden."""
+    st, p, tid, r = _fc_setup(tmp_path, [_report((WRONG, "CONTRADICTED")), _report()])
+    raw = (p.dir / "product.yaml").read_text(encoding="utf-8").replace(
+        "  editor: true\n", "  editor: true\n  check_cmd: \"if grep -q 'lost 1-3' {draft}; then echo 'too short: 1395'; exit 1; fi\"\n", 1)
+    (p.dir / "product.yaml").write_text(raw, encoding="utf-8")
+    from team import config as C
+    p = C.load_product(st, p.dir)
+    _run(st, p, r)
+    assert "editor" not in r.calls                                       # the only draft is dirty: nobody approves it
+    ev = _events(p, "writer.check_after_factfix")
+    assert ev and ev[0]["detail"]["dirty"] == ["docs/reviews/drafts/nor-wre.md"]
+    merged = gitops.git(p.repo_dir, "show", "main:docs/reviews/drafts/nor-wre.md")
+    assert "approved: true" not in merged
