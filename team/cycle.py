@@ -3782,6 +3782,16 @@ class Cycle:
         caller holds the product lock, so no other cycle can be the run in question. Returns how many were released."""
         if not self.p.guards_cfg["crash_release"] or self.dry_run:
             return 0
+        # 04.12 (ai-battles: the cycle 1920 died on a full disk; five tasks stayed held by its runs' 2-hour leases and every
+        # later cycle said «a run holds it» — T-1595, the last task before the CrazyGames build, among them): the caller
+        # holds the product lock, so a lease of a run of ANOTHER cycle this product has started (the `cycles` table) is a
+        # dead run's — finished or killed — and goes now, with an event. A lease of an unknown run is left to its expiry.
+        over = [str(r[0]) for r in self.store.db.execute("SELECT cycle_id FROM cycles WHERE cycle_id != ?", (self.cycle_id,)).fetchall()]
+        for task_id, run in self.store.db.execute("SELECT task_id, run_id FROM claims").fetchall():
+            if run and any(str(run).startswith(f"{cid}-") for cid in over) and not self.lanes.busy(task_id):
+                self.store.release(task_id)
+                self.store.event("task.lease_dead", task_id, "dispatcher", {"run": run})
+                log.warning("%s: %s: the lease of %s, a run of a cycle that is over, removed", self.p.slug, task_id, run)
         held = {r[0] for r in self.store.db.execute("SELECT task_id FROM claims").fetchall()}
         n = 0
         for t in self.not_held(self.store.tasks(["claimed", "in_progress"])):
