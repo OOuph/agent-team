@@ -36,7 +36,10 @@ DEFAULTS: dict[str, Any] = {
     "rounds": 3,                  # fixes at most; a check follows each fix (1..3)
     "cap": 1.0,                   # USD of one fact-checker or fixer run
     "model": "",                  # empty = the role's model
+    "partial": False,             # true = texts still not clean after the last fix do not hold the clean ones: the task goes on
+                                  # without them and the PO gets their findings (04.12, Hit the Line: one of 8 drafts blocked T-0454)
 }
+CHECK_MAX = 20                    # texts of one task the fact-check reads (the editor reads them TEXTS_MAX at a time)
 BAD = ("CONTRADICTED", "UNSUPPORTED", "OVERREACH")
 REPORT_SUFFIX = ".factcheck.json"
 PROMPT_CHARS = 20000
@@ -60,6 +63,12 @@ def settings(raw: Any, slug: str = "") -> dict[str, Any] | None:
                 cfg[k] = v.strip()
             else:
                 log.warning("%s: writer.factcheck.%s=%r is not text — %r in use", slug, k, v, cfg[k])
+    pa = raw.get("partial")
+    if pa is not None:
+        if isinstance(pa, bool):
+            cfg["partial"] = pa
+        else:
+            log.warning("%s: writer.factcheck.partial=%r is not true/false — %s in use", slug, pa, cfg["partial"])
     r = raw.get("rounds")
     if r is not None:
         if isinstance(r, int) and not isinstance(r, bool) and 1 <= r <= 3:
