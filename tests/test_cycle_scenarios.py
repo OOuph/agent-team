@@ -384,6 +384,27 @@ def test_11_a_task_left_in_progress_by_a_cycle_that_is_gone(tmp_path: Path, name
 
 
 @BOTH
+def test_11b_a_dead_runs_lease_does_not_hold_the_task(tmp_path: Path, name: str):
+    """04.12 (ai-battles): the cycle 1920 died on a full disk; five tasks kept the 2-hour leases of its runs and every later
+    cycle said «a run holds it» (T-1595, the last task before the CrazyGames build)."""
+    st, p = _make(tmp_path, name)
+    orphan = _task(p, "developer", "its cycle died with the lease on")
+    s = Store(p.dir)
+    s.transition(orphan, "claimed", "dispatcher", "old-exec", assignee_run=f"c0-exec-{orphan}")
+    s.transition(orphan, "in_progress", "dispatcher", "started", assignee_run=f"c0-exec-{orphan}")
+    assert s.claim(orphan, "developer", f"c0-exec-{orphan}")
+    s.cycle_start("c0")                                                # it started and died: no `finished`
+    s.close()
+    r = LaneRunner()
+    cyc = Cycle(st, p, r, "c1")
+    res = run_cycle(cyc, PHASES)
+    cyc.store.close()
+    if name != "defaults":
+        assert [e["subject"] for e in _events(p, "task.lease_dead")] == [orphan]
+        assert r.calls.count("developer") == 1 and _state(p, orphan)["state"] in ("released", "accepted", "done")
+
+
+@BOTH
 def test_12_the_review_gives_up_on_a_task(tmp_path: Path, name: str):
     """№21: failed twice — the PO's question was bound to nothing, his answer moved no task (T-0119, T-0201, T-0313)."""
     from test_parallel_lanes import FAIL, _released
