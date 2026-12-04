@@ -219,6 +219,12 @@ SCHEMAS = Path(__file__).parent / "schemas"
 # their output into the prompt. The unittest allowlist it replaced never worked: Claude Code did not match patterns with
 # `*` in the middle (`python3 -B -m unittest discover -s tests -t .` denied with that exact pattern listed), and six
 # retro PRs (#218 #225 #238 #240 #244 #251) only added more patterns. Replan probe T-0146 (T-0143 stuck) proposed this.
+REVIEW_SHOTS_PROMPT = ("\n\n# SCREENSHOTS OF THE LIVE PAGES (the dispatcher made them for this review — open every one with Read)\n"
+                       "{files}\n"
+                       "These are what a reader sees; they override «a viewport render is not available» in your card. A criterion "
+                       "about how a page looks is checked on them. Fail the task, naming the screenshot, when a picture shows cut-off "
+                       "text, overlapping elements, a broken layout at a width, or raw markup on the page (`**`, `#`, `[`…`]`, "
+                       "template tags) — even if the HTML text looks right.\n")
 REPO_ONLY_REVIEW_TOOLS = ["Read", "Glob", "Grep", "Bash(team-fetch *)", "Bash(team-fetch:*)"]
 SECRET_ENV_PREFIXES = ("TELEGRAM_", "BLUESKY_", "DEVTO_", "MASTODON_", "THREADS_", "X_", "GITHUB_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN",
                        "ANTHROPIC_API_KEY", "GSC_", "DATAFORSEO_", "BING_WEBMASTER_")
@@ -1635,6 +1641,12 @@ class Cycle:
                 role, schema_name, cap, turns = "tester", "test-report", TESTER_CAP_USD, TESTER_MAX_TURNS
         if pre_merge:
             prompt += PRE_MERGE_PROMPT.format(sha=sha)
+        if role == "reviewer" and not pre_merge and not docs_only and self.p.review_shots_cfg["widths"] and self.p.site_base and not self.dry_run:
+            shots = self.review_shots(t, result, work)         # 04.12: what the page looks like, not only its HTML
+            if shots:
+                prompt += REVIEW_SHOTS_PROMPT.format(files="\n".join(f"- `{f}` — {u} at {w} px" for f, u, w in shots))
+                card = list((self.runner.roles.get("reviewer") or {}).get("_tools") or []) if self.runner is not None and hasattr(self.runner, "roles") else []
+                tools = list(dict.fromkeys((tools if tools is not None else card) + ["Read"]))
         try:
             # a play-test against the DEPLOYED host shares the host with the other play-tests and excludes a deploy of this
             # product for the length of the tester's run (team/lanes.py invariant 6); a local server needs nothing
@@ -1656,6 +1668,40 @@ class Cycle:
             # round here, a review that passes while a developer's lane is merging would wait for it for ever, and it for us.
             self.merge_task(now, self.p.worktree_dir(now["id"]), str(now.get("role") or "developer"), f"{self.cycle_id}-review-{now['id']}",
                             reviewed=reviewed)
+
+    def review_shots(self, t: dict[str, Any], result: dict[str, Any] | None, work: Path) -> list[tuple[str, str, int]]:
+        """`cycle.review_shots`: screenshots of the live pages the task names (its result's `how_to_verify`, scope, acceptance;
+        else the home page) at every width, into `work/shots`. [(file, url, width)]; [] when none could be made."""
+        cfg = self.p.review_shots_cfg
+        base = self.p.site_base.rstrip("/")
+        host = re.sub(r"^https?://", "", base).split("/")[0]
+        text = " ".join(str(x) for x in [(result or {}).get("how_to_verify"), t.get("scope"), t.get("acceptance"), t.get("problem")] if x)
+        urls: list[str] = []
+        for u in re.findall(r"https?://[^\s'\"<>()\]]+", text):
+            u = u.rstrip(".,;:")
+            if re.sub(r"^https?://", "", u).split("/")[0] == host and u not in urls and "raw.githubusercontent" not in u:
+                urls.append(u)
+        urls = urls[: int(cfg["max_pages"])] or [base + "/"]
+        out_dir = work / "shots"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        env = {**os.environ, "TEAM_PLAY_CWD": str(out_dir), "TEAM_PLAY_OUT": str(out_dir), "TEAM_ALLOWED_HOSTS": host}
+        made: list[tuple[str, str, int]] = []
+        for i, u in enumerate(urls, 1):
+            for w in cfg["widths"]:
+                name = f"page{i}-{w}.png"
+                try:
+                    cp = subprocess.run([str(self.st.root / "bin" / "team-play"), "screenshot", u, "--out", name, "--width", str(w),
+                                         "--height", str(cfg["height"])], cwd=str(out_dir), env=env, capture_output=True, text=True, timeout=150)
+                    ok = cp.returncode == 0 and (out_dir / name).is_file()
+                except (OSError, subprocess.TimeoutExpired) as exc:
+                    ok, cp = False, None
+                    log.warning("%s: %s: screenshot of %s at %d px failed: %s", self.p.slug, t["id"], u, w, exc)
+                if ok:
+                    made.append((str(out_dir / name), u, w))
+                elif cp is not None:
+                    log.warning("%s: %s: screenshot of %s at %d px failed: %s", self.p.slug, t["id"], u, w, (cp.stdout + cp.stderr)[-300:])
+        self.store.event("review.shots", t["id"], "dispatcher", {"pages": urls, "widths": cfg["widths"], "made": len(made)})
+        return made
 
     def drop_review_dirs(self, task_id: str, labels: tuple[str, ...] = ("review", "playtest")) -> list[Path]:
         """Free what one review (or load test) put on the disk, as soon as its run is over: the clones the tests ran in

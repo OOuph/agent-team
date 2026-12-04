@@ -878,6 +878,31 @@ class Product:
         return self.switches("review_tests", REVIEW_TESTS_DEFAULTS)
 
     @property
+    def review_shots_cfg(self) -> dict[str, Any]:
+        """`cycle.review_shots` (04.12, Hit the Line: the league switcher cut names at 1440 px and `**` showed in a headline, and
+        a reviewer reading HTML through team-fetch could see neither): {widths: [375, 1280, 1440], height: 900, max_pages: 4};
+        widths [] = off. The dispatcher screenshots the live pages a site task names at each width before the review."""
+        out: dict[str, Any] = {"widths": [], "height": 900, "max_pages": 4}
+        own = self.raw.get("cycle")
+        for where, src in (("team.yaml", self.st.cycle.get("review_shots")), (f"{self.slug} product.yaml", own.get("review_shots") if isinstance(own, dict) else None)):
+            if not isinstance(src, dict):
+                continue
+            w = src.get("widths")
+            if w is not None:
+                if isinstance(w, list) and all(isinstance(x, int) and not isinstance(x, bool) and 200 <= x <= 3000 for x in w) and len(w) <= 5:
+                    out["widths"] = list(w)
+                else:
+                    log.warning("%s: cycle.review_shots.widths=%r is not a list of up to 5 widths in 200..3000 — %s in use", where, w, out["widths"])
+            for key, lo, hi in (("height", 300, 3000), ("max_pages", 1, 10)):
+                v = src.get(key)
+                if v is not None:
+                    if isinstance(v, int) and not isinstance(v, bool) and lo <= v <= hi:
+                        out[key] = v
+                    else:
+                        log.warning("%s: cycle.review_shots.%s=%r is not in %d..%d — %s in use", where, key, v, lo, hi, out[key])
+        return out
+
+    @property
     def heavy_tests_cfg(self) -> dict[str, Any]:
         """`cycle.heavy_tests`: team.yaml first, this product's block on top; a wrong value keeps the default."""
         out: dict[str, Any] = {"cmd": "", "paths": [], "every_h": 24.0}
