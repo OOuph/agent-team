@@ -137,3 +137,53 @@ def test_the_designer_is_not_called_for_files_nobody_sees(tmp_path: Path):
     st2, p2 = _p(tmp_path / "off", None)
     assert Cycle(st2, p2, None, "c1").design_due({"id": "T-4", "visible": True}, sha) is False   # off without paths
     c.store.close()
+
+
+def _with_design(p: C.Product, st: C.Settings, build: str) -> C.Product:
+    raw = yaml.safe_load((p.dir / "product.yaml").read_text())
+    raw.setdefault("cycle", {})["design_review"] = {"paths": ["templates/**"], "build_cmd": build, "serve_dir": "public"}
+    raw["repo"] = {"url": "", "branch": "main", "kind": "static"}
+    (p.dir / "product.yaml").write_text(yaml.safe_dump(raw))
+    return C.load_product(st, p.dir)
+
+
+def test_the_site_is_built_from_the_held_commit_and_served_here(tmp_path: Path):
+    """Owner 04.12 «Да, до слияния»: the designer judges the site built from the task's branch, nothing merged yet."""
+    import urllib.request
+    st, p = _p(tmp_path, None)
+    p = _with_design(p, st, "mkdir -p public && cp templates/header.html public/index.html")
+    sha = _repo_with(p, "templates/header.html")
+    c = Cycle(st, p, None, "c1")
+    proc, base, err = c.local_site({"id": "T-1"}, sha, tmp_path / "w")
+    try:
+        assert err == "" and base.startswith("http://127.0.0.1:")
+        assert "7 leagues" in urllib.request.urlopen(base + "/", timeout=10).read().decode()
+    finally:
+        proc.terminate(); proc.wait(timeout=10)
+    p2 = _with_design(_p(tmp_path / "b", None)[1], C.Settings(C._merge(C.DEFAULTS, {}), tmp_path / "b", tmp_path / "b" / "products", tmp_path / "b" / "data", tmp_path / "b" / "data" / "repos"), "echo BUILD-BROKE >&2; exit 3")
+    sha2 = _repo_with(p2, "templates/header.html")
+    c2 = Cycle(p2.st, p2, None, "c1")
+    proc2, base2, err2 = c2.local_site({"id": "T-2"}, sha2, tmp_path / "w2")
+    assert proc2 is None and "exit 3" in err2 and "BUILD-BROKE" in err2
+    c.store.close(); c2.store.close()
+
+
+def test_a_branch_that_changes_what_visitors_see_is_held_for_review(tmp_path: Path):
+    from team import gitops
+    st, p = _p(tmp_path, None)
+    p = _with_design(p, st, "true")
+    _repo_with(p, "README.md")                                     # main: init + one commit
+    r = p.repo_dir
+    gitops.git(r, "checkout", "-q", "-b", "task/T-5")
+    (r / "templates").mkdir(exist_ok=True)
+    (r / "templates" / "nav.html").write_text("<nav/>\n")
+    gitops.git(r, "add", "-A"); gitops.git(r, "commit", "-q", "-m", "T-5")
+    c = Cycle(st, p, None, "c1")
+    assert c.review_first({"id": "T-5"}, r) is True
+    gitops.git(r, "checkout", "-q", "main")
+    gitops.git(r, "checkout", "-q", "-b", "task/T-6")
+    (r / "scripts").mkdir(exist_ok=True)
+    (r / "scripts" / "x.py").write_text("x = 1\n")
+    gitops.git(r, "add", "-A"); gitops.git(r, "commit", "-q", "-m", "T-6")
+    assert c.review_first({"id": "T-6"}, r) is False
+    c.store.close()
