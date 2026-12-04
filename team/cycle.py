@@ -4179,9 +4179,11 @@ class Cycle:
                     continue
             if cfg.get("factcheck"):
                 fc_names = [f for f in writer_mod.texts(files, cfg["check"]) if (repo / f).is_file() and f not in dirty][: factcheck_mod.CHECK_MAX]
+                before = {n: (repo / n).read_bytes() for n in fc_names}
                 bad = self.factcheck_texts(t, repo, fc_names, cfg["factcheck"], run_id, round_no)
                 if bad is None:
                     return back(f"a fact-check run gave nothing (round {round_no})")
+                fixed = [n for n in fc_names if (repo / n).is_file() and (repo / n).read_bytes() != before[n] and n not in (bad or [])]
                 if bad and cfg["factcheck"]["partial"] and len(bad) < len(fc_names):
                     # 04.12 (Hit the Line, T-0454): one draft of eight held the seven clean ones. The dirty ones are merged with
                     # their `clean: false` report — the site's gate does not show them — and the PO gets their findings
@@ -4202,6 +4204,19 @@ class Cycle:
                                  f"{', '.join(factcheck_mod.report_path(n) for n in bad)} on branch task/{t['id']}: "
                                  + "; ".join(self._fc_last.get(n, "")[:300] for n in bad)
                                  + " Give the writer other data, narrow the text, or close the task.")
+                if cfg.get("check_cmd") and fixed:
+                    # 04.12 (Hit the Line, T-0456: two drafts passed the product's check, the fact fix made them 1395 and 1380
+                    # characters, they were approved and the site hid them): the check again on what the fact fix changed;
+                    # a failing draft goes out unapproved, like a dirty one, and the PO is asked
+                    chk2 = self.writer_check(t, repo, fixed, cfg["check_cmd"])
+                    if chk2:
+                        dirty |= set(chk2)
+                        q = self.store.ask(from_="dispatcher", to="po", question=(
+                            f"Task {t['id']}: {len(chk2)} text(s) fail the product's check after the fact fix changed them and go out "
+                            f"unapproved: " + "; ".join(f"{n} — {o[:240]}" for n, o in chk2.items())
+                            + ". The clean ones go on. Give the writer a task for these drafts, or close them."))
+                        self.store.event("writer.check_after_factfix", t["id"], "dispatcher", {"dirty": list(chk2)[:20],
+                                                                                              "question": q.get("id") if isinstance(q, dict) else q})
             if not cfg["editor"]:
                 return True
             names = [f for f in writer_mod.texts(files, cfg["check"]) if (repo / f).is_file() and f not in dirty][: factcheck_mod.CHECK_MAX]
@@ -4374,7 +4389,10 @@ class Cycle:
         # together merge one after the other, and the host always ends on the last merged commit
         with self.repo_lock:
             try:
-                sha = gitops.merge_and_push(clone, t["id"], self.p.repo_branch, worktree=repo if repo is not None and Path(repo).exists() else None)
+                wcfg = writer_mod.settings(self.p) or {}
+                wins = (factcheck_mod.REPORT_SUFFIX,) if (wcfg.get("factcheck") or {}).get("report_wins") else ()
+                sha = gitops.merge_and_push(clone, t["id"], self.p.repo_branch, worktree=repo if repo is not None and Path(repo).exists() else None,
+                                            branch_wins=wins)
             except gitops.MergeConflict as exc:
                 self.merge_conflict_back(t, exc, role, run_id)
                 return False

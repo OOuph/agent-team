@@ -190,3 +190,32 @@ def test_push_branch_retries_5xx_but_not_4xx(monkeypatch, tmp_path) -> None:
     with pytest.raises(gitops.GitError):
         gitops.push_branch(tmp_path, "T-1")
     assert len(calls) == 1
+
+
+def _report_conflict(tmp_path):
+    """main deletes a fact-check report that the task's branch rewrites (Hit the Line 04.12, T-0454)."""
+    r = _repo(tmp_path)
+    (r / "d.factcheck.json").write_text('{"by": "hand"}\n')
+    git(r, "add", "-A"); git(r, "commit", "-qm", "hand report")
+    gitops.start_task_branch(r, "T-1")
+    (r / "d.factcheck.json").write_text('{"by": "dispatcher"}\n')
+    (r / "d.md").write_text("draft\n")
+    git(r, "add", "-A"); git(r, "commit", "-qm", "T-1 draft and report")
+    git(r, "checkout", "-q", "main")
+    git(r, "rm", "-q", "d.factcheck.json"); git(r, "commit", "-qm", "report removed on main")
+    return r
+
+
+def test_a_conflict_only_in_files_the_branch_owns_is_settled_for_the_branch(tmp_path):
+    r = _report_conflict(tmp_path)
+    gitops.merge_and_push(r, "T-1", "main", branch_wins=(".factcheck.json",))
+    assert git(r, "show", "main:d.factcheck.json") == '{"by": "dispatcher"}' and git(r, "show", "main:d.md") == "draft"
+
+
+def test_without_branch_wins_the_same_conflict_stops_the_merge(tmp_path):
+    import pytest
+    r = _report_conflict(tmp_path)
+    before = git(r, "rev-parse", "main")
+    with pytest.raises(gitops.MergeConflict):
+        gitops.merge_and_push(r, "T-1", "main")
+    assert git(r, "rev-parse", "main") == before

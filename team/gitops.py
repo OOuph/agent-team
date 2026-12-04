@@ -386,7 +386,8 @@ def _conflict_text(repo_dir: Path, base: str, br: str, files: list[str], merge_o
     return out
 
 
-def merge_and_push(repo_dir: Path, task_id: str, base: str = "main", worktree: Path | None = None) -> str:
+def merge_and_push(repo_dir: Path, task_id: str, base: str = "main", worktree: Path | None = None,
+                   branch_wins: tuple[str, ...] = ()) -> str:
     """task/<id> → base with a merge commit in the clone `repo_dir`, push when a remote exists. Returns the new base head.
 
     `worktree`: the task's own checkout — its leftovers are committed there, the clone is parked on the base branch,
@@ -413,12 +414,23 @@ def merge_and_push(repo_dir: Path, task_id: str, base: str = "main", worktree: P
     if cp.returncode != 0:
         out = ((cp.stdout or "") + "\n" + (cp.stderr or "")).strip()
         files = [ln.strip() for ln in git(repo_dir, "diff", "--name-only", "--diff-filter=U", check=False).splitlines() if ln.strip()]
-        git(repo_dir, "merge", "--abort", check=False)
-        git(repo_dir, "reset", "--hard", before, check=False)
-        if files:
-            log.warning("merge %s into %s: conflict in %d file(s): %s", br, base, len(files), ", ".join(files[:CONFLICT_FILES_MAX]))
-            raise MergeConflict(task_id, base, files, _conflict_text(repo_dir, base, br, files, out))
-        raise GitError(f"git merge {br}: {out[-500:]}")
+        if files and branch_wins and all(f.endswith(branch_wins) for f in files):
+            # `branch_wins` (04.12): every conflict is in a file the branch owns (a fact-check report of its own text) —
+            # the branch's version is taken, the merge goes on
+            ok = all(git(repo_dir, "checkout", "--theirs", "--", f, check=False) is not None for f in files)
+            git(repo_dir, "add", "--", *files, check=False)
+            left = [ln.strip() for ln in git(repo_dir, "diff", "--name-only", "--diff-filter=U", check=False).splitlines() if ln.strip()]
+            if ok and not left:
+                git(repo_dir, "commit", "-q", "--no-edit")
+                log.info("merge %s into %s: conflict in %d file(s) settled for the branch: %s", br, base, len(files), ", ".join(files[:CONFLICT_FILES_MAX]))
+                cp = None
+        if cp is not None:
+            git(repo_dir, "merge", "--abort", check=False)
+            git(repo_dir, "reset", "--hard", before, check=False)
+            if files:
+                log.warning("merge %s into %s: conflict in %d file(s): %s", br, base, len(files), ", ".join(files[:CONFLICT_FILES_MAX]))
+                raise MergeConflict(task_id, base, files, _conflict_text(repo_dir, base, br, files, out))
+            raise GitError(f"git merge {br}: {out[-500:]}")
     if remote:
         try:
             git(repo_dir, "push", "-q", "origin", base)
