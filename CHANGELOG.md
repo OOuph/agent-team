@@ -7,6 +7,7 @@ the PR, a human merges.
 
 ## 2026-12-04
 
+- Review of a private-repo site: the screenshots and the local site build go into the reviewer's read-only checkout (write permission on that folder is given first) — they raised PermissionError and crashed the review; a review lane now frees its checkouts whatever happens (04.12, Hit the Line: 8 crashed reviews, 35 GB left).
 - `writer.check_cmd` runs again on the drafts the fact fix changed; a failing one goes out unapproved with a PO question (`writer.check_after_factfix`) (04.12, Hit the Line T-0456: the fix made two drafts 1395 and 1380 characters, they were approved and hidden).
 - `writer.factcheck.report_wins`: a merge conflict only in fact-check reports is settled for the task's branch (`gitops.merge_and_push(branch_wins=…)`) (04.12, Hit the Line T-0454: main deleted a hand report, the branch rewrote it).
 - `cycle.guards.drop_checkouts`: the play-test checkout is removed as soon as its review is over (server.log stays), the suite checkout as soon as its result is in the cache; `team reap` stays the net (04.12: the server's disk at 100 %, ~60 GB of one day's checkouts kept 24 h).
