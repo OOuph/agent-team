@@ -156,6 +156,31 @@ def text_key(task: dict[str, Any], cfg: dict[str, Any]) -> str:
     return str(task.get("id") or "")
 
 
+def task_texts(task: dict[str, Any], cfg: dict[str, Any]) -> list[str]:
+    """Every path in the task's scope, title or problem that matches `writer.check` (or `texts`), in order, once."""
+    globs = cfg.get("check") or cfg["texts"]
+    out: list[str] = []
+    for field in ("scope", "title", "problem"):
+        for m in _PATH.findall(str(task.get(field) or "")):
+            m2 = m.strip("./")
+            if (matches(m2, globs) or matches(m, globs)) and m2 not in out:
+                out.append(m2)
+    return out
+
+
+def per_draft(task: dict[str, Any], cfg: dict[str, Any]) -> bool:
+    """04.12 (Hit the Line, owner 03.12: «голос на разбор выбирается случайно, воспроизводимо по имени черновика»): a task
+    that names no draft, or several, writes several texts — each gets the voice of its own stem, not one voice per task
+    (T-0454 and T-0455: a date range of 8–12 matches, every draft in the voice picked by the task id)."""
+    return bool(cfg.get("voices")) and len(task_texts(task, cfg)) != 1
+
+
+def voice_command(cfg: dict[str, Any]) -> str:
+    """A one-line command the writer runs to get the voice of a stem — the dispatcher's own rule, the same result."""
+    names = [voice_name(v) for v in cfg.get("voices") or []]
+    return ("python3 -c 'import random,sys; v=" + json.dumps(names) + "; print(random.Random(sys.argv[1]).choice(v))' <stem>")
+
+
 def pick_voice(cfg: dict[str, Any], key: str) -> str:
     """The voice file for the text `key`: `random.Random(key).choice(voices)` — the order of `writer.voices` matters;
     "" without voices."""
@@ -189,7 +214,8 @@ def po_block(product: Product) -> str:
             "without it the voice follows the task id and the product's own scripts will not agree.")
 
 
-def prompt_block(product: Product, repo: Path, cfg: dict[str, Any], editor_issues: list[str] | None = None, voice: str = "") -> str:
+def prompt_block(product: Product, repo: Path, cfg: dict[str, Any], editor_issues: list[str] | None = None, voice: str = "",
+                 task: dict[str, Any] | None = None) -> str:
     """What the writer's run gets on top of the task: the guide, the glossary, the lessons, the editor's issues."""
     guide = _read(repo, str(cfg.get("guide") or ""), GUIDE_CHARS)
     gloss = _read(repo, str(cfg.get("glossary") or ""), GLOSSARY_CHARS)
@@ -202,7 +228,18 @@ def prompt_block(product: Product, repo: Path, cfg: dict[str, Any], editor_issue
     parts.append("\n\n# GLOSSARY (" + (str(cfg.get("glossary")) or "none") + ")\n" + (gloss or "(no glossary in the repository yet)"))
     parts.append("\n\n# LESSONS FROM THE EDITOR (every text must respect these)\n"
                  + ("\n".join(f"- {x}" for x in lessons) if lessons else "(none yet)"))
-    if voice:
+    if task is not None and per_draft(task, cfg):
+        named = task_texts(task, cfg)
+        table = "\n".join(f"- `{Path(n).stem}` → {voice_name(pick_voice(cfg, Path(n).stem))}" for n in named)
+        parts.append("\n\n# VOICES — ONE PER DRAFT (binding, picked by the dispatcher)\nEvery draft is written in the voice of its own "
+                     "file name (stem, e.g. `2026-12-06-norwich-vs-wrexham`), not one voice for the whole task: "
+                     "`random.Random(stem).choice(voices)` over " + ", ".join(voice_name(v) for v in cfg["voices"]) + ". "
+                     + ("The drafts this task names:\n" + table + "\n" if table else "")
+                     + "For a draft not in this list, get its voice with:\n`" + voice_command(cfg) + "`\n"
+                     "The dispatcher writes `voice:` into each draft's front matter by the same rule.")
+        for v in cfg["voices"]:
+            parts.append(f"\n\n## VOICE {voice_name(v)} ({v})\n" + (_read(repo, v, GUIDE_CHARS) or "(not in the repository yet)"))
+    elif voice:
         vtxt = _read(repo, voice, GUIDE_CHARS)
         parts.append(f"\n\n# VOICE OF THIS TEXT — {voice_name(voice)} ({voice}; binding, picked by the dispatcher)\n"
                      + (vtxt or "(the voice file is not in the repository yet: write in the guide's default voice)"))
