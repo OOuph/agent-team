@@ -110,3 +110,12 @@ def test_docs_only_helper(tmp_path: Path):
     assert c.docs_only_change(gitops.head(p.repo_dir), pre_merge=False) is True
     assert c.docs_only_change("0" * 40, pre_merge=False) is False                # an unknown commit: not sure → tested
     c.store.close()
+
+
+def test_drafts_with_their_fact_check_reports_are_documents(tmp_path: Path):
+    """Hit the Line 04.12: a writer's branch = drafts + dossiers + `<stem>.factcheck.json`; it was tested 10–45 min a review."""
+    st, p, tid = _setup(tmp_path, True, {"docs/reviews/drafts/a.md": "# A\n", "docs/reviews/drafts/a.factcheck.json": "{}\n",
+                                         "docs/reviews/dossiers/a.txt": "facts\n"})
+    c = Cycle(st, p, None, "c1")
+    assert c.docs_only_change(gitops.head(p.repo_dir), pre_merge=False) is True
+    c.store.close()

@@ -2017,7 +2017,9 @@ class Cycle:
         except (gitops.GitError, OSError):
             return False
         files = [ln.strip() for ln in out.splitlines() if ln.strip()]
-        return bool(files) and all(f.lower().endswith(DOC_SUFFIXES) for f in files)
+        # 04.12 (Hit the Line): the writer's branch also carries the dispatcher's fact-check reports (`<stem>.factcheck.json`) —
+        # documents about documents; a branch of drafts and their reports was tested 10–45 min a review
+        return bool(files) and all(f.lower().endswith(DOC_SUFFIXES) or factcheck_mod.is_report(f) for f in files)
 
     def apply_review(self, t: dict[str, Any], rr: RunResult) -> str | None:
         """The verdict of a finished review run → the store. `t` is the task as it is NOW (read after the run).
