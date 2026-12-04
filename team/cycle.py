@@ -4371,6 +4371,8 @@ class Cycle:
         # 03.12 (T-1466): a product that HAS a live host but was played on a local server has no pass of the live site;
         # a product with no live host at all is played locally by design, and its passes count as before
         local_server = bool(server.local) and bool(playtest.live_base_url(self.p))
+        # 04.12 (T-1539): journeys with no spec in the checkout at all — the CJM's own spec task is open for them
+        no_spec = {j["id"] for j in part_list if not (j["spec"] and (Path(server.dest) / j["spec"]).is_file())} if per_run else set()
         self.store.event("playtest.started", t["id"], "dispatcher", {"base_url": server.base_url, "local": server.local, "cjm": True,
                                                                      "journeys": len(journeys)})
         cap = float(t.get("budget_usd") or TESTER_CAP_USD)
@@ -4427,6 +4429,8 @@ class Cycle:
                                         "screenshots": rep.get("screenshots") or [], "limits": rep.get("limits") or "", "commit": sha,
                                         "friction": rep.get("friction") or []})
         no_live = {jid for jid, rs in res.items() if rs and all(r["reason"] in ("no_tests_live", "no_tests") for r in rs)}
+        if cfg["parallel"] and not server.local:   # with the prerun: a journey without any spec cannot be played on the live site either
+            no_live |= no_spec
         all_no_live = bool(per_run and part_list and all(j["id"] in no_live for j in part_list))
         # 04.12 (T-1469): a part of journeys whose specs have no @live test, which the tester called inconclusive, is not a
         # dead end for the PO — it goes the «local only» way below (a later try, then a @live spec task)
@@ -4444,7 +4448,9 @@ class Cycle:
                 if j["id"] in no_live and state in ("unplayed", "failed", "local"):
                     # 03.12 (T-1469): the spec has no @live test — the tester cannot click by screenshots; not a defect of
                     # the site, not playable on it either: the «local only» path (a later try, then a @live spec task)
-                    state, ev = "local", f"the spec {j['spec']} has no @live test for the deployed host (team-play: no_tests_live); {ev}"[:600]
+                    why = (f"no spec in the checkout ({j['spec'] or 'not named'}) — its spec task is open" if j["id"] in no_spec
+                           else f"the spec {j['spec']} has no @live test for the deployed host (team-play: no_tests_live)")
+                    state, ev = "local", f"{why}; {ev}"[:600]
                 if state == "unplayed":            # 03.12 (T-1390): not played is not a failure — it waits for the next part
                     continue
                 if state == "local":               # 03.12 (T-1466): a pass on a local server is not one of the live site
@@ -4453,7 +4459,8 @@ class Cycle:
                     got += 1
                     if n < cjm_mod.LOCAL_MAX:
                         continue                   # once more in a later part, on the live site
-                    played[j["id"]] = {"met": False, "local": True, "evidence": (ev or state)[:600], "run": run_id, "sha": sha[:12]}
+                    played[j["id"]] = {"met": False, "local": True, "evidence": (ev or state)[:600], "run": run_id, "sha": sha[:12],
+                                       **({"no_spec": True} if j["id"] in no_spec else {})}
                     continue
                 played[j["id"]] = {"met": state == "passed", "evidence": (ev or state)[:600], "run": run_id, "sha": sha[:12]}
                 got += 1
@@ -4490,8 +4497,9 @@ class Cycle:
         """`cycle.cjm.per_run`: every journey is played — one report from the parts, a task per failed journey, the check done."""
         rep = cjm_mod.merged_report(played, journeys)
         local = {jid: str(x.get("evidence") or "") for jid, x in played.items() if x.get("local")}
+        live_spec_wanted = {jid: ev for jid, ev in local.items() if not played[jid].get("no_spec")}   # no spec: its own task is open
         made = cjm_mod.file_failures(self.p, self.store, t, rep, journeys, skip=set(local))
-        made += cjm_mod.file_live_specs(self.p, self.store, t, local, journeys)
+        made += cjm_mod.file_live_specs(self.p, self.store, t, live_spec_wanted, journeys)
         note = f"cjm {rep['verdict']}: {rep['summary']}" + (f"; new tasks {', '.join(made)}" if made else "")
         self.store.add_result(t["id"], {"run_id": run_id, "status": "done", "verdict": rep["verdict"], "summary": rep["summary"],
                                         "criteria": rep["criteria"], "commit": sha})
