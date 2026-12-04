@@ -3915,6 +3915,19 @@ class Cycle:
             if cfg.get("factcheck"):                  # the fact-check reports are the dispatcher's, not the writer's
                 files = [f for f in files if not factcheck_mod.is_report(f)]
             out = writer_mod.outside(files, cfg["texts"])
+            if not out:                                # 04.12: an old approval does not survive the writer's change
+                cleared = []
+                for n in [f for f in writer_mod.texts(files, cfg["check"]) if (repo / f).is_file() and f.endswith(".md")]:
+                    p = repo / n
+                    old_text = p.read_text(encoding="utf-8")
+                    new_text = writer_mod.unapprove(old_text)
+                    if new_text != old_text:
+                        p.write_text(new_text, encoding="utf-8")
+                        cleared.append(n)
+                if cleared:
+                    gitops.git(repo, "add", "--", *cleared)
+                    gitops.git(repo, "commit", "-q", "-m", f"{t['id']}: an older approval removed from {len(cleared)} changed text(s)")
+                    self.store.event("writer.unapproved", t["id"], "dispatcher", {"texts": cleared[:20]})
             if (wvoice or many) and not out:           # `writer.voices`: the voice the text was written in, in its front matter
                 stamped = []
                 for n in [f for f in writer_mod.texts(files, cfg["check"]) if (repo / f).is_file() and f.endswith(".md")]:
@@ -4041,6 +4054,20 @@ class Cycle:
         for idx, name in enumerate(names, 1):
             path = repo / name
             tag = f"-t{idx}" if len(names) > 1 else ""         # 04.12: each text's runs have their own label (and run folder)
+            if fc["section"] and factcheck_mod.section_span(path.read_text(encoding="utf-8"), fc["section"]) is None:
+                # 04.12 (Hit the Line, T-0488: four previews without «## Review text» were checked whole and written clean: true;
+                # the site's gate found no section and hid them): no section = not clean, with the reason, and no check run
+                why = f"the text has no section «{fc['section']}» — the part the fact-check and the site read"
+                rel = factcheck_mod.write_report(repo, name, {"findings": [{"quote": fc["section"], "verdict": "UNSUPPORTED", "why": why,
+                                                                            "data": ""}], "summary": {}},
+                                                 round_no=1, source="none", task_id=t["id"], cfg=fc)
+                gitops.git(repo, "add", "--", rel)
+                if gitops.dirty_tracked(repo):
+                    gitops.git(repo, "commit", "-q", "-m", f"{t['id']}: fact-check of {name}: no section {fc['section']}")
+                self._fc_last[name] = why
+                self.store.event("writer.factcheck", t["id"], "dispatcher", {"text": name, "check": 1, "findings": 1, "no_section": fc["section"]})
+                still.append(name)
+                continue
             for k in range(fc["rounds"] + 1):
                 text = path.read_text(encoding="utf-8")
                 part = factcheck_mod.checked_part(text, fc)[: factcheck_mod.TEXT_CHARS]

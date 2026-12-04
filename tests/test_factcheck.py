@@ -161,3 +161,15 @@ def test_without_partial_a_dirty_draft_still_goes_to_the_po(tmp_path: Path):
     st, p, tid, r, stems = _many(tmp_path, 3, "d01", FC.replace("    rounds: 2\n", "    rounds: 1\n"))
     _run(st, p, r)
     assert _state(p, tid)["state"] not in ("released", "accepted")
+
+
+def test_a_draft_without_the_checked_section_is_not_clean(tmp_path: Path):
+    """Hit the Line 04.12, T-0488: four previews without «## Review text» were checked whole and written clean: true; the site's
+    gate found no section and hid them. Now: not clean, with the reason, no check run; the writer is told the structure."""
+    st, p, tid, r = _fc_setup(tmp_path, [_report()])
+    r.work["writer"] = lambda cwd, n: _commit(cwd, "docs/reviews/drafts/nor-wre.md", DRAFT.replace("## Review text\n\n", ""), "T: draft")
+    _run(st, p, r)
+    assert "factchecker" not in r.calls                                         # nothing to check
+    rep = json.loads(gitops.git(p.repo_dir, "show", "task/" + tid + ":docs/reviews/drafts/nor-wre.factcheck.json"))
+    assert rep["clean"] is False and "no section" in rep["findings"][0]["why"]
+    assert "# STRUCTURE OF A DRAFT" in r.prompts["writer"][0] and "## Review text" in r.prompts["writer"][0]

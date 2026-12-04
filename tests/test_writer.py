@@ -150,3 +150,20 @@ def test_data_files_the_writer_may_write_are_not_read_by_the_editor(tmp_path: Pa
     assert cfg["check"] == ["content/**/*.md"]
     p2 = _product(_settings(tmp_path / "b", SLOTS), extra=WRITER)
     assert writer.settings(p2)["check"] == ["content/**/*.md"]                # no `check`: the texts, as before
+
+
+def test_a_changed_draft_loses_an_older_approval_and_only_this_editor_gives_it_back(tmp_path: Path):
+    """Hit the Line 04.12: 7 of 26 rewritten drafts kept `approved: true` / `approved_by` / `status: approved` of an older
+    chain; with partial fact-checks a draft the editor never approved could go out as approved."""
+    assert writer.unapprove("---\ntitle: x\napproved: true\napproved_by: editor\nstatus: approved\n---\nbody\n") == "---\ntitle: x\n---\nbody\n"
+    assert writer.unapprove("---\ntitle: x\nstatus: draft\n---\nbody\n") == "---\ntitle: x\nstatus: draft\n---\nbody\n"
+    assert writer.unapprove("no front matter\n") == "no front matter\n"
+    st, p, tid, r = _setup(tmp_path)
+    old = "---\ntitle: Match 12\napproved: true\napproved_by: T-0282\n---\nold text\n"
+    _commit(p.repo_dir, "content/matches/12.md", old, "an older chain")
+    r.answers["editor"] = _review("revise", issues=["shorter"])
+    r.work["writer"] = lambda cwd, n: _commit(cwd, "content/matches/12.md", old.replace("old text", f"new text {n}"), "T: rewrite, header kept")
+    _run(st, p, r)
+    prompts_ = r.prompts.get("editor") or []
+    assert prompts_ and "approved: true" not in prompts_[0]                 # the editor reads it unapproved
+    assert _events(p, "writer.unapproved")

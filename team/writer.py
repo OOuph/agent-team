@@ -203,6 +203,23 @@ def set_front(text: str, key: str, value: str) -> str:
     return "---\n" + "\n".join(lines) + "\n---\n" + text[m.end():]
 
 
+def unapprove(text: str) -> str:
+    """04.12 (Hit the Line: 7 of 26 rewritten drafts kept `approved: true`, `approved_by` and `status` of an older chain while
+    no editor had read the new text): a draft the writer changed loses its old approval — `approved`, `approved_by`, and
+    `status` when it says approved; only this task's editor sets `approved: true` again. Unchanged when there is none."""
+    m = _FM.match(text)
+    if not m:
+        return text
+    keep = []
+    for ln in m.group(1).split("\n"):
+        if re.match(rf"^({APPROVED_KEY}|approved_by)\s*:", ln) or re.match(r"^status\s*:\s*['\"]?approved['\"]?\s*$", ln):
+            continue
+        keep.append(ln)
+    if len(keep) == len(m.group(1).split("\n")):
+        return text
+    return "---\n" + "\n".join(keep) + "\n---\n" + text[m.end():]
+
+
 def po_block(product: Product) -> str:
     """With voices, the PO must name the text's file in a writer task: the voice is picked by that name."""
     cfg = settings(product)
@@ -228,6 +245,11 @@ def prompt_block(product: Product, repo: Path, cfg: dict[str, Any], editor_issue
     parts.append("\n\n# GLOSSARY (" + (str(cfg.get("glossary")) or "none") + ")\n" + (gloss or "(no glossary in the repository yet)"))
     parts.append("\n\n# LESSONS FROM THE EDITOR (every text must respect these)\n"
                  + ("\n".join(f"- {x}" for x in lessons) if lessons else "(none yet)"))
+    fc = cfg.get("factcheck") or {}
+    if fc.get("section"):                       # 04.12 (T-0488): drafts without the checked section are hidden by the site
+        parts.append("\n\n# STRUCTURE OF A DRAFT (binding)\nFront matter, then `" + fc["section"] + "` (the text the fact-check and "
+                     "the site read)" + (", then `" + fc["dossier_section"] + "`" if fc.get("dossier_section") else "")
+                     + ". A draft without `" + fc["section"] + "` is not published.")
     if task is not None and per_draft(task, cfg):
         named = task_texts(task, cfg)
         table = "\n".join(f"- `{Path(n).stem}` → {voice_name(pick_voice(cfg, Path(n).stem))}" for n in named)
