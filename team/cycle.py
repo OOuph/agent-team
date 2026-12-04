@@ -219,6 +219,18 @@ SCHEMAS = Path(__file__).parent / "schemas"
 # their output into the prompt. The unittest allowlist it replaced never worked: Claude Code did not match patterns with
 # `*` in the middle (`python3 -B -m unittest discover -s tests -t .` denied with that exact pattern listed), and six
 # retro PRs (#218 #225 #238 #240 #244 #251) only added more patterns. Replan probe T-0146 (T-0143 stuck) proposed this.
+DESIGN_REVIEW_PROMPT = ("# DESIGN REVIEW of {tid} — {title}\nThe reviewer passed this task; before it is accepted you, the designer, look at "
+                        "what a visitor now sees. The task's scope: {scope}\nFiles the merged commit changed:\n{files}\n\n"
+                        "# SCREENSHOTS (open every one with Read)\n{shots}\n\n# DESIGN DOCUMENT ({doc_name})\n{doc}\n\n"
+                        "# WHAT YOU JUDGE\n"
+                        "1. Nothing is broken at any width: no cut-off or overflowing text, no overlap, no raw markup (`**`, `#`, template tags), "
+                        "nothing pushed off the screen.\n"
+                        "2. It holds when the data grows: more items in a list or menu, longer names, more rows. A layout that fits only "
+                        "today's count (a switcher sized for 3 leagues showing 7) is a fail — say what grows and how it breaks.\n"
+                        "3. It follows the design document: palette, type, spacing, components.\n"
+                        "Do NOT redesign: no new layout, no restyling beyond what the task changed (the owner's rule: a redesign only with a "
+                        "new function). verdict `pass` when 1–3 hold; `fail` with `first_failure` = one concrete remark the author can act on "
+                        "(the screenshot, the element, what to change). `criteria`: one per point above.\n")
 REVIEW_SHOTS_PROMPT = ("\n\n# SCREENSHOTS OF THE LIVE PAGES (the dispatcher made them for this review — open every one with Read)\n"
                        "{files}\n"
                        "These are what a reader sees; they override «a viewport render is not available» in your card. A criterion "
@@ -1641,7 +1653,9 @@ class Cycle:
                 role, schema_name, cap, turns = "tester", "test-report", TESTER_CAP_USD, TESTER_MAX_TURNS
         if pre_merge:
             prompt += PRE_MERGE_PROMPT.format(sha=sha)
-        if role == "reviewer" and not pre_merge and not docs_only and self.p.review_shots_cfg["widths"] and self.p.site_base and not self.dry_run:
+        shots: list[tuple[str, str, int]] = []
+        design = role == "reviewer" and not pre_merge and not docs_only and sha and self.design_due(t, str(sha))
+        if role == "reviewer" and not pre_merge and not docs_only and (self.p.review_shots_cfg["widths"] or design) and self.p.site_base and not self.dry_run:
             shots = self.review_shots(t, result, work)         # 04.12: what the page looks like, not only its HTML
             if shots:
                 prompt += REVIEW_SHOTS_PROMPT.format(files="\n".join(f"- `{f}` — {u} at {w} px" for f, u, w in shots))
@@ -1653,6 +1667,8 @@ class Cycle:
             with self.lanes.host.shared(server is not None and not server.local):
                 rr = self.role_run(role, prompt, schema_name, cwd=work, label=f"review-{t['id']}", cap=cap, max_turns=turns,
                                    allowed_tools=tools, env_extra=env)
+            if design and shots and rr is not None and rr.ok and (rr.structured or {}).get("verdict") == "pass":
+                rr = self.design_review(t, rr, shots, str(sha), work)     # 04.12: the designer before acceptance
         finally:
             if server is not None:
                 playtest.stop(server)
@@ -1669,10 +1685,61 @@ class Cycle:
             self.merge_task(now, self.p.worktree_dir(now["id"]), str(now.get("role") or "developer"), f"{self.cycle_id}-review-{now['id']}",
                             reviewed=reviewed)
 
+    def design_due(self, t: dict[str, Any], sha: str) -> bool:
+        """`cycle.design_review` (04.12, Hit the Line, owner «Да, передай»: one designer task of 507; the league switcher built for 3
+        leagues got 7 and cut their names; «Дизайн до встройки» was never carried to the sites): the merged commit changes a
+        file a visitor sees (`paths`), or the PO marked the task `visible`."""
+        cfg = self.p.design_review_cfg
+        if not cfg["paths"]:
+            return False
+        if t.get("visible"):
+            return True
+        try:
+            files = [ln.strip() for ln in gitops.git(self.p.repo_dir, "diff", "--name-only", f"{sha}^1", sha).splitlines() if ln.strip()]
+        except (gitops.GitError, OSError):
+            return False
+        return any(writer_mod.matches(f, cfg["paths"]) for f in files)
+
+    def design_review(self, t: dict[str, Any], rr: RunResult, shots: list[tuple[str, str, int]], sha: str, work: Path) -> RunResult:
+        """The designer looks at the reviewer-passed task's screenshots against DESIGN.md: approve → the pass stands; revise →
+        the review becomes a fail with the designer's remark (the task goes back to its author). No answer → the pass stands,
+        with an event. The designer does not redesign: the owner's rule «редизайн только с новой функцией» holds."""
+        cfg = self.p.design_review_cfg
+        doc = ""
+        try:
+            doc = gitops.git(self.p.repo_dir, "show", f"{sha}:{cfg['doc']}")[:20000] if cfg["doc"] else ""
+        except gitops.GitError:
+            doc = ""
+        try:
+            files = gitops.git(self.p.repo_dir, "diff", "--name-only", f"{sha}^1", sha).splitlines()[:40]
+        except gitops.GitError:
+            files = []
+        prompt = DESIGN_REVIEW_PROMPT.format(
+            tid=t["id"], title=_short_text(t.get("title"), 160), scope=_short_text(t.get("scope"), 800),
+            files="\n".join(f"- {f}" for f in files) or "(unknown)", shots="\n".join(f"- `{f}` — {u} at {w} px" for f, u, w in shots),
+            doc_name=cfg["doc"] or "none", doc=doc or "(no design document in the repository)")
+        dr = self.role_run("designer", prompt, "review-verdict", cwd=work, label=f"design-{t['id']}", cap=1.0, max_turns=20, allowed_tools=["Read"])
+        v = (dr.structured or {}) if dr is not None and dr.ok else {}
+        verdict = str(v.get("verdict") or "")
+        self.store.event("review.design", t["id"], "designer", {"verdict": verdict or "none", "summary": str(v.get("summary") or "")[:300]})
+        if verdict != "fail":
+            if not verdict:
+                log.warning("%s: %s: the designer gave no verdict; the reviewer's pass stands", self.p.slug, t["id"])
+            return rr
+        why = str(v.get("first_failure") or v.get("summary") or "the designer asked for changes")
+        st = dict(rr.structured or {})
+        st.update({"verdict": "fail", "fail_reason": "design", "first_failure": f"design: {why}"[:800],
+                   "summary": f"{st.get('summary') or ''} — DESIGNER: {v.get('summary') or why}"[:1200]})
+        log.info("%s: %s: the designer sent it back: %s", self.p.slug, t["id"], _short_text(why, 200))
+        import dataclasses
+        return dataclasses.replace(rr, structured=st)
+
     def review_shots(self, t: dict[str, Any], result: dict[str, Any] | None, work: Path) -> list[tuple[str, str, int]]:
         """`cycle.review_shots`: screenshots of the live pages the task names (its result's `how_to_verify`, scope, acceptance;
         else the home page) at every width, into `work/shots`. [(file, url, width)]; [] when none could be made."""
-        cfg = self.p.review_shots_cfg
+        cfg = dict(self.p.review_shots_cfg)
+        if not cfg["widths"]:
+            cfg["widths"] = [375, 1280, 1440]     # `design_review` without `review_shots`: the designer still needs the pictures
         base = self.p.site_base.rstrip("/")
         host = re.sub(r"^https?://", "", base).split("/")[0]
         text = " ".join(str(x) for x in [(result or {}).get("how_to_verify"), t.get("scope"), t.get("acceptance"), t.get("problem")] if x)

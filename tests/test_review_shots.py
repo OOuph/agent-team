@@ -72,3 +72,68 @@ def test_no_page_named_means_the_home_page(tmp_path: Path, monkeypatch):
     shots = c.review_shots({"id": "T-2", "scope": "fix the headline"}, None, tmp_path / "w")
     assert [(u, w) for _, u, w in shots] == [("https://hittheline.com/", 1280)]
     c.store.close()
+
+
+def _repo_with(p: C.Product, path: str) -> str:
+    from team import gitops
+    r = gitops.init_local(p.repo_dir)
+    (r / "DESIGN.md").write_text("# Design\nNav: one row, wraps on small screens.\n")
+    gitops.git(r, "add", "-A"); gitops.git(r, "commit", "-q", "-m", "init")
+    f = r / path
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text("<nav>7 leagues</nav>\n")
+    gitops.git(r, "add", "-A"); gitops.git(r, "commit", "-q", "-m", "T-1: 7 leagues")
+    return gitops.head(r)
+
+
+class _Designer:
+    def __init__(self, verdict: dict):
+        self.verdict, self.prompts, self.tools = verdict, [], []
+        self.roles = {}
+
+    def run(self, role, prompt, schema, **kw):
+        from team.runner import RunResult
+        self.prompts.append(prompt)
+        self.tools.append(kw.get("allowed_tools"))
+        return RunResult(True, self.verdict, {"total_cost_usd": 0.1}, 0.1, 3, None, session_id="s", duration_s=1.0)
+
+
+def test_the_designer_turns_a_pass_into_a_fail_with_a_concrete_remark(tmp_path: Path):
+    """Hit the Line 04.12: the switcher built for 3 leagues got 7 and cut their names; no designer saw it."""
+    from team.runner import RunResult
+    st, p = _p(tmp_path, {"widths": [1440]})
+    raw = yaml.safe_load((p.dir / "product.yaml").read_text())
+    raw["cycle"]["design_review"] = {"paths": ["templates/**", "static/*.css"]}
+    (p.dir / "product.yaml").write_text(yaml.safe_dump(raw))
+    p = C.load_product(st, p.dir)
+    sha = _repo_with(p, "templates/header.html")
+    d = _Designer({"verdict": "fail", "first_failure": "page1-1440.png: the league switcher cuts «Championship» — let it wrap",
+                   "summary": "does not hold 7 leagues", "criteria": []})
+    c = Cycle(st, p, d, "c1")
+    t = {"id": "T-1", "title": "7 leagues", "scope": "add leagues"}
+    assert c.design_due(t, sha) is True
+    passed = RunResult(True, {"verdict": "pass", "summary": "all criteria met", "criteria": []}, {}, 0.1, 3, None, session_id="s")
+    out = c.design_review(t, passed, [("/w/page1-1440.png", "https://hittheline.com/", 1440)], sha, tmp_path / "w")
+    assert out.structured["verdict"] == "fail" and out.structured["fail_reason"] == "design"
+    assert "cuts «Championship»" in out.structured["first_failure"]
+    assert "holds when the data grows" in d.prompts[0] and "Nav: one row" in d.prompts[0] and "templates/header.html" in d.prompts[0]
+    assert d.tools[0] == ["Read"]
+    d2 = _Designer({"verdict": "pass", "summary": "fine", "criteria": []})
+    c2 = Cycle(st, p, d2, "c2")
+    assert c2.design_review(t, passed, [("/w/a.png", "u", 375)], sha, tmp_path / "w") is passed
+    c.store.close(); c2.store.close()
+
+
+def test_the_designer_is_not_called_for_files_nobody_sees(tmp_path: Path):
+    st, p = _p(tmp_path, None)
+    raw = yaml.safe_load((p.dir / "product.yaml").read_text())
+    raw["cycle"]["design_review"] = {"paths": ["templates/**"]}
+    (p.dir / "product.yaml").write_text(yaml.safe_dump(raw))
+    p = C.load_product(st, p.dir)
+    sha = _repo_with(p, "scripts/review_dossier.py")
+    c = Cycle(st, p, None, "c1")
+    assert c.design_due({"id": "T-2"}, sha) is False
+    assert c.design_due({"id": "T-3", "visible": True}, sha) is True               # the PO's mark is enough
+    st2, p2 = _p(tmp_path / "off", None)
+    assert Cycle(st2, p2, None, "c1").design_due({"id": "T-4", "visible": True}, sha) is False   # off without paths
+    c.store.close()
