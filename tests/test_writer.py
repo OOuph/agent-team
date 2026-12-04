@@ -172,7 +172,7 @@ def test_a_changed_draft_loses_an_older_approval_and_only_this_editor_gives_it_b
 def test_the_products_check_of_a_draft_goes_back_to_the_writer_before_the_editor(tmp_path: Path):
     """Hit the Line 04.12, T-0455: three drafts approved by the editor and fact-checked clean, hidden by the site's own gate
     (scripts/review_check.py: too many digits, too short). `writer.check_cmd` runs that check before the fact-check."""
-    extra = WRITER + "  check_cmd: \"grep -q TOO-SHORT {draft} && echo 'too short: 1390 chars, min 1400' || true\"\n"
+    extra = WRITER + "  check_cmd: \"if grep -q TOO-SHORT {draft}; then echo 'too short: 1390 chars, min 1400'; exit 1; else echo '[]'; fi\"\n"
     st, p, tid, r = _setup(tmp_path, extra=extra)
     r.work["writer"] = lambda cwd, n: _commit(cwd, "content/matches/12.md",
                                               TEXT + ("TOO-SHORT\n" if n == 1 else "A longer text now.\n"), f"T: write-up {n}")

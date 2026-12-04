@@ -32,8 +32,8 @@ DEFAULTS: dict[str, Any] = {
     "guide": "",                  # path in the product repository: how this product's texts are written
     "glossary": "",               # path in the product repository: the jargon and set phrases of the subject
     "texts": ["**/*.md"],         # globs of the files the writer may change; anything else goes to the PO
-    "check_cmd": "",              # the product's own check of a draft (`{draft}` = its path), run before the fact-check; what it
-                                  # prints goes back to the writer (04.12, Hit the Line: drafts the site's gate hides, approved anyway)
+    "check_cmd": "",              # the product's own check of a draft (`{draft}` = its path), run before the fact-check; a non-zero
+                                  # exit (with its output) goes back to the writer (04.12, Hit the Line: drafts the site's gate hides, approved anyway)
     "check": [],                  # globs of the texts the fact-check, the editor and the voice stamp read; [] = `texts`
                                   # (03.12, Hit the Line: the writer also writes docs/reviews/dossiers/*.txt, which are data, not text)
     "editor": True,               # the editor reads the texts before the review

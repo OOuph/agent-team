@@ -4241,8 +4241,9 @@ class Cycle:
         return False
 
     def writer_check(self, t: dict[str, Any], repo: Path, names: list[str], cmd: str) -> dict[str, str]:
-        """`writer.check_cmd` over every changed text: {text: what the check printed} for each that failed (output or a
-        non-zero exit). `{draft}` in the command is the text's path (quoted); without it the path is appended."""
+        """`writer.check_cmd` over every changed text: {text: what the check printed} for each that failed — a non-zero exit
+        (a clean text may still print, e.g. `[]`). `{draft}` in the command is the text's path (quoted); without it the path
+        is appended."""
         import shlex
         bad: dict[str, str] = {}
         for n in names:
@@ -4252,7 +4253,7 @@ class Cycle:
                 out, rc = ((cp.stdout or "") + (cp.stderr or "")).strip(), cp.returncode
             except (OSError, subprocess.TimeoutExpired) as exc:
                 out, rc = f"{type(exc).__name__}: {exc}", 124
-            if out or rc:
+            if rc:
                 bad[n] = (out or f"exit {rc}")[-600:]
         self.store.event("writer.check", t["id"], "dispatcher", {"checked": len(names), "failed": list(bad)[:20]})
         if bad:
