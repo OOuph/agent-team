@@ -439,6 +439,16 @@ def run_limits(st: "Settings", product: "Product | None", role: str) -> dict[str
             v = _limit_value((block or {}).get(key), f"{slug}: {where}.{key}")
             if v is not None:
                 out[key], out["source"][key] = v, where
+    # 04.12 (Hit the Line: a writer task of 8–13 drafts ended at error_max_turns on step 61): `max_turns` per role, from the
+    # role layers only — without it the run takes `claude.max_turns` as before; 1..400, a wrong value is reported and ignored
+    for where, block in layers[1:]:
+        v = (block or {}).get("max_turns") if isinstance(block, dict) else None
+        if v is None:
+            continue
+        if isinstance(v, int) and not isinstance(v, bool) and 1 <= v <= 400:
+            out["max_turns"], out["source"]["max_turns"] = v, where
+        else:
+            log.warning("%s: %s.max_turns=%r is not a whole number in 1..400 — ignored", slug, where, v)
     if out["timeout_s"] > RUN_TIMEOUT_CEILING_S:
         log.warning("%s: %s timeout_s=%d (%s) is above the hard ceiling %d s — clamped", slug, role, out["timeout_s"],
                     out["source"]["timeout_s"], RUN_TIMEOUT_CEILING_S)
