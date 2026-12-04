@@ -7,6 +7,7 @@ the PR, a human merges.
 
 ## 2026-12-04
 
+- `review_tests.skip_for_docs`: the fact-check reports (`*.factcheck.json`) count as documents — a writer's branch of drafts, dossiers and reports is reviewed without the test suite (04.12, Hit the Line: 10–45 min of tests a review).
 - `cycle.guards.plan_stop_drains`: a run skipped because the plan and credits are exhausted makes the cycle drain — nothing new starts, the cycle ends, the next cycle after the reset seats everybody (04.12, Hit the Line: the seats ended at the 18:02 plan stop and the cycle went on with reviews alone for 50 min after the reset).
 - `publish.max_wait_min`: dev publish builds even while commits keep coming once the oldest code commit the live site lacks is this old (04.12, Hit the Line: nine seats, the 10-minute debounce held the build ~1.5 h); 0 = off.
 - `writer.check_cmd`: the product's own check of a draft before the fact-check (04.12, Hit the Line T-0455: three drafts approved by the editor and fact-checked clean that the site hides — `scripts/review_check.py`, digits per 1000 characters and length). The command runs on every changed text (`{draft}` = its path); a non-zero exit, with what it printed, goes back to the writer in the same round as the editor's issues do; still failing after the last round — to the PO. Event `writer.check`.
