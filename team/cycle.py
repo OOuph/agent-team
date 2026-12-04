@@ -4351,7 +4351,11 @@ class Cycle:
                                         "criteria": rep.get("criteria") or [], "scenarios": rep.get("scenarios") or [],
                                         "screenshots": rep.get("screenshots") or [], "limits": rep.get("limits") or "", "commit": sha,
                                         "friction": rep.get("friction") or []})
-        if verdict == "inconclusive" and not any(c.get("met") for c in rep.get("criteria") or []):
+        no_live = {jid for jid, rs in res.items() if rs and all(r["reason"] in ("no_tests_live", "no_tests") for r in rs)}
+        all_no_live = bool(per_run and part_list and all(j["id"] in no_live for j in part_list))
+        # 04.12 (T-1469): a part of journeys whose specs have no @live test, which the tester called inconclusive, is not a
+        # dead end for the PO — it goes the «local only» way below (a later try, then a @live spec task)
+        if verdict == "inconclusive" and not any(c.get("met") for c in rep.get("criteria") or []) and not all_no_live:
             self.store.transition(t["id"], "blocked", "tester", f"cjm inconclusive: {_short_text(rep.get('summary'), 250)}", force=True, assignee_run=None)
             self.store.ask(from_="tester", to="po", question=f"CJM check {t['id']} could not play the site: {_short_text(rep.get('summary'), 300)} "
                            f"Limits: {_short_text(rep.get('limits'), 200)}.", task_id=t["id"], blocks=[t["id"]])
@@ -4360,7 +4364,6 @@ class Cycle:
             res_by = cjm_mod.journey_results(rep, part_list, live=not local_server)
             got = 0
             loc = prog.setdefault("local", {})
-            no_live = {jid for jid, rs in res.items() if rs and all(r["reason"] in ("no_tests_live", "no_tests") for r in rs)}
             for j in part_list:
                 state, ev = res_by[j["id"]]
                 if j["id"] in no_live and state in ("unplayed", "failed", "local"):
