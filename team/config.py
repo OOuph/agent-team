@@ -199,6 +199,10 @@ GUARDS_DEFAULTS: dict[str, Any] = {
                                   # its friction kind matched a result from before the rollback; the PO was asked to split again)
     "crash_release": False,       # true = a task whose lane raised an exception goes back to `ready` (after CRASHES_MAX times: to
                                   # the PO with a question) instead of staying `in_progress` with a run id nobody holds (27.11)
+    "plan_stop_drains": False,    # 04.12 (Hit the Line: the plan limit at 18:02 ended every seat lane; the cycle went on with reviews
+                                  # one by one for 50 min after the 18:30 reset and no new cycle could start): a run skipped because
+                                  # the plan and credits are exhausted makes the cycle drain — nothing new starts, it ends, and
+                                  # the next cycle after the reset seats everybody
     "auth_stop": False,           # true = a run refused by the login (401) costs $0, does not count as the task's attempt, and
                                   # stops all runs of all products until one probe run every `auth_probe_min` minutes gets
                                   # through; one line to the owner when the login goes and when it is back (03.12: from 17:55
@@ -703,7 +707,7 @@ class Product:
             for k, v in src.items():
                 if k not in out:
                     continue
-                if k in ("loop", "cost", "crash_release", "idle_reasons", "budget_halt", "no_name_kill", "reap_orphans", "tester_load_only", "end_run_tree", "stop_drains", "stuck_progress_aware", "auth_stop", "stall_signal", "inconclusive_signal", "parity_signal", "pending_edits"):
+                if k in ("loop", "cost", "crash_release", "idle_reasons", "budget_halt", "no_name_kill", "reap_orphans", "tester_load_only", "end_run_tree", "stop_drains", "stuck_progress_aware", "auth_stop", "stall_signal", "inconclusive_signal", "parity_signal", "pending_edits", "plan_stop_drains"):
                     if isinstance(v, bool):
                         out[k] = v
                     else:

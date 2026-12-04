@@ -452,6 +452,7 @@ class Cycle:
         self._cuts = 0                                         # PO runs made inside this execute phase for merged documents
         self._drain = drain_mod.Watch(st, product.slug)   # a request to finish what runs and end (team/drain.py)
         self._drain_said = False
+        self._plan_stop = ""                                   # `cycle.guards.plan_stop_drains`: the plan stop a run met in this cycle
         self._budget_out = ""                                  # `cycle.guards.budget_halt`: why the seats stopped taking tasks ("" = they have not);
                                                                # also `cycle.guards.auth_stop`: the login is refused (03.12)
         self.picks: dict[str, int] = {}                        # task → times a seat lane took it in this cycle (under `_seat_lock`)
@@ -507,6 +508,8 @@ class Cycle:
         if not why and not self.dry_run and self.p.guards_cfg.get("stop_drains"):
             stop = self.stopped()             # `cycle.guards.stop_drains` (01.12): a STOP that came mid-cycle starts nothing new
             why = f"stopped ({stop})" if stop else None
+        if not why and self._plan_stop:
+            why = f"plan paused ({self._plan_stop})"
         if why and not self._drain_said:
             self._drain_said = True
             self.close_refill(f"drain requested ({why})")
@@ -838,6 +841,9 @@ class Cycle:
         if stop:
             self.store.event("budget.stop", self.p.slug, "dispatcher", {"reason": stop, "label": label})
             log.warning("%s: %s skipped: %s", self.p.slug, label, stop)
+            if self.p.guards_cfg.get("plan_stop_drains") and not self.dry_run and not self._plan_stop:
+                self._plan_stop = stop                              # the cycle ends; the next one after the reset starts fresh
+                self.draining()
             return None
         run_id = f"{self.cycle_id}-{label}"
         auth_on = bool(self.p.guards_cfg["auth_stop"]) and not self.dry_run
