@@ -1654,22 +1654,44 @@ class Cycle:
         if pre_merge:
             prompt += PRE_MERGE_PROMPT.format(sha=sha)
         shots: list[tuple[str, str, int]] = []
-        design = role == "reviewer" and not pre_merge and not docs_only and sha and self.design_due(t, str(sha))
-        if role == "reviewer" and not pre_merge and not docs_only and (self.p.review_shots_cfg["widths"] or design) and self.p.site_base and not self.dry_run:
+        dr = self.p.design_review_cfg
+        local_site = bool(pre_merge and dr["build_cmd"] and role == "reviewer" and sha and not docs_only and not self.dry_run)
+        design = role == "reviewer" and not docs_only and sha and (not pre_merge or local_site) and self.design_due(t, str(sha), pre_merge)
+        site_server = None
+        build_error = ""
+        if design and local_site:
+            # 04.12 (owner «Да, до слияния»): the site built from the held commit, served here, pictured — nothing merged yet
+            site_server, base_local, build_error = self.local_site(t, str(sha), work)
+            if site_server is not None:
+                shots = self.review_shots(t, result, work, local_base=base_local)
+        elif role == "reviewer" and not pre_merge and not docs_only and (self.p.review_shots_cfg["widths"] or design) and self.p.site_base and not self.dry_run:
             shots = self.review_shots(t, result, work)         # 04.12: what the page looks like, not only its HTML
-            if shots:
-                prompt += REVIEW_SHOTS_PROMPT.format(files="\n".join(f"- `{f}` — {u} at {w} px" for f, u, w in shots))
-                card = list((self.runner.roles.get("reviewer") or {}).get("_tools") or []) if self.runner is not None and hasattr(self.runner, "roles") else []
-                tools = list(dict.fromkeys((tools if tools is not None else card) + ["Read"]))
+        if shots:
+            prompt += REVIEW_SHOTS_PROMPT.format(files="\n".join(f"- `{f}` — {u} at {w} px" for f, u, w in shots))
+            card = list((self.runner.roles.get("reviewer") or {}).get("_tools") or []) if self.runner is not None and hasattr(self.runner, "roles") else []
+            tools = list(dict.fromkeys((tools if tools is not None else card) + ["Read"]))
         try:
             # a play-test against the DEPLOYED host shares the host with the other play-tests and excludes a deploy of this
             # product for the length of the tester's run (team/lanes.py invariant 6); a local server needs nothing
-            with self.lanes.host.shared(server is not None and not server.local):
-                rr = self.role_run(role, prompt, schema_name, cwd=work, label=f"review-{t['id']}", cap=cap, max_turns=turns,
-                                   allowed_tools=tools, env_extra=env)
-            if design and shots and rr is not None and rr.ok and (rr.structured or {}).get("verdict") == "pass":
-                rr = self.design_review(t, rr, shots, str(sha), work)     # 04.12: the designer before acceptance
+            if build_error:
+                # the branch does not build: a fail of the review, with the build's own words; nothing is merged
+                rr = RunResult(True, {"verdict": "fail", "fail_reason": "build", "summary": "the site does not build from the task's branch",
+                                      "first_failure": f"the site does not build from the branch: {build_error}"[:800], "criteria": []},
+                               {}, 0.0, 0, None)
+                self.store.event("review.build_failed", t["id"], "dispatcher", {"error": build_error[:400]})
+            else:
+                with self.lanes.host.shared(server is not None and not server.local):
+                    rr = self.role_run(role, prompt, schema_name, cwd=work, label=f"review-{t['id']}", cap=cap, max_turns=turns,
+                                       allowed_tools=tools, env_extra=env)
+                if design and shots and rr is not None and rr.ok and (rr.structured or {}).get("verdict") == "pass":
+                    rr = self.design_review(t, rr, shots, str(sha), work)     # 04.12: the designer before acceptance (or the merge)
         finally:
+            if site_server is not None:
+                site_server.terminate()
+                try:
+                    site_server.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    site_server.kill()
             if server is not None:
                 playtest.stop(server)
             self.drop_review_dirs(t["id"])           # the verdict needs none of it: the run is over, the evidence lies elsewhere
@@ -1685,7 +1707,7 @@ class Cycle:
             self.merge_task(now, self.p.worktree_dir(now["id"]), str(now.get("role") or "developer"), f"{self.cycle_id}-review-{now['id']}",
                             reviewed=reviewed)
 
-    def design_due(self, t: dict[str, Any], sha: str) -> bool:
+    def design_due(self, t: dict[str, Any], sha: str, pre_merge: bool = False) -> bool:
         """`cycle.design_review` (04.12, Hit the Line, owner «Да, передай»: one designer task of 507; the league switcher built for 3
         leagues got 7 and cut their names; «Дизайн до встройки» was never carried to the sites): the merged commit changes a
         file a visitor sees (`paths`), or the PO marked the task `visible`."""
@@ -1694,11 +1716,21 @@ class Cycle:
             return False
         if t.get("visible"):
             return True
-        try:
-            files = [ln.strip() for ln in gitops.git(self.p.repo_dir, "diff", "--name-only", f"{sha}^1", sha).splitlines() if ln.strip()]
-        except (gitops.GitError, OSError):
-            return False
+        files = self.commit_files(sha, pre_merge)
         return any(writer_mod.matches(f, cfg["paths"]) for f in files)
+
+    def commit_files(self, sha: str, pre_merge: bool) -> list[str]:
+        """The files a reviewed commit changes: a merged task against its first parent, a held one against the base branch."""
+        try:
+            repo = self.p.repo_dir
+            if pre_merge:
+                ref = f"origin/{self.p.repo_branch}" if gitops.has_remote(repo) else self.p.repo_branch
+                out = gitops.git(repo, "diff", "--name-only", f"{ref}...{sha}")
+            else:
+                out = gitops.git(repo, "diff", "--name-only", f"{sha}^1", sha)
+        except (gitops.GitError, OSError):
+            return []
+        return [ln.strip() for ln in out.splitlines() if ln.strip()]
 
     def design_review(self, t: dict[str, Any], rr: RunResult, shots: list[tuple[str, str, int]], sha: str, work: Path) -> RunResult:
         """The designer looks at the reviewer-passed task's screenshots against DESIGN.md: approve → the pass stands; revise →
@@ -1710,10 +1742,7 @@ class Cycle:
             doc = gitops.git(self.p.repo_dir, "show", f"{sha}:{cfg['doc']}")[:20000] if cfg["doc"] else ""
         except gitops.GitError:
             doc = ""
-        try:
-            files = gitops.git(self.p.repo_dir, "diff", "--name-only", f"{sha}^1", sha).splitlines()[:40]
-        except gitops.GitError:
-            files = []
+        files = self.commit_files(sha, bool(t.get(PRE_MERGE)))[:40]
         prompt = DESIGN_REVIEW_PROMPT.format(
             tid=t["id"], title=_short_text(t.get("title"), 160), scope=_short_text(t.get("scope"), 800),
             files="\n".join(f"- {f}" for f in files) or "(unknown)", shots="\n".join(f"- `{f}` — {u} at {w} px" for f, u, w in shots),
@@ -1734,7 +1763,39 @@ class Cycle:
         import dataclasses
         return dataclasses.replace(rr, structured=st)
 
-    def review_shots(self, t: dict[str, Any], result: dict[str, Any] | None, work: Path) -> list[tuple[str, str, int]]:
+    def local_site(self, t: dict[str, Any], sha: str, work: Path) -> tuple[Any, str, str]:
+        """The site built from `sha` (`design_review.build_cmd` in a fresh copy of the commit) and served on 127.0.0.1:
+        (process, base url, "") — or (None, "", the build's error)."""
+        import socket
+        import sys as _sys
+        dr = self.p.design_review_cfg
+        dest = work / "site-src"
+        if dest.exists():
+            shutil.rmtree(dest, ignore_errors=True)
+        dest.mkdir(parents=True)
+        try:
+            arch = subprocess.run(["git", "-C", str(self.p.repo_dir), "archive", sha], capture_output=True, timeout=120)
+            if arch.returncode != 0:
+                return None, "", f"git archive {sha[:12]}: {arch.stderr.decode(errors='replace')[-300:]}"
+            subprocess.run(["tar", "-x", "-C", str(dest)], input=arch.stdout, capture_output=True, timeout=120, check=True)
+            b = subprocess.run(dr["build_cmd"], shell=True, cwd=str(dest), capture_output=True, text=True, timeout=900)
+        except (OSError, subprocess.SubprocessError) as exc:
+            return None, "", f"{type(exc).__name__}: {exc}"[:600]
+        out_dir = dest / dr["serve_dir"]
+        if b.returncode != 0 or not (out_dir / "index.html").is_file():
+            tail = "\n".join(((b.stdout or "") + (b.stderr or "")).strip().splitlines()[-12:])
+            return None, "", (f"`{dr['build_cmd']}` exit {b.returncode}" + ("" if b.returncode else f", no {dr['serve_dir']}/index.html")
+                              + f": {tail}")[:800]
+        with socket.socket() as sk:
+            sk.bind(("127.0.0.1", 0))
+            port = sk.getsockname()[1]
+        proc = subprocess.Popen([_sys.executable, "-m", "http.server", str(port), "--bind", "127.0.0.1", "--directory", str(out_dir)],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        time.sleep(1.0)
+        self.store.event("review.local_site", t["id"], "dispatcher", {"sha": sha[:12], "port": port})
+        return proc, f"http://127.0.0.1:{port}", ""
+
+    def review_shots(self, t: dict[str, Any], result: dict[str, Any] | None, work: Path, local_base: str = "") -> list[tuple[str, str, int]]:
         """`cycle.review_shots`: screenshots of the live pages the task names (its result's `how_to_verify`, scope, acceptance;
         else the home page) at every width, into `work/shots`. [(file, url, width)]; [] when none could be made."""
         cfg = dict(self.p.review_shots_cfg)
@@ -1749,6 +1810,9 @@ class Cycle:
             if re.sub(r"^https?://", "", u).split("/")[0] == host and u not in urls and "raw.githubusercontent" not in u:
                 urls.append(u)
         urls = urls[: int(cfg["max_pages"])] or [base + "/"]
+        if local_base:                       # the held commit's build, served here: the same pages on the local server
+            urls = [local_base + u[len(base):] if u.startswith(base) else u for u in urls]
+            host = "127.0.0.1"
         out_dir = work / "shots"
         out_dir.mkdir(parents=True, exist_ok=True)
         env = {**os.environ, "TEAM_PLAY_CWD": str(out_dir), "TEAM_PLAY_OUT": str(out_dir), "TEAM_ALLOWED_HOSTS": host}
@@ -3999,7 +4063,7 @@ class Cycle:
             return True                                 # the editor sent it to the PO, or the writer stepped outside its files
         if self.p.repo_mode == "pr":
             return self.release_as_pull_request(t, repo, res)
-        if self.review_first(t):
+        if self.review_first(t, repo):
             return self.hold_for_review(t, repo)
         self.merge_task(t, repo, role, run_id)
         return True
@@ -4252,10 +4316,30 @@ class Cycle:
 
     # a visible change is reviewed before it is merged and deployed (owner 26.11, rework slice 5) -----------------------
 
-    def review_first(self, t: dict[str, Any]) -> bool:
+    def review_first(self, t: dict[str, Any], repo: Path | None = None) -> bool:
         """`cycle.visible.review_before_merge` and the task carries the PO's mark `visible`: its commit stays on the task
-        branch until a review passes it. Only where the dispatcher merges itself (`repo.mode: merge`); never a probe."""
-        return bool(self.p.visible_cfg["review_before_merge"] and t.get("visible") and self.p.repo_mode != "pr" and not replan.is_probe(t))
+        branch until a review passes it. Only where the dispatcher merges itself (`repo.mode: merge`); never a probe.
+        04.12 (owner «Да, до слияния»): with `cycle.design_review.build_cmd`, a task whose branch changes a file a visitor sees
+        is held the same way — the designer judges the site built from the branch before anything is merged."""
+        if self.p.repo_mode == "pr" or replan.is_probe(t):
+            return False
+        if self.p.visible_cfg["review_before_merge"] and t.get("visible"):
+            return True
+        dr = self.p.design_review_cfg
+        if not (dr["build_cmd"] and dr["paths"]):
+            return False
+        if t.get("visible"):
+            return True
+        files = self.branch_files(repo) if repo is not None else []
+        return any(writer_mod.matches(f, dr["paths"]) for f in files)
+
+    def branch_files(self, repo: Path) -> list[str]:
+        """Files the task's branch changes against the base branch ([] on any git error)."""
+        try:
+            ref = f"origin/{self.p.repo_branch}" if gitops.has_remote(repo) else self.p.repo_branch
+            return [ln.strip() for ln in gitops.git(repo, "diff", "--name-only", f"{ref}...HEAD").splitlines() if ln.strip()]
+        except (gitops.GitError, OSError):
+            return []
 
     def hold_for_review(self, t: dict[str, Any], repo: Path) -> bool:
         """The author reported done: nothing is merged. Leftovers are committed, the task goes to `review` with

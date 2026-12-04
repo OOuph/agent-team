@@ -880,7 +880,7 @@ class Product:
     @property
     def design_review_cfg(self) -> dict[str, Any]:
         """`cycle.design_review` (04.12, Hit the Line): {paths: [globs of files a visitor sees], doc: "DESIGN.md"}; paths [] = off."""
-        out: dict[str, Any] = {"paths": [], "doc": "DESIGN.md"}
+        out: dict[str, Any] = {"paths": [], "doc": "DESIGN.md", "build_cmd": "", "serve_dir": "public"}
         own = self.raw.get("cycle")
         for where, src in (("team.yaml", self.st.cycle.get("design_review")), (f"{self.slug} product.yaml", own.get("design_review") if isinstance(own, dict) else None)):
             if not isinstance(src, dict):
@@ -894,6 +894,13 @@ class Product:
             d = src.get("doc")
             if d is not None:
                 out["doc"] = str(d).strip() if isinstance(d, str) else out["doc"]
+            for key in ("build_cmd", "serve_dir"):      # 04.12 (owner «Да, до слияния»): the site built from the task's branch
+                v = src.get(key)
+                if v is not None:
+                    if isinstance(v, str):
+                        out[key] = v.strip()
+                    else:
+                        log.warning("%s: cycle.design_review.%s=%r is not text — %r in use", where, key, v, out[key])
         return out
 
     @property
