@@ -3907,6 +3907,7 @@ class Cycle:
         guide = writer_mod._read(repo, str(cfg.get("guide") or ""), writer_mod.GUIDE_CHARS)
         prev: list[str] | None = None
         rounds = int(cfg["rounds"])
+        dirty: set[str] = set()                              # `writer.factcheck.partial`: texts the editor leaves alone
         many = writer_mod.per_draft(t, cfg)                 # 04.12: each draft is stamped with the voice of its own stem
         wvoice = "" if many else writer_mod.pick_voice(cfg, writer_mod.text_key(t, cfg))
         for round_no in range(1, rounds + 1):
@@ -3934,11 +3935,24 @@ class Cycle:
                              f"Task {t['id']}: the writer changed files that are not texts ({', '.join(out[:8])}); the writer may change "
                              f"only {', '.join(cfg['texts'])}. Give the code part to the developer, or widen `writer.texts` in product.yaml.")
             if cfg.get("factcheck"):
-                fc_names = [f for f in writer_mod.texts(files, cfg["check"]) if (repo / f).is_file()][: writer_mod.TEXTS_MAX]
+                fc_names = [f for f in writer_mod.texts(files, cfg["check"]) if (repo / f).is_file() and f not in dirty][: factcheck_mod.CHECK_MAX]
                 bad = self.factcheck_texts(t, repo, fc_names, cfg["factcheck"], run_id, round_no)
                 if bad is None:
                     return back(f"a fact-check run gave nothing (round {round_no})")
-                if bad:
+                if bad and cfg["factcheck"]["partial"] and len(bad) < len(fc_names):
+                    # 04.12 (Hit the Line, T-0454): one draft of eight held the seven clean ones. The dirty ones are merged with
+                    # their `clean: false` report — the site's gate does not show them — and the PO gets their findings
+                    dirty |= set(bad)
+                    q = self.store.ask(from_="dispatcher", to="po", question=(    # no task_id: a question bound to the task would block it
+                        f"Task {t['id']}: {len(bad)} of {len(fc_names)} texts still have fact errors after {cfg['factcheck']['rounds']} "
+                        f"fix(es) and go out unpublished (their reports say clean: false): "
+                        + "; ".join(f"{n} — {self._fc_last.get(n, '')[:240]}" for n in bad)
+                        + ". The clean ones go on. Give the writer a task for these drafts (the exact sentence to change), or close them."))
+                    self.store.event("writer.factcheck_partial", t["id"], "dispatcher", {"dirty": bad, "checked": len(fc_names),
+                                                                                         "question": q.get("id") if isinstance(q, dict) else q})
+                    log.warning("%s: %s: %d of %d texts not clean — the task goes on without them (%s)", self.p.slug, t["id"], len(bad),
+                                len(fc_names), ", ".join(bad))
+                elif bad:
                     return to_po(f"the fact-check found errors left after {cfg['factcheck']['rounds']} fix(es): {', '.join(bad)}"[:300],
                                  f"Task {t['id']}: the fact-checker still finds errors in {', '.join(bad)} after "
                                  f"{cfg['factcheck']['rounds']} fix(es) — the findings are in "
@@ -3947,19 +3961,26 @@ class Cycle:
                                  + " Give the writer other data, narrow the text, or close the task.")
             if not cfg["editor"]:
                 return True
-            names = [f for f in writer_mod.texts(files, cfg["check"]) if (repo / f).is_file()][: writer_mod.TEXTS_MAX]
+            names = [f for f in writer_mod.texts(files, cfg["check"]) if (repo / f).is_file() and f not in dirty][: factcheck_mod.CHECK_MAX]
             if not names:
                 log.info("%s: %s: the writer's branch changes no text the editor reads", self.p.slug, t["id"])
                 return True
-            drafts = [(f, writer_mod._read(repo, f, writer_mod.TEXT_CHARS)) for f in names]
-            prompt = writer_mod.editor_prompt(self.p, t, drafts, guide, writer_mod.read_lessons(self.p), round_no, rounds, prev)
-            work = self.p.work_dir / self.cycle_id / f"writer-editor-{t['id']}-{round_no}"
-            rr = self.role_run("editor", prompt, "editor-review", cwd=work, label=f"editor-{t['id']}-{round_no}", cap=float(cfg["editor_cap"]),
-                               max_turns=16, model=str(cfg.get("editor_model") or "") or None)
-            if rr is None or not (rr.ok and rr.structured):
-                log.warning("%s: %s: the editor run gave no review in round %d", self.p.slug, t["id"], round_no)
-                return back(f"the editor run gave no review in round {round_no}: {getattr(rr, 'error', None) or 'no run'}")
-            verdicts = {str(r.get("draft")): r for r in rr.structured.get("reviews") or []}
+            verdicts: dict[str, Any] = {}
+            summaries: list[str] = []
+            for i in range(0, len(names), writer_mod.TEXTS_MAX):   # 04.12: every text, TEXTS_MAX at a time (was: the first six only)
+                chunk = names[i:i + writer_mod.TEXTS_MAX]
+                drafts = [(f, writer_mod._read(repo, f, writer_mod.TEXT_CHARS)) for f in chunk]
+                prompt = writer_mod.editor_prompt(self.p, t, drafts, guide, writer_mod.read_lessons(self.p), round_no, rounds, prev)
+                part = "" if i == 0 else f"-{i // writer_mod.TEXTS_MAX + 1}"
+                work = self.p.work_dir / self.cycle_id / f"writer-editor-{t['id']}-{round_no}{part}"
+                rr = self.role_run("editor", prompt, "editor-review", cwd=work, label=f"editor-{t['id']}-{round_no}{part}",
+                                   cap=float(cfg["editor_cap"]), max_turns=16, model=str(cfg.get("editor_model") or "") or None)
+                if rr is None or not (rr.ok and rr.structured):
+                    log.warning("%s: %s: the editor run gave no review in round %d", self.p.slug, t["id"], round_no)
+                    return back(f"the editor run gave no review in round {round_no}: {getattr(rr, 'error', None) or 'no run'}")
+                verdicts.update({str(r.get("draft")): r for r in rr.structured.get("reviews") or []})
+                summaries.append(str(rr.structured.get("summary") or ""))
+            rr_summary = " ".join(summaries)
             lessons = [ls for r in verdicts.values() for ls in (r.get("lessons") or [])][: writer_mod.MAX_LESSONS_PER_REVIEW]
             if lessons:
                 writer_mod.add_lessons(self.p, lessons, "editor")
@@ -3970,8 +3991,7 @@ class Cycle:
                                                  "verdict": r.get("verdict") or "none", "scores": r.get("scores") or {},
                                                  "mean": editorial.mean_score(r.get("scores") or {}), "issues": r.get("issues") or []})
             got = {n: str((verdicts.get(n) or {}).get("verdict") or "none") for n in names}
-            self.store.event("writer.editor", t["id"], "editor", {"round": round_no, "verdicts": got,
-                                                                  "summary": str(rr.structured.get("summary") or "")[:300]})
+            self.store.event("writer.editor", t["id"], "editor", {"round": round_no, "verdicts": got, "summary": rr_summary[:300]})
             issues = [f"{n}: {i}" for n in names for i in ((verdicts.get(n) or {}).get("issues") or [])]
             if all(v == "approve" for v in got.values()):
                 for n in names:
@@ -4018,15 +4038,16 @@ class Cycle:
         model = fc["model"] or None
         self._fc_last = getattr(self, "_fc_last", {})
         still: list[str] = []
-        for name in names:
+        for idx, name in enumerate(names, 1):
             path = repo / name
+            tag = f"-t{idx}" if len(names) > 1 else ""         # 04.12: each text's runs have their own label (and run folder)
             for k in range(fc["rounds"] + 1):
                 text = path.read_text(encoding="utf-8")
                 part = factcheck_mod.checked_part(text, fc)[: factcheck_mod.TEXT_CHARS]
                 dossier, source = factcheck_mod.dossier_for(repo, name, text, fc)
-                work = self.p.work_dir / self.cycle_id / f"factcheck-{t['id']}-{gate_round}-{k + 1}"
+                work = self.p.work_dir / self.cycle_id / f"factcheck-{t['id']}-{gate_round}{tag}-{k + 1}"
                 rr = self.role_run("factchecker", factcheck_mod.check_prompt(self.p, t, name, part, dossier, source, instr, k + 1),
-                                   "factcheck-report", cwd=work, label=f"factcheck-{t['id']}-{gate_round}-{k + 1}", cap=fc["cap"],
+                                   "factcheck-report", cwd=work, label=f"factcheck-{t['id']}-{gate_round}{tag}-{k + 1}", cap=fc["cap"],
                                    max_turns=factcheck_mod.MAX_TURNS, model=model, allowed_tools=["Read"])
                 if rr is None or not (rr.ok and rr.structured):
                     log.warning("%s: %s: the fact-check run of %s gave nothing: %s", self.p.slug, t["id"], name, getattr(rr, "error", None))
@@ -4047,7 +4068,7 @@ class Cycle:
                     log.warning("%s: %s: %s still has %d finding(s) after %d fix(es)", self.p.slug, t["id"], name, len(bad), fc["rounds"])
                     break
                 fx = self.role_run("factfix", factcheck_mod.fix_prompt(self.p, t, name, part, dossier, source, fix_instr, bad, k + 1),
-                                   "factfix-result", cwd=work, label=f"factfix-{t['id']}-{gate_round}-{k + 1}", cap=fc["cap"],
+                                   "factfix-result", cwd=work, label=f"factfix-{t['id']}-{gate_round}{tag}-{k + 1}", cap=fc["cap"],
                                    max_turns=factcheck_mod.MAX_TURNS, model=model, allowed_tools=["Read"])
                 if fx is None or not (fx.ok and fx.structured) or not str(fx.structured.get("text") or "").strip():
                     log.warning("%s: %s: the fact fix of %s gave nothing: %s", self.p.slug, t["id"], name, getattr(fx, "error", None))

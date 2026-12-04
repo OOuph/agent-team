@@ -115,3 +115,49 @@ def test_the_report_names_the_checked_text_by_its_hash_and_the_editor_mark_does_
     # the gate's own reading, as written for the product: the body under the heading up to the next «## », CRLF → LF, stripped
     body = re.search(r"(?ms)^## Review text[ \t]*\n(.*?)(?=^#{1,2}\s|\Z)", merged).group(1)
     assert rep["checked_sha256"] == hashlib.sha256(body.replace("\r\n", "\n").strip().encode("utf-8")).hexdigest()
+
+
+FCP = FC.replace("    rounds: 2\n", "    rounds: 1\n    partial: true\n")
+
+
+def _many(tmp_path: Path, n: int, dirty: str, extra: str):
+    st, p, tid, r = _setup(tmp_path, extra=extra)
+    _commit(p.repo_dir, "docs/reviews/factcheck.md", "FC-MARKER\n", "fc")
+    _commit(p.repo_dir, "docs/reviews/factfix.md", "FIX-MARKER\n", "fix")
+    stems = [f"d{i:02d}" for i in range(n)]
+
+    def write(cwd, k):
+        for st_ in stems:
+            _commit(cwd, f"docs/reviews/drafts/{st_}.md", DRAFT.replace("Norwich v Wrexham", st_), f"T: {st_}")
+    r.work["writer"] = write
+    r.work["factchecker"] = lambda cwd, k: _ok(_report((WRONG, "CONTRADICTED")) if f"drafts/{dirty}.md" in r.prompts["factchecker"][-1] else _report())
+    r.work["factfix"] = lambda cwd, k: _ok({"text": DRAFT.split("## Review text")[1].split("## Dossier")[0], "changes": [], "rejected": [WRONG]})
+    ed = _review("approve")
+    ed["reviews"] = [{**ed["reviews"][0], "draft": f"docs/reviews/drafts/{s}.md"} for s in stems]
+    r.answers["editor"] = ed
+    return st, p, tid, r, stems
+
+
+def test_one_dirty_draft_of_eight_does_not_hold_the_others(tmp_path: Path):
+    """Hit the Line 04.12, T-0454: one draft of eight still wrong after the fixes blocked the task; two were never checked."""
+    st, p, tid, r, stems = _many(tmp_path, 8, "d03", FCP)
+    _run(st, p, r)
+    checked = {s for s in stems for pr in r.prompts["factchecker"] if f"drafts/{s}.md" in pr}
+    assert checked == set(stems)                                                  # all eight, not the first six
+    assert _state(p, tid)["state"] in ("released", "accepted")
+    editor_prompts = "".join(r.prompts["editor"])
+    assert "drafts/d03.md" not in editor_prompts and "drafts/d07.md" in editor_prompts   # the dirty one is not edited
+    assert len(r.prompts["editor"]) == 2                                          # seven texts: two editor runs of up to six
+    rep = json.loads(gitops.git(p.repo_dir, "show", "main:docs/reviews/drafts/d03.factcheck.json"))
+    assert rep["clean"] is False                                                  # merged unclean: the site's gate hides it
+    from team.store import Store
+    s = Store(p.dir)
+    q = [x for x in s.questions(["open"]) if "d03.md" in x["question"]]
+    assert q and tid not in (q[0].get("blocks") or [])
+    s.close()
+
+
+def test_without_partial_a_dirty_draft_still_goes_to_the_po(tmp_path: Path):
+    st, p, tid, r, stems = _many(tmp_path, 3, "d01", FC.replace("    rounds: 2\n", "    rounds: 1\n"))
+    _run(st, p, r)
+    assert _state(p, tid)["state"] not in ("released", "accepted")
