@@ -5,6 +5,10 @@ request that changes behaviour (roles, phases, states, tools, policies) updates 
 PR, citing the friction records (F-xxxx) or the owner decision behind it. The retro role proposes, the developer writes
 the PR, a human merges.
 
+## 2026-12-04
+
+- A CJM part made only of journeys whose specs have no @live test, which the tester calls inconclusive, is not blocked with a PO question: it goes the «local only» way (04.12, ai-battles T-1469: Q-0475 and Q-0477 on garage-fast, «only step 1 observed by screenshot», after #727).
+
 ## 2026-12-03
 
 - A CJM journey whose spec has no @live test does not hold the check (03.12, ai-battles T-1469: garage-fast's spec gave the prerun «no_tests_live» in 3 s, the tester could not click by screenshots, «played none» three parts in a row while 16 journeys waited). With `cycle.cjm.parallel`, a journey the prerun found without @live tests on every device and the tester did not pass goes the «local only» way: a later try at the end of the queue, then «not on the live site» with a @live spec task. A journey waiting for its second try goes after the others.

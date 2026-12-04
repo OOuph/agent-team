@@ -223,3 +223,41 @@ def test_a_spec_with_no_live_test_does_not_hold_the_check(tmp_path: Path, monkey
     assert t["cjm_progress"]["played"]["first-entry"]["local"] is True
     titles = [x["title"] for x in _tasks(p)]
     assert any(x.startswith("CJM `first-entry`: its spec needs a @live") for x in titles)
+
+
+def test_an_inconclusive_part_of_a_journey_with_no_live_test_is_not_blocked(tmp_path: Path, monkeypatch):
+    """ai-battles 04.12, T-1469: on garage-fast (no @live test) the tester answered «inconclusive: only step 1 observed by
+    screenshot»; the dispatcher blocked the check with a PO question twice (Q-0475, Q-0477). Now the «local only» way."""
+    from team import playtest
+    from team.cycle import cjm_mod
+    st = _settings(tmp_path)
+    p, check = _check(st, block={**BLOCK, "per_run": 1, "parallel": 2})
+    real_start = playtest.start
+
+    def live_start(*a, **kw):
+        srv = real_start(*a, **kw)
+        srv.local = False
+        return srv
+    monkeypatch.setattr(playtest, "start", live_start)
+    monkeypatch.setattr(playtest, "live_base_url", lambda product: "https://live.example")
+    monkeypatch.setattr(cjm_mod, "prerun", lambda journeys, *a, **kw: {
+        j["id"]: [{"device": "desktop", "rc": 2, "reason": "no_tests_live" if j["id"] == "first-entry" else "passed",
+                   "seconds": 3.0, "file": "f", "tail": ""}] for j in journeys})
+
+    class Inconclusive(PartRunner):
+        def run(self, role, prompt, schema, **kw):
+            rr = super().run(role, prompt, schema, **kw)
+            if "- `first-entry` — " in prompt:
+                rr.structured.update({"verdict": "inconclusive", "summary": "Only step 1 of first-entry was observed, by screenshot",
+                                      "criteria": [{"criterion": "first-entry: desktop", "met": False,
+                                                    "evidence": "Only step 1 observed by screenshot of the live home page"}]})
+            return rr
+    r = Inconclusive()
+    _cycle(st, p, r, "c1")
+    t = {x["id"]: x for x in _tasks(p)}[check]
+    assert t["state"] == "ready" and "first-entry" in t["cjm_progress"]["local"]     # not blocked, marked
+    s = Store(p.dir)
+    assert not [q for q in s.questions(["open"]) if check in (q.get("blocks") or [])]
+    s.close()
+    _cycle(st, p, r, "c2")
+    assert re.findall(r"(?m)^- `([a-z0-9._-]+)` — ", r.prompts[-1]) == ["tower"]   # the others go on
