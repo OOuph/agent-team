@@ -1852,7 +1852,8 @@ class Cycle:
                 work = self.p.work_dir / self.cycle_id / f"{label}-{task_id}"
                 if work.is_symlink() or not work.is_dir():
                     continue
-                for sub in ("tests-run",) + (("checkout",) if label == "review" else ()):
+                drop_all = label == "review" or (label == "playtest" and self.p.guards_cfg.get("drop_checkouts") and not self.dry_run)
+                for sub in ("tests-run",) + (("checkout",) if drop_all else ()):
                     if remove_tree(work / sub):
                         gone.append(work / sub)
                 gone += remove_named_dirs(work)
@@ -1951,7 +1952,10 @@ class Cycle:
                     self._suite_going = head
                 t0 = time.time()
                 cache.mkdir(parents=True, exist_ok=True)
-                report = self.suite_tests(head, self.p.work_dir / self.cycle_id / f"suite-{head[:12]}", cache / f"{head}.log")
+                suite_dir = self.p.work_dir / self.cycle_id / f"suite-{head[:12]}"
+                report = self.suite_tests(head, suite_dir, cache / f"{head}.log")
+                if self.p.guards_cfg.get("drop_checkouts") and not self.dry_run and remove_tree(suite_dir):
+                    log.info("%s: suite checkout %s removed: its result is in the cache", self.p.slug, suite_dir.name)
                 rec = {"sha": head, "passed": tests_passed(report), "report": report, "at": utcnow(), "seconds": round(time.time() - t0, 1),
                        "cycle": self.cycle_id, "for": t["id"]}
                 cache.mkdir(parents=True, exist_ok=True)

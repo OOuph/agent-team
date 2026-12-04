@@ -200,3 +200,13 @@ def test_the_dispatchers_own_test_run_takes_a_place_among_the_heavy_runs(tmp_pat
     again = heavy.take_slot(str(st.data_dir / "locks" / "heavy.lock"), 1, 5)        # … and gave the place back
     assert again is not None
     again.close()
+
+
+def test_drop_checkouts_the_suite_checkout_goes_once_its_result_is_cached(tmp_path: Path, monkeypatch):
+    """04.12: the disk at 100 % — suite checkouts (~0.5 GB each) were kept 24 h."""
+    over = C._merge(ON, {"cycle": {"guards": {"drop_checkouts": True}}})
+    st, p, ids, shas, count = _setup(tmp_path, over, monkeypatch)
+    r = LaneRunner(); _honest_reviewer(r)
+    cyc = Cycle(st, p, r, "c1"); run_cycle(cyc, ["review"]); cyc.store.close()
+    assert _suite_runs(count) == [shas[-1]] and all(_state(p, t)["state"] == "accepted" for t in ids)
+    assert not list((p.work_dir / "c1").glob("suite-*"))
