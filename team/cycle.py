@@ -4085,9 +4085,29 @@ class Cycle:
         prev: list[str] | None = None
         rounds = int(cfg["rounds"])
         dirty: set[str] = set()                              # `writer.factcheck.partial`: texts the editor leaves alone
+        edited = False                                       # `writer.editor_once`: the editor's issues are in, no second reading
+        def revise(issues: list[str], round_no: int, who: str) -> str:
+            """One more run of the writer with exactly `issues`; "" when it reported done, else the reason."""
+            wprompt = prompts.developer_prompt(self.p, t, repo, branch, t.get("results") or [], None, role="writer",
+                                               budget_s=int(self.p.run_limits("writer")["timeout_s"]), base=self.p.repo_branch, port=port,
+                                               answers=self.task_answers(t), refs=self.task_refs_block(t))
+            wprompt += writer_mod.prompt_block(self.p, repo, cfg, editor_issues=issues, voice=wvoice, task=t)
+            rr2 = self.role_run("writer", wprompt, "task-result", cwd=repo, label=f"writer-{t['id']}-rev{round_no}",
+                                cap=float(t.get("budget_usd") or self.st.budget["max_usd_per_run"]),
+                                allowed_tools=["Bash", "Read", "Edit", "Write", "Glob", "Grep"], env_extra={RUN_PORT_ENV: str(port)} if port else None)
+            if rr2 is None or not (rr2.ok and rr2.structured):
+                return f"the writer's revision after {who} gave no result: {getattr(rr2, 'error', None) or 'no run'}"
+            res2 = self.context_result(rr2.structured)
+            res2["run_id"] = f"{run_id}-rev{round_no}"
+            res2["commit"] = gitops.head(repo)
+            self.store.add_result(t["id"], res2)
+            if res2.get("status") != "done":
+                return f"the writer's revision after {who} came back {res2.get('status')}: {_short_text(res2.get('summary'), 200)}"
+            return ""
+
         many = writer_mod.per_draft(t, cfg)                 # 04.12: each draft is stamped with the voice of its own stem
         wvoice = "" if many else writer_mod.pick_voice(cfg, writer_mod.text_key(t, cfg))
-        for round_no in range(1, rounds + 1):
+        for round_no in range(1, rounds + (2 if cfg["editor_once"] else 1)):   # editor_once: one round after the editor's revise
             files = gitops.changed_files(repo, self.p.repo_branch)
             if cfg.get("factcheck"):                  # the fact-check reports are the dispatcher's, not the writer's
                 files = [f for f in files if not factcheck_mod.is_report(f)]
@@ -4124,6 +4144,31 @@ class Cycle:
                 return to_po(f"the writer changed files outside writer.texts: {', '.join(out[:5])}",
                              f"Task {t['id']}: the writer changed files that are not texts ({', '.join(out[:8])}); the writer may change "
                              f"only {', '.join(cfg['texts'])}. Give the code part to the developer, or widen `writer.texts` in product.yaml.")
+            if cfg.get("check_cmd"):
+                # 04.12 (Hit the Line, T-0455: three drafts approved and fact-checked clean that the site's own gate hides —
+                # scripts/review_check.py: digits per 1000 characters, length): the product's check of a draft, before the
+                # fact-check; what it prints goes back to the writer in this round, like the editor's issues
+                chk = self.writer_check(t, repo, [f for f in writer_mod.texts(files, cfg["check"]) if (repo / f).is_file() and f not in dirty],
+                                        cfg["check_cmd"])
+                if chk and edited:
+                    # editor_once: no more revisions after the editor's — the failing drafts go out unpublished (the
+                    # site's gate hides them), the PO gets what the check printed, the clean ones go on
+                    dirty |= set(chk)
+                    q = self.store.ask(from_="dispatcher", to="po", question=(
+                        f"Task {t['id']}: {len(chk)} text(s) fail the product's check after the editor's one revision and go out "
+                        f"unapproved: " + "; ".join(f"{n} — {o[:240]}" for n, o in chk.items())
+                        + ". The clean ones go on. Give the writer a task for these drafts, or close them."))
+                    self.store.event("writer.check_partial", t["id"], "dispatcher", {"dirty": list(chk)[:20],
+                                                                                     "question": q.get("id") if isinstance(q, dict) else q})
+                elif chk:
+                    if round_no >= rounds:
+                        return to_po(f"the product's check of the texts still fails after {rounds} round(s): {', '.join(chk)}"[:300],
+                                     f"Task {t['id']}: `{cfg['check_cmd']}` still fails on: " + "; ".join(f"{n} — {o}" for n, o in chk.items())[:1500]
+                                     + " Narrow the texts or change the task.")
+                    err = revise([f"{n}: {o}" for n, o in chk.items()], round_no, "the product's check")
+                    if err:
+                        return back(err)
+                    continue
             if cfg.get("factcheck"):
                 fc_names = [f for f in writer_mod.texts(files, cfg["check"]) if (repo / f).is_file() and f not in dirty][: factcheck_mod.CHECK_MAX]
                 bad = self.factcheck_texts(t, repo, fc_names, cfg["factcheck"], run_id, round_no)
@@ -4154,6 +4199,22 @@ class Cycle:
             names = [f for f in writer_mod.texts(files, cfg["check"]) if (repo / f).is_file() and f not in dirty][: factcheck_mod.CHECK_MAX]
             if not names:
                 log.info("%s: %s: the writer's branch changes no text the editor reads", self.p.slug, t["id"])
+                return True
+            if edited:
+                # editor_once (04.12, Hit the Line): the writer revised by the editor's issues once; the check and the
+                # fact-check above are clean on these drafts — the dispatcher approves them without a second reading
+                for n in names:
+                    p = repo / n
+                    p.write_text(writer_mod.set_front(writer_mod.mark_approved(p.read_text(encoding="utf-8")), "approved_by",
+                                                      writer_mod.APPROVED_BY_DISPATCHER), encoding="utf-8")
+                gitops.git(repo, "add", "--", *names)
+                if gitops.dirty_tracked(repo):
+                    gitops.git(repo, "commit", "-q", "-m", f"{t['id']}: {len(names)} text(s) approved by the dispatcher after editor round 1")
+                self.store.event("writer.approved_without_reread", t["id"], "dispatcher", {"texts": names[:20], "dirty": sorted(dirty)[:20]})
+                log.info("%s: %s: %d text(s) approved after the editor's one round (no second reading; %d dirty)", self.p.slug, t["id"],
+                         len(names), len(dirty))
+                self.store.add_result(t["id"], {"run_id": run_id, "status": "done", "commit": gitops.head(repo),
+                                                 "summary": f"{len(names)} text(s) approved by the dispatcher after editor round 1 (no second reading)"})
                 return True
             verdicts: dict[str, Any] = {}
             summaries: list[str] = []
@@ -4194,29 +4255,38 @@ class Cycle:
                 self.store.add_result(t["id"], {"run_id": run_id, "status": "done", "summary": f"editor approved {len(names)} text(s) in round {round_no}",
                                                  "commit": gitops.head(repo)})
                 return True
-            if any(v not in ("approve", "revise") for v in got.values()) or round_no >= rounds:
+            if any(v not in ("approve", "revise") for v in got.values()) or (round_no >= rounds and not cfg["editor_once"]):
                 return to_po(f"the editor did not approve the writer's texts (round {round_no}): {', '.join(f'{n} {v}' for n, v in got.items())}"[:300],
                              f"Task {t['id']}: the editor did not approve the writer's texts in round {round_no} of {rounds} "
                              f"({', '.join(f'{n}: {v}' for n, v in got.items())}). The editor's issues: " + "; ".join(issues[:8])
                              + " Re-scope the task (other data, another angle) or close it.")
             # revise: one more run of the writer with exactly these issues, in the same checkout
             prev = issues
-            wprompt = prompts.developer_prompt(self.p, t, repo, branch, t.get("results") or [], None, role="writer",
-                                               budget_s=int(self.p.run_limits("writer")["timeout_s"]), base=self.p.repo_branch, port=port,
-                                               answers=self.task_answers(t), refs=self.task_refs_block(t))
-            wprompt += writer_mod.prompt_block(self.p, repo, cfg, editor_issues=issues, voice=wvoice, task=t)
-            rr2 = self.role_run("writer", wprompt, "task-result", cwd=repo, label=f"writer-{t['id']}-rev{round_no}",
-                                cap=float(t.get("budget_usd") or self.st.budget["max_usd_per_run"]),
-                                allowed_tools=["Bash", "Read", "Edit", "Write", "Glob", "Grep"], env_extra={RUN_PORT_ENV: str(port)} if port else None)
-            if rr2 is None or not (rr2.ok and rr2.structured):
-                return back(f"the writer's revision after the editor gave no result: {getattr(rr2, 'error', None) or 'no run'}")
-            res2 = self.context_result(rr2.structured)
-            res2["run_id"] = f"{run_id}-rev{round_no}"
-            res2["commit"] = gitops.head(repo)
-            self.store.add_result(t["id"], res2)
-            if res2.get("status") != "done":
-                return back(f"the writer's revision after the editor came back {res2.get('status')}: {_short_text(res2.get('summary'), 200)}")
+            err = revise(issues, round_no, "the editor")
+            if err:
+                return back(err)
+            edited = bool(cfg["editor_once"])
         return False
+
+    def writer_check(self, t: dict[str, Any], repo: Path, names: list[str], cmd: str) -> dict[str, str]:
+        """`writer.check_cmd` over every changed text: {text: what the check printed} for each that failed — a non-zero exit
+        (a clean text may still print, e.g. `[]`). `{draft}` in the command is the text's path (quoted); without it the path
+        is appended."""
+        import shlex
+        bad: dict[str, str] = {}
+        for n in names:
+            line = cmd.replace("{draft}", shlex.quote(n)) if "{draft}" in cmd else f"{cmd} {shlex.quote(n)}"
+            try:
+                cp = subprocess.run(line, shell=True, cwd=str(repo), capture_output=True, text=True, timeout=120)
+                out, rc = ((cp.stdout or "") + (cp.stderr or "")).strip(), cp.returncode
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                out, rc = f"{type(exc).__name__}: {exc}", 124
+            if rc:
+                bad[n] = (out or f"exit {rc}")[-600:]
+        self.store.event("writer.check", t["id"], "dispatcher", {"checked": len(names), "failed": list(bad)[:20]})
+        if bad:
+            log.info("%s: %s: the product's check fails on %d text(s): %s", self.p.slug, t["id"], len(bad), ", ".join(bad))
+        return bad
 
     def factcheck_texts(self, t: dict[str, Any], repo: Path, names: list[str], fc: dict[str, Any], run_id: str,
                         gate_round: int = 1) -> list[str] | None:
