@@ -199,6 +199,9 @@ GUARDS_DEFAULTS: dict[str, Any] = {
                                   # its friction kind matched a result from before the rollback; the PO was asked to split again)
     "crash_release": False,       # true = a task whose lane raised an exception goes back to `ready` (after CRASHES_MAX times: to
                                   # the PO with a question) instead of staying `in_progress` with a run id nobody holds (27.11)
+    "drop_checkouts": False,      # 04.12 (the disk at 100 %: ~60 GB of play-test and suite checkouts of one day, kept 24 h): the
+                                  # play-test checkout goes as soon as its review is over (server.log stays), the suite checkout as
+                                  # soon as its result is in the cache — `team reap` stays the net for a cycle that crashed
     "plan_stop_drains": False,    # 04.12 (Hit the Line: the plan limit at 18:02 ended every seat lane; the cycle went on with reviews
                                   # one by one for 50 min after the 18:30 reset and no new cycle could start): a run skipped because
                                   # the plan and credits are exhausted makes the cycle drain — nothing new starts, it ends, and
@@ -707,7 +710,7 @@ class Product:
             for k, v in src.items():
                 if k not in out:
                     continue
-                if k in ("loop", "cost", "crash_release", "idle_reasons", "budget_halt", "no_name_kill", "reap_orphans", "tester_load_only", "end_run_tree", "stop_drains", "stuck_progress_aware", "auth_stop", "stall_signal", "inconclusive_signal", "parity_signal", "pending_edits", "plan_stop_drains"):
+                if k in ("loop", "cost", "crash_release", "idle_reasons", "budget_halt", "no_name_kill", "reap_orphans", "tester_load_only", "end_run_tree", "stop_drains", "stuck_progress_aware", "auth_stop", "stall_signal", "inconclusive_signal", "parity_signal", "pending_edits", "plan_stop_drains", "drop_checkouts"):
                     if isinstance(v, bool):
                         out[k] = v
                     else:
