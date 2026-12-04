@@ -183,3 +183,30 @@ def test_the_products_check_of_a_draft_goes_back_to_the_writer_before_the_editor
     assert _state(p, tid)["state"] in ("released", "accepted")
     ev = _events(p, "writer.check")
     assert sorted(bool(e["detail"]["failed"]) for e in ev) == [False, True]   # failed once, then passed
+
+
+ONCE = WRITER + "  editor_once: true\n  check_cmd: \"if grep -q TOO-SHORT {draft}; then echo 'too short'; exit 1; else echo '[]'; fi\"\n"
+
+
+def test_editor_once_the_dispatcher_approves_the_revised_draft_without_a_second_reading(tmp_path: Path):
+    """Hit the Line 04.12: «один круг редактора» — the editor reads once; after the writer's revision the dispatcher runs the
+    product's check (and the fact-check) and approves the clean draft itself, saying so in the front matter."""
+    st, p, tid, r = _setup(tmp_path, extra=ONCE)
+    assert writer.settings(p)["editor_once"] is True
+    r.answers["editor"] = _review("revise", issues=["Lead with the decisive set."])
+    _run(st, p, r)
+    assert r.calls[:3] == ["writer", "editor", "writer"] and r.calls.count("editor") == 1
+    merged = gitops.git(p.repo_dir, "show", "main:content/matches/12.md")
+    assert "approved: true" in merged and f"approved_by: {writer.APPROVED_BY_DISPATCHER}" in merged
+    assert _events(p, "writer.approved_without_reread")
+
+
+def test_editor_once_a_draft_failing_the_check_after_the_revision_goes_out_unapproved(tmp_path: Path):
+    st, p, tid, r = _setup(tmp_path, extra=ONCE)
+    r.work["writer"] = lambda cwd, n: _commit(cwd, "content/matches/12.md", TEXT + ("TOO-SHORT\n" if n == 2 else ""), f"T: write-up {n}")
+    r.answers["editor"] = _review("revise", issues=["Shorter."])
+    _run(st, p, r)
+    assert r.calls.count("editor") == 1 and r.calls.count("writer") == 2      # no third writer run, no second reading
+    assert _events(p, "writer.check_partial")
+    merged = gitops.git(p.repo_dir, "show", "main:content/matches/12.md")
+    assert "approved: true" not in merged

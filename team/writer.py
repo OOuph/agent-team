@@ -40,6 +40,9 @@ DEFAULTS: dict[str, Any] = {
     "editor_model": "",           # empty = the editor's model of the product (`models.editor`, else the dispatcher's)
     "editor_cap": 1.0,            # USD of one editor run
     "rounds": 2,                  # editor rounds: 1 = approve or reject at once; 2 = one revision by the writer
+    "editor_once": False,         # 04.12 (Hit the Line): the editor reads once; after the writer's one revision the dispatcher runs
+                                  # check_cmd and the fact-check on the drafts and approves the clean ones itself (approved_by:
+                                  # dispatcher after editor round 1); the dirty ones go out unpublished, like `factcheck.partial`
     "voices": [],                 # 03.12 (Hit the Line): files of the voices; one is picked per text, reproducibly by its stem
 }
 LESSONS_FILE = "writer-lessons.md"
@@ -50,6 +53,7 @@ GLOSSARY_CHARS = 20000
 TEXT_CHARS = 30000                # of one text in the editor's prompt
 TEXTS_MAX = 6                     # texts of one task the editor reads
 APPROVED_KEY = "approved"
+APPROVED_BY_DISPATCHER = "dispatcher after editor round 1"
 
 
 def settings(product: Product) -> dict[str, Any] | None:
@@ -75,6 +79,7 @@ def settings(product: Product) -> dict[str, Any] | None:
     except (TypeError, ValueError):
         cfg["rounds"], cfg["editor_cap"] = DEFAULTS["rounds"], DEFAULTS["editor_cap"]
     cfg["editor"] = bool(cfg["editor"])
+    cfg["editor_once"] = bool(cfg.get("editor_once"))
     v = cfg.get("voices")
     if isinstance(v, list) and all(isinstance(x, str) and x.strip() for x in v):
         cfg["voices"] = [x.strip() for x in v]
