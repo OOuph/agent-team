@@ -261,3 +261,30 @@ def test_an_inconclusive_part_of_a_journey_with_no_live_test_is_not_blocked(tmp_
     s.close()
     _cycle(st, p, r, "c2")
     assert re.findall(r"(?m)^- `([a-z0-9._-]+)` — ", r.prompts[-1]) == ["tower"]   # the others go on
+
+
+def test_parts_run_one_after_another_in_one_seat(tmp_path: Path):
+    """ai-battles 04.12, T-1469: an hour between two parts while the next cycle came; `chain_parts` runs them at once."""
+    st = _settings(tmp_path)
+    p, check = _check(st, block={**BLOCK, "per_run": 1, "chain_parts": 5})
+    r = PartRunner()
+    _cycle(st, p, r, "c1")
+    assert [re.findall(r"(?m)^- `([a-z0-9._-]+)` — ", x) for x in r.prompts] == [["first-entry"], ["tower"], ["duel"]]
+    t = {x["id"]: x for x in _tasks(p)}[check]
+    assert t["state"] == "done"
+
+
+def test_a_failed_part_ends_the_chain_and_a_part_that_fits_lets_the_size_grow_back(tmp_path: Path):
+    st = _settings(tmp_path)
+    p, check = _check(st, block={**BLOCK, "per_run": 2, "chain_parts": 5})
+    r = PartRunner(timeouts=1)
+    _cycle(st, p, r, "c1")
+    assert len(r.prompts) == 1                                              # the timeout: no next part at once
+    t = {x["id"]: x for x in _tasks(p)}[check]
+    assert t["cjm_progress"]["batch"] == 1
+    s = Store(p.dir)
+    s.transition(check, "ready", "operator", "again", force=True, attempts=0)
+    s.close()
+    _cycle(st, p, r, "c2")
+    parts = [re.findall(r"(?m)^- `([a-z0-9._-]+)` — ", x) for x in r.prompts[1:]]
+    assert parts[0] == ["first-entry"] and parts[1] == ["tower", "duel"]    # 1 fitted → the next part is 2 again

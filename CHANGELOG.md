@@ -7,6 +7,7 @@ the PR, a human merges.
 
 ## 2026-12-04
 
+- CJM parts back to back, and their size grows back (04.12, ai-battles T-1469: 4/19 journeys at 03:33 — an hour between parts waiting for the next cycle, and parts stuck at 1 journey after a timeout halved them). `cycle.cjm.chain_parts` N (1 = as before): after a part that left journeys, the next runs at once in the same seat, up to N, unless a drain stands, the budget is out or the part failed. A part that fitted doubles the next part's size back up to `per_run`.
 - A CJM part made only of journeys whose specs have no @live test, which the tester calls inconclusive, is not blocked with a PO question: it goes the «local only» way (04.12, ai-battles T-1469: Q-0475 and Q-0477 on garage-fast, «only step 1 observed by screenshot», after #727).
 
 ## 2026-12-03

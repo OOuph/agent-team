@@ -40,7 +40,10 @@ CJM_DEFAULTS: dict[str, Any] = {"file": "", "every_h": 24.0, "hours_utc": [], "a
                                 # specs of a part itself, N browsers at once against the deployed host, before the tester, who gets
                                 # the results and only frames and judges; `part_s` S > 0 = a part takes journeys while their
                                 # measured (else PRERUN_DEFAULT_S) spec time / N fits S — long journeys go one or two at a time
-                                "parallel": 0, "part_s": 0}
+                                "parallel": 0, "part_s": 0,
+                                # 04.12 (T-1469: an hour between two parts, waiting for the next cycle): `chain_parts` N > 1 = after
+                                # a part that left journeys, the next runs at once in the same seat, up to N parts in one go
+                                "chain_parts": 1}
 CJM_AUTHORS = ("game-designer", "designer", "analyst", "po")
 CJM_DEVICES = ("desktop", "mobile", "mobile-webkit")
 CJM_FAIL_STATES = ("proposed", "ready")
@@ -119,7 +122,7 @@ def settings(raw_cycle: dict[str, Any] | None, own_cycle: dict[str, Any] | None,
                 out["per_run"] = n
             else:
                 log.warning("%s: cycle.cjm.per_run=%r is not a whole number in 0..%d — %s in use", where, n, MAX_JOURNEYS, out["per_run"])
-        for key, hi in (("parallel", 4), ("part_s", 1400)):
+        for key, hi in (("parallel", 4), ("part_s", 1400), ("chain_parts", 20)):
             v = src.get(key)
             if v is not None:
                 if isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= hi:
