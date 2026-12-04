@@ -878,6 +878,25 @@ class Product:
         return self.switches("review_tests", REVIEW_TESTS_DEFAULTS)
 
     @property
+    def design_review_cfg(self) -> dict[str, Any]:
+        """`cycle.design_review` (04.12, Hit the Line): {paths: [globs of files a visitor sees], doc: "DESIGN.md"}; paths [] = off."""
+        out: dict[str, Any] = {"paths": [], "doc": "DESIGN.md"}
+        own = self.raw.get("cycle")
+        for where, src in (("team.yaml", self.st.cycle.get("design_review")), (f"{self.slug} product.yaml", own.get("design_review") if isinstance(own, dict) else None)):
+            if not isinstance(src, dict):
+                continue
+            pths = src.get("paths")
+            if pths is not None:
+                if isinstance(pths, list) and all(isinstance(x, str) and x.strip() for x in pths):
+                    out["paths"] = [x.strip() for x in pths]
+                else:
+                    log.warning("%s: cycle.design_review.paths=%r is not a list of globs — %s in use", where, pths, out["paths"])
+            d = src.get("doc")
+            if d is not None:
+                out["doc"] = str(d).strip() if isinstance(d, str) else out["doc"]
+        return out
+
+    @property
     def review_shots_cfg(self) -> dict[str, Any]:
         """`cycle.review_shots` (04.12, Hit the Line: the league switcher cut names at 1440 px and `**` showed in a headline, and
         a reviewer reading HTML through team-fetch could see neither): {widths: [375, 1280, 1440], height: 900, max_pages: 4};
