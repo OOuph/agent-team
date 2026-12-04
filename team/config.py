@@ -204,12 +204,18 @@ GUARDS_DEFAULTS: dict[str, Any] = {
                                   # through; one line to the owner when the login goes and when it is back (03.12: from 17:55
                                   # UTC every run failed with «401 OAuth access token is invalid», each booked $0.50, tasks blocked)
     "auth_probe_min": 10,         # minutes between probe runs while the login is down
+    "stall_signal": False,        # true = a task `in_progress` for a run that is gone, longer than `stall_min`, is said to the owner
+                                  # in one line, once per run — the case `crash_release` should have taken (04.12, hittheline T-0443:
+                                  # 6 h 10 min in_progress after a lane raised on «git fetch: Connection reset»)
+    "stall_min": 30,
+    "inconclusive_signal": False, # true = the second inconclusive review in a row with the same reason is said to the owner in one
+                                  # line, before the third and «accepted without external proof» (04.12, T-0443: 3× «URLs 404, no checkout»)
     "parity_signal": False,       # true = the daily digest says every switch the reference product (team.yaml parity.reference,
                                   # ai-battles) has on and this one off, and a private repository without repo.private (team/parity.py)
 }
 _GUARDS_RANGE = {"loop_repeats": (3, 50, int), "cost_factor": (2.0, 100.0, float), "cost_min_runs": (3, 10000, int),
                  "cost_days": (1, 90, int), "cost_floor_usd": (0.0, 100.0, float), "partial_limit": (0, 20, int),
-                 "auth_probe_min": (1, 240, int)}
+                 "auth_probe_min": (1, 240, int), "stall_min": (5, 1440, int)}
 DEFAULTS: dict[str, Any] = {
     "paths": {"products_dir": "products", "data_dir": "data", "repos_dir": "data/repos"},
     "claude": {"binary": "claude", "auth": "oauth_token", "timeout_s": 1500, "inactivity_s": 300, "max_turns": 60,
@@ -684,7 +690,7 @@ class Product:
             for k, v in src.items():
                 if k not in out:
                     continue
-                if k in ("loop", "cost", "crash_release", "idle_reasons", "budget_halt", "no_name_kill", "reap_orphans", "tester_load_only", "end_run_tree", "stop_drains", "stuck_progress_aware", "auth_stop", "parity_signal"):
+                if k in ("loop", "cost", "crash_release", "idle_reasons", "budget_halt", "no_name_kill", "reap_orphans", "tester_load_only", "end_run_tree", "stop_drains", "stuck_progress_aware", "auth_stop", "stall_signal", "inconclusive_signal", "parity_signal"):
                     if isinstance(v, bool):
                         out[k] = v
                     else:

@@ -1876,7 +1876,15 @@ class Cycle:
                                       review_fails=fails, last_review=v)
         else:
             t["review_inconclusive"] = int(t.get("review_inconclusive") or 0) + 1
+            reason = str(v.get("inconclusive_reason") or "other")
+            twice = t["review_inconclusive"] >= 2 and t.get("last_inconclusive_reason") == reason
+            t["last_inconclusive_reason"] = reason
             self.store.save_task(t)
+            if twice and self.p.guards_cfg["inconclusive_signal"] and t["review_inconclusive"] < INCONCLUSIVE_LIMIT + 1:
+                # 04.12 (hittheline T-0443): three «URLs 404, no checkout» in 2.5 h, then accepted without proof; said after the second
+                why = _short_text(v.get("first_failure") or v.get("limits") or v.get("summary"), 200)
+                self.store.event("review.inconclusive_twice", t["id"], "reviewer", {"reason": reason, "count": t["review_inconclusive"]})
+                self.tell_owner(f"agent-team {self.p.slug} {t['id']}: рецензия {t['review_inconclusive']}× подряд «не удалось проверить» [{reason}]: {why}")
             if t["review_inconclusive"] >= INCONCLUSIVE_LIMIT:
                 if self.inconclusive_policy() == INCONCLUSIVE_ASK:
                     # owner 22.11 (ai-battles day review): on 22.11 ten tasks were accepted by this rule with nobody having
@@ -2648,6 +2656,7 @@ class Cycle:
         self._exec_ready = True
         try:
             self.release_orphans()
+            self.stall_signal()
         except Exception as exc:  # noqa: BLE001 — housekeeping
             log.warning("%s: orphaned tasks not released: %s", self.p.slug, str(exc)[:300])
         try:
@@ -3559,6 +3568,32 @@ class Cycle:
                                   force=True, assignee_run=None)
             self.store.event("task.run_orphaned", t["id"], "dispatcher", {"run": run})
             log.warning("%s: %s was held by %s, a run that is gone — back to ready", self.p.slug, t["id"], run)
+            n += 1
+        return n
+
+    def stall_signal(self) -> int:
+        """`cycle.guards.stall_signal` (04.12): after `release_orphans`, a task still `in_progress` for a run that is gone —
+        not of this cycle, no lease, no lane — whose last change is older than `stall_min`, is said to the owner in one line,
+        once per run (`crash_release` off, or it did not take it). Returns how many were said."""
+        g = self.p.guards_cfg
+        if not g["stall_signal"] or self.dry_run:
+            return 0
+        held = {r[0] for r in self.store.db.execute("SELECT task_id FROM claims").fetchall()}
+        said = {(e.get("subject"), (e.get("detail") or {}).get("run")) for e in self.store.events() if e.get("kind") == "task.stall_signal"}
+        cutoff = _now() - timedelta(minutes=int(g["stall_min"]))
+        n = 0
+        for t in self.store.tasks(["in_progress"]):
+            run = str(t.get("assignee_run") or "")
+            if not run or t["id"] in held or run.startswith(f"{self.cycle_id}-") or self.lanes.busy(t["id"]) or (t["id"], run) in said:
+                continue
+            last = parse_ts(((t.get("history") or [{}])[-1]).get("ts"))
+            if not last or last > cutoff:
+                continue
+            mins = int((_now() - last).total_seconds() // 60)
+            self.store.event("task.stall_signal", t["id"], "dispatcher", {"run": run, "minutes": mins})
+            self.tell_owner(f"agent-team {self.p.slug} {t['id']}: в работе {mins} мин без живого прогона ({run} кончился); "
+                            f"crash_release {'не вернул её' if g['crash_release'] else 'выключен'} — верните в ready или посмотрите прогон")
+            log.warning("%s: %s in_progress %d min for a run that is gone (%s) — said to the owner", self.p.slug, t["id"], mins, run)
             n += 1
         return n
 
