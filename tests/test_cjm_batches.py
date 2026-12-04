@@ -288,3 +288,48 @@ def test_a_failed_part_ends_the_chain_and_a_part_that_fits_lets_the_size_grow_ba
     _cycle(st, p, r, "c2")
     parts = [re.findall(r"(?m)^- `([a-z0-9._-]+)` — ", x) for x in r.prompts[1:]]
     assert parts[0] == ["first-entry"] and parts[1] == ["tower", "duel"]    # 1 fitted → the next part is 2 again
+
+
+def test_a_journey_with_no_spec_at_all_goes_the_local_way_without_a_second_task(tmp_path: Path, monkeypatch):
+    """ai-battles 04.12, T-1539: new journeys with no spec yet (their spec tasks open) — «inconclusive: only URL screenshots,
+    no spec», the check blocked with a question. Now the «local only» way, and no @live task beside the open spec task."""
+    from team import playtest
+    from team.cycle import cjm_mod
+    from test_cjm import _with_cjm
+    st = _settings(tmp_path)
+    p = _with_cjm(st, block={**BLOCK, "per_run": 1, "parallel": 2}, journeys=THREE, specs=("tower", "duel"))   # no first-entry spec
+    s = Store(p.dir)
+    check = cjm.tick(p, s, DAY)[0]
+    s.close()
+    real_start = playtest.start
+
+    def live_start(*a, **kw):
+        srv = real_start(*a, **kw)
+        srv.local = False
+        return srv
+    monkeypatch.setattr(playtest, "start", live_start)
+    monkeypatch.setattr(playtest, "live_base_url", lambda product: "https://live.example")
+    monkeypatch.setattr(cjm_mod, "prerun", lambda journeys, *a, checkout, **kw: {     # as the real prerun: no spec, no run
+        j["id"]: [{"device": "desktop", "rc": 0, "reason": "passed", "seconds": 3.0, "file": "f", "tail": ""}]
+        for j in journeys if j["spec"] and (Path(checkout) / j["spec"]).is_file()})
+
+    class NoSpec(PartRunner):
+        def run(self, role, prompt, schema, **kw):
+            rr = super().run(role, prompt, schema, **kw)
+            if "- `first-entry` — " in prompt:
+                rr.structured.update({"verdict": "inconclusive", "summary": "only URL screenshots and no spec",
+                                      "criteria": [{"criterion": "first-entry: desktop", "met": False, "evidence": "no spec; URL screenshots only"}]})
+            return rr
+    r = NoSpec()
+    for i in range(1, 8):
+        t = {x["id"]: x for x in _tasks(p)}[check]
+        if t["state"] == "done":
+            break
+        assert t["state"] in ("ready", "in_progress"), t["state"]
+        _cycle(st, p, r, f"c{i}")
+    t = {x["id"]: x for x in _tasks(p)}[check]
+    assert t["state"] == "done"
+    assert t["cjm_progress"]["played"]["first-entry"]["no_spec"] is True
+    titles = [x["title"] for x in _tasks(p)]
+    assert not any(x.startswith("CJM `first-entry`: its spec needs a @live") for x in titles)
+    assert not any(x.startswith("CJM `first-entry` fails") for x in titles)
