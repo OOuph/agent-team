@@ -254,6 +254,14 @@ def _run_cycles(st: C.Settings, a: argparse.Namespace, products: list[C.Product]
                 print(f"{p.slug}: skipped ({why})")
                 skipped.append(p.slug)
                 continue
+            if p.guards_cfg["pending_edits"] and not a.dry_run:
+                # 04.12: the operator's edits queued for this product run now, under the lock this cycle holds, before
+                # product.yaml is read again below — «from the next cycle» means this one, and no edit waits on flock
+                from . import billing, pending
+                done = pending.apply(st, p.slug, notify=billing.owner_notify())
+                if done:
+                    log.info("cycle %s: %d queued edit(s): %s", p.slug, len(done),
+                             ", ".join(f"{d['name']} {'ok' if d['ok'] else 'FAILED'}" for d in done))
             # 30.11: product.yaml read again now that the lock is ours — a script that held the lock in the window
             # before (a chained cycle waits for it `chain_lock_wait_s`) has just changed it, and «from the next cycle»
             # must mean this one. A file broken meanwhile keeps the settings read before; the cycle is not lost.
@@ -795,6 +803,24 @@ def cmd_hold(st: C.Settings, a: argparse.Namespace) -> int:
     return drain.hold(st, p.slug, argv, a.by, a.why or "", float(a.wait_s))
 
 
+def cmd_pending(st: C.Settings, a: argparse.Namespace) -> int:
+    """`team pending <product> add <script> [--why …] [--by …]` | `team pending <product> list` (04.12): an edit that the
+    product's next cycle runs under its own lock, before it reads product.yaml (`cycle.guards.pending_edits`)."""
+    from . import pending
+    p = _products(st, a.product)[0]
+    if a.action == "add":
+        if not a.script:
+            print("team pending add: a script is needed", file=sys.stderr)
+            return 2
+        dest = pending.add(st, p.slug, Path(a.script), a.by, a.why or "")
+        print(f"queued: {dest}" + ("" if p.guards_cfg["pending_edits"] else
+                                   f"\nWARNING: cycle.guards.pending_edits is off for {p.slug}: nothing runs the queue"))
+        return 0
+    rows = pending.waiting(st, p.slug)
+    print(f"{p.slug}: {len(rows)} edit(s) waiting" + "".join(f"\n  {r.name}" for r in rows))
+    return 0
+
+
 def cmd_parity(st: C.Settings, a: argparse.Namespace) -> int:
     """`team parity <product|all> [--no-remote]` (04.12): every switch the reference product has on and this one off (game-only
     keys and `parity.ignore` left out), a shorter inactivity watchdog, a private repository without repo.private."""
@@ -998,6 +1024,8 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("drain"); s.add_argument("product"); s.add_argument("--clear", action="store_true")
     s.add_argument("--by", default="operator"); s.add_argument("--why", default=""); s.set_defaults(fn=cmd_drain)
     s = sub.add_parser("parity"); s.add_argument("product"); s.add_argument("--no-remote", action="store_true"); s.set_defaults(fn=cmd_parity)
+    s = sub.add_parser("pending"); s.add_argument("product"); s.add_argument("action", choices=["add", "list"]); s.add_argument("script", nargs="?")
+    s.add_argument("--by", default="operator"); s.add_argument("--why", default=""); s.set_defaults(fn=cmd_pending)
     for name in ("stop", "resume"):
         s = sub.add_parser(name); s.add_argument("product"); s.add_argument("--by", default="owner"); s.set_defaults(fn=cmd_stop)
     s = sub.add_parser("digest"); s.add_argument("product"); s.set_defaults(fn=cmd_digest)
