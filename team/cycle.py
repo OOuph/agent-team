@@ -91,7 +91,8 @@ RELATED_ONLY_PROMPT = ("\n\n# RUN ONLY THE TESTS OF WHAT YOU TOUCHED — NEVER T
                        "for a browser test only the spec of the screen you changed. Do NOT run the whole suite (`{cmd}`, `npm test` "
                        "and the like) and do not start tests in the background to wait for them: the dispatcher runs the whole "
                        "suite on the merged commit, and a red result comes back to your task through the review with the failing "
-                       "files named. A related run that is red is yours to fix before you report done.\n")
+                       "files named. A related run that is red is yours to fix before you report done. The whole-suite commands are "
+                       "denied to this run, `team-heavy` included: do not try them, name the files.\n")
 # `cycle.e2e_tests.map` (01.12, point Г): which browser specs belong to a screen, and that the smoke set and the whole
 # browser suite are the dispatcher's
 E2E_MAP_PROMPT = ("For browser tests the file `{map}` in the repository names the specs of every screen: run only the specs "
@@ -520,9 +521,23 @@ class Cycle:
         """`cycle.heavy_runs`: the permission rules this role's run is started with as denied ([] = none)."""
         cfg = self.p.heavy_runs_cfg
         kill = list(NAME_KILL_RULES) if self.p.guards_cfg["no_name_kill"] else []     # every role: any run with a shell can do it
+        suite = self.whole_suite_rules(role)
         if not (cfg["deny"] or cfg["queue"]) or (cfg["roles"] and role not in cfg["roles"]):
-            return kill
-        return list(cfg["deny"]) + list(cfg["queue"]) + [k for k in kill if k not in cfg["deny"]]
+            return kill + [r for r in suite if r not in kill]
+        out = list(cfg["deny"]) + list(cfg["queue"]) + [k for k in kill if k not in cfg["deny"]]
+        return out + [r for r in suite if r not in out]
+
+    def whole_suite_rules(self, role: str) -> list[str]:
+        """`cycle.test_budget.related_only` (04.12): the whole suite denied to the role, not only asked of it in words —
+        ai-battles 04.12, T-1489 and T-1543 each ran `team-heavy npm test` (15 min, 4–5 vitest workers on a server at load
+        33 on 8 cores) with «RUN ONLY THE TESTS OF WHAT YOU TOUCHED — NEVER THE WHOLE SUITE» in their prompt. The test parts
+        of the product's `test_cmd` (not its build) and `npm test` / `npm run test`, directly and through `team-heavy`."""
+        tb = self.p.test_budget_cfg
+        if not (tb["related_only"] and role in tb["roles"] and self.p.test_cmd):
+            return []
+        parts = [x.strip() for x in re.split(r"&&|;|\|\|", self.p.test_cmd) if "test" in x and x.strip()]
+        cmds = list(dict.fromkeys(parts + ["npm test", "npm run test"]))
+        return [r for c in cmds for r in (f"Bash({c})", f"Bash({c}:*)", f"Bash(team-heavy {c})", f"Bash(team-heavy {c}:*)")]
 
     def heavy_prompt(self, role: str) -> str:
         """The block of the role's request about heavy runs ("" = the rule does not apply to this role)."""
