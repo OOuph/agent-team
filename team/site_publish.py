@@ -12,6 +12,8 @@ product.yaml `publish:` (no block, or `mode: ""` = off: nothing changes, the cro
   build         the product's build script on the server (…/run-daily.sh); started with FAST=1 in dev mode
   lock          the build's own flock file (default: daily.lock beside `build`); a running build is never doubled
   debounce_min  the last code commit must be this old: a burst of releases gives one build
+  max_wait_min  04.12 (Hit the Line: nine seats commit every few minutes, the debounce held the build ~1.5 h): when the
+                oldest code commit the live site lacks is this old, build even though commits go on; 0 = off
   cooldown_min  after a build of a head started, the same head is not built again for this long (the host pulls the
                 new public/ every few minutes; the live marker lags behind)
   check         data mode: the product's «new results?» script (…/data-check.sh), run once an hour at `check_minute`;
@@ -40,7 +42,7 @@ log = logging.getLogger("team.site_publish")
 
 # ------------------------------------------------------------------ parameters
 MODES = ("dev", "data")
-DEFAULTS: dict[str, Any] = {"mode": "", "build": "", "lock": "", "debounce_min": 10.0, "cooldown_min": 25.0,
+DEFAULTS: dict[str, Any] = {"mode": "", "build": "", "lock": "", "debounce_min": 10.0, "cooldown_min": 25.0, "max_wait_min": 0.0,
                             "marker": "/build.json", "key": "source_commit", "ignore": [],
                             "check": "", "check_minute": 23, "safety_utc": 6}
 CHECK_TIMEOUT_S = 900
@@ -87,7 +89,7 @@ def settings(raw: dict[str, Any] | None) -> dict[str, Any]:
             out[k] = v.strip()
         else:
             log.warning("publish.%s=%r is not a string — %r in use", k, v, out[k])
-    for k in ("debounce_min", "cooldown_min"):
+    for k in ("debounce_min", "cooldown_min", "max_wait_min"):
         v = src.get(k)
         if v is None:
             continue
@@ -147,6 +149,13 @@ def _live_has(repo: Path, live: str, code_head: str, ignore: list[str]) -> bool 
         return None
     cp = _git(repo, "diff", "--quiet", live, code_head, *_pathspec(ignore))
     return cp.returncode == 0 if cp.returncode in (0, 1) else None
+
+
+def _behind_since(repo: Path, live: str, ref: str, ignore: list[str]) -> float:
+    """Commit time (epoch s) of the oldest code commit on `ref` the live build lacks; 0.0 when there is none or it is unknown."""
+    cp = _git(repo, "log", "--format=%ct", f"{live}..{ref}", *_pathspec(ignore))
+    times = [float(x) for x in cp.stdout.split() if x.isdigit()] if cp.returncode == 0 else []
+    return min(times) if times else 0.0
 
 
 def _busy(lock_path: str) -> bool:
@@ -226,7 +235,13 @@ def tick(st: Any, p: Any, now: datetime | None = None, dry_run: bool = False) ->
         return {**res, "action": "built"}         # marker unreadable: one build per code head
     age_min = (now.timestamp() - ct) / 60.0
     if age_min < cfg["debounce_min"]:
-        return {**res, "action": "debounce", "age_min": round(age_min, 1)}
+        since = _behind_since(repo, live, ref, ignore) if (live and has is False and cfg["max_wait_min"]) else 0.0
+        waited = (now.timestamp() - since) / 60.0 if since else 0.0
+        if not (cfg["max_wait_min"] and waited >= cfg["max_wait_min"]):
+            return {**res, "action": "debounce", "age_min": round(age_min, 1)}
+        res["waited_min"] = round(waited, 1)        # `max_wait_min`: commits keep coming, the live site is this far behind
+        log.info("%s: main has been ahead of the live build for %.0f min (max_wait_min %.0f) — building despite fresh commits",
+                 p.slug, waited, cfg["max_wait_min"])
     started_at = state.get("started_at")
     if state.get("head") == head and started_at:
         since = (now - datetime.fromisoformat(started_at)).total_seconds() / 60.0
