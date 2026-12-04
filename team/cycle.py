@@ -4244,6 +4244,24 @@ class Cycle:
         return True
 
     def exec_cjm(self, t: dict[str, Any], run_id: str) -> bool:
+        """`cycle.cjm.chain_parts` N > 1 (04.12, ai-battles T-1469: a part ended at 02:12, the next started at 03:30 with
+        the next cycle — 4 of 19 journeys by 03:33 with a build due in the morning): after a part that left journeys for
+        later, the next part runs at once in the same seat, up to N parts, unless a drain stands or the part failed."""
+        n = max(1, int(self.p.cjm_cfg.get("chain_parts") or 1))
+        ok = self.exec_cjm_part(t, run_id, 1)
+        for k in range(2, n + 1):
+            now = self.store.task(t["id"]) or {}
+            prog = now.get("cjm_progress") or {}
+            if (now.get("state") != "ready" or prog.get("finished") or not prog or int(now.get("attempts") or 0)
+                    or self.draining() or self._budget_out):
+                break
+            self.store.transition(t["id"], "in_progress", "dispatcher", f"cjm: the next part at once ({k} of up to {n})", force=True,
+                                  assignee_run=run_id)
+            log.info("%s: %s — cjm: part %d of up to %d in the same seat", self.p.slug, t["id"], k, n)
+            ok = self.exec_cjm_part(self.store.task(t["id"]) or now, run_id, k) or ok
+        return ok
+
+    def exec_cjm_part(self, t: dict[str, Any], run_id: str, part_no: int = 1) -> bool:
         """The daily CJM check (owner 02.12, team/cjm.py): the tester plays every journey of the journeys file on the live
         site (a local server of the base branch when there is no live host), phone and desktop, and returns a
         `test-report` with one criterion per journey. The check task ends `done`; every failed journey becomes a task."""
@@ -4317,7 +4335,7 @@ class Cycle:
                     pre = cjm_mod.prerun_block(res)
                 prompt = cjm_mod.tester_prompt(self.p, t, part_list, base_url=server.base_url, local=server.local, checkout=server.dest,
                                                out_dir=out_dir, sha=sha, part=part, note=cjm_mod.po_note(t) if per_run else "", pre=pre)
-                rr = self.role_run("tester", prompt, "test-report", cwd=work, label=f"cjm-{t['id']}", cap=cap, max_turns=TESTER_MAX_TURNS,
+                rr = self.role_run("tester", prompt, "test-report", cwd=work, label=f"cjm-{t['id']}" + (f"-p{part_no}" if part_no > 1 else ""), cap=cap, max_turns=TESTER_MAX_TURNS,
                                    allowed_tools=list(TESTER_TOOLS), env_extra=env)
         finally:
             playtest.stop(server)
@@ -4396,6 +4414,8 @@ class Cycle:
                 return True
             left = len(journeys) - len([j for j in journeys if j["id"] in played])
             if left:
+                if per_run and int(prog.get("batch") or per_run) < per_run:   # 04.12 (T-1469): a part that fitted lets the next grow back
+                    prog["batch"] = min(per_run, max(1, len(part_list)) * 2)
                 self.store.transition(t["id"], "ready", "tester", f"cjm part: {len(journeys) - left}/{len(journeys)} journeys played, "
                                       f"{left} left for the next run", force=True, assignee_run=None, attempts=0,
                                       cjm_progress={**prog, "played": played})
