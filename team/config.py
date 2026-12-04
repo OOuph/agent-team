@@ -204,6 +204,9 @@ GUARDS_DEFAULTS: dict[str, Any] = {
                                   # through; one line to the owner when the login goes and when it is back (03.12: from 17:55
                                   # UTC every run failed with «401 OAuth access token is invalid», each booked $0.50, tasks blocked)
     "auth_probe_min": 10,         # minutes between probe runs while the login is down
+    "pending_edits": False,       # true = the cycle runs the product's queued edits (`team pending <p> add`) right after it took
+                                  # the product lock, before it reads product.yaml again (04.12: edits waiting with flock lost the
+                                  # lock to chained cycles for 15–40 minutes; team/pending.py)
     "stall_signal": False,        # true = a task `in_progress` for a run that is gone, longer than `stall_min`, is said to the owner
                                   # in one line, once per run — the case `crash_release` should have taken (04.12, hittheline T-0443:
                                   # 6 h 10 min in_progress after a lane raised on «git fetch: Connection reset»)
@@ -700,7 +703,7 @@ class Product:
             for k, v in src.items():
                 if k not in out:
                     continue
-                if k in ("loop", "cost", "crash_release", "idle_reasons", "budget_halt", "no_name_kill", "reap_orphans", "tester_load_only", "end_run_tree", "stop_drains", "stuck_progress_aware", "auth_stop", "stall_signal", "inconclusive_signal", "parity_signal"):
+                if k in ("loop", "cost", "crash_release", "idle_reasons", "budget_halt", "no_name_kill", "reap_orphans", "tester_load_only", "end_run_tree", "stop_drains", "stuck_progress_aware", "auth_stop", "stall_signal", "inconclusive_signal", "parity_signal", "pending_edits"):
                     if isinstance(v, bool):
                         out[k] = v
                     else:
