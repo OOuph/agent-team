@@ -126,6 +126,9 @@ def failures(t: dict[str, Any], since_unsplit: bool = False) -> int:
     (`cycle.guards.stuck_progress_aware`, 02.12): a task whose split was rolled back counts only what came after
     `unsplit.at` — the rollback is the owner's decision on the goal, as a finished replan is."""
     since = str((t.get("unsplit") or {}).get("at") or "")[:16] if since_unsplit else ""
+    dropped = [str(d.get("dropped_at") or "")[:16] for d in t.get("replan_dropped") or [] if isinstance(d, dict)]
+    if dropped:                       # 04.12 (hittheline T-0443): a replan the operator dropped is a decision on the goal —
+        since = max([since, *dropped])  # the count starts again from it, as after an unsplit
     res = [r for r in (t.get("results") or []) if str(r.get("status")) in FAILED_STATUSES and not _refused_login(r)]
     hist = [h for h in (t.get("history") or []) if "committed nothing" in str(h.get("note") or "")]
     if since:
