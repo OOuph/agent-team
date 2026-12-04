@@ -7,6 +7,7 @@ the PR, a human merges.
 
 ## 2026-12-04
 
+- `publish.max_wait_min`: dev publish builds even while commits keep coming once the oldest code commit the live site lacks is this old (04.12, Hit the Line: nine seats, the 10-minute debounce held the build ~1.5 h); 0 = off.
 - `writer.check_cmd`: the product's own check of a draft before the fact-check (04.12, Hit the Line T-0455: three drafts approved by the editor and fact-checked clean that the site hides — `scripts/review_check.py`, digits per 1000 characters and length). The command runs on every changed text (`{draft}` = its path); a non-zero exit, with what it printed, goes back to the writer in the same round as the editor's issues do; still failing after the last round — to the PO. Event `writer.check`.
 - `writer.editor_once`: the editor reads once; after the writer's one revision the dispatcher runs `check_cmd` and the fact-check and approves the clean drafts itself (`approved_by: dispatcher after editor round 1`, event `writer.approved_without_reread`); a draft failing the check goes out unapproved with a PO question (`writer.check_partial`) (04.12, Hit the Line).
 - SCHEME.md §12: the mechanisms of 03–04.12 in one place (login refusal, failure counts and `--unreplan`, F-05, stall signals, parity, the edit queue, `related_only` deny, `max_turns`, CJM local/parallel/parts, writer check/voices/fact-check, site review screenshots and the designer).

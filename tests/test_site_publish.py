@@ -77,6 +77,22 @@ def test_dev_debounces_a_burst_of_releases(tmp_path: Path, monkeypatch):
     assert got["action"] == "debounce" and not started
 
 
+def test_dev_max_wait_builds_despite_a_stream_of_commits(tmp_path: Path, monkeypatch):
+    """Hit the Line 04.12: nine seats commit every few minutes; the debounce held the build ~1.5 h."""
+    st, p, _ = _setup(tmp_path, extra="  max_wait_min: 30\n")
+    live = _old_commit(p, "src/a.txt", "built", 120)
+    _old_commit(p, "src/b.txt", "first release after the build", 40)
+    _old_commit(p, "src/c.txt", "just released", 2)
+    got, started = _tick(st, p, monkeypatch, live)
+    assert got["action"] == "started" and got["waited_min"] == 40.0 and len(started) == 1
+    st2, p2, _ = _setup(tmp_path / "b", extra="  max_wait_min: 30\n")
+    live2 = _old_commit(p2, "src/a.txt", "built", 120)
+    _old_commit(p2, "src/b.txt", "released", 20)
+    _old_commit(p2, "src/c.txt", "just released", 2)
+    got2, started2 = _tick(st2, p2, monkeypatch, live2)
+    assert got2["action"] == "debounce" and not started2       # behind 20 min < 30: still the debounce
+
+
 def test_dev_waits_for_a_running_build(tmp_path: Path, monkeypatch):
     st, p, build = _setup(tmp_path)
     live = _old_commit(p, "src/a.txt", "built", 120)
