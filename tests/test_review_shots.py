@@ -187,3 +187,42 @@ def test_a_branch_that_changes_what_visitors_see_is_held_for_review(tmp_path: Pa
     gitops.git(r, "add", "-A"); gitops.git(r, "commit", "-q", "-m", "T-6")
     assert c.review_first({"id": "T-6"}, r) is False
     c.store.close()
+
+
+def test_the_shots_go_into_a_read_only_checkout_too(tmp_path: Path, monkeypatch):
+    """Hit the Line 04.12 (repo.private): the reviewer's folder is the read-only checkout; `shots` could not be made, the
+    review crashed before its own `try` and left its 2 GB of checkouts on the disk."""
+    st, p = _p(tmp_path, {"widths": [1280]})
+    import team.cycle as cyc_mod
+
+    def fake_run(argv, cwd, **kw):
+        Path(cwd, argv[argv.index("--out") + 1]).write_bytes(b"png")
+
+        class R:
+            returncode, stdout, stderr = 0, "", ""
+        return R()
+    monkeypatch.setattr(cyc_mod.subprocess, "run", fake_run)
+    ro = tmp_path / "checkout"
+    ro.mkdir()
+    ro.chmod(0o555)
+    c = Cycle(st, p, None, "c1")
+    shots = c.review_shots({"id": "T-3", "scope": "fix the headline"}, None, ro)
+    assert len(shots) == 1 and Path(shots[0][0]).is_file()
+    c.store.close()
+
+
+def test_a_crashed_review_still_frees_its_checkouts(tmp_path: Path, monkeypatch):
+    st, p = _p(tmp_path, None)
+    c = Cycle(st, p, None, "c1")
+    lane = p.work_dir / "c1" / "review-T-4"
+    (lane / "tests-run" / "x").mkdir(parents=True)
+    (lane / "checkout").mkdir()
+
+    def boom(self, t):
+        raise PermissionError("shots")
+    monkeypatch.setattr(Cycle, "_review_task", boom)
+    import pytest
+    with pytest.raises(PermissionError):
+        c.review_task({"id": "T-4"})
+    assert not (lane / "tests-run").exists() and not (lane / "checkout").exists()
+    c.store.close()

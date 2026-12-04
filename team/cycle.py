@@ -284,6 +284,18 @@ REPO_ONLY_PROMPT = (
     "the files.\n\n## TEST RUN (by the dispatcher)\n{tests}\n")
 
 
+def own_write(path: Path) -> None:
+    """Give the owner write permission on the directory `path` itself (not its content). 04.12 (Hit the Line, repo.private):
+    the reviewer's folder is the read-only checkout of the commit, and the screenshots for the review went there —
+    `PermissionError` before the review's `try`, so the review crashed and its 2 GB of checkouts stayed on the disk."""
+    try:
+        p = Path(path)
+        if p.is_dir() and not p.is_symlink() and not os.access(p, os.W_OK):
+            os.chmod(p, p.stat().st_mode | 0o200)
+    except OSError as exc:
+        log.warning("write permission on %s not given: %s", path, exc)
+
+
 def remove_tree(path: Path) -> bool:
     """Delete the directory `path` with everything in it, read-only files and folders included (`gitops.readonly_checkout`
     takes the write bit off). A symlink is never followed and never removed. Returns True when the directory is gone;
@@ -1596,6 +1608,14 @@ class Cycle:
             return 0
 
     def review_task(self, t: dict[str, Any]) -> None:
+        """One review lane; whatever happens inside, the checkouts it made do not outlive it (04.12: a review that crashed
+        before its own `try` left 2 GB a time on the disk — 35 GB of hittheline's 37)."""
+        try:
+            self._review_task(t)
+        finally:
+            self.drop_review_dirs(t["id"])
+
+    def _review_task(self, t: dict[str, Any]) -> None:
         if self.draining():
             log.info("%s: review of %s not started: a drain request stands; the next cycle reviews it", self.p.slug, t["id"])
             return                                # the lane waited for its slot and the request came meanwhile
@@ -1776,6 +1796,7 @@ class Cycle:
         import sys as _sys
         dr = self.p.design_review_cfg
         dest = work / "site-src"
+        own_write(work)                           # 04.12: `work` may be the reviewer's read-only checkout (repo.private)
         if dest.exists():
             shutil.rmtree(dest, ignore_errors=True)
         dest.mkdir(parents=True)
@@ -1820,6 +1841,7 @@ class Cycle:
             urls = [local_base + u[len(base):] if u.startswith(base) else u for u in urls]
             host = "127.0.0.1"
         out_dir = work / "shots"
+        own_write(work)                           # 04.12: `work` may be the reviewer's read-only checkout (repo.private)
         out_dir.mkdir(parents=True, exist_ok=True)
         env = {**os.environ, "TEAM_PLAY_CWD": str(out_dir), "TEAM_PLAY_OUT": str(out_dir), "TEAM_ALLOWED_HOSTS": host}
         made: list[tuple[str, str, int]] = []
