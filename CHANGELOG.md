@@ -7,6 +7,7 @@ the PR, a human merges.
 
 ## 2026-12-04
 
+- Fact-check: changed texts beyond `CHECK_MAX` are not approved and the PO gets their list (`writer.factcheck_over_limit`) (05.12, Hit the Line T-0457: 14 of 34 merged with no report, hidden by the site, untold).
 - Writer gate: the closing result keeps the writer's own report (list, counts, voices; revision notes added) with the dispatcher's line appended instead of replacing it (05.12, Hit the Line T-0456: the reviewer failed the task 4 times on the missing report).
 - Writer gate: a draft whose earlier approval this run removed and that did not get a new one is named to the PO (`writer.unapproved_left`) (05.12, Hit the Line: 11 clean articles vanished from the site).
 - `crash_release`: the lease of a run of another cycle this product has started (the `cycles` table) is a dead run's and is removed before the seats start (event `task.lease_dead`) (04.12, ai-battles: cycle 1920 died on a full disk, five tasks were held 2 h by its leases).
