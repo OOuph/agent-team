@@ -4113,6 +4113,35 @@ class Cycle:
         return True
 
     def writer_gate(self, t: dict[str, Any], repo: Path, branch: str, run_id: str, cfg: dict[str, Any], port: int | None) -> bool:
+        """`_writer_gate`, then: a draft whose old approval this run removed and that did not get one back goes out unpublished —
+        05.12 (Hit the Line: 11 clean articles vanished, two of them from the site); the PO gets their list."""
+        self._wg_cleared: set[str] = set()
+        ok = self._writer_gate(t, repo, branch, run_id, cfg, port)
+        left = sorted(n for n in self._wg_cleared if (repo / n).is_file() and not writer_mod.is_approved((repo / n).read_text(encoding="utf-8")))
+        if ok and left:
+            q = self.store.ask(from_="dispatcher", to="po", question=(
+                f"Task {t['id']}: the writer changed {len(left)} draft(s) that were approved before; their approval was removed and "
+                f"they did not get a new one in this run, so the site does not show them now: " + ", ".join(left[:20])
+                + ". Give the writer or the editor a task for them, or restore the earlier text."))
+            self.store.event("writer.unapproved_left", t["id"], "dispatcher", {"texts": left[:20], "question": q.get("id") if isinstance(q, dict) else q})
+        return ok
+
+    def writer_done(self, t: dict[str, Any], repo: Path, run_id: str, line: str) -> None:
+        """The task's closing result after the gate: the writer's own report (its list, counts, voices) with the dispatcher's
+        line added — 05.12 (Hit the Line, T-0456: the line replaced the report, the reviewer failed the task 4 times)."""
+        res: dict[str, Any] = {}
+        mine = [r for r in (self.store.task(t["id"]) or t).get("results") or [] if str(r.get("run_id") or "").startswith(run_id) and r.get("status") == "done"]
+        first = [r for r in mine if r.get("run_id") == run_id]            # the writer's full report, not a revision's note
+        if first or mine:
+            res = dict((first or mine)[-1])
+            revs = [str(r.get("summary") or "").strip() for r in mine if r.get("run_id") != run_id and r.get("summary")]
+            if revs:
+                res["summary"] = str(res.get("summary") or "").rstrip() + "\n\nRevision: " + " | ".join(revs)[:1500]
+        res.update({"run_id": run_id, "status": "done", "commit": gitops.head(repo),
+                    "summary": (str(res.get("summary") or "").rstrip() + "\n\n" + line).strip()})
+        self.store.add_result(t["id"], res)
+
+    def _writer_gate(self, t: dict[str, Any], repo: Path, branch: str, run_id: str, cfg: dict[str, Any], port: int | None) -> bool:
         """The writer's texts before the review (owner 30.11, team/writer.py). True: go on to the review and the merge.
         False: the task was given to the PO (files outside `writer.texts`, the editor rejected, a revision failed) or put
         back to ready (an editor or a revision run that gave nothing)."""
@@ -4166,6 +4195,7 @@ class Cycle:
                         p.write_text(new_text, encoding="utf-8")
                         cleared.append(n)
                 if cleared:
+                    self._wg_cleared |= set(cleared)
                     gitops.git(repo, "add", "--", *cleared)
                     gitops.git(repo, "commit", "-q", "-m", f"{t['id']}: an older approval removed from {len(cleared)} changed text(s)")
                     self.store.event("writer.unapproved", t["id"], "dispatcher", {"texts": cleared[:20]})
@@ -4286,8 +4316,7 @@ class Cycle:
                 self.store.event("writer.approved_without_reread", t["id"], "dispatcher", {"texts": names[:20], "dirty": sorted(dirty)[:20]})
                 log.info("%s: %s: %d text(s) approved after the editor's one round (no second reading; %d dirty)", self.p.slug, t["id"],
                          len(names), len(dirty))
-                self.store.add_result(t["id"], {"run_id": run_id, "status": "done", "commit": gitops.head(repo),
-                                                 "summary": f"{len(names)} text(s) approved by the dispatcher after editor round 1 (no second reading)"})
+                self.writer_done(t, repo, run_id, f"{len(names)} text(s) approved by the dispatcher after editor round 1 (no second reading)")
                 return True
             verdicts: dict[str, Any] = {}
             summaries: list[str] = []
@@ -4325,8 +4354,7 @@ class Cycle:
                 if gitops.dirty_tracked(repo):
                     gitops.git(repo, "commit", "-q", "-m", f"{t['id']}: editor approved {len(names)} text(s) (round {round_no})")
                 log.info("%s: %s: the editor approved %d text(s) in round %d", self.p.slug, t["id"], len(names), round_no)
-                self.store.add_result(t["id"], {"run_id": run_id, "status": "done", "summary": f"editor approved {len(names)} text(s) in round {round_no}",
-                                                 "commit": gitops.head(repo)})
+                self.writer_done(t, repo, run_id, f"editor approved {len(names)} text(s) in round {round_no}")
                 return True
             if any(v not in ("approve", "revise") for v in got.values()) or (round_no >= rounds and not cfg["editor_once"]):
                 return to_po(f"the editor did not approve the writer's texts (round {round_no}): {', '.join(f'{n} {v}' for n, v in got.items())}"[:300],
