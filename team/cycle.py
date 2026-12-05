@@ -4123,6 +4123,8 @@ class Cycle:
                         + ". Nothing was merged. Give this change to the writer (role writer, the same texts), keep only the "
                         "non-text part of this task, or close it."))
                     return True
+        if wcfg is None and self.p.guards_cfg.get("checker_regress"):
+            self.checker_regress(t, repo, role)
         if self.p.repo_mode == "pr":
             return self.release_as_pull_request(t, repo, res)
         if self.review_first(t, repo):
@@ -4386,6 +4388,38 @@ class Cycle:
                 return back(err)
             edited = bool(cfg["editor_once"])
         return False
+
+    def checker_regress(self, t: dict[str, Any], repo: Path, role: str) -> list[str]:
+        """`cycle.guards.checker_regress` (05.12, Hit the Line T-0497: a stricter scripts/review_check.py was merged and a
+        published retro stopped passing it — the site hid it, nobody was told): when the branch changes a repository file
+        that `writer.check_cmd` names, the command runs from the branch over every approved text; the ones that no longer
+        pass are named to the PO before the merge (the merge goes on: the checker may be right). Returns those texts."""
+        import shlex
+        wall = writer_mod.settings(self.p)
+        cmd = str((wall or {}).get("check_cmd") or "")
+        if not cmd:
+            return []
+        try:
+            words = shlex.split(cmd.replace("{draft}", "DRAFT"))
+        except ValueError:
+            words = cmd.split()
+        files = set(gitops.changed_files(repo, self.p.repo_branch))
+        named = [w for w in words if w in files]
+        if not named:
+            return []
+        texts = [f for f in sorted(gitops.git(repo, "ls-files").splitlines()) if f in set(writer_mod.texts([f], wall["check"]))
+                 and f.endswith(".md") and (repo / f).is_file() and writer_mod.is_approved((repo / f).read_text(encoding="utf-8"))]
+        bad = self.writer_check(t, repo, texts, cmd) if texts else {}
+        self.store.event("writer.checker_changed", t["id"], "dispatcher", {"role": role, "files": named, "approved": len(texts),
+                                                                          "fail_now": sorted(bad)[:40]})
+        if bad:
+            self.store.ask(from_="dispatcher", to="po", question=(
+                f"Task {t['id']} ({role}) changes the texts' check ({', '.join(named)}); with it {len(bad)} of {len(texts)} approved "
+                f"text(s) no longer pass and will leave the site after this merge: "
+                + "; ".join(f"{n} — {o[:160]}" for n, o in list(bad.items())[:15])
+                + ". Give the writer a task to bring them to the new check, or relax the check."))
+            log.warning("%s: %s changes the texts' check: %d approved text(s) fail it now", self.p.slug, t["id"], len(bad))
+        return sorted(bad)
 
     def writer_check(self, t: dict[str, Any], repo: Path, names: list[str], cmd: str) -> dict[str, str]:
         """`writer.check_cmd` over every changed text: {text: what the check printed} for each that failed — a non-zero exit
