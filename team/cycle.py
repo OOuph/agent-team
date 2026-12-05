@@ -4105,6 +4105,24 @@ class Cycle:
             return True
         if wcfg is not None and not self.writer_gate(t, repo, branch, run_id, wcfg, port):
             return True                                 # the editor sent it to the PO, or the writer stepped outside its files
+        if wcfg is None and self.p.guards_cfg.get("texts_are_writers"):
+            # 05.12 (Hit the Line, T-0544: a developer edited 10 live articles in docs/reviews/drafts directly — no fact-check,
+            # the reports' hash no longer matched and the site hid all ten): the texts the writer gate checks change only
+            # through the writer, the mirror of «the writer may not touch code»
+            wall = writer_mod.settings(self.p)
+            if wall is not None and wall.get("factcheck"):
+                touched = [f for f in writer_mod.texts(gitops.changed_files(repo, self.p.repo_branch), wall["check"])
+                           if not factcheck_mod.is_report(f)]
+                if touched:
+                    note = f"a {role} changed the writer's texts: {', '.join(touched[:5])} (nothing merged)"
+                    self.store.event("writer.texts_by_other_role", t["id"], "dispatcher", {"role": role, "files": touched[:20]})
+                    self.store.transition(t["id"], "blocked", "dispatcher", note[:300], force=True, assignee_run=None)
+                    self.store.ask(from_="dispatcher", to="po", task_id=t["id"], blocks=[t["id"]], question=(
+                        f"Task {t['id']} ({role}) changed texts that only the writer changes — they go through the fact-check and "
+                        f"the editor, and the site hides a text whose check no longer matches: " + ", ".join(touched[:20])
+                        + ". Nothing was merged. Give this change to the writer (role writer, the same texts), keep only the "
+                        "non-text part of this task, or close it."))
+                    return True
         if self.p.repo_mode == "pr":
             return self.release_as_pull_request(t, repo, res)
         if self.review_first(t, repo):

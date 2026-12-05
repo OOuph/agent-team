@@ -7,6 +7,7 @@ the PR, a human merges.
 
 ## 2026-12-04
 
+- `cycle.guards.texts_are_writers`: a branch of a role other than the writer that changes the writer's fact-checked texts (`writer.check`) is not merged; the task goes to the PO with «a text change is the writer's task» (event `writer.texts_by_other_role`) (05.12, Hit the Line T-0544: a developer edited 10 live articles, the site hid them).
 - Fact-check: changed texts beyond `CHECK_MAX` are not approved and the PO gets their list (`writer.factcheck_over_limit`) (05.12, Hit the Line T-0457: 14 of 34 merged with no report, hidden by the site, untold).
 - Writer gate: the closing result keeps the writer's own report (list, counts, voices; revision notes added) with the dispatcher's line appended instead of replacing it (05.12, Hit the Line T-0456: the reviewer failed the task 4 times on the missing report).
 - Writer gate: a draft whose earlier approval this run removed and that did not get a new one is named to the PO (`writer.unapproved_left`) (05.12, Hit the Line: 11 clean articles vanished from the site).
