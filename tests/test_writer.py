@@ -232,3 +232,24 @@ def test_a_draft_that_lost_its_approval_and_got_none_back_is_named_to_the_po(tmp
     _run(st, p, r)
     ev = _events(p, "writer.unapproved_left")
     assert ev and ev[0]["detail"]["texts"] == ["content/matches/12.md"]
+
+
+def test_a_stricter_checker_names_the_approved_texts_it_would_hide(tmp_path: Path):
+    """Hit the Line 05.12, T-0497: a stricter scripts/review_check.py was merged; a published retro stopped passing and vanished."""
+    extra = WRITER + "  check_cmd: 'python3 scripts/chk.py {draft}'\n"
+    st = _settings(tmp_path, {"cycle": {**SLOTS["cycle"], "guards": {"checker_regress": True}}})
+    p = _product(st, extra=extra)
+    _commit(p.repo_dir, "scripts/chk.py", "import sys\nsys.exit(0)\n", "lenient check")
+    _commit(p.repo_dir, "content/matches/12.md", "---\ntitle: Match 12\napproved: true\n---\nCarlos won.\n", "a published text")
+    s = Store(p.dir)
+    t = s.create_task(title="stricter check", type_="defect", problem="p", scope="scripts/", acceptance=["x"], goal="G1",
+                      created_by="po", role="developer", state="ready")
+    s.close()
+    r = LaneRunner()
+    r.work["developer"] = lambda cwd, n: _commit(cwd, "scripts/chk.py",
+                                                 "import sys\nsys.exit(1 if 'Carlos' in open(sys.argv[1]).read() else 0)\n", "stricter")
+    r.answers["developer"] = dict(DONE)
+    _run(st, p, r)
+    ev = _events(p, "writer.checker_changed")
+    assert ev and ev[0]["detail"]["fail_now"] == ["content/matches/12.md"] and ev[0]["detail"]["files"] == ["scripts/chk.py"]
+    assert "scripts/chk.py" in _main_files(p)                       # the merge went on: the checker may be right

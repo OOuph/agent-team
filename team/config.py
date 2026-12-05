@@ -199,6 +199,8 @@ GUARDS_DEFAULTS: dict[str, Any] = {
                                   # its friction kind matched a result from before the rollback; the PO was asked to split again)
     "crash_release": False,       # true = a task whose lane raised an exception goes back to `ready` (after CRASHES_MAX times: to
                                   # the PO with a question) instead of staying `in_progress` with a run id nobody holds (27.11)
+    "checker_regress": False,     # 05.12 (Hit the Line T-0497): a branch that changes the script `writer.check_cmd` names runs it
+                                  # over every approved text before the merge; the ones that fail now are named to the PO
     "texts_are_writers": False,   # 05.12 (Hit the Line T-0544): a branch of another role that changes the writer's fact-checked
                                   # texts is not merged; the task goes to the PO («a text change is the writer's task»)
     "drop_checkouts": False,      # 04.12 (the disk at 100 %: ~60 GB of play-test and suite checkouts of one day, kept 24 h): the
@@ -712,7 +714,7 @@ class Product:
             for k, v in src.items():
                 if k not in out:
                     continue
-                if k in ("loop", "cost", "crash_release", "idle_reasons", "budget_halt", "no_name_kill", "reap_orphans", "tester_load_only", "end_run_tree", "stop_drains", "stuck_progress_aware", "auth_stop", "stall_signal", "inconclusive_signal", "parity_signal", "pending_edits", "plan_stop_drains", "drop_checkouts", "texts_are_writers"):
+                if k in ("loop", "cost", "crash_release", "idle_reasons", "budget_halt", "no_name_kill", "reap_orphans", "tester_load_only", "end_run_tree", "stop_drains", "stuck_progress_aware", "auth_stop", "stall_signal", "inconclusive_signal", "parity_signal", "pending_edits", "plan_stop_drains", "drop_checkouts", "texts_are_writers", "checker_regress"):
                     if isinstance(v, bool):
                         out[k] = v
                     else:
