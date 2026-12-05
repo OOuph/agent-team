@@ -189,3 +189,15 @@ def test_the_products_check_runs_again_on_what_the_fact_fix_changed(tmp_path: Pa
     assert ev and ev[0]["detail"]["dirty"] == ["docs/reviews/drafts/nor-wre.md"]
     merged = gitops.git(p.repo_dir, "show", "main:docs/reviews/drafts/nor-wre.md")
     assert "approved: true" not in merged
+
+
+def test_texts_over_the_fact_check_limit_are_not_approved_and_named_to_the_po(tmp_path: Path, monkeypatch):
+    """Hit the Line 05.12, T-0457: 34 changed texts, 20 checked; 14 merged without a report and hidden by the site, untold."""
+    monkeypatch.setattr(factcheck, "CHECK_MAX", 3)
+    st, p, tid, r, stems = _many(tmp_path, 5, "none", FCP)
+    _run(st, p, r)
+    ev = _events(p, "writer.factcheck_over_limit")
+    assert ev and ev[0]["detail"]["unchecked"] == [f"docs/reviews/drafts/{s}.md" for s in stems[3:]]
+    for s in stems[3:]:
+        assert "approved: true" not in gitops.git(p.repo_dir, "show", f"main:docs/reviews/drafts/{s}.md")
+    assert "approved: true" in gitops.git(p.repo_dir, "show", f"main:docs/reviews/drafts/{stems[0]}.md")

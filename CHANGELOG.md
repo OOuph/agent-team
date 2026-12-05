@@ -7,6 +7,7 @@ the PR, a human merges.
 
 ## 2026-12-04
 
+- Fact-check: changed texts beyond `CHECK_MAX` are not approved and the PO gets their list (`writer.factcheck_over_limit`) (05.12, Hit the Line T-0457: 14 of 34 merged with no report, hidden by the site, untold).
 - `crash_release`: the lease of a run of another cycle this product has started (the `cycles` table) is a dead run's and is removed before the seats start (event `task.lease_dead`) (04.12, ai-battles: cycle 1920 died on a full disk, five tasks were held 2 h by its leases).
 - Review of a private-repo site: the screenshots and the local site build go into the reviewer's read-only checkout (write permission on that folder is given first) — they raised PermissionError and crashed the review; a review lane now frees its checkouts whatever happens (04.12, Hit the Line: 8 crashed reviews, 35 GB left).
 - `writer.check_cmd` runs again on the drafts the fact fix changed; a failing one goes out unapproved with a PO question (`writer.check_after_factfix`) (04.12, Hit the Line T-0456: the fix made two drafts 1395 and 1380 characters, they were approved and hidden).

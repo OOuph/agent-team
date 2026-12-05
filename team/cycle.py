@@ -4214,7 +4214,21 @@ class Cycle:
                         return back(err)
                     continue
             if cfg.get("factcheck"):
-                fc_names = [f for f in writer_mod.texts(files, cfg["check"]) if (repo / f).is_file() and f not in dirty][: factcheck_mod.CHECK_MAX]
+                fc_all = [f for f in writer_mod.texts(files, cfg["check"]) if (repo / f).is_file() and f not in dirty]
+                fc_names = fc_all[: factcheck_mod.CHECK_MAX]
+                over = [f for f in fc_all[factcheck_mod.CHECK_MAX:] if f not in dirty]
+                if over:
+                    # 05.12 (Hit the Line, T-0457: 34 changed texts, the fact-check read 20; 14 went out with no report and the
+                    # site hid them, nobody told): the rest is not approved here and the PO gets its list
+                    dirty |= set(over)
+                    q = self.store.ask(from_="dispatcher", to="po", question=(
+                        f"Task {t['id']}: the writer changed {len(fc_all)} texts; the fact-check reads {factcheck_mod.CHECK_MAX} per run, "
+                        f"so {len(over)} were not checked and the site will not show them: " + ", ".join(over[:30])
+                        + ". Give the writer a task for these texts (at most {factcheck_mod.CHECK_MAX} per task)."))
+                    self.store.event("writer.factcheck_over_limit", t["id"], "dispatcher", {"unchecked": over[:40], "changed": len(fc_all),
+                                                                                           "question": q.get("id") if isinstance(q, dict) else q})
+                    log.warning("%s: %s: %d of %d changed texts over the fact-check limit — not approved, told to the PO", self.p.slug, t["id"],
+                                len(over), len(fc_all))
                 before = {n: (repo / n).read_bytes() for n in fc_names}
                 bad = self.factcheck_texts(t, repo, fc_names, cfg["factcheck"], run_id, round_no)
                 if bad is None:
