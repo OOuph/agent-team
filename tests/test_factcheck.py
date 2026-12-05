@@ -201,3 +201,24 @@ def test_texts_over_the_fact_check_limit_are_not_approved_and_named_to_the_po(tm
     for s in stems[3:]:
         assert "approved: true" not in gitops.git(p.repo_dir, "show", f"main:docs/reviews/drafts/{s}.md")
     assert "approved: true" in gitops.git(p.repo_dir, "show", f"main:docs/reviews/drafts/{stems[0]}.md")
+
+
+def test_a_developer_branch_that_changes_the_writers_texts_is_not_merged(tmp_path: Path):
+    """Hit the Line 05.12, T-0544: a developer edited 10 live articles directly; no fact-check, the site hid all ten."""
+    from test_writer import SLOTS, Store, _commit as _c, _product, _settings
+    st = _settings(tmp_path, {"cycle": {**SLOTS["cycle"], "guards": {"texts_are_writers": True}}})
+    p = _product(st, extra=FC)
+    _c(p.repo_dir, "docs/reviews/drafts/nor-wre.md", DRAFT, "a live article")
+    s = Store(p.dir)
+    t = s.create_task(title="replace causal phrases", type_="defect", problem="p", scope="docs/reviews/drafts/", acceptance=["x"],
+                      goal="G1", created_by="po", role="developer", state="ready")
+    s.close()
+    from test_parallel_lanes import DONE, LaneRunner, _state
+    r = LaneRunner()
+    r.work["developer"] = lambda cwd, n: _c(cwd, "docs/reviews/drafts/nor-wre.md", DRAFT.replace("They press", "They pressed"), "dev edit")
+    r.answers["developer"] = dict(DONE)
+    _run(st, p, r)
+    assert _state(p, t["id"])["state"] == "blocked"
+    ev = _events(p, "writer.texts_by_other_role")
+    assert ev and ev[0]["detail"]["files"] == ["docs/reviews/drafts/nor-wre.md"]
+    assert "They pressed" not in gitops.git(p.repo_dir, "show", "main:docs/reviews/drafts/nor-wre.md")
