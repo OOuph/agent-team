@@ -210,3 +210,25 @@ def test_editor_once_a_draft_failing_the_check_after_the_revision_goes_out_unapp
     assert _events(p, "writer.check_partial")
     merged = gitops.git(p.repo_dir, "show", "main:content/matches/12.md")
     assert "approved: true" not in merged
+
+
+def test_the_closing_result_keeps_the_writers_report_and_adds_the_dispatchers_line(tmp_path: Path):
+    """Hit the Line 05.12, T-0456: «N text(s) approved by the dispatcher…» replaced the writer's report (list, counts, voices)."""
+    st, p, tid, r = _setup(tmp_path, extra=ONCE)
+    r.answers["writer"] = {**DONE, "summary": "WRITER-REPORT: 1 rewritten — content/matches/12.md (voice A)"}
+    r.answers["editor"] = _review("revise", issues=["Lead with the decisive set."])
+    _run(st, p, r)
+    last = _state(p, tid)["results"][-1]
+    assert "WRITER-REPORT" in last["summary"] and "approved by the dispatcher after editor round 1" in last["summary"]
+
+
+def test_a_draft_that_lost_its_approval_and_got_none_back_is_named_to_the_po(tmp_path: Path):
+    """Hit the Line 05.12: 11 clean articles lost `approved: true` in a rerun and vanished from the site."""
+    st, p, tid, r = _setup(tmp_path, extra=ONCE)
+    _commit(p.repo_dir, "content/matches/12.md", "---\ntitle: Match 12\napproved: true\n---\nold\n", "approved before")
+    r.work["writer"] = lambda cwd, n: _commit(cwd, "content/matches/12.md",
+                                              "---\ntitle: Match 12\napproved: true\n---\nnew" + (" TOO-SHORT" if n == 2 else "") + "\n", f"T: rewrite {n}")
+    r.answers["editor"] = _review("revise", issues=["Shorter."])
+    _run(st, p, r)
+    ev = _events(p, "writer.unapproved_left")
+    assert ev and ev[0]["detail"]["texts"] == ["content/matches/12.md"]
