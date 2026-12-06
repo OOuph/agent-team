@@ -253,3 +253,13 @@ def test_a_stricter_checker_names_the_approved_texts_it_would_hide(tmp_path: Pat
     ev = _events(p, "writer.checker_changed")
     assert ev and ev[0]["detail"]["fail_now"] == ["content/matches/12.md"] and ev[0]["detail"]["files"] == ["scripts/chk.py"]
     assert "scripts/chk.py" in _main_files(p)                       # the merge went on: the checker may be right
+
+
+def test_the_writer_is_told_to_report_done_and_leave_the_editor_to_the_dispatcher(tmp_path: Path):
+    """Hit the Line 06.12, T-0577: «the texts are ready, but 7 drafts need the editor's reading» — the writer stopped with a
+    question; the editor runs only after `done`, over every text of the branch."""
+    st, p, tid, r = _setup(tmp_path)
+    r.answers["editor"] = _review("approve")
+    _run(st, p, r)
+    prompt = r.prompts["writer"][0]
+    assert "REPORT `done`" in prompt and "EVERY text this task's branch changes" in prompt

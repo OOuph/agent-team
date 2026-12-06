@@ -248,7 +248,10 @@ def prompt_block(product: Product, repo: Path, cfg: dict[str, Any], editor_issue
     parts = ["\n\n# YOU ARE THE WRITER\nYou write and rewrite the product's texts from the data the task gives you. You change "
              f"only text files matching {', '.join(cfg['texts'])}; code, tests, templates and data files are not yours — a change "
              "they need goes into `proposals`. Commit on the task branch as the task says; the editor reads your texts before "
-             "anyone merges them."]
+             "anyone merges them.\n\nWHEN YOUR TEXTS ARE READY, REPORT `done` — also when this run changed nothing new. The dispatcher "
+             "then runs the product's check, the fact-check and the editor over EVERY text this task's branch changes against the "
+             "main branch, those of earlier runs of this task without `approved: true` included. You never run or wait for the "
+             "editor yourself: do not return `partial` or a question to get an editor's reading (06.12, T-0577)."]
     parts.append("\n\n# WRITER GUIDE (" + (str(cfg.get("guide")) or "none") + ")\n" + (guide or "(no guide in the repository yet)"))
     parts.append("\n\n# GLOSSARY (" + (str(cfg.get("glossary")) or "none") + ")\n" + (gloss or "(no glossary in the repository yet)"))
     parts.append("\n\n# LESSONS FROM THE EDITOR (every text must respect these)\n"
