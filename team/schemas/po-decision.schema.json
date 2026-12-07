@@ -435,9 +435,21 @@
       "maxLength": 300
      },
      "replaced_by": {
-      "type": "string",
-      "maxLength": 140,
-      "description": "when the task is closed because another replaces it: that task's id, or the exact title of a task this answer creates. Tasks that depend on the closed one then wait for the replacement"
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 140
+       },
+       {
+        "type": "array",
+        "maxItems": 8,
+        "items": {
+         "type": "string",
+         "maxLength": 140
+        }
+       }
+      ],
+      "description": "when the task is closed because another replaces it: that task's id, or the exact title of a task this answer creates. Tasks that depend on the closed one then wait for the replacement; L-04: a list when several tasks replace it — tasks that waited for the closed one then wait for all of them"
      }
     }
    },

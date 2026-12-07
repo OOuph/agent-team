@@ -2694,7 +2694,8 @@ class Cycle:
             t = self.store.task(str(c.get("task_id")))
             if t and t.get("state") in CLOSABLE_BY_PO and not self.is_held(t):
                 self.store.transition(t["id"], "rejected", "po", f"closed by PO: {c.get('reason', '')[:300]}", force=True)
-                closed_now[t["id"]] = str(c.get("replaced_by") or "").strip()
+                rep = c.get("replaced_by")
+                closed_now[t["id"]] = [str(x).strip() for x in rep if str(x).strip()] if isinstance(rep, list) else str(rep or "").strip()
         for note in self.apply_task_returns(res.get("return_tasks") or []):
             log.info("%s: PO return_tasks: %s", self.p.slug, note)
         skipped, held = [], []
@@ -3255,11 +3256,12 @@ class Cycle:
         notes: list[str] = []
         by_title = {_norm_title(t.get("title")): t["id"] for t, _ in created}
         for cid, rep in closed.items():               # the replacement of each closed task: an id, or a title of this answer
-            rid = by_title.get(_norm_title(rep)) or (rep if rep and self.store.task(rep) else "")
-            if rid and rid != cid:
+            reps = rep if isinstance(rep, list) else [rep]           # L-04: several tasks may replace it
+            rids = [r for r in (by_title.get(_norm_title(x)) or (x if x and self.store.task(x) else "") for x in reps) if r and r != cid]
+            if rids:
                 c = self.store.task(cid)
                 if c:
-                    c["replaced_by"] = rid
+                    c["replaced_by"] = rids if len(rids) > 1 else rids[0]
                     self.store.save_task(c)
 
         def settle(t: dict[str, Any], deps: list[str]) -> None:
@@ -3270,11 +3272,12 @@ class Cycle:
                 if d is not None and d.get("state") != "rejected":
                     out.append(dep)
                     continue
-                r = resolve_dependency(self.store, dep) if d is not None else None
-                if r is not None and r.get("state") != "rejected" and r["id"] != t["id"]:
-                    out.append(r["id"])
-                    self.store.event("task.dependency_moved", t["id"], "dispatcher", {"from": dep, "to": r["id"]})
-                    notes.append(f"{t['id']} «{t['title'][:50]}»: зависимость с закрытой {dep} переведена на {r['id']}")
+                every = resolve_all(self.store, dep) if d is not None else [None]
+                live = [r for r in every if r is not None and r.get("state") != "rejected" and r["id"] != t["id"]]
+                if live and len(live) == len(every):          # L-04: moved to every replacement
+                    out.extend(r["id"] for r in live)
+                    self.store.event("task.dependency_moved", t["id"], "dispatcher", {"from": dep, "to": [r["id"] for r in live]})
+                    notes.append(f"{t['id']} «{t['title'][:50]}»: зависимость с закрытой {dep} переведена на {', '.join(r['id'] for r in live)}")
                 else:
                     self.store.event("task.dependency_dropped", t["id"], "dispatcher", {"dep": dep, "why": "rejected" if d else "no such task"})
                     notes.append(f"{t['id']} «{t['title'][:50]}»: зависимость на {dep} снята ({'задача закрыта без замены' if d else 'такой задачи нет'})")
@@ -3329,6 +3332,13 @@ class Cycle:
                 "detail": (f"{t['id']} ({_short_text(t.get('title'), 80)}) {what}. If {gate} was split into several tasks, "
                            f"list all of them: `team task {self.p.slug} sched --id {t['id']} --after-accepted {fix}` "
                            f"(none clears the gate).")})
+            if not to:
+                # L-04 (new version; ai-battles T-0450, a P0 that waited from the morning of 04.12 for a closed gate): a dead
+                # gate is put to the PO as a question, not left to wait in silence
+                self.store.ask(from_="dispatcher", to="po", task_id=None, question=(
+                    f"Task {t['id']} ({_short_text(t.get('title'), 80)}) waits (after_accepted) for {gate}, which was closed with nothing "
+                    f"in its place: it can never start. Say what it waits for now — the task(s) that carry {gate}'s work — or that it waits "
+                    f"for nothing."))
         return True
 
     def normalize_roles(self) -> None:
@@ -6392,15 +6402,38 @@ SUPPORT_STARTED = ("claimed", "in_progress", "released", "review", "accepted", "
 REPLACED_HOPS = 5                          # how far `replaced_by` is followed from a rejected dependency
 
 
+def replacements(d: dict[str, Any] | None) -> list[str]:
+    """L-04 (new version): the ids in a task's `replaced_by` — one id or a list (a task split into several)."""
+    rep = (d or {}).get("replaced_by")
+    if isinstance(rep, list):
+        return [str(x) for x in rep if str(x).strip()]
+    return [str(rep)] if rep and str(rep).strip() else []
+
+
+def resolve_all(store: Any, dep: str, hops: int = REPLACED_HOPS) -> list[dict[str, Any] | None]:
+    """L-04: every task a dependency really waits for — the task itself, or all of its replacements when it was rejected
+    with `replaced_by` (followed up to `hops` times). None in the list = an id that does not exist."""
+    d = store.task(str(dep))
+    reps = replacements(d) if d and d.get("state") == "rejected" else []
+    if not reps or hops <= 0:
+        return [d]
+    out: list[dict[str, Any] | None] = []
+    for r in reps:
+        out.extend(resolve_all(store, r, hops - 1))
+    return out
+
+
 def resolve_dependency(store: Any, dep: str) -> dict[str, Any] | None:
     """The task a dependency really waits for: the task itself, or — when it was rejected with `replaced_by` — its
-    replacement, followed up to REPLACED_HOPS times. None when the id does not exist."""
-    d = store.task(str(dep))
-    for _ in range(REPLACED_HOPS):
-        if not d or d.get("state") != "rejected" or not d.get("replaced_by"):
-            break
-        d = store.task(str(d["replaced_by"]))
-    return d
+    replacement (the first unfinished one of several, else the first). None when the id does not exist."""
+    every = resolve_all(store, dep)
+    if any(x is None for x in every):
+        return None
+    dead = [x for x in every if x.get("state") == "rejected"]
+    if dead:
+        return dead[0]
+    left = [x for x in every if x.get("state") not in DEPENDENCY_DONE]
+    return (left or every)[0]
 
 
 def leads_back(store: Any, start: str, target: str, depth: int = DEPENDENCY_CIRCLE_DEPTH) -> bool:
@@ -6475,16 +6508,16 @@ def unmet_dependencies(store: Any, t: dict[str, Any], merged_ok: Any = None) -> 
     dependency that is merged and waits for its review counts as finished, too."""
     out = []
     for dep in t.get("depends_on") or []:
-        d = resolve_dependency(store, str(dep))
-        res = (d.get("results") or []) if d else []
-        done = bool(d) and (d.get("state") in DEPENDENCY_DONE or (merged_ok is not None and merged_ok(d)))
-        if not done or not (proven(d) or (res and not is_stub_result(str(res[-1].get("summary") or "")))):
-            out.append(str(dep))
+        for d in resolve_all(store, str(dep)):             # L-04: met only when every replacement is
+            res = (d.get("results") or []) if d else []
+            done = bool(d) and (d.get("state") in DEPENDENCY_DONE or (merged_ok is not None and merged_ok(d)))
+            if not done or not (proven(d) or (res and not is_stub_result(str(res[-1].get("summary") or "")))):
+                out.append(str(dep))
+                break
     for dep in t.get("after_accepted") or []:
         # `team task <p> sched --after-accepted` (02.12, ai-battles T-1129): wait for these tasks to be accepted, whatever
         # `cycle.dependencies.at_merge` says — «merged» is not enough here
-        d = resolve_dependency(store, str(dep))
-        if not d or d.get("state") not in DEPENDENCY_DONE:
+        if any(not d or d.get("state") not in DEPENDENCY_DONE for d in resolve_all(store, str(dep))):
             out.append(f"{dep} (accepted)")
     return out
 
