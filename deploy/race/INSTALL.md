@@ -73,7 +73,13 @@ owner looks at the stories (the race: accepted without edits, owner 07.12) and s
 ```
 
 From here no person takes part. Then put the race settings of the product over what the onboarding wrote:
-`deploy/race/product.race.yaml` → merge its keys into `products/<slug>/product.yaml` (keep `slug`, `name`, VISION).
+
+```bash
+.venv/bin/python deploy/race/apply_product.py <slug>
+```
+
+(merges `deploy/race/product.race.yaml` into `products/<slug>/product.yaml`, keeps `slug`, `name` and the onboarding's state;
+the old file stays as `product.yaml.before-race`). Check: `.venv/bin/team status <slug>` names the product and its cadence.
 
 ## 5. The schedule
 

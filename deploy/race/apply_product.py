@@ -1,0 +1,49 @@
+"""Put the race settings of a product over what the onboarding wrote (deploy/race/INSTALL.md, step 4).
+
+    .venv/bin/python deploy/race/apply_product.py <slug> [--name "<name>"]
+
+Merges deploy/race/product.race.yaml into products/<slug>/product.yaml: a key of the race file replaces the same key, a
+mapping is merged key by key; `slug`, `name`, `onboarding`, `stack` and the onboarding's `stage` stay as they are; the
+placeholders <slug>/<name> are filled. A copy of the old file is kept as product.yaml.before-race.
+"""
+from __future__ import annotations
+
+import argparse
+import shutil
+import sys
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+KEEP = ("slug", "name", "onboarding", "stack")
+
+
+def merge(base: dict, over: dict) -> dict:
+    out = dict(base)
+    for k, v in over.items():
+        out[k] = merge(base[k], v) if isinstance(v, dict) and isinstance(base.get(k), dict) else v
+    return out
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("slug")
+    ap.add_argument("--name")
+    a = ap.parse_args(argv)
+    path = ROOT / "products" / a.slug / "product.yaml"
+    if not path.exists():
+        sys.exit(f"{path}: no product — run the onboarding first")
+    cur = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    text = (ROOT / "deploy" / "race" / "product.race.yaml").read_text(encoding="utf-8")
+    text = text.replace("<slug>", a.slug).replace("<name>", a.name or str(cur.get("name") or a.slug))
+    race = yaml.safe_load(text) or {}
+    out = merge(cur, {k: v for k, v in race.items() if k not in KEEP})
+    shutil.copy2(path, path.with_name("product.yaml.before-race"))
+    path.write_text(yaml.safe_dump(out, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    print(f"{path}: race settings applied (old file: product.yaml.before-race)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
