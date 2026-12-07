@@ -60,3 +60,9 @@ def test_more_met_criteria_with_evidence_is_progress_without_a_commit():
 def test_a_question_of_the_role_is_no_failure_and_an_old_partial_still_counts():
     assert not rules.is_failure({"status": "needs_context"})
     assert rules.is_failure({"status": "partial", "summary": "half"})          # nothing to read progress from: by its status
+
+
+def test_an_old_result_tells_progress_by_its_commit_fields():
+    assert rules.progress({"status": "partial", "commit": "abc", "no_new_commit": True}) is False
+    assert rules.progress({"status": "partial", "commit": "abc"}) is True
+    assert rules.progress({"status": "partial", "commit": "abc", "wip_commit": "w"}) is None

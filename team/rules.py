@@ -70,6 +70,14 @@ def progress(r: dict[str, Any], prev: dict[str, Any] | None = None) -> bool | No
     before, after = r.get("head_before"), r.get("head_after")
     if before and after:
         return before != after and not r.get("wip")
+    # a result written before 07.12 (the journal player): `no_new_commit` — the run left the branch where it found it;
+    # a `wip_commit` hides whether the role committed anything itself; a bare `commit` — the branch moved
+    if r.get("no_new_commit"):
+        return False
+    if r.get("wip_commit"):
+        return None
+    if r.get("commit") and str(r.get("status")) in ("partial", "blocked"):
+        return True
     return None
 
 
