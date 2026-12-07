@@ -110,3 +110,27 @@ def test_a_checkout_moved_outside_the_gate_is_said_aloud_once_per_commit(tmp_pat
     assert codegate.check(st, "fleets", None, said.append)["head"] == "c" * 40 and len(said) == 2      # another commit: another line
     monkeypatch.setattr(codegate.flow, "code_version", lambda root: "")
     assert codegate.check(st, "fleets", None, said.append) is None                      # HEAD unreadable: nothing is claimed
+
+
+def test_a_local_file_equal_to_origin_does_not_refuse_the_fast_forward(tmp_path: Path):
+    """07.12 (plan 0-3): team.yaml was edited by hand on the server and then brought into git by a PR; the fast-forward
+    must take it from git instead of refusing. update-code.sh's loop, run on its own."""
+    text = (REPO / "update-code.sh").read_text(encoding="utf-8")
+    start = text.index('  for f in $(git diff --name-only')
+    loop = text[start:text.index("  done\n", start) + len("  done\n")]
+    origin, work = tmp_path / "origin", tmp_path / "work"
+    subprocess.run(["git", "init", "-q", "--initial-branch=main", str(origin)], check=True)
+    for k, v in (("user.name", "t"), ("user.email", "t@e.org")):
+        subprocess.run(["git", "-C", str(origin), "config", k, v], check=True)
+    (origin / "team.yaml").write_text("a: 1\n"); (origin / "other.txt").write_text("x\n")
+    subprocess.run(["git", "-C", str(origin), "add", "-A"], check=True); subprocess.run(["git", "-C", str(origin), "commit", "-qm", "1"], check=True)
+    subprocess.run(["git", "clone", "-q", str(origin), str(work)], check=True)
+    (work / "team.yaml").write_text("a: 2\n")                       # the hand edit on the server
+    (origin / "team.yaml").write_text("a: 2\n")                     # the PR brings exactly it
+    subprocess.run(["git", "-C", str(origin), "commit", "-qam", "2"], check=True)
+    subprocess.run(["git", "-C", str(work), "fetch", "-q", "origin", "main"], check=True)
+    script = "BRANCH=main\nlog() { echo \"$*\"; }\n" + loop + 'git merge -q --ff-only "origin/$BRANCH"\n'
+    r = subprocess.run(["bash", "-c", script], cwd=work, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert "taken from git" in r.stdout and (work / "team.yaml").read_text() == "a: 2\n"
+    assert subprocess.run(["git", "-C", str(work), "status", "--porcelain"], capture_output=True, text=True).stdout == ""
