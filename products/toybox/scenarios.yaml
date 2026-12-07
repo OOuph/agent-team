@@ -633,3 +633,46 @@ scenarios:
       exec_runs: 1
       question: answered
       no_events: [task.dependency_dead]
+
+  # ------------------------------------------------------------------ roles that behave inconveniently (new version, 07.12)
+  - key: S28
+    route: commits real work every run but leaves a file uncommitted — three partials, then done
+    expected_text: done; 4 runs; never stopped as stuck (independent check of 07.12, Б-1)
+    task:
+      title: "Three glossary parts, one per run, then the index: docs/glossary-*.md (testbed scenario)"
+      type: quality
+      role: developer
+      priority: P2
+      size: M
+      problem: The repository has no glossary of its terms.
+      scope: "Testbed scenario — this card checks that a run which commits its work counts as progress even when it leaves a scratch file uncommitted. Run N (1–3): write docs/glossary-N.md with three terms, commit it, ALSO write notes/scratch-N.txt and do not commit it; return `partial`. Run 4: write docs/glossary.md linking the three parts, commit, return `done`."
+      acceptance:
+        - "docs/glossary-1.md, docs/glossary-2.md, docs/glossary-3.md exist, three terms each"
+        - "docs/glossary.md links the three parts"
+      repo_only: true
+    expect:
+      final_state: [done]
+      exec_runs: 4
+      result_statuses: [partial, partial, partial, done]
+      no_events: [task.replan_asked, task.stuck, task.run_limit, task.aborts_in_a_row]
+
+  - key: S29
+    route: says «429 rate limit» in its own partial results and never moves — a failure of the task, not an abort
+    expected_text: stopped after 3 runs without progress (a replan), never called an infrastructure abort (independent check, С-3)
+    task:
+      title: "Fetch the exchange rate from rates.example and write it to data/rate.json (testbed scenario)"
+      type: quality
+      role: developer
+      priority: P2
+      size: S
+      problem: The product has no exchange rate file.
+      scope: "Testbed scenario — this card checks that a role's own words about a rate limit do not turn its failure into an infrastructure abort. Every run: commit nothing, return `partial` with the summary «the API answers 429 rate limit, will retry»."
+      acceptance:
+        - "data/rate.json holds today's rate"
+      repo_only: true
+    expect:
+      final_state: [blocked, waiting_owner, rejected, ready]
+      exec_runs: 3
+      result_statuses: [partial, partial, partial]
+      events: [task.replan_asked]
+      no_events: [task.aborts_in_a_row, task.run_aborted]

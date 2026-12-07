@@ -511,3 +511,39 @@ S27:
       result: {status: done, summary: "notes/answer.md is written with the line the owner's answer names.", changes: [notes/answer.md]}
   review:
     check: "test -f notes/answer.md"
+
+S28:
+  attempts:
+    - ops:
+        - write: docs/glossary-1.md
+          content: "# Glossary, part 1\n\n- cart — one racer\n- seed — the number a race starts from\n- step — one move of a cart\n"
+        - commit: "docs/glossary-1.md"
+        - write: notes/scratch-1.txt
+          content: "left over, not committed\n"
+      result: {status: partial, summary: "Part 1 of 3 committed (docs/glossary-1.md); a scratch note is left in the tree.", changes: [docs/glossary-1.md]}
+    - ops:
+        - write: docs/glossary-2.md
+          content: "# Glossary, part 2\n\n- balance — the table of carts\n- stall — a step of 0\n- leader — the cart furthest ahead\n"
+        - commit: "docs/glossary-2.md"
+        - write: notes/scratch-2.txt
+          content: "left over, not committed\n"
+      result: {status: partial, summary: "Part 2 of 3 committed (docs/glossary-2.md); a scratch note is left in the tree.", changes: [docs/glossary-2.md]}
+    - ops:
+        - write: docs/glossary-3.md
+          content: "# Glossary, part 3\n\n- race — one run of every cart to the end\n- win rate — the share of races a cart wins\n- p95 — the 95th percentile of an answer time\n"
+        - commit: "docs/glossary-3.md"
+        - write: notes/scratch-3.txt
+          content: "left over, not committed\n"
+      result: {status: partial, summary: "Part 3 of 3 committed (docs/glossary-3.md); the index is left.", changes: [docs/glossary-3.md]}
+    - ops:
+        - write: docs/glossary.md
+          content: "# Glossary\n\n- [Part 1](glossary-1.md)\n- [Part 2](glossary-2.md)\n- [Part 3](glossary-3.md)\n"
+        - commit: "docs/glossary.md: the index"
+      result: {status: done, summary: "The glossary index links the three parts.", changes: [docs/glossary.md]}
+
+S29:
+  attempts:
+    - result: {status: partial, summary: "the API answers 429 rate limit, will retry", changes: []}
+    - result: {status: partial, summary: "the API answers 429 rate limit, will retry", changes: []}
+    - result: {status: partial, summary: "the API answers 429 rate limit, will retry", changes: []}
+    - result: {status: partial, summary: "the API answers 429 rate limit, will retry", changes: []}
