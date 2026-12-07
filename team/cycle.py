@@ -4335,13 +4335,10 @@ class Cycle:
                     # 04.12 (Hit the Line, T-0454): one draft of eight held the seven clean ones. The dirty ones are merged with
                     # their `clean: false` report — the site's gate does not show them — and the PO gets their findings
                     dirty |= set(bad)
-                    q = self.store.ask(from_="dispatcher", to="po", question=(    # no task_id: a question bound to the task would block it
-                        f"Task {t['id']}: {len(bad)} of {len(fc_names)} texts still have fact errors after {cfg['factcheck']['rounds']} "
-                        f"fix(es) and go out unpublished (their reports say clean: false): "
-                        + "; ".join(f"{n} — {self._fc_last.get(n, '')[:240]}" for n in bad)
-                        + ". The clean ones go on. Give the writer a task for these drafts (the exact sentence to change), or close them."))
-                    self.store.event("writer.factcheck_partial", t["id"], "dispatcher", {"dirty": bad, "checked": len(fc_names),
-                                                                                         "question": q.get("id") if isinstance(q, dict) else q})
+                    # L-26 (new version): each dirty text goes back to the writer as a task of its own (was: a question to the PO)
+                    q = self.text_back_to_writer(t, list(bad), {n: f"fact errors after {cfg['factcheck']['rounds']} fix(es): {self._fc_last.get(n, '')[:400]}"
+                                                                for n in bad}, "the fact-check")
+                    self.store.event("writer.factcheck_partial", t["id"], "dispatcher", {"dirty": bad, "checked": len(fc_names), "tasks": q})
                     log.warning("%s: %s: %d of %d texts not clean — the task goes on without them (%s)", self.p.slug, t["id"], len(bad),
                                 len(fc_names), ", ".join(bad))
                 elif bad:
@@ -4358,12 +4355,9 @@ class Cycle:
                     chk2 = self.writer_check(t, repo, fixed, cfg["check_cmd"])
                     if chk2:
                         dirty |= set(chk2)
-                        q = self.store.ask(from_="dispatcher", to="po", question=(
-                            f"Task {t['id']}: {len(chk2)} text(s) fail the product's check after the fact fix changed them and go out "
-                            f"unapproved: " + "; ".join(f"{n} — {o[:240]}" for n, o in chk2.items())
-                            + ". The clean ones go on. Give the writer a task for these drafts, or close them."))
-                        self.store.event("writer.check_after_factfix", t["id"], "dispatcher", {"dirty": list(chk2)[:20],
-                                                                                              "question": q.get("id") if isinstance(q, dict) else q})
+                        q = self.text_back_to_writer(t, list(chk2), {n: f"fails the product's check after the fact fix: {o[:400]}" for n, o in chk2.items()},
+                                                     "the product's check")
+                        self.store.event("writer.check_after_factfix", t["id"], "dispatcher", {"dirty": list(chk2)[:20], "tasks": q})
             if not cfg["editor"]:
                 return True
             names = [f for f in writer_mod.texts(files, cfg["check"]) if (repo / f).is_file() and f not in dirty][: factcheck_mod.CHECK_MAX]
@@ -4413,6 +4407,17 @@ class Cycle:
             got = {n: str((verdicts.get(n) or {}).get("verdict") or "none") for n in names}
             self.store.event("writer.editor", t["id"], "editor", {"round": round_no, "verdicts": got, "summary": rr_summary[:300]})
             issues = [f"{n}: {i}" for n in names for i in ((verdicts.get(n) or {}).get("issues") or [])]
+            rejected = [n for n, v in got.items() if v not in ("approve", "revise")]
+            if rejected and len(rejected) < len(got):
+                # L-26 (new version; Hit the Line T-0455, T-0454): the editor's «reject» of some texts does not hold the others.
+                # The rejected ones are left out — merged without the approval mark, as a text the fact-check left dirty — and
+                # each goes back to the writer as a task of its own; the rest go on through this round
+                why = {n: "; ".join(str(i) for i in ((verdicts.get(n) or {}).get("issues") or []))[:600] or "rejected by the editor" for n in rejected}
+                self.text_back_to_writer(t, rejected, why, "the editor")
+                dirty |= set(rejected)
+                names = [n for n in names if n not in rejected]
+                got = {n: v for n, v in got.items() if n not in rejected}
+                issues = [x for x in issues if not any(x.startswith(f"{n}: ") for n in rejected)]
             if all(v == "approve" for v in got.values()):
                 for n in names:
                     p = repo / n
@@ -4435,6 +4440,24 @@ class Cycle:
                 return back(err)
             edited = bool(cfg["editor_once"])
         return False
+
+    def text_back_to_writer(self, t: dict[str, Any], names: list[str], why: dict[str, str], source: str) -> list[str]:
+        """L-26: each text that `source` (the editor, the fact-check) left out of the task's release becomes a task of its own
+        for the writer, ready, continuing this one. Returns the new ids."""
+        out = []
+        for n in names:
+            new = self.store.create_task(
+                title=f"Rework {n} ({source}) — {_short_text(t.get('title'), 60)}", type_=str(t.get("type") or "content"),
+                problem=f"{source.capitalize()} left this text out of {t['id']}: {why.get(n) or 'not approved'}", scope=n,
+                acceptance=[f"{n} is approved by the editor and passes the fact-check"], goal=str(t.get("goal") or ""),
+                created_by="dispatcher", role="writer", state="ready")
+            cur = self.store.task(new["id"]) or new
+            cur["continues"] = [t["id"]]
+            self.store.save_task(cur)
+            out.append(new["id"])
+        self.store.event("writer.texts_returned", t["id"], "dispatcher", {"source": source, "texts": names[:20], "tasks": out})
+        log.info("%s: %s: %d text(s) left out by %s, back to the writer as %s", self.p.slug, t["id"], len(names), source, ", ".join(out))
+        return out
 
     def checker_regress(self, t: dict[str, Any], repo: Path, role: str) -> list[str]:
         """`cycle.guards.checker_regress` (05.12, Hit the Line T-0497: a stricter scripts/review_check.py was merged and a

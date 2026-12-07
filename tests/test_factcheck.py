@@ -3,6 +3,8 @@ only facts are fixed, tone and structure stay). `writer.factcheck`: check → fi
 `rounds` fixes, the report next to the text, the PO when it does not come clean. FakeRunner only."""
 from __future__ import annotations
 
+import pytest
+
 import json
 from pathlib import Path
 
@@ -138,6 +140,7 @@ def _many(tmp_path: Path, n: int, dirty: str, extra: str):
     return st, p, tid, r, stems
 
 
+@pytest.mark.nv
 def test_one_dirty_draft_of_eight_does_not_hold_the_others(tmp_path: Path):
     """Hit the Line 04.12, T-0454: one draft of eight still wrong after the fixes blocked the task; two were never checked."""
     st, p, tid, r, stems = _many(tmp_path, 8, "d03", FCP)
@@ -152,9 +155,9 @@ def test_one_dirty_draft_of_eight_does_not_hold_the_others(tmp_path: Path):
     assert rep["clean"] is False                                                  # merged unclean: the site's gate hides it
     from team.store import Store
     s = Store(p.dir)
-    q = [x for x in s.questions(["open"]) if "d03.md" in x["question"]]
-    assert q and tid not in (q[0].get("blocks") or [])
+    back = [x for x in s.tasks() if x["id"] != tid and "d03.md" in str(x.get("scope"))]      # L-26: a task of its own for the writer
     s.close()
+    assert len(back) == 1 and back[0]["role"] == "writer" and tid in (back[0].get("continues") or []) and "fact errors" in back[0]["problem"]
 
 
 def test_without_partial_a_dirty_draft_still_goes_to_the_po(tmp_path: Path):
