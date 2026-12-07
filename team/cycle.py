@@ -4831,8 +4831,7 @@ class Cycle:
         starts locally (`review_task`), a pass merges it (`merge_task(reviewed=…)`), a fail returns it to the author."""
         with self.repo_lock:
             if gitops.dirty(repo):
-                gitops.git(repo, "add", "-A")
-                gitops.git(repo, "commit", "-q", "-m", f"{t['id']}: leftover changes committed by the dispatcher")
+                gitops.commit_leftovers(repo, t["id"])
             sha = gitops.head(repo)
         self.store.transition(t["id"], "review", "dispatcher", f"visible change: reviewed before the merge ({sha[:10]} on task/{t['id']})", force=True,
                               released_at=utcnow(), released_sha=sha, last_review=None, assignee_run=None, **{PRE_MERGE: True})
@@ -4884,8 +4883,10 @@ class Cycle:
             return RunResult(False, None, None, 0.0, 0, f"the engine exited {rc}: {tail}", duration_s=secs)
         changed = [f for f in gitops.git(repo, "diff", "--name-only", "HEAD").splitlines() if f.strip()] + \
                   [f for f in gitops.git(repo, "ls-files", "--others", "--exclude-standard").splitlines() if f.strip()]
+        # the engine's own state (reviews/.race-state.json, .race-run.*, .race-lock, .race-tmp/) is not the site's — never committed
+        changed = [f for f in changed if not any(part.startswith(".race-") for part in Path(f).parts)]
         if changed:
-            gitops.git(repo, "add", "-A")
+            gitops.git(repo, "add", "--", *changed)
             gitops.git(repo, "commit", "-q", "-m", f"{t['id']}: texts of {day or 'the day'} by the engine")
         texts = [f for f in changed if writer_mod.matches(f, wcfg["texts"])]
         more = rc == ENGINE_MORE_DUE                     # 10 = it wrote what fitted, more texts are due: call it again

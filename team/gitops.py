@@ -361,7 +361,8 @@ def save_wip(repo_dir: Path, task_id: str, why: str) -> dict | None:
 # test output, dependencies, a huge file); those stay uncommitted and are named in the log. New folders of the role's own
 # work are taken (a new project starts with them)
 WIP_JUNK = ("node_modules/", ".cache/", "test-results/", "playwright-report/", "coverage/", "__pycache__/", ".pytest_cache/",
-            "dist/", ".DS_Store", "*.log", "*.tmp", "*.swp", "core")
+            "dist/", ".DS_Store", "*.log", "*.tmp", "*.swp", "core",
+            ".race-tmp/", ".race-*")              # the race engine's own state (reviews/.race-state.json, .race-run.*, .race-lock)
 WIP_MAX_BYTES = 5 * 1024 * 1024
 
 
@@ -382,6 +383,19 @@ def wip_paths(repo_dir: Path) -> tuple[list[str], list[str]]:
         big = f.is_file() and f.stat().st_size > WIP_MAX_BYTES
         (take if (not is_junk(path) and not big) else left).append(path)
     return take, left
+
+
+def commit_leftovers(repo_dir: Path, task_id: str) -> bool:
+    """The dispatcher's commit of what a role left uncommitted (before a merge, a push, a review on the branch): the task's
+    work only, the same filter as the wip commit (S-5). True = a commit was made."""
+    paths, left = wip_paths(repo_dir)
+    if left:
+        log.info("%s: %d leftover file(s) not committed (junk, too big): %s", task_id, len(left), ", ".join(left[:8]))
+    if not paths:
+        return False
+    git(repo_dir, "add", "-A", "--", *paths)
+    git(repo_dir, "commit", "-q", "-m", f"{task_id}: leftover changes committed by the dispatcher")
+    return True
 
 
 def _index_lock(repo_dir: Path) -> Path:
@@ -432,8 +446,7 @@ def merge_and_push(repo_dir: Path, task_id: str, base: str = "main", worktree: P
     br = f"task/{task_id}"
     src = Path(worktree) if worktree is not None else repo_dir
     if dirty(src):
-        git(src, "add", "-A")
-        git(src, "commit", "-q", "-m", f"{task_id}: leftover changes committed by the dispatcher")
+        commit_leftovers(src, task_id)
     if worktree is not None:
         park_on_base(repo_dir, base)
     else:
@@ -517,8 +530,7 @@ def push_branch(repo_dir: Path, task_id: str) -> str:
     """Push task/<id> to origin (force-with-lease: a retry replaces the previous attempt). Returns the branch head."""
     br = f"task/{task_id}"
     if dirty(repo_dir):
-        git(repo_dir, "add", "-A")
-        git(repo_dir, "commit", "-q", "-m", f"{task_id}: leftover changes committed by the dispatcher")
+        commit_leftovers(repo_dir, task_id)
     for attempt in range(RETRIES):
         try:
             git(repo_dir, "push", "-q", "--force-with-lease", "-u", "origin", br)

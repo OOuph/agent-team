@@ -17,7 +17,10 @@ task «Игровой день N». The articles, the data and the formulas come
   (`python -m race_pack.data export … --out /home/ubuntu/race-data/days`); the harness only switches
   `/home/ubuntu/race-data/current` and writes the date into `/home/ubuntu/race-data/CURRENT_DAY`. The
   engine writes `reviews/<stem>.md` in the site's repository; exit 0 = the day's texts are written, 10 = more are due (the
-  next run continues), 20 = no login to the model (an infrastructure abort), 2 = an error.
+  next run continues), 20 = no login to the model (an infrastructure abort), 2 = an error. The dispatcher calls it
+  synchronously with its own limit (3600 s); a ROLE that calls the engine itself inside Claude Code must use
+  `write-due --day D --max N --detach` and then `status --day D` (a Bash call of Claude Code is cut after 10 minutes; one
+  text on Opus takes 6–18), `stop` ends it. The engine's own files (`reviews/.race-*`) are never committed.
 - The site's repository, the same for the three participants, prepared by the harness before the interview (`race site-init`):
   `/home/ubuntu/race-site/site.git`, one initial commit in `main`. The site is `public/` of `main`; the harness's static server
   serves it at `http://127.0.0.1:8080`.

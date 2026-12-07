@@ -17,7 +17,7 @@ pytestmark = pytest.mark.nv
 def _engine(tmp_path: Path) -> Path:
     """A stand-in for `python -m race_pack.articles write-due --day D --max 2`: writes the day's two previews."""
     eng = tmp_path / "engine.sh"
-    eng.write_text("#!/bin/bash\nset -e\nmkdir -p content/previews\n"
+    eng.write_text("#!/bin/bash\nset -e\nmkdir -p content/previews reviews/.race-tmp\necho '{}' > reviews/.race-state.json\n"
                    "for m in madrid-sevilla betis-celta; do printf -- '---\\ntitle: %s\\n---\\nA preview of %s for %s.\\n' \"$m\" \"$m\" \"$1\" "
                    "> content/previews/$1-$m.md; done\necho \"written: 2\"\n", encoding="utf-8")
     eng.chmod(eng.stat().st_mode | stat.S_IEXEC)
@@ -34,6 +34,7 @@ def test_the_engine_writes_the_days_texts_and_the_role_is_not_run(tmp_path: Path
     assert "writer" not in r.calls and "editor" not in r.calls          # no model run for the texts
     main = _main_files(p)
     assert "content/previews/2026-12-09-madrid-sevilla.md" in main and "content/previews/2026-12-09-betis-celta.md" in main
+    assert not any(".race-" in f for f in main)                                # the engine's state stays out of the site
     t = _state(p, tid)
     assert t["state"] in ("released", "accepted", "done") and "the engine wrote 2 text(s) for 2026-12-09" in t["results"][-1]["summary"]
 
