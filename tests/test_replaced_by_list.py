@@ -58,7 +58,9 @@ def test_a_rejected_replacement_is_a_dead_dependency_with_a_question(tmp_path: P
     cyc = Cycle(st, p, LaneRunner(), "c1")
     run_cycle(cyc, ["execute"])
     cyc.store.close()
-    assert [e["subject"] for e in _events(p, "task.dependency_dead")] == [d]
+    dead = _events(p, "task.dependency_dead")
+    assert [e["subject"] for e in dead] == [d]
+    assert dead[0]["detail"]["states"][x] == "rejected"          # the replacement B is rejected — not «the dependency is missing»
     s = Store(p.dir)
     assert any(d in q["question"] and q["to"] == "po" for q in s.questions(["open"]))
     s.close()

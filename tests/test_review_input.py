@@ -56,3 +56,29 @@ def test_raw_links_in_the_report_do_not_hide_a_visible_change_from_the_live_revi
     assert cyc.wants_checkout({"id": "T-2"}, sha2) is True               # nothing a visitor sees: the checkout
     assert cyc.wants_checkout({"id": "T-3", "visible": True}, sha2) is False   # the PO marked it visible
     cyc.store.close()
+
+
+def test_a_report_of_raw_links_does_not_send_a_visible_change_to_the_checkout(tmp_path: Path, monkeypatch):
+    """The review itself: the merged commit changes a page visitors see, the author's report lists only raw links — the
+    review goes to the live site (no read-only checkout, no `repo_only`)."""
+    from team.runner import RunResult
+    st, p = _site_product(tmp_path)
+    _commit(p.repo_dir, "site/league.html", "<ul><li>7 leagues</li></ul>\n", "the switcher")
+    sha = gitops.head(p.repo_dir)
+    from team.store import Store
+    s = Store(p.dir)
+    t = s.create_task(title="league switcher", type_="feature", problem="p", scope="site/", acceptance=["7 leagues"], goal="G1",
+                      created_by="po", state="ready", role="developer")
+    s.add_result(t["id"], {"status": "done", "how_to_verify": [f"https://raw.githubusercontent.com/o/r/{sha}/site/league.html"]})
+    s.transition(t["id"], "released", "dispatcher", "merged", force=True, released_sha=sha, released_at="2026-12-07T10:00:00+00:00")
+    t = s.task(t["id"])
+    seen = {}
+
+    class R(LaneRunner):
+        def run(self, role, prompt, schema, *, cwd, allowed_tools=None, **kw):
+            seen.setdefault("cwd", cwd)
+            return RunResult(ok=False, structured=None, error="stop", raw="", cost_usd=0.0, num_turns=0)
+    Cycle(st, p, R(), "c1").review_task(t)
+    after = s.task(t["id"])
+    s.close()
+    assert not after.get("repo_only") and not str(seen["cwd"]).endswith("checkout")
