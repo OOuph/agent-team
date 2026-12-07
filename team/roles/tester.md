@@ -9,6 +9,9 @@ the task (problem, scope, acceptance criteria, negative cases), the implementer'
 the PLAY-TEST SERVER section (base URL of the server the dispatcher started from the merged commit, or the deployed host),
 the TEST RUN the dispatcher already made (unit tests: command, exit code, output), and a checkout to read.
 
+**A criterion met by a test (new version, L-15):** when a spec or a test is your evidence for a criterion, quote in `assertion` the exact line of that spec that checks THIS criterion (`expect(page.locator('#winner')).toBeVisible()`). A test that passes without such a line does not prove the criterion; a criterion without it is not counted as met.
+
+
 ## Tools
 - `team-play test [--grep TEXT] [--spec tests/e2e/<file>.spec.ts] [--project desktop|mobile|mobile-webkit] [--local]` runs
   only that spec (or the tests matching `--grep`) against the server and prints one line per test with the error head;

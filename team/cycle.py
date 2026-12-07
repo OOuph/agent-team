@@ -2168,6 +2168,15 @@ class Cycle:
             self.store.add_observation({**o, "source": "reviewer", "task": t["id"], "run_id": f"{self.cycle_id}-review-{t['id']}",
                                         "fingerprint": fingerprint("review", o.get("classification", ""), o.get("url", ""), o.get("title", ""))})
         verdict = v.get("verdict")
+        if verdict == "pass" and "scenarios" in v:
+            loose = unquoted_criteria(v)
+            if loose:
+                # L-15 (new version; ai-battles T-1583, T-1643: a test «passed» while the button was off the screen): a criterion
+                # the tester calls met by a test, without quoting the spec's asserting line that checks it, is not a pass
+                verdict = "inconclusive"
+                v = {**v, "verdict": verdict, "inconclusive_reason": "no_assertion",
+                     "first_failure": "met by a test without the spec's asserting line: " + "; ".join(f"«{_short_text(c, 100)}»" for c in loose[:4])}
+                self.store.event("review.no_assertion", t["id"], "dispatcher", {"criteria": [c[:160] for c in loose[:6]]})
         if replan.is_probe(t):
             # L-02 (new version): a probe of a replan «works» only by the reviewer's pass, not by its author's self-check;
             # it never merges — the verdict goes to the stuck task through `settle_replans`
@@ -7023,3 +7032,19 @@ def criterion_kept(criterion: str, among: list[str], share: float = 0.6) -> bool
     if not w:
         return True
     return any(len(w & _words(c)) >= share * len(w) for c in among)
+
+
+TEST_EVIDENCE = re.compile(r"\.spec\.|\btest(s)?\b|playwright|vitest|team-play", re.I)
+ASSERTION = re.compile(r"\bexpect\s*\(|\bassert\b|\bshould\b|toBe|toHave|toEqual|toContain", re.I)
+
+
+def unquoted_criteria(report: dict[str, Any]) -> list[str]:
+    """L-15: the criteria a tester's report calls met with a test or a spec as the evidence, but without the asserting line of
+    that spec quoted in `assertion` — a pass without it is a claim, not a proof."""
+    out = []
+    for c in report.get("criteria") or []:
+        if not (isinstance(c, dict) and c.get("met") is True):
+            continue
+        if TEST_EVIDENCE.search(str(c.get("evidence") or "")) and not ASSERTION.search(str(c.get("assertion") or "")):
+            out.append(str(c.get("criterion") or ""))
+    return out

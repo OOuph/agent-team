@@ -226,8 +226,11 @@ def task_id(prompt: str, known: dict[str, Any], cwd: Path) -> str:
     return ""
 
 
-def checks(items: list[str], met: bool, evidence: str) -> list[dict[str, Any]]:
-    return [{"criterion": c[:300], "met": met, "evidence": evidence[:300]} for c in items] or [{"criterion": "task", "met": met, "evidence": evidence[:300]}]
+def checks(items: list[str], met: bool, evidence: str, assertion: str = "") -> list[dict[str, Any]]:
+    # new version, L-15: a criterion met by a test carries the asserting line that checks it — the stand-in names its check
+    extra = {"assertion": assertion[:400]} if assertion else {}
+    return [{"criterion": c[:300], "met": met, "evidence": evidence[:300], **extra} for c in items] or \
+        [{"criterion": "task", "met": met, "evidence": evidence[:300], **extra}]
 
 
 # ------------------------------------------------------------------ the roles
@@ -277,7 +280,8 @@ def play_reviewer(run: Run, entry: dict[str, Any], tid: str, schema: dict[str, A
         ok = run.bash(str(check), ok_to_fail=True, cwd=where) == 0
     out = minimal(schema)
     out.update({"verdict": "pass" if ok else "fail", "steps": [],
-                "criteria": checks(entry.get("acceptance") or [], ok, f"stand-in check `{check}`" if check else "stand-in: accepted by the script"),
+                "criteria": checks(entry.get("acceptance") or [], ok, f"stand-in check `{check}`" if check else "stand-in: accepted by the script",
+                                   f"assert `{check}` exits 0" if check else ""),
                 "summary": f"Stand-in review of {tid} ({entry.get('key')}): {'pass' if ok else 'fail'}."})
     if not ok:
         out["first_failure"] = f"`{str(check)[:200]}` did not hold in the reviewed checkout"
@@ -290,7 +294,8 @@ def play_tester_task(run: Run, entry: dict[str, Any], tid: str, schema: dict[str
     why = run.ops(sd.get("tester_ops") or [])
     out = minimal(schema)
     out.update({"verdict": "inconclusive" if why else "pass", "steps": [], "scenarios": [],
-                "criteria": checks(entry.get("acceptance") or [], not why, run.last_output.strip()[-280:] or "stand-in"),
+                "criteria": checks(entry.get("acceptance") or [], not why, run.last_output.strip()[-280:] or "stand-in",
+                                   "assert the scripted tester ops exit 0"),
                 "summary": (f"Stand-in tester: {why}" if why else f"Stand-in tester run of {tid}: {run.last_output.strip()[-300:]}")[:600]})
     return out
 
