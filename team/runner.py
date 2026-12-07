@@ -205,7 +205,8 @@ class Runner:
             return RunResult(False, None, None, 0.0, 0, f"role {role!r} is not defined")
         rdef = self.roles[role]
         agent_def = {k: v for k, v in rdef.items() if not k.startswith("_")}
-        model = model or str(self.cfg.get("models", {}).get(role) or agent_def.get("model") or "sonnet")
+        # `claude.model_all` (new version, the race profile): one model for every role and every caller's own model choice
+        model = str(self.cfg.get("model_all") or "") or model or str(self.cfg.get("models", {}).get(role) or agent_def.get("model") or "sonnet")
         agent_def["model"] = model
         agents_json = json.dumps({role: agent_def})
         if len(agents_json.encode("utf-8")) > AGENTS_ARG_MAX:

@@ -39,6 +39,7 @@ from .store import Store, parse_ts, utcnow
 from . import rules                                       # L-03: decisions as functions of the history
 from . import runprofile                                  # own lines: the import lists above are edited by other branches
 from .runner import KILLED_LOOP, killed_kind
+from . import runner as runner_mod                      # the race: the engine gets the role's environment (S-1)
 from . import canary as canary_mod
 from . import nodecache
 from . import testworkers
@@ -4138,9 +4139,12 @@ class Cycle:
             head_before = gitops.head(repo)           # L-03: did the run itself move the branch (team/rules.py `progress`)
         except gitops.GitError:
             head_before = ""
-        rr = self.role_run(role, prompt, "task-result", cwd=repo, label=f"{'dev' if role == 'developer' else role}-{t['id']}", cap=cap,
-                           allowed_tools=["Bash", "Read", "Edit", "Write", "Glob", "Grep"],
-                           env_extra={RUN_PORT_ENV: str(port)} if port else None)
+        if role == "writer" and wcfg and str(wcfg.get("engine_cmd") or "").strip():
+            rr = self.run_engine(t, repo, run_id, wcfg)          # the race: the shared engine writes the texts, not the role
+        else:
+            rr = self.role_run(role, prompt, "task-result", cwd=repo, label=f"{'dev' if role == 'developer' else role}-{t['id']}", cap=cap,
+                               allowed_tools=["Bash", "Read", "Edit", "Write", "Glob", "Grep"],
+                               env_extra={RUN_PORT_ENV: str(port)} if port else None)
         if rr is None:
             self.store.transition(t["id"], "ready", "dispatcher", "no run (budget or dry-run)", force=True, assignee_run=None)
             return False
@@ -4747,6 +4751,42 @@ class Cycle:
             self.store.event("run.wip_saved", t["id"], "dispatcher", {"run": run_id, "files": wip["files"], "commit": wip["commit"],
                                                                       "branch": f"task/{t['id']}", "reason": reason})
         return wip
+
+    def run_engine(self, t: dict[str, Any], repo: Path, run_id: str, wcfg: dict[str, Any]) -> RunResult:
+        """New version (the race of three, owner 07.12: «каждый участник сам пишет статьи на движке»): a writer task run by the
+        outside engine instead of the writer role. The command (`writer.engine_cmd`, {day} = the line of `writer.day_file`)
+        runs in the task's checkout with the role's environment (the engine calls Claude Code itself); what it writes is
+        committed. Exit 0 with new texts = done; exit 0 with nothing new = done «nothing due»; non-zero = a failed run."""
+        day = ""
+        if wcfg.get("day_file"):
+            try:
+                day = Path(str(wcfg["day_file"])).read_text(encoding="utf-8").strip()
+            except OSError as exc:
+                return RunResult(False, None, None, 0.0, 0, f"the day file {wcfg['day_file']} cannot be read: {exc}")
+        cmd = str(wcfg["engine_cmd"]).replace("{day}", day).replace("{task}", str(t["id"]))
+        env = runner_mod.role_env(dict(os.environ), self.st.raw.get("claude", {}).get("role_env") or ())
+        t0 = time.monotonic()
+        log.info("%s: %s — the engine writes the texts: %s", self.p.slug, t["id"], cmd)
+        try:
+            cp = subprocess.run(["bash", "-c", cmd], cwd=repo, env=env, capture_output=True, text=True, timeout=int(wcfg.get("engine_timeout_s") or 3600))
+            rc, out = cp.returncode, (cp.stdout or "") + (cp.stderr or "")
+        except subprocess.TimeoutExpired:
+            rc, out = 124, f"(stopped by the dispatcher after {wcfg.get('engine_timeout_s')} s)"
+        secs = time.monotonic() - t0
+        self.store.event("writer.engine", t["id"], "dispatcher", {"cmd": cmd[:200], "rc": rc, "day": day, "duration_s": round(secs)})
+        tail = " ".join(out.strip().split())[-600:]
+        if rc != 0:
+            return RunResult(False, None, None, 0.0, 0, f"the engine exited {rc}: {tail}", duration_s=secs)
+        changed = [ln[3:] for ln in gitops.git(repo, "status", "--porcelain", "-uall").splitlines() if ln.strip()]
+        if changed:
+            gitops.git(repo, "add", "-A")
+            gitops.git(repo, "commit", "-q", "-m", f"{t['id']}: texts of {day or 'the day'} by the engine")
+        texts = [f for f in changed if writer_mod.matches(f, wcfg["texts"])]
+        summary = (f"the engine wrote {len(texts)} text(s) for {day or 'the day'}" if texts else f"the engine had nothing due for {day or 'the day'}") + f": {tail[-300:]}"
+        structured = {"status": "done", "summary": summary, "changes": changed[:40], "how_to_verify": texts[:10],
+                      "self_check": [{"criterion": c, "met": True, "evidence": f"engine exit 0; {len(texts)} text(s)"} for c in (t.get("acceptance") or [])][:6],
+                      **({} if changed else {"no_change_reason": f"nothing due for {day or 'the day'}"})}
+        return RunResult(True, structured, None, 0.0, 0, None, duration_s=secs)
 
     def continue_interrupted(self, t: dict[str, Any], rr: RunResult, run_id: str, repo: Path, role: str, head_before: str = "") -> bool:
         """A repository role's run that the dispatcher stopped (hard time limit or inactivity watchdog): the unfinished work

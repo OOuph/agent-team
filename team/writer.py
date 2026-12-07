@@ -44,6 +44,12 @@ DEFAULTS: dict[str, Any] = {
                                   # check_cmd and the fact-check on the drafts and approves the clean ones itself (approved_by:
                                   # dispatcher after editor round 1); the dirty ones go out unpublished, like `factcheck.partial`
     "voices": [],                 # 03.12 (Hit the Line): files of the voices; one is picked per text, reproducibly by its stem
+    # new version (07.12, the race of three): the texts come from an outside engine, not from the framework's chain. A writer
+    # task is then run by the DISPATCHER: `engine_cmd` in the task's checkout ({day} = the line of `day_file`), what it writes
+    # is committed, and the task goes on to `check_cmd`, the review and the merge. "" = the writer role writes, as before
+    "engine_cmd": "",
+    "day_file": "",               # a file holding the current (game) day, e.g. /home/ubuntu/race-data/CURRENT_DAY
+    "engine_timeout_s": 3600,
 }
 LESSONS_FILE = "writer-lessons.md"
 MAX_LESSONS = 40

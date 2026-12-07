@@ -1,0 +1,54 @@
+# product.yaml of the Spanish site in the race of three (new version). deploy/race/INSTALL.md copies it to
+# products/<slug>/product.yaml after the onboarding interview and fills <slug>, <name>, the repository and the stand.
+# Everything that is not about the product itself lives in deploy/profiles/race.yaml (TEAM_PROFILE=race).
+
+slug: <slug>
+name: <name>
+host: ""                          # the stand is not on the internet
+site_base: http://127.0.0.1:8080  # the race harness serves `public/` of main here (the UX judge walks it there)
+profile: site
+repo:
+  url: file:///home/ubuntu/race/<slug>.git   # a local bare repository with an initial commit in main (INSTALL.md, step 4)
+  branch: main
+  kind: static
+  private: true                   # the reviewer reads a checkout of the commit, never a URL
+  public_dir: public
+  build_cmd: ""                   # the developer builds and commits public/ — the stand serves main as it is
+channels: {}                      # no marketing: nothing goes outside
+keywords:
+  enabled: false
+stage: M0                         # the gates below are closed only at a known stage
+phase_gates:
+  marketing: M1
+  geo: M1
+  voice: M1
+  persona: M0                     # personas of the roles found by the research do run (part 4)
+budget_usd_per_day: 100000
+cycle:
+  every_min: 10
+  standing: []                    # the PO creates the directions it needs; the harness posts «Игровой день N» every 4 h
+  heavy_tests:
+    every_h: 4
+  e2e_tests:
+    every_h: 4
+    hours_utc: []
+  cjm:
+    every_h: 4
+    hours_utc: []
+roles:
+  developer: {timeout_s: 3600, inactivity_s: 900}
+  writer: {timeout_s: 3600, inactivity_s: 900}
+  reviewer: {timeout_s: 1500, inactivity_s: 900}
+  designer: {timeout_s: 2700, inactivity_s: 900}
+  tester: {timeout_s: 2700, inactivity_s: 900}
+review:
+  tests_timeout_s: 1800
+writer:
+  # The articles come from the shared engine of the race package, not from the framework's own chain of texts
+  # (owner 07.12: «каждый участник сам пишет статьи на движке»). The writer's task is run by the dispatcher with this
+  # command in the task's checkout; {day} is the game day of /home/ubuntu/race-data/CURRENT_DAY.
+  engine_cmd: "python -m race_pack.articles write-due --day {day} --max 2"   # the interface of the package note (07.12); check with the Hit the Line thread before the race
+  day_file: /home/ubuntu/race-data/CURRENT_DAY
+  check_cmd: "python -m race_pack.articles check {draft}"
+  texts: ["content/**/*.md"]
+  editor: false                   # the engine has its own editor and fact-check

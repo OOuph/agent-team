@@ -1,0 +1,48 @@
+"""The race (new version, owner 07.12): a writer task run by the shared outside engine instead of the writer role."""
+from __future__ import annotations
+
+import stat
+from pathlib import Path
+
+import pytest
+
+from team import gitops
+
+from test_parallel_lanes import _main_files, _state
+from test_writer import WRITER, _run, _setup
+
+pytestmark = pytest.mark.nv
+
+
+def _engine(tmp_path: Path) -> Path:
+    """A stand-in for `python -m race_pack.articles write-due --day D --max 2`: writes the day's two previews."""
+    eng = tmp_path / "engine.sh"
+    eng.write_text("#!/bin/bash\nset -e\nmkdir -p content/previews\n"
+                   "for m in madrid-sevilla betis-celta; do printf -- '---\\ntitle: %s\\n---\\nA preview of %s for %s.\\n' \"$m\" \"$m\" \"$1\" "
+                   "> content/previews/$1-$m.md; done\necho \"written: 2\"\n", encoding="utf-8")
+    eng.chmod(eng.stat().st_mode | stat.S_IEXEC)
+    return eng
+
+
+def test_the_engine_writes_the_days_texts_and_the_role_is_not_run(tmp_path: Path):
+    day = tmp_path / "CURRENT_DAY"
+    day.write_text("2026-12-09\n", encoding="utf-8")
+    eng = _engine(tmp_path)
+    extra = WRITER + f"  engine_cmd: \"{eng} {{day}}\"\n  day_file: {day}\n  editor: false\n"
+    st, p, tid, r = _setup(tmp_path / "w", extra=extra)
+    _run(st, p, r)
+    assert "writer" not in r.calls and "editor" not in r.calls          # no model run for the texts
+    main = _main_files(p)
+    assert "content/previews/2026-12-09-madrid-sevilla.md" in main and "content/previews/2026-12-09-betis-celta.md" in main
+    t = _state(p, tid)
+    assert t["state"] in ("released", "accepted", "done") and "the engine wrote 2 text(s) for 2026-12-09" in t["results"][-1]["summary"]
+
+
+def test_an_engine_that_fails_is_a_failed_run(tmp_path: Path):
+    eng = tmp_path / "broken.sh"
+    eng.write_text("#!/bin/bash\necho 'no data for the day' >&2\nexit 3\n", encoding="utf-8")
+    eng.chmod(eng.stat().st_mode | stat.S_IEXEC)
+    st, p, tid, r = _setup(tmp_path / "w", extra=WRITER + f"  engine_cmd: \"{eng}\"\n  editor: false\n")
+    _run(st, p, r)
+    t = _state(p, tid)
+    assert t["state"] in ("ready", "blocked") and "the engine exited 3" in t["results"][-1]["summary"]

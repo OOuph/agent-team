@@ -342,12 +342,38 @@ class Settings:
         return sorted(p for p in self.products_dir.iterdir() if (p / "product.yaml").exists()) if self.products_dir.exists() else []
 
 
+PROFILES_DIR = ROOT / "deploy" / "profiles"     # new version: TEAM_PROFILE=<name> → deploy/profiles/<name>.yaml over team.yaml
+
+
+def apply_profile(raw: dict[str, Any], name: str, profiles_dir: Path | None = None) -> dict[str, Any]:
+    """A named profile over team.yaml (the race: TEAM_PROFILE=race — everything the race needs in one file). A key of the
+    profile replaces the same key of team.yaml, a mapping is merged key by key. An unknown profile is an error: a race
+    started without its limits would cut every Opus run."""
+    name = str(name or "").strip()
+    if not name:
+        return raw
+    p = (profiles_dir or PROFILES_DIR) / f"{name}.yaml"
+    if not p.exists():
+        raise FileNotFoundError(f"TEAM_PROFILE={name}: no {p}")
+    over = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+    log.info("profile %s applied over team.yaml (%s)", name, p)
+    return _merge_raw(raw, over)
+
+
+def _merge_raw(base: dict[str, Any], over: dict[str, Any]) -> dict[str, Any]:
+    out = dict(base)
+    for k, v in (over or {}).items():
+        out[k] = _merge_raw(base[k], v) if isinstance(v, dict) and isinstance(base.get(k), dict) else v
+    return out
+
+
 def load(path: Path | None = None) -> Settings:
     load_env()
     p = path or Path(os.environ.get("TEAM_CONFIG") or ROOT / "team.yaml")
     raw = yaml.safe_load(p.read_text(encoding="utf-8")) if p.exists() else {}
     if not p.exists():
         log.warning("team.yaml not found at %s, defaults in use", p)
+    raw = apply_profile(raw or {}, os.environ.get("TEAM_PROFILE") or "")
     st = _merge(DEFAULTS, raw or {})
     if os.environ.get("CLAUDE_BINARY"):
         st["claude"]["binary"] = os.environ["CLAUDE_BINARY"]
