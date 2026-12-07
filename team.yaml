@@ -39,7 +39,7 @@ claude:
     tester: sonnet                  # owner 20.11, game profile: plays a released task in browsers (Playwright via team-play) in the review phase
 
 billing:                           # owner 04.11: "лимит расхода 100 в день, общий на всех; подписку не учитывай"
-  daily_cap_usd_all: 100.0         # credits (real money) spent per UTC day by the whole team; runs inside the subscription are not counted
+  daily_cap_usd_all: 100000         # 03.12 владелец: «Да, оба» (было 100.0);  credits (real money) spent per UTC day by the whole team; runs inside the subscription are not counted
 
 budget:                           # USD-equivalents from the CLI's total_cost_usd; with an OAuth token nothing is billed but the caps still hold
   max_usd_per_product_per_day: 20.0
@@ -99,6 +99,17 @@ cycle:
     closed_list: false            # true = the PO's prompt lists tasks closed in the last 7 days (id, state, title, one line of why)
     closed_check: false           # true = a proposal titled like finished work is skipped; like a rejected task — linked with `continues`
   guards:                         # owner 26.11, rework slice 4: what stops a run that goes wrong, beside the time limit and inactivity
+    checker_regress: true            # 04.12 (PR #780): ужесточение проверки текстов называет PO статьи, которые уйдут
+    texts_are_writers: true            # 04.12 (PR #779): тексты автора меняет только автор
+    drop_checkouts: true            # 04.12 (PR #760): копии плейтеста и набора тестов удаляются сразу
+    plan_stop_drains: true            # 04.12 (PR #758): лимит плана заканчивает цикл, следующий после сброса
+    pending_edits: true            # 04.12 (бэклог P0, PR #748): очередь правок под замком продукта
+    stall_signal: true            # 04.12 (Hit the Line, владелец «Да, передай»)
+    inconclusive_signal: true            # 04.12 (Hit the Line, владелец «Да, передай»)
+    parity_signal: true            # 04.12 (Hit the Line, владелец «Да, передай»)
+    crash_release: true            # 04.12 (hittheline T-0443): упавшая дорожка возвращает задачу в ready; сирота in_progress освобождается
+    auth_stop: true                # 03.12 (PR #717): отказ входа (401) стоит $0, не попытка задачи; прогоны стоят до удачного пробного
+    stop_drains: true               # 01.12 (PR #679): STOP посреди цикла = drain, новые запуски не начинаются
     loop: false                   # true = a run that repeats one tool call with the same input and the same output is stopped …
     loop_repeats: 5               # … after this many identical calls in a row (a changing output = waiting, not a loop)
     cost: false                   # true = the cap of a run is at most cost_factor × the role's median spend per run
