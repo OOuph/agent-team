@@ -1087,4 +1087,23 @@ def load_product(st: Settings, slug_or_dir: str | Path) -> Product:
 
 
 def load_products(st: Settings) -> list[Product]:
-    return [load_product(st, d) for d in st.product_dirs()]
+    """Every product that loads. S-2 (new version, audit R12): one broken product.yaml (bad YAML, a value out of its range)
+    is left out with an ERROR naming it — before, its exception stopped the cycles of every product."""
+    out = []
+    for d in st.product_dirs():
+        try:
+            out.append(load_product(st, d))
+        except Exception as exc:  # noqa: BLE001 — whatever the file says, the other products go on
+            log.error("product %s is left out: its product.yaml does not load: %s", Path(d).name, str(exc)[:300])
+    return out
+
+
+def broken_products(st: Settings) -> list[dict[str, str]]:
+    """The products whose product.yaml does not load, with why (for the status and the digest)."""
+    out = []
+    for d in st.product_dirs():
+        try:
+            load_product(st, d)
+        except Exception as exc:  # noqa: BLE001
+            out.append({"slug": Path(d).name, "why": str(exc)[:300]})
+    return out

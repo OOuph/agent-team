@@ -4777,7 +4777,8 @@ class Cycle:
         tail = " ".join(out.strip().split())[-600:]
         if rc != 0:
             return RunResult(False, None, None, 0.0, 0, f"the engine exited {rc}: {tail}", duration_s=secs)
-        changed = [ln[3:] for ln in gitops.git(repo, "status", "--porcelain", "-uall").splitlines() if ln.strip()]
+        changed = [f for f in gitops.git(repo, "diff", "--name-only", "HEAD").splitlines() if f.strip()] + \
+                  [f for f in gitops.git(repo, "ls-files", "--others", "--exclude-standard").splitlines() if f.strip()]
         if changed:
             gitops.git(repo, "add", "-A")
             gitops.git(repo, "commit", "-q", "-m", f"{t['id']}: texts of {day or 'the day'} by the engine")

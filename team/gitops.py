@@ -331,9 +331,16 @@ def save_wip(repo_dir: Path, task_id: str, why: str) -> dict | None:
     if not dirty(repo_dir):
         log.info("wip %s: working tree is clean, nothing to save", task_id)
         return None
+    paths, left = wip_paths(repo_dir)
+    if left:
+        log.warning("wip %s: %d file(s) left out of the dispatcher's commit (junk, too big, a new top-level folder): %s", task_id, len(left),
+                    ", ".join(left[:10]))
+    if not paths:
+        log.info("wip %s: nothing of the task's to save (only files left out)", task_id)
+        return None
     for attempt in (1, 2):
         try:
-            git(repo_dir, "add", "-A")
+            git(repo_dir, "add", "-A", "--", *paths)
             git(repo_dir, "commit", "-q", "--no-verify", "-m", wip_message(task_id, why))   # no hooks: the tree may not even build
             break
         except GitError as exc:
@@ -348,6 +355,33 @@ def save_wip(repo_dir: Path, task_id: str, why: str) -> dict | None:
     files = [ln for ln in git(repo_dir, "diff-tree", "--no-commit-id", "--name-only", "-r", "--root", sha, check=False).splitlines() if ln.strip()]
     log.info("wip %s: %d file(s) saved in %s on %s", task_id, len(files), sha[:10], br)
     return {"commit": sha, "files": len(files), "stat": commit_stat(repo_dir, sha)}
+
+
+# S-5 (new version): the dispatcher's own commit takes only the task's work — never junk the role left behind (logs, caches,
+# test output, dependencies, a huge file); those stay uncommitted and are named in the log. New folders of the role's own
+# work are taken (a new project starts with them)
+WIP_JUNK = ("node_modules/", ".cache/", "test-results/", "playwright-report/", "coverage/", "__pycache__/", ".pytest_cache/",
+            "dist/", ".DS_Store", "*.log", "*.tmp", "*.swp", "core")
+WIP_MAX_BYTES = 5 * 1024 * 1024
+
+
+def wip_paths(repo_dir: Path) -> tuple[list[str], list[str]]:
+    """(paths the dispatcher's wip commit takes, paths it leaves out) of a dirty checkout."""
+    import fnmatch
+    changed = [f for f in git(repo_dir, "diff", "--name-only", "HEAD", check=False).splitlines() if f.strip()]
+    untracked = [f for f in git(repo_dir, "ls-files", "--others", "--exclude-standard", check=False).splitlines() if f.strip()]
+    take, left = [], []
+
+    def is_junk(path: str) -> bool:
+        name = Path(path).name
+        return any((path.startswith(j) or f"/{j}" in f"/{path}") if j.endswith("/") else fnmatch.fnmatch(name, j) for j in WIP_JUNK)
+    for path in changed:                                   # a tracked file changed or deleted: the task's work
+        (left if is_junk(path) else take).append(path)
+    for path in untracked:
+        f = Path(repo_dir) / path
+        big = f.is_file() and f.stat().st_size > WIP_MAX_BYTES
+        (take if (not is_junk(path) and not big) else left).append(path)
+    return take, left
 
 
 def _index_lock(repo_dir: Path) -> Path:
