@@ -677,7 +677,7 @@
   "edit_tasks": {
    "type": "array",
    "maxItems": 10,
-   "description": "change an open task in place instead of closing it and creating a new one: its dependencies, its verification commands (`verify`) — the criteria stay",
+   "description": "change an open task in place instead of closing it and creating a new one: its dependencies, its verification commands (`verify`) — the criteria stay; its text (`scope`) — the same id and branch",
    "items": {
     "type": "object",
     "additionalProperties": false,
@@ -743,6 +743,11 @@
         "maxLength": 300
        }
       }
+     },
+     "scope": {
+      "type": "string",
+      "maxLength": 3000,
+      "description": "L-09: the task's whole new scope — the same task, the same id and branch, a new epoch of decisions. The acceptance criteria are NOT changed here (after ready only the owner changes them)."
      }
     }
    }

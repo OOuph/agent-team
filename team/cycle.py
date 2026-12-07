@@ -3256,6 +3256,18 @@ class Cycle:
             t = self.store.task(str(e.get("task_id")))
             if not t or t.get("state") in ("done", "rejected"):
                 continue
+            if str(e.get("scope") or "").strip() and str(e["scope"]).strip() != str(t.get("scope") or "").strip():
+                # L-09 (new version): the PO changes the text of the task in place — the same id, the same branch; the edit is a
+                # decision on the task and opens a new epoch (the failures before it are answered by it). Criteria stay
+                from .store import open_epoch
+                old_scope = str(t.get("scope") or "")
+                t["scope"] = str(e["scope"]).strip()[:3000]
+                open_epoch(t, "po", f"scope edited: {str(e.get('reason') or '')[:150]}")
+                t.setdefault("history", []).append({"ts": utcnow(), "actor": "po", "from": t["state"], "to": t["state"],
+                                                    "note": f"scope edited (was: {_short_text(old_scope, 200)}): {str(e.get('reason') or '')[:200]}"})
+                self.store.save_task(t)
+                self.store.event("task.edited", t["id"], "po", {"scope": t["scope"][:200], "reason": str(e.get("reason") or "")[:200]})
+                notes.append(f"{t['id']}: текст задачи изменён ({str(e.get('reason') or 'без причины')[:80]})")
             if isinstance(e.get("story"), dict) and str(e["story"].get("role") or "").strip():
                 # R-3: the PO names the role and the step of an owner's or an operator's task when it cuts it
                 t["story"] = {k: str(e["story"].get(k) or "")[:300] for k in ("role", "step", "text")}
