@@ -35,7 +35,7 @@ LEGACY: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {
     "guards": (C.GUARDS_DEFAULTS, {**dict.fromkeys((
         "loop", "cost", "idle_reasons", "reap_orphans", "end_run_tree", "stop_drains", "no_name_kill", "tester_load_only", "budget_halt",
         "crash_release", "checker_regress", "texts_are_writers", "drop_checkouts", "plan_stop_drains",
-        "auth_stop", "pending_edits", "stall_signal", "inconclusive_signal"), False)}),
+        "auth_stop", "pending_edits", "stall_signal"), False)}),
     "flow": (flow.DEFAULTS, dict.fromkeys((
         "refill", "refill_keep_on_failure", "refill_while_running", "early_execute", "retake", "chain", "fair_seats", "review_in_cycle",
         "no_late_pass", "fast_store", "skip_waiting", "refill_until_idle"), False)),

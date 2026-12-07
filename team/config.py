@@ -208,8 +208,6 @@ GUARDS_DEFAULTS: dict[str, Any] = {
                                   # in one line, once per run — the case `crash_release` should have taken (04.12, hittheline T-0443:
                                   # 6 h 10 min in_progress after a lane raised on «git fetch: Connection reset»)
     "stall_min": 30,
-    "inconclusive_signal": True, # true = the second inconclusive review in a row with the same reason is said to the owner in one
-                                  # line, before the third and «accepted without external proof» (04.12, T-0443: 3× «URLs 404, no checkout»)
     "parity_signal": False,       # true = the daily digest says every switch the reference product (team.yaml parity.reference,
                                   # ai-battles) has on and this one off, and a private repository without repo.private (team/parity.py)
 }
@@ -699,7 +697,7 @@ class Product:
             for k, v in src.items():
                 if k not in out:
                     continue
-                if k in ("loop", "cost", "crash_release", "idle_reasons", "budget_halt", "no_name_kill", "reap_orphans", "tester_load_only", "end_run_tree", "stop_drains", "auth_stop", "stall_signal", "inconclusive_signal", "parity_signal", "pending_edits", "plan_stop_drains", "drop_checkouts", "texts_are_writers", "checker_regress"):
+                if k in ("loop", "cost", "crash_release", "idle_reasons", "budget_halt", "no_name_kill", "reap_orphans", "tester_load_only", "end_run_tree", "stop_drains", "auth_stop", "stall_signal", "parity_signal", "pending_edits", "plan_stop_drains", "drop_checkouts", "texts_are_writers", "checker_regress"):
                     if isinstance(v, bool):
                         out[k] = v
                     else:

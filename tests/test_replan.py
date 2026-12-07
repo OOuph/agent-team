@@ -2,6 +2,8 @@
 a working probe goes back to the PO, none → the owner. Replays the Luz T-0117 → T-0130 shape without models."""
 from __future__ import annotations
 
+import pytest
+
 from pathlib import Path
 
 from team import replan
@@ -24,9 +26,10 @@ def _alts(framing=True):
 class ScriptRunner(FakeRunner):
     """Developer: partial with a timestamped summary (the repeated-partial guard does not see it as the same); probe 2 works."""
 
-    def __init__(self, replans=None):
+    def __init__(self, replans=None, reviewer_passes=True):
         super().__init__()
         self.replans = replans or []
+        self.reviewer_passes = reviewer_passes
 
     def run(self, role, prompt, schema, *, cwd, **kw):
         self.calls.append(role)
@@ -39,6 +42,10 @@ class ScriptRunner(FakeRunner):
                    "self_check": [{"criterion": "works", "met": works, "evidence": "curl output"}]}
         elif role == "developer":
             out = _partial(self.calls.count("developer"))
+        elif role == "reviewer":            # L-02: the reviewer judges a probe that reports done
+            ok = self.reviewer_passes
+            out = {"verdict": "pass" if ok else "fail", "steps": [], "criteria": [{"criterion": "works", "met": ok, "evidence": "read"}],
+                   "first_failure": "" if ok else "the common file has no PT column at all", "summary": "read. ok." if ok else "read. no."}
         else:
             out = {"summary_md": "n/a", "observations": [], "task_effects": []}
         return RunResult(True, out, {"total_cost_usd": 0.1}, 0.1, 3, None, session_id="s", duration_s=1.0)
@@ -100,6 +107,7 @@ def test_full_replan_flow_working_probe(tmp_path: Path):
     assert all(s.task(x)["probe_of"] == t["id"] and s.task(x)["state"] == "ready" for x in rp["probes"])
     for i in range(8, 11):
         Cycle(st, p, r, f"c{i}").phase_execute()
+    Cycle(st, p, r, "c11r").phase_review()              # L-02: the probe that reports done is judged by the reviewer
     assert [s.task(x)["state"] for x in rp["probes"]] == ["done"] * 3
     assert [bool(s.task(x).get("probe_works")) for x in rp["probes"]] == [False, True, False]
     r.replans = []
@@ -209,3 +217,28 @@ def test_a_task_with_no_failure_of_its_own_runs_once_before_the_chain_can_stop_i
     s.add_result(again["id"], {"run_id": "p9", "status": "error", "summary": "the third failure of the goal"})
     assert replan.needs_attention(s, s.task(again["id"]), 3) == "replan"
     s.close()
+
+
+@pytest.mark.nv
+def test_l02_a_probe_that_reports_done_but_fails_its_review_does_not_reject_the_stuck_task(tmp_path: Path):
+    """L-02 (new version): the probe's «done» was its author's self-check; the stuck task was rejected on it. Now the
+    reviewer judges the probe: a failed review means the probe does not work, and the stuck goal goes on to the owner."""
+    st = _settings(tmp_path)
+    p = _product(st)
+    s = Store(p.dir)
+    t = _mk(s, "OMIE 404 for tomorrow")
+    r = ScriptRunner(reviewer_passes=False)
+    for i in range(1, 6):
+        Cycle(st, p, r, f"c{i}").phase_execute()
+    r.replans = [{"task_id": t["id"], "diagnosis": "the file moved", "alternatives": _alts()}]
+    Cycle(st, p, r, "c7").phase_triage()
+    rp = s.task(t["id"])["replan"]
+    for i in range(8, 11):
+        Cycle(st, p, r, f"c{i}").phase_execute()
+    Cycle(st, p, r, "c11r").phase_review()
+    assert [bool(s.task(x).get("probe_works")) for x in rp["probes"]] == [False, False, False]
+    r.replans = []
+    Cycle(st, p, r, "c12").phase_triage()
+    after = s.task(t["id"])
+    s.close()
+    assert after["state"] != "rejected" and after["replan"]["state"] == "exhausted"

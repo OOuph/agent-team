@@ -400,27 +400,30 @@ def test_two_inconclusive_reviews_leave_the_task_released(tmp_path: Path):
     s.close()
 
 
-def test_inconclusive_rule_follows_the_product_setting_and_the_profile(tmp_path: Path):
+@pytest.mark.nv
+def test_l02_three_inconclusive_reviews_never_accept_on_any_profile(tmp_path: Path):
+    """L-02 (new version, the owner's Р6-а): the site profile accepted a task the reviewer could not see three times
+    («accepted without external proof» — 32 such at Hit the Line in a week). Now no profile and no `review.inconclusive`
+    accepts it: the task goes back to its role with the reason, then to the PO with a bound question."""
     import yaml
     st = _settings(tmp_path)
     p = _game(st)
     f = p.dir / "product.yaml"
     raw = yaml.safe_load(f.read_text(encoding="utf-8"))
-    raw["review"] = {"inconclusive": "accept"}                      # a game product may ask for the pilot's rule back
+    raw["profile"] = "site"
+    raw["review"] = {"inconclusive": "accept"}                      # the old key changes nothing
     f.write_text(yaml.safe_dump(raw, sort_keys=False), encoding="utf-8")
     p = C.load_product(st, p.dir)
     tid = _released(p)
     s = _three_reviews(st, p, tid)
-    assert s.task(tid)["state"] == "accepted" and "accepted without external proof" in s.task(tid)["history"][-1]["note"]
+    t = s.task(tid)
+    q = [x for x in s.questions(["open"]) if tid in (x.get("blocks") or [])]
     s.close()
-    cyc = Cycle(st, p, InconclusiveRunner(), "cx")
-    assert cyc.inconclusive_policy() == "accept"
-    cyc.p.raw["review"] = {"inconclusive": "nonsense"}             # an unknown value falls back to the profile default
-    assert cyc.inconclusive_policy() == "ask"
-    cyc.p.raw.pop("review")
-    cyc.p.raw["profile"] = "site"
-    assert cyc.inconclusive_policy() == "accept"
-    cyc.store.close()
+    assert t["state"] != "accepted" and not any("accepted without external proof" in str(h.get("note")) for h in t["history"])
+    # the decided behaviour: first back to its role with the reason (`escalation.review_return`), then a bound PO question
+    assert (len(q) == 1 and q[0]["to"] == "po") or (int(t.get("review_returns") or 0) >= 1 and t["state"] in ("ready", "in_progress"))
+
+
 def test_team_play_test_argv_spec_first_no_double_dash(monkeypatch):
     """26.11: the spec after `--` was dropped by Playwright 1.65 and every «single spec» run was the whole @live suite."""
     monkeypatch.setenv("TEAM_PLAY_NPX", "npx")

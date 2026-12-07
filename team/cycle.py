@@ -197,7 +197,6 @@ REVIEW_RETRY_REASONS = ("lock_timeout", "server_not_started", "test_tooling")
 REVIEW_RETURN_MAX = 2                      # returns to work per task; the next third unproven review is the old rule (blocked + PO)
 REVIEW_ENV_RETRIES = 2                     # extra reviews per task after an environment reason; then the old rule
 REVIEW_RETURN_EVENT, REVIEW_RETRY_EVENT = "review.returned", "review.retry"
-INCONCLUSIVE_ACCEPT, INCONCLUSIVE_ASK = "accept", "ask"   # product.yaml review.inconclusive; default by profile (Cycle.inconclusive_policy)
 DESIGN_TEST_SUFFIXES = (".json", ".yaml", ".yml", ".csv")   # game-designer files the code reads: the repository tests run before their merge
 DESIGN_TESTS_EVENT = "design.tests_failed"
 DESIGN_TESTS_TAIL_CHARS = 900          # how much of the failing test output goes into the result and the PO question
@@ -2083,6 +2082,13 @@ class Cycle:
             self.store.add_observation({**o, "source": "reviewer", "task": t["id"], "run_id": f"{self.cycle_id}-review-{t['id']}",
                                         "fingerprint": fingerprint("review", o.get("classification", ""), o.get("url", ""), o.get("title", ""))})
         verdict = v.get("verdict")
+        if replan.is_probe(t):
+            # L-02 (new version): a probe of a replan «works» only by the reviewer's pass, not by its author's self-check;
+            # it never merges — the verdict goes to the stuck task through `settle_replans`
+            works = verdict == "pass"
+            self.store.transition(t["id"], "done", "reviewer", f"probe {'works' if works else 'does not work'} by its review ({verdict}): "
+                                  f"{_short_text(v.get('first_failure') or v.get('summary'), 240)}", force=True, assignee_run=None, probe_works=works)
+            return
         if verdict in ("pass", None, "inconclusive") and self.content_without_post(t):
             # a marketing task is accepted only by a recorded publication (release-radar T-0006 went `accepted` on
             # "inconclusive 3×" with posted 0); the PO re-plans it instead
@@ -2112,32 +2118,24 @@ class Cycle:
         else:
             t["review_inconclusive"] = int(t.get("review_inconclusive") or 0) + 1
             reason = str(v.get("inconclusive_reason") or "other")
-            twice = t["review_inconclusive"] >= 2 and t.get("last_inconclusive_reason") == reason
             t["last_inconclusive_reason"] = reason
             self.store.save_task(t)
-            if twice and self.p.guards_cfg["inconclusive_signal"] and t["review_inconclusive"] < INCONCLUSIVE_LIMIT + 1:
-                # 04.12 (hittheline T-0443): three «URLs 404, no checkout» in 2.5 h, then accepted without proof; said after the second
-                why = _short_text(v.get("first_failure") or v.get("limits") or v.get("summary"), 200)
-                self.store.event("review.inconclusive_twice", t["id"], "reviewer", {"reason": reason, "count": t["review_inconclusive"]})
-                self.tell_owner(f"agent-team {self.p.slug} {t['id']}: рецензия {t['review_inconclusive']}× подряд «не удалось проверить» [{reason}]: {why}")
             if t["review_inconclusive"] >= INCONCLUSIVE_LIMIT:
-                if self.inconclusive_policy() == INCONCLUSIVE_ASK:
-                    # owner 22.11 (ai-battles day review): on 22.11 ten tasks were accepted by this rule with nobody having
-                    # seen the result, the description field among them. No proof → no acceptance: the PO decides.
-                    why = _short_text(v.get("first_failure") or v.get("limits") or v.get("summary"), 300)
-                    if self.return_from_review(t, v, why):
-                        return
-                    returned = int(t.get("review_returns") or 0)
-                    if returned:
-                        why = f"{why} (already returned to work {returned} time(s) for this, and still unproven)"
-                    self.store.transition(t["id"], "blocked", "reviewer",
-                                          f"inconclusive {INCONCLUSIVE_LIMIT}× [{v['inconclusive_reason']}]: not accepted without proof: {why}"[:400],
-                                          force=True, blocked_by="review")
-                    self.ask_after_review(t, f"Task {t['id']} ({str(t.get('title') or '')[:80]}) could not be checked {INCONCLUSIVE_LIMIT} times: {why}. "
-                                             "Nobody has seen its result. Create a check that can run (a scenario, a screenshot, a narrower task) "
-                                             "or close the task with close_tasks; do not treat it as accepted.")
-                else:
-                    self.store.transition(t["id"], "accepted", "reviewer", "inconclusive 3×: accepted without external proof", accepted_at=utcnow())
+                # L-02 (new version, Р6-а): «not checked» never becomes «accepted» — the PO decides
+                # owner 22.11 (ai-battles day review): on 22.11 ten tasks were accepted by this rule with nobody having
+                # seen the result, the description field among them. No proof → no acceptance: the PO decides.
+                why = _short_text(v.get("first_failure") or v.get("limits") or v.get("summary"), 300)
+                if self.return_from_review(t, v, why):
+                    return
+                returned = int(t.get("review_returns") or 0)
+                if returned:
+                    why = f"{why} (already returned to work {returned} time(s) for this, and still unproven)"
+                self.store.transition(t["id"], "blocked", "reviewer",
+                                      f"inconclusive {INCONCLUSIVE_LIMIT}× [{v['inconclusive_reason']}]: not accepted without proof: {why}"[:400],
+                                      force=True, blocked_by="review")
+                self.ask_after_review(t, f"Task {t['id']} ({str(t.get('title') or '')[:80]}) could not be checked {INCONCLUSIVE_LIMIT} times: {why}. "
+                                         "Nobody has seen its result. Create a check that can run (a scenario, a screenshot, a narrower task) "
+                                         "or close the task with close_tasks; do not treat it as accepted.")
 
     def ask_after_review(self, t: dict[str, Any], question: str) -> None:
         """The review gave up on a task (failed twice, unproven three times) and the task is `blocked`. Before 27.11 the
@@ -2311,15 +2309,6 @@ class Cycle:
             log.warning("%s: review.tests_timeout_s=%r is not a whole number in %d..%d — %d in use", self.p.slug, v, lo, hi, REVIEW_TEST_TIMEOUT_S)
             return REVIEW_TEST_TIMEOUT_S
         return v
-
-    def inconclusive_policy(self) -> str:
-        """What the third `inconclusive` verdict of a released task does. product.yaml `review: {inconclusive: accept | ask}`;
-        without the key: `ask` for the game profile (blocked + a PO question, owner 22.11), `accept` for every other
-        profile (the pilot's rule: a site task the reviewer cannot observe is accepted without external proof)."""
-        v = str(((self.p.raw.get("review") or {}) if isinstance(self.p.raw.get("review"), dict) else {}).get("inconclusive") or "").strip().lower()
-        if v in (INCONCLUSIVE_ACCEPT, INCONCLUSIVE_ASK):
-            return v
-        return INCONCLUSIVE_ASK if self.p.profile == "game" else INCONCLUSIVE_ACCEPT
 
     def playtest_due(self, t: dict[str, Any]) -> bool:
         """Game profile (owner 20.11, slice 4): a developer's or designer's change is accepted by the tester playing it; a
@@ -3724,9 +3713,15 @@ class Cycle:
         return notes
 
     def finish_probe(self, t: dict[str, Any], res: dict[str, Any]) -> bool:
-        works = replan.probe_verdict(res)
-        self.store.transition(t["id"], "done", "dispatcher", f"probe {'works' if works else 'does not work'}: {_short_text(res.get('summary'), 300)}",
-                              force=True, assignee_run=None, probe_works=works)
+        """L-02 (new version): a probe that reports done goes to the reviewer on its own branch head (it is never merged);
+        only the reviewer's pass makes it «works». A probe that did not report done does not work."""
+        if not replan.probe_verdict(res):
+            self.store.transition(t["id"], "done", "dispatcher", f"probe does not work: {_short_text(res.get('summary'), 300)}",
+                                  force=True, assignee_run=None, probe_works=False)
+            return True
+        sha = str(res.get("commit") or res.get("head_after") or "")
+        self.store.transition(t["id"], "review", "dispatcher", f"probe reports done — the reviewer judges it: {_short_text(res.get('summary'), 240)}",
+                              force=True, assignee_run=None, released_at=utcnow(), released_sha=sha, last_review=None)
         return True
 
     def settle_replans(self) -> None:
@@ -4131,11 +4126,10 @@ class Cycle:
             # T-0041: «already satisfied» with a reason and evidence is a result, not a failed run: no no_commit record
             reason = _short_text(res.get("no_change_reason"), 300)
             sha = gitops.head(repo)
-            if t.get("type") == "check":
-                self.store.transition(t["id"], "accepted", "dispatcher", f"no change needed: {reason}", force=True, accepted_at=utcnow(), assignee_run=None)
-            else:
-                self.store.transition(t["id"], "review", "dispatcher", f"no change needed: {reason}", force=True, released_at=utcnow(),
-                                      released_sha=sha, last_review=None, assignee_run=None)
+            # L-02 (new version): a check task «nothing to change» goes to the review as any other — the role's self-check is
+            # not a verdict (before: accepted on its own word)
+            self.store.transition(t["id"], "review", "dispatcher", f"no change needed: {reason}", force=True, released_at=utcnow(),
+                                  released_sha=sha, last_review=None, assignee_run=None)
             return True
         if ahead == 0:
             attempts = int(t.get("attempts") or 0) + 1

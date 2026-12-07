@@ -850,3 +850,27 @@ def test_l03c_three_git_fetch_aborts_in_a_row_ask_the_po_and_are_no_failure(tmp_
     q = [x for x in s.questions(["open"]) if tid in (x.get("blocks") or [])]
     s.close()
     assert t["state"] == "blocked" and len(q) == 1 and q[0]["to"] == "po" and "aborted by the infrastructure (git_fetch)" in q[0]["question"]
+
+
+@BOTH
+def test_l02_a_check_task_with_nothing_to_change_goes_to_the_review(tmp_path: Path, name: str):
+    """L-02 (new version): a `check` task whose role reported «nothing to change» was accepted on its own self-check. Now
+    it goes to the review like any other."""
+    st, p = _make(tmp_path, name)
+    tid = _task(p, "developer", "check: the footer link works")
+    s = Store(p.dir)
+    t = s.task(tid)
+    t["type"] = "check"
+    s.save_task(t)
+    s.close()
+    r = LaneRunner()
+    r.work["developer"] = lambda cwd, n: {"status": "done", "summary": "checked: it works", "changes": [], "how_to_verify": [],
+                                          "no_change_reason": "the link already answers 200",
+                                          "self_check": [{"criterion": "the link answers 200", "met": True, "evidence": "curl: 200"}]}
+    cyc = Cycle(st, p, r, "c1")
+    res = run_cycle(cyc, ["execute"])
+    cyc.store.close()
+    assert violations(cyc, p, res) == []
+    t = _state(p, tid)
+    assert any(h["to"] == "review" for h in t["history"])                       # through the review …
+    assert not any(h["to"] == "accepted" and h["actor"] == "dispatcher" for h in t["history"])    # … not accepted on its own word

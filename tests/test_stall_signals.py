@@ -46,22 +46,3 @@ def test_a_task_in_progress_for_a_gone_run_is_said_once(tmp_path: Path, monkeypa
     c2 = Cycle(st2, p2, None, "20261204T0900")
     assert c2.stall_signal() == 0                                   # off by default
     c2.store.close()
-
-
-def test_the_second_inconclusive_review_with_the_same_reason_is_said(tmp_path: Path, monkeypatch):
-    st, p = _setup(tmp_path, {"inconclusive_signal": True})
-    s = Store(p.dir)
-    t = s.create_task(title="t", type_="feature", problem="p", scope="s", acceptance=["a"], goal="g", created_by="po", state="released")
-    s.close()
-    told: list[str] = []
-    monkeypatch.setattr(Cycle, "tell_owner", lambda self, text: told.append(text))
-    c = Cycle(st, p, None, "c1")
-    rep = {"verdict": "inconclusive", "inconclusive_reason": "not_observable", "summary": "every repository URL returns 404",
-           "criteria": [], "steps": []}
-    rr = RunResult(True, rep, {}, 0.1, 2, None, session_id="s", duration_s=1.0)
-    c.apply_review(c.store.task(t["id"]), rr)
-    assert told == []
-    c.apply_review(c.store.task(t["id"]), rr)
-    assert len(told) == 1 and "2×" in told[0] and "not_observable" in told[0]
-    assert [e for e in c.store.events() if e["kind"] == "review.inconclusive_twice"]
-    c.store.close()
