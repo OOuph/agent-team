@@ -63,7 +63,7 @@ def test_third_inconclusive_returns_the_same_task_with_the_named_reason(tmp_path
     assert s.task(tid)["state"] == "released"                         # two are not three
     _review(st, p, s, tid, _verdict(), 1)
     t = s.task(tid)
-    assert t["state"] == "in_progress" and t["review_returns"] == 1 and t["review_inconclusive"] == 0
+    assert t["state"] == "in_progress" and t["review_returns"] == 1 and t["review_inconclusive"]["n"] == 3     # L-01: kept for that commit; a new merge starts at 0
     assert t["history"][-1]["note"].startswith("returned from review: unproven 3× [no_test_for_criterion]")
     assert not s.questions(["open"]) and len(s.tasks()) == 1          # no PO question, no new task
     lr = t["last_review"]
@@ -86,7 +86,7 @@ def test_environment_reason_retries_the_review_and_does_not_blame_the_role(tmp_p
     st, p, s, tid = _setup(tmp_path, True)
     _review(st, p, s, tid, _verdict("lock_timeout", "no e2e host lock within 600 s"), 3)
     t = s.task(tid)
-    assert t["state"] == "released" and t["review_env_retries"] == 1 and t["review_inconclusive"] == cyc.INCONCLUSIVE_LIMIT - 1
+    assert t["state"] == "released" and t["review_env_retries"] == 1 and t["review_inconclusive"]["n"] == cyc.INCONCLUSIVE_LIMIT     # L-01: no «limit minus one»
     assert not t.get("review_returns") and not s.questions(["open"])
     assert any(e["kind"] == "review.retry" and e["detail"]["reason"] == "lock_timeout" for e in s.events())
     _review(st, p, s, tid, _verdict("lock_timeout", "no e2e host lock within 600 s"), cyc.REVIEW_ENV_RETRIES)
@@ -101,7 +101,7 @@ def test_after_the_last_return_the_old_rule_applies(tmp_path: Path):
     for n in range(cyc.REVIEW_RETURN_MAX):
         _review(st, p, s, tid, _verdict(), 3)
         assert s.task(tid)["state"] == "in_progress" and s.task(tid)["review_returns"] == n + 1
-        s.transition(tid, "released", "dispatcher", force=True)        # the role worked on it and it was merged again
+        s.transition(tid, "released", "dispatcher", force=True, released_sha=f"merge-{n}")   # merged again: a new commit (L-01)
     _review(st, p, s, tid, _verdict(), 3)
     t = s.task(tid)
     assert t["state"] == "blocked" and t["blocked_by"] == "review"

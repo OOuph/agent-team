@@ -158,7 +158,8 @@ VERIFY_TIMEOUT_S = 900            # L-22: one verification command of a task, ru
 VERIFY_OUT_CHARS = 4000           # … the tail of its output that goes to the reviewer
 VERIFY_ENV_KEYS = ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR", "NODE_PATH")   # the only variables it sees: no secret of the dispatcher
 VERIFY_ENV_RC = (126, 127)        # «cannot execute» / «command not found»: the environment, not the work — a question to the PO
-OWNER_WAIT_H = 24                 # L-08: a dependency that waits for the owner longer than this is put to the PO, per dependent
+OWNER_WAIT_H = 24
+# (L-01 helpers `inconclusive_count`, `bump_inconclusive` are at the end of the module)                 # L-08: a dependency that waits for the owner longer than this is put to the PO, per dependent
 OWNER_WAIT_EVENT = "task.dependency_waits_owner"
 DEAD_DEPENDENCY_EVENT = "task.dependency_dead"   # a ready task waits for a rejected or missing task (hittheline 26.11)   # rework slice 4: a run stopped by the loop guard / the cost guard
 ANALYST_FAILED_EVENT, UNMEASURED_CLOSED_EVENT = "analyst.failed", "measure.closed"     # rework slice 11 (`cycle.measure.by_day`)
@@ -2117,9 +2118,9 @@ class Cycle:
         Returns the reviewer's summary when the verdict is a pass of a task that is not merged yet (`pre_merge`): the
         caller merges it after it has left the store lock (`review_task`); else None."""
         if not (rr.ok and rr.structured):
-            t["review_inconclusive"] = int(t.get("review_inconclusive") or 0) + 1
+            n_bad = bump_inconclusive(t)                  # L-01: counted for the reviewed commit only
             self.store.save_task(t)
-            if t["review_inconclusive"] >= 3 and not self.retry_review(t, "test_tooling", f"the review run failed: {rr.error}"):
+            if n_bad >= 3 and not self.retry_review(t, "test_tooling", f"the review run failed: {rr.error}"):
                 self.store.transition(t["id"], "blocked", "reviewer", f"review failed to run 3×: {rr.error}", force=True)
                 self.ask_after_failures(t, "review", 3, rr.error)
             return
@@ -2167,11 +2168,11 @@ class Cycle:
                                       f"failed{' [' + v['fail_reason'] + ']' if v.get('fail_reason') else ''}: {v.get('first_failure', '')[:200]}",
                                       review_fails=fails, last_review=v)
         else:
-            t["review_inconclusive"] = int(t.get("review_inconclusive") or 0) + 1
+            n_bad = bump_inconclusive(t)                  # L-01: counted for the reviewed commit only
             reason = str(v.get("inconclusive_reason") or "other")
             t["last_inconclusive_reason"] = reason
             self.store.save_task(t)
-            if t["review_inconclusive"] >= INCONCLUSIVE_LIMIT:
+            if n_bad >= INCONCLUSIVE_LIMIT:
                 # L-02 (new version, Р6-а): «not checked» never becomes «accepted» — the PO decides
                 # owner 22.11 (ai-battles day review): on 22.11 ten tasks were accepted by this rule with nobody having
                 # seen the result, the description field among them. No proof → no acceptance: the PO decides.
@@ -2205,8 +2206,6 @@ class Cycle:
         else:
             question = f"{question} Your answer goes to the role with the task and puts it back to work: say what to fix. To drop it, use close_tasks."
         cur["review_asks"] = asked + 1
-        if cur.get("review_inconclusive"):
-            cur["review_inconclusive"] = INCONCLUSIVE_LIMIT - 1          # back at work it gets one more review, not three
         self.store.save_task(cur)
         self.store.ask(from_="reviewer", to=to, question=question, task_id=t["id"])
         log.info("%s: %s: the review gave up — question to the %s, bound to the task (round %d of %d before the owner)", self.p.slug, t["id"], to,
@@ -2277,8 +2276,7 @@ class Cycle:
                 continue
             fixes = list(t.get("po_fix") or []) + [{"at": utcnow(), "what_to_fix": fix}]
             self.store.transition(tid, "ready", "po", f"returned to work by the PO: {fix}"[:500], force=True, blocked_by=None, assignee_run=None,
-                                  review_asks=asked + 1, po_fix=fixes[-PO_FIX_MAX:],
-                                  **({"review_inconclusive": INCONCLUSIVE_LIMIT - 1} if t.get("review_inconclusive") else {}))
+                                  review_asks=asked + 1, po_fix=fixes[-PO_FIX_MAX:])
             self.store.event("task.returned", tid, "po", {"what_to_fix": fix[:300], "n": asked + 1})
             notes.append(f"{tid}: returned to work ({asked + 1} of {REVIEW_ASKS_MAX})")
         return notes
@@ -2316,7 +2314,7 @@ class Cycle:
         if used >= REVIEW_ENV_RETRIES:
             return False
         t = self.store.task(t["id"]) or t
-        t["review_env_retries"], t["review_inconclusive"] = used + 1, INCONCLUSIVE_LIMIT - 1
+        t["review_env_retries"] = used + 1           # L-01: the count of the commit stays; the next «not checked» gives up
         t.setdefault("history", []).append({"ts": utcnow(), "actor": "dispatcher", "from": t.get("state"), "to": t.get("state"),
                                             "note": f"review retried ({used + 1} of {REVIEW_ENV_RETRIES}): unproven 3× [{reason}], the environment's: {why}"[:500]})
         self.store.save_task(t)
@@ -2342,7 +2340,7 @@ class Cycle:
                 "first_failure": f"NOT PROVEN, reason `{reason}`: three reviews could not confirm this task, so it is back with you. {todo} "
                                  f"The reviewer's words: {why}"}
         self.store.transition(t["id"], "in_progress", "reviewer", f"returned from review: unproven {INCONCLUSIVE_LIMIT}× [{reason}]: {why}"[:400],
-                              force=True, review_returns=used + 1, review_inconclusive=0, last_review=last, assignee_run=None)
+                              force=True, review_returns=used + 1, last_review=last, assignee_run=None)
         self.store.event(REVIEW_RETURN_EVENT, t["id"], "reviewer", {"reason": reason, "n": used + 1, "why": why[:200]})
         log.info("%s: %s: unproven 3× [%s] → back to work (%d of %d)", self.p.slug, t["id"], reason, used + 1, REVIEW_RETURN_MAX)
         return True
@@ -6796,3 +6794,22 @@ def daily_digest(p: Product, store: Store, day: str) -> str:
         lines += ["", "❓ Владельцу:"] + [f"- {q['id']}: {q['question'][:300]}" for q in owner_q[:5]]
     lines += parked_digest_lines(p, store)
     return "\n".join(lines) + "\n"
+
+
+def inconclusive_count(t: dict[str, Any]) -> int:
+    """L-01 (new version): the «not checked» verdicts of the commit under review — `review_inconclusive: {sha, n}` counts
+    for `released_sha` only; a new merge starts from zero (an old plain number is read as it was)."""
+    v = t.get("review_inconclusive")
+    if isinstance(v, dict):
+        return int(v.get("n") or 0) if str(v.get("sha") or "") == str(t.get("released_sha") or "") else 0
+    try:
+        return int(v or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def bump_inconclusive(t: dict[str, Any]) -> int:
+    """One more «not checked» of the reviewed commit; returns the new count (writes the dict, does not save it)."""
+    n = inconclusive_count(t) + 1
+    t["review_inconclusive"] = {"sha": str(t.get("released_sha") or ""), "n": n}
+    return n

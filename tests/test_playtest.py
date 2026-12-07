@@ -2,6 +2,8 @@
 (no Node here); Playwright is replaced by a fake `npx` on PATH that prints a JSON report / writes a PNG."""
 from __future__ import annotations
 
+import team.cycle as cyc_mod
+
 import json
 import os
 import socket
@@ -379,7 +381,7 @@ def test_game_task_is_not_accepted_after_three_inconclusive_reviews(tmp_path: Pa
     tid = _released(p)
     s = _three_reviews(st, p, tid)
     t = s.task(tid)
-    assert t["state"] == "blocked" and t["blocked_by"] == "review" and t["review_inconclusive"] == 3
+    assert t["state"] == "blocked" and t["blocked_by"] == "review" and cyc_mod.inconclusive_count(t) == 3
     assert "not accepted without proof" in t["history"][-1]["note"] and "balance.data.js" in t["history"][-1]["note"]
     assert t["history"][-1]["note"].startswith("inconclusive 3× [no_tests]")
     qs = [q for q in s.questions(["open"]) if q["to"] == "po" and tid in q["question"]]
@@ -396,7 +398,7 @@ def test_two_inconclusive_reviews_leave_the_task_released(tmp_path: Path):
         cyc.run(["review"])
         cyc.store.close()
     s = Store(p.dir)
-    assert s.task(tid)["state"] == "released" and s.task(tid)["review_inconclusive"] == 2 and not s.questions(["open"])
+    assert s.task(tid)["state"] == "released" and cyc_mod.inconclusive_count(s.task(tid)) == 2 and not s.questions(["open"])
     s.close()
 
 
