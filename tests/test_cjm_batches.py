@@ -68,6 +68,9 @@ def test_the_check_goes_in_parts_and_ends_with_all_the_journeys(tmp_path: Path):
     assert not [x for x in _tasks(p) if x["title"].startswith("CJM `")]
     _cycle(st, p, r, "c2")
     assert re.findall(r"(?m)^- `([a-z0-9._-]+)` — ", r.prompts[1]) == ["duel"] and "2 of 3 already played" in r.prompts[1]
+    assert not [x for x in _tasks(p) if x["title"].startswith("CJM `")]      # L-21: one failure is no defect yet
+    _cycle(st, p, r, "c3")                                                       # … the replay at the head of the next part fails too
+    assert re.findall(r"(?m)^- `([a-z0-9._-]+)` — ", r.prompts[2]) == ["duel"]
     ts = {x["id"]: x for x in _tasks(p)}
     assert ts[check]["state"] == "done" and "2/3 journeys passed" in ts[check]["history"][-1]["note"]
     assert [x["title"] for x in ts.values() if x["title"].startswith("CJM `")] == ["CJM `duel` fails on the live site: Duel"]
@@ -100,18 +103,6 @@ def test_the_po_note_reaches_the_tester(tmp_path: Path):
     r = PartRunner()
     _cycle(st, p, r, "c1")
     assert "Use the desktop frame only; skip phone and crazygames." in r.prompts[0]
-
-
-def test_without_per_run_one_run_plays_everything_as_before(tmp_path: Path):
-    st = _settings(tmp_path)
-    p, check = _check(st, block={"file": "tests/e2e/cjm.json", "hours_utc": [6, 10]})
-    r = PartRunner(timeouts=3)
-    for i in range(3):
-        _cycle(st, p, r, f"c{i}")
-    s = Store(p.dir)
-    assert s.task(check)["state"] == "blocked" and "cjm_progress" not in s.task(check)
-    s.close()
-    assert all(re.findall(r"(?m)^- `([a-z0-9._-]+)` — ", pr) == ["first-entry", "tower", "duel"] for pr in r.prompts)
 
 
 def test_a_journey_not_played_waits_for_the_next_part_and_is_not_a_failure(tmp_path: Path):

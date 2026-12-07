@@ -4885,6 +4885,8 @@ class Cycle:
         todo = [j for j in journeys if j["id"] not in played]
         if per_run and prog.get("local"):          # 03.12 (T-1469): a journey waiting for its second try goes last, it does not hold the part
             todo = [j for j in todo if j["id"] not in prog["local"]] + [j for j in todo if j["id"] in prog["local"]]
+        if per_run and prog.get("retry"):          # L-21: a journey that failed once is replayed first, in the very next part
+            todo = [j for j in todo if j["id"] in prog["retry"]] + [j for j in todo if j["id"] not in prog["retry"]]
         part_list = todo[:batch_n] if per_run else journeys
         if per_run and cfg["part_s"]:              # 03.12 (T-1466): the part by the journeys' measured time, not their number
             part_list = cjm_mod.part_by_time(todo, cfg["devices"], prog.get("dur") or {}, max(1, cfg["parallel"]), cfg["part_s"], batch_n)
@@ -4993,6 +4995,23 @@ class Cycle:
                     why = (f"no spec in the checkout ({j['spec'] or 'not named'}) — its spec task is open" if j["id"] in no_spec
                            else f"the spec {j['spec']} has no @live test for the deployed host (team-play: no_tests_live)")
                     state, ev = "local", f"{why}; {ev}"[:600]
+                if state == "failed" and cjm_mod.infra_failure(ev):
+                    # L-21: a time limit, the test guest's limit, the network — an abort of the infrastructure: the journey
+                    # waits for the next part; a failure it had before stays as it was (the series is neither broken nor added to)
+                    self.store.event("cjm.infra_fail", t["id"], "dispatcher", {"journey": j["id"], "evidence": ev[:300]})
+                    continue
+                retry = prog.setdefault("retry", {})
+                if state == "failed" and j["id"] not in retry:
+                    # L-21 (ai-battles 03–05.12: 63 defects filed, 57 rejected): the first failure of a live test is not a defect
+                    # yet — the journey is replayed at the head of the next part of this check; a second failure in a row is one
+                    retry[j["id"]] = {"evidence": ev[:600], "run": run_id}
+                    self.store.event("cjm.retry", t["id"], "dispatcher", {"journey": j["id"], "evidence": ev[:300]})
+                    got += 1
+                    continue
+                if j["id"] in retry and state == "passed":
+                    self.store.event("cjm.flaky", t["id"], "dispatcher", {"journey": j["id"], "first": str(retry[j["id"]].get("evidence"))[:300]})
+                if state in ("passed", "failed"):
+                    retry.pop(j["id"], None)
                 if state == "unplayed":            # 03.12 (T-1390): not played is not a failure — it waits for the next part
                     continue
                 if state == "local":               # 03.12 (T-1466): a pass on a local server is not one of the live site

@@ -147,10 +147,11 @@ def test_the_tester_plays_every_journey_and_a_failure_becomes_one_task(tmp_path:
     check = cjm.tick(p, s, DAY)[0]
     s.close()
     r = CjmRunner(tower_ok=False)
-    cyc = Cycle(st, p, r, "c1")
-    cyc.run(["execute"])
-    cyc.store.close()
-    assert len(r.prompts) == 1
+    for cid in ("c1", "c1b"):                    # L-21: the failed journey is replayed in the next part before it is a defect
+        cyc = Cycle(st, p, r, cid)
+        cyc.run(["execute"])
+        cyc.store.close()
+    assert len(r.prompts) == 2
     pr = r.prompts[0]
     assert pr.startswith(f"# CJM CHECK {check}") and "`first-entry` — First entry — devices: desktop, mobile" in pr
     assert "none in the checkout (tests/e2e/cjm-tower.spec.ts)" in pr and "--width 1280 --height 720" in pr
@@ -164,9 +165,11 @@ def test_the_tester_plays_every_journey_and_a_failure_becomes_one_task(tmp_path:
     s = Store(p.dir)
     check2 = cjm.tick(p, s, DAY + timedelta(hours=24))[0]
     s.close()
-    cyc = Cycle(st, p, CjmRunner(tower_ok=False), "c2")
-    cyc.run(["execute"])
-    cyc.store.close()
+    r2 = CjmRunner(tower_ok=False)
+    for cid in ("c2", "c2b"):
+        cyc = Cycle(st, p, r2, cid)
+        cyc.run(["execute"])
+        cyc.store.close()
     assert len([t for t in _tasks(p) if t["title"].startswith("CJM `tower` fails")]) == 1
     s = Store(p.dir)
     assert any(e["kind"] == "cjm.fail_repeat" for e in s.events()) and s.task(check2)["state"] == "done"

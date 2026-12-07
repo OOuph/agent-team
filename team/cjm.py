@@ -34,7 +34,9 @@ CJM_DEFAULTS: dict[str, Any] = {"file": "", "every_h": 24.0, "hours_utc": [], "a
                                 # 03.12 (ai-battles T-1390: 19 journeys did not fit one 1500 s run four times): at most this many
                                 # journeys a run, the played ones kept on the task, half as many after a timeout, the PO's note in
                                 # the prompt, a question to the PO after three failed runs; 0 = every journey in one run, as before
-                                "per_run": 0,
+                                # new version (L-21): 6 — the parts are how every product plays its journeys; a failed
+                                # journey is replayed at the head of the next part of the same check
+                                "per_run": 6,
                                 # 03.12 (ai-battles T-1466: a part of 4 journeys ran 680 s of e2e one after another, the next part
                                 # hit the 1500 s limit; a live match lasts 3 minutes): `parallel` N > 0 = the dispatcher runs the
                                 # specs of a part itself, N browsers at once against the deployed host, before the tester, who gets
@@ -287,6 +289,15 @@ _LOCAL = re.compile(r"\blocal server\b|\bno @live\b|\blocalhost\b|\b127\.0\.0\.1
 PRERUN_DEFAULT_S = 300            # a journey's spec time on one device before it was ever measured
 PRERUN_TIMEOUT_S = 900            # one spec on one device, the dispatcher's own run (a live match lasts 3 minutes)
 LOCAL_MAX = 2                     # local-only results of one journey before it is reported as such and a @live spec task is filed
+# L-21 (new version): a failure of the infrastructure, not of the site — the test hit its time limit, the test guest's limit,
+# the network. It neither starts nor continues a series of failures: the journey waits for the next part, as an unplayed one
+_INFRA_FAIL = re.compile(r"\btimed? ?out\b|\btimeout\b|exceeded \d+ ?m?s|guest (?:limit|quota)|limit of (?:the )?(?:test )?guest|rate.?limit|\b429\b|"
+                         r"net::err_|econnreset|econnrefused|socket hang up|the dispatcher stopped it", re.I)
+
+
+def infra_failure(evidence: str) -> bool:
+    """True when the evidence of a failed journey says the infrastructure failed, not the site (L-21)."""
+    return bool(_INFRA_FAIL.search(str(evidence or "")))
 LIVE_SPEC_TITLE = "CJM `{jid}`: its spec needs a @live variant to be played on the live site"
 
 
