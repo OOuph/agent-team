@@ -37,7 +37,7 @@ def _fail_twice(tmp_path: Path, over: dict):
 def test_on_the_question_is_bound_and_the_answer_puts_the_task_back_with_the_answer_in_the_prompt(tmp_path: Path):
     st, p, tid, r = _fail_twice(tmp_path, ON)
     s = Store(p.dir)
-    q = s.questions(["open"])
+    q = [x for x in s.questions(["open"]) if tid in (x.get("blocks") or [])]                   # L-06: the rollback question is apart, unbound
     assert len(q) == 1 and q[0]["to"] == "po" and q[0]["blocks"] == [tid] and "puts it back to work" in q[0]["question"]
     assert s.task(tid)["state"] == "blocked" and s.task(tid)["review_asks"] == 1
     s.answer(q[0]["id"], "Fix only the edge case 35 %: the car on the edge is inside the corridor.", "po")
@@ -54,7 +54,7 @@ def test_after_two_rounds_with_the_po_the_owner_is_asked(tmp_path: Path):
     st, p, tid, r = _fail_twice(tmp_path, ON)
     for n in (2, 3):
         s = Store(p.dir)
-        q = s.questions(["open"])[0]
+        q = [x for x in s.questions(["open"]) if tid in (x.get("blocks") or [])][0]
         s.answer(q["id"], "try this", q["to"])
         s.close()
         rr = LaneRunner()
@@ -62,7 +62,7 @@ def test_after_two_rounds_with_the_po_the_owner_is_asked(tmp_path: Path):
         rr.work["developer"] = lambda cwd, k, n=n: _commit(cwd, f"src/try-{n}.ts", "x\n")
         cyc = Cycle(st, p, rr, f"c{n}"); run_cycle(cyc, ["execute", "review"]); cyc.store.close()
         s = Store(p.dir)
-        q = s.questions(["open"])
+        q = [x for x in s.questions(["open"]) if tid in (x.get("blocks") or [])]
         assert len(q) == 1 and q[0]["blocks"] == [tid] and q[0]["to"] == ("po" if n == 2 else "owner"), (n, q)
         assert s.task(tid)["state"] == ("blocked" if n == 2 else "waiting_owner")
         s.close()

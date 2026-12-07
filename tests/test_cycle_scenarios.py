@@ -406,7 +406,7 @@ def test_12_the_review_gives_up_on_a_task(tmp_path: Path, name: str):
     cyc.store.close()
     assert violations(cyc, p, res, r) == []                            # И7 on the game's settings
     s = Store(p.dir)
-    q = s.questions(["open"])
+    q = [x for x in s.questions(["open"]) if tid in (x.get("blocks") or [])]      # L-06: the rollback question is apart
     assert s.task(tid)["state"] == "blocked" and len(q) == 1
     assert q[0].get("blocks") == [tid]
     s.close()

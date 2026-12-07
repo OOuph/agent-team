@@ -415,6 +415,9 @@ class Store:
             t[k] = v
         if to == "ready" and frm in EPOCH_FROM and is_decider(actor):
             open_epoch(t, actor, note)
+        if to in ("accepted", "measured", "done") and is_decider(actor) and (t.get("check") or {}).get("verdict") == "fail" and "check" not in fields:
+            # L-06: the PO, the owner or the operator closing a task whose check failed is a decision on it — the failure is answered
+            t["check"] = {"verdict": "pass", "by": str(actor), "sha": str(t.get("released_sha") or ""), "why": "closed by a decision"}
         t.setdefault("history", []).append({"ts": utcnow(), "actor": actor, "from": frm, "to": to, "note": note[:500]})
         self.save_task(t)
         self.event("task.transition", task_id, actor, {"from": frm, "to": to, "note": note[:200]})

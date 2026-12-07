@@ -2188,8 +2188,10 @@ class Cycle:
             # to its author — nothing was live
             return str(v.get("summary") or "passed")
         elif verdict == "pass":
-            self.store.transition(t["id"], "accepted", "reviewer", v.get("summary", "")[:300], accepted_at=utcnow())
+            self.store.transition(t["id"], "accepted", "reviewer", v.get("summary", "")[:300], accepted_at=utcnow(),
+                                  check={"verdict": "pass", "by": "reviewer", "sha": str(t.get("released_sha") or "")})   # L-06
         elif verdict == "fail":
+            self.record_failed_check(t, str(v.get("first_failure") or v.get("summary") or "failed its review"))
             self.note_failed_support(t, str(v.get("first_failure") or v.get("summary") or "failed its review"))
             fails = int(t.get("review_fails") or 0) + 1
             if fails >= int(self.st.cycle.get("max_review_fails", 2)):
@@ -2314,6 +2316,28 @@ class Cycle:
             self.store.event("task.returned", tid, "po", {"what_to_fix": fix[:300], "n": asked + 1})
             notes.append(f"{tid}: returned to work ({asked + 1} of {REVIEW_ASKS_MAX})")
         return notes
+
+    def record_failed_check(self, t: dict[str, Any], why: str) -> None:
+        """L-06 (new version): a failed review is the task's `check` — the field every dependency reads — and, when its code is
+        merged, the decision about a rollback is asked NOW, when the task is blocked by the failure, not when it is closed
+        (until slice L-13 makes the automatic rollback, a question to the PO; once per merged commit)."""
+        sha = str(t.get("released_sha") or "")
+        with self.store.lock:
+            cur = self.store.task(t["id"]) or t
+            cur["check"] = {"verdict": "fail", "by": "reviewer", "sha": sha, "why": why[:300]}
+            asked = cur.get("rollback_asked") == sha
+            if sha and not asked:
+                cur["rollback_asked"] = sha
+            self.store.save_task(cur)
+        if not sha or asked:
+            return
+        below = [x["id"] for x in self.store.tasks() if t["id"] in [str(y) for y in (x.get("depends_on") or [])]
+                 and x.get("state") not in ("done", "rejected")]
+        self.store.ask(from_="dispatcher", to="po", task_id=None, question=(
+            f"Task {t['id']} ({_short_text(t.get('title'), 80)}) failed its review after its code was merged ({sha[:10]}): {_short_text(why, 240)}. "
+            + (f"Tasks standing on it wait now: {', '.join(below[:8])}. " if below else "")
+            + f"Roll its commit back (a revert task for {sha[:10]}), or fix it forward in {t['id']} — say which."))
+        self.store.event("task.rollback_asked", t["id"], "dispatcher", {"sha": sha, "waiting": below[:20]})
 
     def note_failed_support(self, t: dict[str, Any], why: str) -> int:
         """`cycle.dependencies.at_merge`: task `t` failed its review, and other tasks were started on it while it was merged
@@ -4758,7 +4782,7 @@ class Cycle:
                                       released_at=utcnow(), released_sha=sha, accepted_at=utcnow(), last_review=None, **{PRE_MERGE: None}, **clear)
             else:
                 self.store.transition(t["id"], "released", "dispatcher", f"merged {sha[:10]}", force=True, released_at=utcnow(), released_sha=sha,
-                                      last_review=None, **clear)
+                                      last_review=None, check=None, **clear)          # L-06: a new merge is checked anew
             self.store.event("worktree.removed", t["id"], "dispatcher", {"state": "accepted" if reviewed else "released", "path": str(repo)})
             self.note_visible_without_role(t, sha)
             self.deploy_after_merge(t, sha)
@@ -6635,9 +6659,7 @@ def unmet_dependencies(store: Any, t: dict[str, Any], merged_ok: Any = None) -> 
     out = []
     for dep in t.get("depends_on") or []:
         for d in resolve_all(store, str(dep)):             # L-04: met only when every replacement is
-            res = (d.get("results") or []) if d else []
-            done = bool(d) and (d.get("state") in DEPENDENCY_DONE or (merged_ok is not None and merged_ok(d)))
-            if not done or not (proven(d) or (res and not is_stub_result(str(res[-1].get("summary") or "")))):
+            if not dependency_met(store, d, merged_ok):
                 out.append(str(dep))
                 break
     for dep in t.get("after_accepted") or []:
@@ -6646,6 +6668,22 @@ def unmet_dependencies(store: Any, t: dict[str, Any], merged_ok: Any = None) -> 
         if any(not d or d.get("state") not in DEPENDENCY_DONE for d in resolve_all(store, str(dep))):
             out.append(f"{dep} (accepted)")
     return out
+
+
+def dependency_met(store: Any, d: dict[str, Any] | None, merged_ok: Any = None, depth: int = 6) -> bool:
+    """L-06 (new version): is one dependency met? Its check did not fail (`check.verdict` — a field of its own, whatever the
+    state says), it is finished (or merged, under `at_merge`, with no failed verdict) with a usable result, and the chain
+    below it is met too: a task merged on top of one whose review failed is not met (T2 failed, T3 merged on it, T4 waits)."""
+    if not d or (d.get("check") or {}).get("verdict") == "fail":
+        return False
+    res = d.get("results") or []
+    done = d.get("state") in DEPENDENCY_DONE or (merged_ok is not None and merged_ok(d))
+    if not done or not (proven(d) or (res and not is_stub_result(str(res[-1].get("summary") or "")))):
+        return False
+    if depth <= 0:
+        return True
+    return all(dependency_met(store, x, merged_ok, depth - 1)
+               for dep in d.get("depends_on") or [] for x in resolve_all(store, str(dep)))
 
 
 def no_commit_count(t: dict[str, Any]) -> int:

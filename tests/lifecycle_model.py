@@ -705,7 +705,7 @@ def observe(w: World, tid: str, ev: Event) -> dict[str, Any]:
 # ------------------------------------------------------------------ invariants
 
 INVARIANTS: dict[str, str] = {
-    "L1": "принятая или слитая задача, которая закрыта (accepted, measured, done), для зависимых задач выполнена, чем бы она ни закрылась",
+    "L1": "принятая или слитая задача, которая закрыта (accepted, measured, done) и не стоит на проваленной проверке (своей или ниже по цепочке, L-06), для зависимых задач выполнена, чем бы она ни закрылась",
     "L2": "после события на задаче не остаётся отметки дорожки, а аренда остаётся только у задачи в claimed или in_progress",
     "L3": "из любого незакрытого положения есть выход: следующий шаг машины, открытый вопрос или действие роли",
     "L4": "команда оператора либо выполняется, либо отказывает кодом возврата и понятной строкой, без исключения и без изменения задачи",
@@ -754,7 +754,9 @@ def broken(w: World, tid: str, *, before: dict[str, Any] | None = None, cell: di
     t = w.store.task(tid)
     bad: list[str] = []
     state = t.get("state")
-    if state in cycle_mod.DEPENDENCY_DONE and cycle_mod.proven(t) and dependency_view(w, tid) != "met":
+    chain_failed = not all(cycle_mod.dependency_met(w.store, x) for dep in t.get("depends_on") or [] for x in cycle_mod.resolve_all(w.store, str(dep)))
+    if state in cycle_mod.DEPENDENCY_DONE and cycle_mod.proven(t) and (t.get("check") or {}).get("verdict") != "fail" and not chain_failed \
+            and dependency_view(w, tid) != "met":
         bad.append("L1")
     if w.store.working_lane(tid) is not None or (has_lease(w, tid) and state not in ("claimed", "in_progress")):
         bad.append("L2")

@@ -10580,7 +10580,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: [accepted_at]
+    set: [accepted_at, check]
     cleared: []
     history: 1
     events: [review, task.transition]
@@ -10604,7 +10604,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: [accepted_at]
+    set: [accepted_at, check]
     cleared: []
     history: 1
     events: [review, task.transition]
@@ -10712,7 +10712,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: []
+    set: [check]
     cleared: []
     history: 0
     events: [review]
@@ -10724,7 +10724,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: []
+    set: [check]
     cleared: []
     history: 0
     events: [review]
@@ -10736,7 +10736,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: []
+    set: [check]
     cleared: []
     history: 0
     events: [review]
@@ -10748,7 +10748,7 @@ cells:
     question: [po]
     blocked_by: open
     lease: false
-    set: []
+    set: [check]
     cleared: []
     history: 0
     events: [review]
@@ -10760,7 +10760,7 @@ cells:
     question: []
     blocked_by: ''
     lease: true
-    set: [last_review, review_fails]
+    set: [check, last_review, review_fails]
     cleared: []
     history: 1
     events: [review, task.transition]
@@ -10772,7 +10772,7 @@ cells:
     question: []
     blocked_by: ''
     lease: true
-    set: []
+    set: [check]
     cleared: []
     history: 0
     events: [review]
@@ -10784,7 +10784,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: []
+    set: [check]
     cleared: []
     history: 0
     events: [review]
@@ -10796,10 +10796,10 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: []
+    set: [check, rollback_asked]
     cleared: []
     history: 0
-    events: [review]
+    events: [question.open, review, task.rollback_asked]
     dependent: waits
     breaks: []
   in_progress.partial × review_fail:
@@ -10808,7 +10808,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: []
+    set: [check]
     cleared: []
     history: 0
     events: [review]
@@ -10820,10 +10820,10 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: [last_review, review_fails]
+    set: [check, last_review, review_fails, rollback_asked]
     cleared: []
     history: 1
-    events: [review, task.transition]
+    events: [question.open, review, task.rollback_asked, task.transition]
     dependent: waits
     breaks: []
   review.pre_merge × review_fail:
@@ -10832,10 +10832,10 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: [last_review, review_fails]
+    set: [check, last_review, review_fails, rollback_asked]
     cleared: []
     history: 1
-    events: [review, task.transition]
+    events: [question.open, review, task.rollback_asked, task.transition]
     dependent: waits
     breaks: []
   released × review_fail:
@@ -10844,10 +10844,10 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: [last_review, review_fails]
+    set: [check, last_review, review_fails, rollback_asked]
     cleared: []
     history: 1
-    events: [review, task.transition]
+    events: [question.open, review, task.rollback_asked, task.transition]
     dependent: waits
     breaks: []
   accepted × review_fail:
@@ -10856,11 +10856,11 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: []
+    set: [check, rollback_asked]
     cleared: []
     history: 0
-    events: [review]
-    dependent: met
+    events: [question.open, review, task.rollback_asked]
+    dependent: waits
     breaks: []
   measured × review_fail:
     to: measured
@@ -10868,11 +10868,11 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: []
+    set: [check, rollback_asked]
     cleared: []
     history: 0
-    events: [review]
-    dependent: met
+    events: [question.open, review, task.rollback_asked]
+    dependent: waits
     breaks: []
   done × review_fail:
     to: done
@@ -10880,11 +10880,11 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: []
+    set: [check, rollback_asked]
     cleared: []
     history: 0
-    events: [review]
-    dependent: met
+    events: [question.open, review, task.rollback_asked]
+    dependent: waits
     breaks: []
   blocked.question × review_fail:
     to: in_progress
@@ -10892,7 +10892,7 @@ cells:
     question: [po]
     blocked_by: open
     lease: false
-    set: [last_review, review_fails]
+    set: [check, last_review, review_fails]
     cleared: []
     history: 1
     events: [review, task.transition]
@@ -10904,7 +10904,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: [last_review, review_fails]
+    set: [check, last_review, review_fails]
     cleared: []
     history: 1
     events: [review, task.transition]
@@ -10916,7 +10916,7 @@ cells:
     question: [owner]
     blocked_by: open
     lease: false
-    set: [last_review, review_fails]
+    set: [check, last_review, review_fails]
     cleared: []
     history: 1
     events: [review, task.transition]
@@ -10928,7 +10928,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: []
+    set: [check]
     cleared: []
     history: 0
     events: [review]
@@ -10940,7 +10940,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: []
+    set: [check]
     cleared: []
     history: 0
     events: [review]
@@ -10952,7 +10952,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: []
+    set: [check]
     cleared: []
     history: 0
     events: [review]
@@ -10964,7 +10964,7 @@ cells:
     question: [po]
     blocked_by: word
     lease: false
-    set: [blocked_by, last_review, review_asks, review_fails]
+    set: [blocked_by, check, last_review, review_asks, review_fails]
     cleared: []
     history: 1
     events: [question.open, review, task.transition]
@@ -10976,7 +10976,7 @@ cells:
     question: [po]
     blocked_by: word
     lease: false
-    set: [blocked_by, last_review, review_asks, review_fails]
+    set: [blocked_by, check, last_review, review_asks, review_fails]
     cleared: []
     history: 1
     events: [question.open, review, task.transition]
@@ -10988,7 +10988,7 @@ cells:
     question: [po]
     blocked_by: word
     lease: false
-    set: [blocked_by, last_review, review_asks, review_fails]
+    set: [blocked_by, check, last_review, review_asks, review_fails]
     cleared: []
     history: 1
     events: [question.repeat, review, task.transition]
@@ -11000,7 +11000,7 @@ cells:
     question: []
     blocked_by: ''
     lease: true
-    set: []
+    set: [check]
     cleared: []
     history: 0
     events: [review]
@@ -11012,7 +11012,7 @@ cells:
     question: [po]
     blocked_by: word
     lease: false
-    set: [blocked_by, last_review, review_asks, review_fails]
+    set: [blocked_by, check, last_review, review_asks, review_fails]
     cleared: []
     history: 1
     events: [question.open, review, task.transition]
@@ -11024,7 +11024,7 @@ cells:
     question: [po]
     blocked_by: word
     lease: false
-    set: [blocked_by, last_review, review_asks, review_fails]
+    set: [blocked_by, check, last_review, review_asks, review_fails]
     cleared: []
     history: 1
     events: [question.open, review, task.transition]
@@ -11036,10 +11036,10 @@ cells:
     question: [po]
     blocked_by: word
     lease: false
-    set: [blocked_by, review_asks, review_fails]
+    set: [blocked_by, check, review_asks, review_fails, rollback_asked]
     cleared: []
     history: 1
-    events: [question.open, review, task.transition]
+    events: [question.open, review, task.rollback_asked, task.transition]
     dependent: waits
     breaks: []
   in_progress.partial × review_fail_2nd:
@@ -11048,7 +11048,7 @@ cells:
     question: [po]
     blocked_by: word
     lease: false
-    set: [blocked_by, last_review, review_asks, review_fails]
+    set: [blocked_by, check, last_review, review_asks, review_fails]
     cleared: []
     history: 1
     events: [question.open, review, task.transition]
@@ -11060,10 +11060,10 @@ cells:
     question: [po]
     blocked_by: word
     lease: false
-    set: [blocked_by, last_review, review_asks, review_fails]
+    set: [blocked_by, check, last_review, review_asks, review_fails, rollback_asked]
     cleared: []
     history: 1
-    events: [question.open, review, task.transition]
+    events: [question.open, review, task.rollback_asked, task.transition]
     dependent: waits
     breaks: []
   review.pre_merge × review_fail_2nd:
@@ -11072,10 +11072,10 @@ cells:
     question: [po]
     blocked_by: word
     lease: false
-    set: [blocked_by, last_review, review_asks, review_fails]
+    set: [blocked_by, check, last_review, review_asks, review_fails, rollback_asked]
     cleared: []
     history: 1
-    events: [question.open, review, task.transition]
+    events: [question.open, review, task.rollback_asked, task.transition]
     dependent: waits
     breaks: []
   released × review_fail_2nd:
@@ -11084,10 +11084,10 @@ cells:
     question: [po]
     blocked_by: word
     lease: false
-    set: [blocked_by, last_review, review_asks, review_fails]
+    set: [blocked_by, check, last_review, review_asks, review_fails, rollback_asked]
     cleared: []
     history: 1
-    events: [question.open, review, task.transition]
+    events: [question.open, review, task.rollback_asked, task.transition]
     dependent: waits
     breaks: []
   accepted × review_fail_2nd:
@@ -11096,11 +11096,11 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: []
+    set: [check, rollback_asked]
     cleared: []
     history: 0
-    events: [review]
-    dependent: met
+    events: [question.open, review, task.rollback_asked]
+    dependent: waits
     breaks: []
   measured × review_fail_2nd:
     to: measured
@@ -11108,11 +11108,11 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: []
+    set: [check, rollback_asked]
     cleared: []
     history: 0
-    events: [review]
-    dependent: met
+    events: [question.open, review, task.rollback_asked]
+    dependent: waits
     breaks: []
   done × review_fail_2nd:
     to: done
@@ -11120,11 +11120,11 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: []
+    set: [check, rollback_asked]
     cleared: []
     history: 0
-    events: [review]
-    dependent: met
+    events: [question.open, review, task.rollback_asked]
+    dependent: waits
     breaks: []
   blocked.question × review_fail_2nd:
     to: blocked
@@ -11132,7 +11132,7 @@ cells:
     question: [po]
     blocked_by: open
     lease: false
-    set: []
+    set: [check]
     cleared: []
     history: 0
     events: [review]
@@ -11144,7 +11144,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: []
+    set: [check]
     cleared: []
     history: 0
     events: [review]
@@ -11156,7 +11156,7 @@ cells:
     question: [owner]
     blocked_by: open
     lease: false
-    set: []
+    set: [check]
     cleared: []
     history: 0
     events: [review]
@@ -11168,7 +11168,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: []
+    set: [check]
     cleared: []
     history: 0
     events: [review]
@@ -11180,7 +11180,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: []
+    set: [check]
     cleared: []
     history: 0
     events: [review]
@@ -15169,7 +15169,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: [accepted_at, repo_only]
+    set: [accepted_at, check, repo_only]
     cleared: []
     history: 1
     events: [review, review.suite_reused, review.suite_run, run, task.transition]
@@ -15195,7 +15195,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: [accepted_at, repo_only]
+    set: [accepted_at, check, repo_only]
     cleared: []
     history: 1
     events: [review, review.suite_reused, review.suite_run, run, task.transition]

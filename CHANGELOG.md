@@ -7,6 +7,7 @@ the PR, a human merges.
 
 ## New version (branch from nv-base, 07.12)
 
+- L-06: the outcome of a check is the task's field `check: {verdict, by, sha}` (a review's pass and fail write it; a new merge clears it; the PO, the owner or the operator closing a failed task answers it). A dependency is met only when its check did not fail and the chain below it is met (`cycle.dependency_met`): a task merged on top of one whose review failed is not met. A failed review of merged code asks the PO about a rollback at once (`task.rollback_asked`), until L-13.
 - L-11: a successor of a rejected task that drops some of its criteria (a criterion is kept when a criterion of the successors shares 60 % of its words) stays `proposed` with a question to the owner marked `owner_only` — the deputy does not take it; parts of a split that together keep every criterion stay `ready`.
 - L-09: the PO's `edit_tasks` takes `scope` — the same task, id and branch with a new text; the edit opens a new epoch; the criteria stay.
 - R-3: a task carries `story: {role, step, text}` (the PO's `ready_tasks` and, for a task of the owner or the operator, `edit_tasks`); the PO's prompt lists the roles of VISION with their steps and the rule. A merged task that changed a file visitors see (`design_review.paths`) and names no role is a line of the report (`task.visible_without_role`) — never a block.
