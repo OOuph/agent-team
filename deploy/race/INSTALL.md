@@ -39,6 +39,11 @@ The race profile (`deploy/profiles/race.yaml`) sets in one place: every role on 
 4 hours. Roles see only the variables named for them (S-1): a variable a role of the site needs goes into
 `claude.role_env` of `team.yaml` — by name, the value stays in `.env`.
 
+The deputy owner answers the questions to the owner after an hour (the owner does not take part after the interview). It
+works only with the owner's mandate in `/home/ubuntu/agent-team-nv/DEPUTY.md`: for the race this file is the owner's text
+for the race (what the deputy may decide in his place, what it must leave), prepared before the start — not the live
+products' mandate.
+
 ## 3. The repository of the site
 
 ```bash
