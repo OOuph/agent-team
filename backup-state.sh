@@ -17,6 +17,9 @@ STATE_REPO_DIR="${STATE_REPO_DIR:-data/state-repo}"             # checkout of th
 STATE_REPO_SLUG="${STATE_REPO_SLUG:-OOuph/agent-team-state}"    # github.com/<this>.git, cloned with GITHUB_TOKEN from .env
 SERVICES_DIR="${SERVICES_DIR:-/var/lib/agent-team/services}"    # deploy-service.sh VAR_DIR: <slug>/data per service product
 SERVICE_GIT_SKIP="${SERVICE_GIT_SKIP:-*.replay.json.gz *.tmp}"  # rsync excludes for the state repo copy (space-separated)
+STATE_GIT_SKIP="${STATE_GIT_SKIP:-*__trace.zip *.webm}"        # 07.12: products/ files kept out of the state repo (still in the tarball):
+                                                                # Playwright traces of up to 240 MB broke every push since 01.12 (GitHub: 100 MB a file)
+STATE_GIT_MAX_SIZE="${STATE_GIT_MAX_SIZE:-90m}"                 # and any other single file above this size (rsync --max-size)
 
 cd "$(dirname "$0")" || exit 1
 log() { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) backup-state: $*"; }
@@ -55,7 +58,8 @@ if [ ! -d "$S/.git" ]; then
   git clone -q "https://x-access-token:${GITHUB_TOKEN}@github.com/${STATE_REPO_SLUG}.git" "$S" 2>/dev/null || { log "state repo not available yet (create $STATE_REPO_SLUG); local tarballs only"; exit 0; }
   git -C "$S" config user.name agent-team; git -C "$S" config user.email agent-team@formachines.ai
 fi
-rsync -a --delete --exclude "team.db-wal" --exclude "team.db-shm" products/ "$S/products/"
+pex=(); for pat in $STATE_GIT_SKIP; do pex+=(--exclude "$pat"); done
+rsync -a --delete --delete-excluded --max-size="$STATE_GIT_MAX_SIZE" --exclude "team.db-wal" --exclude "team.db-shm" "${pex[@]}" products/ "$S/products/"
 cp team.yaml "$S/team.yaml"
 for s in "${svc[@]}"; do
   ex=(); for pat in $SERVICE_GIT_SKIP; do ex+=(--exclude "$pat"); done

@@ -8,6 +8,8 @@ the PR, a human merges.
 ## 2026-12-04
 
 - team.yaml: the server's 11 hand-added `cycle.guards` lines and `billing.daily_cap_usd_all: 100000` brought into git (plan 0-3); CONTRIBUTING.md: two deploy windows a day (04:00, 13:00 UTC), one long gate try, the release-day rule, product.yaml edits through the queue (plan 0-9).
+- update-code.sh: a file changed by hand on the server whose content equals origin/main is taken from git before the fast-forward (other local changes still refuse it) — for bringing the server's team.yaml into git (07.12, plan 0-3).
+- backup-state.sh: Playwright traces (`*__trace.zip`), `*.webm` and any file above `STATE_GIT_MAX_SIZE` (90m) stay out of the state repo (still in the local tarball) — traces of up to 240 MB broke every push to OOuph/agent-team-state since 01.12 (07.12, plan О10).
 - Writer prompt: report `done` when the texts are ready, also with nothing new in this run — the dispatcher runs the check, the fact-check and the editor over every text of the branch; never stop to wait for the editor (06.12, Hit the Line T-0577).
 - `cycle.guards.checker_regress`: a branch that changes the script `writer.check_cmd` names runs it over every approved text before the merge; the texts that fail now are named to the PO (event `writer.checker_changed`) (05.12, Hit the Line T-0497: a stricter review_check hid a published retro).
 - `cycle.guards.texts_are_writers`: a branch of a role other than the writer that changes the writer's fact-checked texts (`writer.check`) is not merged; the task goes to the PO with «a text change is the writer's task» (event `writer.texts_by_other_role`) (05.12, Hit the Line T-0544: a developer edited 10 live articles, the site hid them).
