@@ -186,8 +186,8 @@ def po_prompt(product: Product, store: Store, *, cycle_id: str, observations: li
         obs_txt = ("`merged_after_this_observation` lists the tasks merged after the card was recorded: check whether one of them "
                    "already answers it before you cut a task from it.\n\n" + obs_txt)
     q_txt = "\n\n".join(_y(q) for q in questions) or "(none)"
-    answered = [q for q in store.questions(["answered"]) if q.get("to") == "owner" and str(q.get("answered") or "") >= _hours_ago(72)][-8:]
-    answered_txt = "\n\n".join(_y({k: q.get(k) for k in ("id", "question", "answer", "answered_by", "answered")}) for q in answered) or "(none)"
+    from .deputy import decisions_tail                 # L-25: the owner's decisions, whatever their age (decisions.md)
+    answered_txt = decisions_tail(product).strip() or "(none)"
     fw_txt = framework_context(product)
     mkt_txt = po_marketing_block(product, store, caps=channel_caps)
     game_txt = "\n\n".join(x for x in (game_block(product), standing_block(product, store), cjm_mod.po_block(product),
@@ -206,7 +206,7 @@ def po_prompt(product: Product, store: Store, *, cycle_id: str, observations: li
             + "\n\n# RECENTLY FINISHED\n" + (_y([{k: t.get(k) for k in ("id", "title", "state")} for t in recent_done]) if recent_done else "(none)")
             + (closed_block(store) if product.duplicates_cfg["closed_list"] else "")
             + "\n\n# OPEN QUESTIONS TO YOU\n" + q_txt
-            + "\n\n# QUESTIONS THE OWNER ALREADY ANSWERED (last 72 h — do not ask these again)\n" + answered_txt
+            + "\n\n# THE OWNER'S DECISIONS (decisions.md, newest last; binding — do not ask these again, never answer against them)\n" + answered_txt
             + (("\n\n# FRAMEWORK CONTEXT (this product is the framework itself)\n" + fw_txt) if fw_txt else "")
             + (("\n\n" + game_txt) if game_txt else "")
             + (("\n\n" + mkt_txt) if mkt_txt else "")

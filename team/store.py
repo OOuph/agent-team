@@ -34,6 +34,7 @@ TERMINAL = ("done", "rejected")
 # made by the PO, the owner or the operator (an answer to a question bound to the task, `team task move --to ready`, a
 # dropped replan, a rolled-back split); the deputy's answer is not one. Every count of failures reads the current epoch only.
 EPOCH_DECIDERS = ("po", "owner", "operator")
+DECISIONS_FILE = "decisions.md"   # L-25: the owner's decisions of a product, one line per answer, newest last
 EPOCH_FROM = ("blocked", "waiting_owner")
 TASK_TYPES = ("feature", "defect", "quality", "research", "content", "marketing", "ops",
               "milestone", "design", "load", "cjm")   # owner 20.11: game profile — milestone (outside the hypothesis rule until M2), design (designer / game-designer), load (tester: N clients vs a threshold), cjm (tester: the daily check of the player journeys, team/cjm.py)
@@ -586,6 +587,21 @@ class Store:
         self.event("task.given", task_id, by, {"note": note[:200], "state": t.get("state"), "was_held_by": was})
         return t
 
+    def record_decision(self, q: dict[str, Any]) -> None:
+        """L-25 (new version): every answer of the owner is a line of the product's decisions.md — the one file of the
+        owner's decisions that goes whole into the prompts of the PO and of the deputy."""
+        path = self.dir / DECISIONS_FILE
+        task = f" ({q['task']})" if q.get("task") else ""
+        line = (f"- {str(q.get('answered') or utcnow())[:16].replace('T', ' ')} UTC, {q.get('id')}{task}: "
+                f"«{' '.join(str(q.get('question') or '').split())[:400]}» → {' '.join(str(q.get('answer') or '').split())[:1200]}\n")
+        try:
+            if not path.exists():
+                path.write_text("# Решения владельца\n\n", encoding="utf-8")
+            with path.open("a", encoding="utf-8") as fh:
+                fh.write(line)
+        except OSError as exc:
+            log.warning("decisions.md: %s not recorded: %s", q.get("id"), exc)
+
     @_locked
     def answer(self, qid: str, answer: str, by: str, not_before: str | None = None) -> dict[str, Any]:
         """Answer a question; blocked tasks return to ready. `not_before` (ISO UTC) keeps them from restarting before
@@ -603,6 +619,8 @@ class Store:
                         qid, prev["by"], prev["answered"], by)
         q.update({"state": "answered", "answer": answer[:3000], "answered_by": by, "answered": utcnow()})
         _write(p, q)
+        if str(by).strip().lower() == "owner" or str(by).strip().lower().startswith("owner"):
+            self.record_decision(q)
         self.event("question.answer", qid, by, {"answer": answer[:200], "not_before": not_before})
         norm = " ".join(str(q.get("question", "")).lower().split())[:300]
         for tid in q.get("blocks") or []:

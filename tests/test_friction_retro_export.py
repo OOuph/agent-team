@@ -132,7 +132,7 @@ def test_po_prompt_has_answers_and_framework_context(tmp_path: Path) -> None:
     (st.data_dir / "framework").mkdir(parents=True)
     (st.data_dir / "framework" / "register.md").write_text("# Framework friction register\n\n| tool_denied | 5 |", encoding="utf-8")
     txt = prompts.po_prompt(p, s, cycle_id="c", observations=[], questions=[], metrics_md="", spent_today=0, cap=5, max_ready=3, idle=False)
-    assert "ALREADY ANSWERED" in txt and "decision 18" in txt
+    assert "THE OWNER'S DECISIONS" in txt and "decision 18" in txt      # L-25: decisions.md
     assert "FRAMEWORK CONTEXT" in txt and "tool_denied" in txt and "do not ask the owner whether it does" in txt
     s.close()
 
