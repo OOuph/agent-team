@@ -2823,7 +2823,8 @@ class Cycle:
                 if problems:                          # owner 07.11: no real evidence → the feature waits as an idea
                     self.store.transition(new["id"], "proposed", "dispatcher", f"hypothesis rule: {'; '.join(problems)}"[:500], force=True)
                     held.append(f"{new['id']} → proposed: {'; '.join(problems)[:160]}")
-        dep_notes = self.apply_task_edits(res.get("edit_tasks") or []) + self.settle_dependencies(created_now, closed_now)
+        dep_notes = (self.apply_task_edits(res.get("edit_tasks") or []) + self.settle_dependencies(created_now, closed_now)
+                     + self.hold_narrower_successors([t for t, _ in created_now]))
         for q in res.get("owner_questions") or []:
             self.store.ask(from_="po", to="owner", question=f"{q['question']} (why the owner: {q.get('why_owner', '')})", task_id=q.get("task_id"))
         replan_notes = self.apply_replans(res.get("replans") or [])
@@ -3247,6 +3248,38 @@ class Cycle:
                 f"Task {t['id']} ({_short_text(t.get('title'), 80)}) is ready but waits for {what}: that can never be met, so it will "
                 f"never start. Point the dependency at the task that replaced it or remove it — `edit_tasks`: "
                 f"[{{task_id: {t['id']}, depends_on: [<ids or nothing>]}}] — or close {t['id']} with `close_tasks`."))
+
+    def hold_narrower_successors(self, created: list[dict[str, Any]]) -> list[str]:
+        """L-11 (new version; audit В5): the criteria of a task do not change after `ready` — a successor of a rejected task
+        that drops some of its criteria is the same work made easier, and that is the owner's to allow. It stays `proposed`
+        with a question to the owner (the deputy does not take it). Cutting a task into parts that together keep every
+        criterion is not a successor: those parts stay `ready`, nobody is asked."""
+        notes: list[str] = []
+        by_pred: dict[str, list[dict[str, Any]]] = {}
+        for t in created:
+            for pid in (self.store.task(t["id"]) or t).get("continues") or []:
+                by_pred.setdefault(str(pid), []).append(t)
+        for pid, parts in by_pred.items():
+            pred = self.store.task(pid)
+            if not pred or pred.get("state") != "rejected" or not pred.get("acceptance"):
+                continue
+            union = [c for t in parts for c in (t.get("acceptance") or [])]
+            lost = [c for c in pred["acceptance"] if not criterion_kept(c, union)]
+            if not lost:
+                continue                          # every criterion is kept: a re-creation or a split, nothing to ask
+            for t in parts:
+                if (self.store.task(t["id"]) or {}).get("state") != "ready":
+                    continue
+                self.store.transition(t["id"], "proposed", "dispatcher", f"narrower than {pid}: drops {len(lost)} criterion(s) — the owner decides",
+                                      force=True)
+                q = self.store.ask(from_="dispatcher", to="owner", task_id=None, question=(
+                    f"Task {t['id']} ({_short_text(t.get('title'), 80)}) replaces the rejected {pid} but drops its criteria: "
+                    + "; ".join(f"«{_short_text(c, 120)}»" for c in lost[:4])
+                    + f". Allow the narrower task (answer «allow») or keep the criteria (answer «keep» — the PO re-cuts it)."))
+                self.store.mark_question(q["id"], {"owner_only": True, "about": t["id"]})
+                self.store.event("task.narrower_successor", t["id"], "dispatcher", {"of": pid, "lost": [c[:160] for c in lost[:6]], "question": q["id"]})
+                notes.append(f"{t['id']}: уже критериев {pid} — ждёт владельца ({q['id']})")
+        return notes
 
     def apply_task_edits(self, items: list[dict[str, Any]]) -> list[str]:
         """The PO's `edit_tasks`: change `depends_on` of an open task without closing it and making a new one (the only
@@ -6939,3 +6972,16 @@ def bump_inconclusive(t: dict[str, Any]) -> int:
     n = inconclusive_count(t) + 1
     t["review_inconclusive"] = {"sha": str(t.get("released_sha") or ""), "n": n}
     return n
+
+
+def _words(text: Any) -> set[str]:
+    return {w for w in re.findall(r"[\w-]{3,}", str(text or "").lower())}
+
+
+def criterion_kept(criterion: str, among: list[str], share: float = 0.6) -> bool:
+    """L-11: is this criterion of a rejected task still among the criteria of its successor(s)? Kept when one of them shares
+    at least `share` of its words (the PO may reword a criterion; dropping it is what counts)."""
+    w = _words(criterion)
+    if not w:
+        return True
+    return any(len(w & _words(c)) >= share * len(w) for c in among)

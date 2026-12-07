@@ -62,8 +62,8 @@ def due_questions(st: Settings, store: Store, now: datetime | None = None) -> li
     after = timedelta(hours=float(settings(st).get("after_h", DEFAULT_AFTER_H)))
     out = []
     for q in store.questions(["open"]):
-        if q.get("deputy_left"):
-            continue                              # the deputy has said this one is the owner's alone (`owner_only`)
+        if q.get("deputy_left") or q.get("owner_only"):
+            continue                              # the owner's alone: the deputy said so, or the dispatcher marked it (L-11)
         if q.get("to") != "owner" or q.get("from") == "onboarding":
             continue                              # onboarding (accounts, goals) is the owner's alone: no deputy answer
         c = parse_ts(q.get("created"))

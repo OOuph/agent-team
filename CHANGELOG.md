@@ -7,6 +7,7 @@ the PR, a human merges.
 
 ## New version (branch from nv-base, 07.12)
 
+- L-11: a successor of a rejected task that drops some of its criteria (a criterion is kept when a criterion of the successors shares 60 % of its words) stays `proposed` with a question to the owner marked `owner_only` — the deputy does not take it; parts of a split that together keep every criterion stay `ready`.
 - L-09: the PO's `edit_tasks` takes `scope` — the same task, id and branch with a new text; the edit opens a new epoch; the criteria stay.
 - R-3: a task carries `story: {role, step, text}` (the PO's `ready_tasks` and, for a task of the owner or the operator, `edit_tasks`); the PO's prompt lists the roles of VISION with their steps and the rule. A merged task that changed a file visitors see (`design_review.paths`) and names no role is a line of the report (`task.visible_without_role`) — never a block.
 - S-3: backup-state.sh takes every products/*/team.db with `sqlite3 .backup` into a staging folder (plain journal mode) before the tarball and the state repo; `restore-state.sh <tarball> <dest>` unpacks into a clean folder and checks every base (`PRAGMA integrity_check`).
