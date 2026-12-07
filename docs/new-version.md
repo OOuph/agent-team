@@ -19,7 +19,9 @@
 | `dependencies.in_answers`, `po_prompt.merged_since` | у живых продуктов выключены; без отдельного основания не включаются |
 | `isolation.enabled` | свойство машины (systemd), а не поведение; включается на сервере |
 
-Ключи, которые снимут срезы части 1, пока стоят включёнными, как у живых продуктов: `escalation.no_split_when_moving`, `guards.stuck_progress_aware`, `guards.partial_limit: 3` (L-03), `escalation.split_own_count`, `escalation.successor_runs` (L-08), `guards.inconclusive_signal` (L-02), `escalation.reask_blocks`, `escalation.failed_asks`, `escalation.review_exit` (L-10).
+Ключи, снятые срезами части 1 вместе с кодом: `escalation.no_split_when_moving`, `guards.stuck_progress_aware`, `guards.partial_limit`, `cycle.max_continuations` (L-03), `escalation.split_own_count`, `escalation.successor_runs` (L-08), `guards.inconclusive_signal`, `review.inconclusive` (L-02). Ждут L-10: `escalation.reask_blocks`, `escalation.failed_asks`, `escalation.review_exit`.
+
+`flow.refill_until_idle` (окно дозаправки мест не закрывается по часам, предел — 240 мин) включён у всех: он был включён у обоих живых продуктов на 05.12 (копия состояния), хотя на основе значился пробой 29.11. Независимая проверка 07.12 (С-6) просит явного ответа владельца; до ответа поведение — как у живых продуктов.
 
 Механизм чтения булевых ключей из `product.yaml` пока остаётся: его снятие вместе со старыми тестами одного выключателя — пункт Н-8.
 

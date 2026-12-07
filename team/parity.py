@@ -1,7 +1,7 @@
 """Parity of a product's switches with a reference product (04.12, Hit the Line, owner «Да, передай»).
 
 On 03–04.12 hittheline lost ~12 h of one task's critical path to protections that were on for ai-battles and never carried
-over: `crash_release`, `stuck_progress_aware`, `repo.private`, a longer inactivity watchdog. This says each difference aloud:
+over: `crash_release`, `repo.private`, a longer inactivity watchdog. This says each difference aloud:
 every boolean switch of the `*_cfg` blocks that is on for the reference and off for the product, except the game-only ones
 and the product's own `parity: {ignore: [...]}`; a shorter inactivity watchdog of a role; a repository that answers without a
 token with «not found» while `repo.private` is not set. `team parity <product|all>`; the daily digest carries the lines when

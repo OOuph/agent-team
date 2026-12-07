@@ -81,6 +81,11 @@ def open_epoch(t: dict[str, Any], by: str, why: str = "") -> dict[str, Any]:
     t["epoch"] = {"n": int(prev.get("n") or 0) + 1, "at": utcnow(), "by": str(by), "why": str(why or "")[:200], "still": still,
                   # how many results and history lines came before the decision: the epoch counts what comes after them
                   "results": len(t.get("results") or []), "history": len(t.get("history") or [])}
+    # every count of the task belongs to its epoch (the independent check of 07.12, С-2: `attempts` blocked a task the PO
+    # had returned after its first failure); the counts of rounds of decisions (`review_asks`, `review_returns`) stay
+    for k in ("attempts", "crashes"):
+        if t.get(k):
+            t[k] = 0
     return t["epoch"]
 
 

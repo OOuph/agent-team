@@ -41,10 +41,11 @@ def abort_kind(r: dict[str, Any]) -> str | None:
     k = r.get("abort")
     if k:
         return str(k) if str(k) in ABORT_KINDS else "other"
-    if str(r.get("status")) not in ("error", "interrupted", "blocked"):
+    # The kind of an abort is the dispatcher's to say, from its own data (`abort`). The text is read only in a result the
+    # dispatcher wrote before 07.12 — status `error` («run failed: …»); a role writes done / partial / blocked / needs_context,
+    # and its own words («the API answers 429») never turn its failure into an abort (the independent check of 07.12, С-3)
+    if str(r.get("status")) != "error" or r.get("head_before") is not None:
         return None
-    if r.get("stopped") in ("timeout", "inactivity"):
-        return None                                         # the role worked and was stopped by its own limit: not an abort
     text = " ".join(str(r.get(x) or "") for x in ("summary", "error", "note"))
     for kind, rx in _ABORT_TEXT:
         if rx.search(text):
@@ -69,7 +70,9 @@ def progress(r: dict[str, Any], prev: dict[str, Any] | None = None) -> bool | No
         return True
     before, after = r.get("head_before"), r.get("head_after")
     if before and after:
-        return before != after and not r.get("wip")
+        # `head_after` is read by the dispatcher BEFORE its own `wip:` commit: a commit of the role is progress whether or
+        # not the role also left files uncommitted (found by the independent check of 07.12, Б-1)
+        return before != after
     # a result written before 07.12 (the journal player): `no_new_commit` — the run left the branch where it found it;
     # a `wip_commit` hides whether the role committed anything itself; a bare `commit` — the branch moved
     if r.get("no_new_commit"):

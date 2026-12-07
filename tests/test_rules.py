@@ -13,7 +13,8 @@ def _partial_with_commit(i: int) -> dict:
 
 
 def _stopped_with_wip(i: int) -> dict:
-    return {"status": "interrupted", "summary": "stopped by the time limit", "stopped": "timeout", "head_before": "a", "head_after": f"w{i}", "wip": True}
+    # `head_after` is read before the dispatcher's `wip:` commit: the role committed nothing
+    return {"status": "interrupted", "summary": "stopped by the time limit", "stopped": "timeout", "head_before": "a", "head_after": "a", "wip": True}
 
 
 def test_a_three_partials_each_with_a_new_commit_are_no_failure():
@@ -74,3 +75,16 @@ def test_the_first_result_of_an_epoch_is_compared_with_the_last_one_before_it():
     same = {"status": "partial", "no_new_commit": True, "self_check": [{"criterion": "a", "met": True, "evidence": "x"}]}
     t = {"results": [same, same, same, same], "epoch": {"n": 1, "at": "2026-12-07T10:00:00+00:00", "by": "po", "results": 1}}
     assert rules.failures(t) == 3 and rules.decide(t) == "stuck"
+
+
+def test_a_role_commit_with_files_left_over_is_progress():
+    """Б-1 of the independent check: the dispatcher saved the left-over files with a wip commit, the role's own commit counts."""
+    assert rules.progress({"status": "partial", "head_before": "a", "head_after": "b", "wip": True}) is True
+
+
+def test_the_words_of_a_role_never_make_its_failure_an_abort():
+    """С-3 of the independent check: a role's «blocked» saying «429 rate limit» is a failure of the task, not an abort."""
+    r = {"status": "blocked", "summary": "the API answers 429 rate limit"}
+    assert rules.abort_kind(r) is None and rules.is_failure(r)
+    assert rules.abort_kind({"status": "error", "summary": "run failed: 429 rate limit"}) == "plan_limit"   # the dispatcher's old text
+    assert rules.abort_kind({"status": "error", "summary": "429", "head_before": "a"}) is None              # a new result: only `abort`

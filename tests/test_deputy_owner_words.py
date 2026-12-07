@@ -64,7 +64,7 @@ def test_the_prompt_carries_the_owners_sections_decisions_and_observations(tmp_p
     txt = deputy.deputy_prompt(p, s, deputy.due_questions(st, s), "m", owner=True)
     s.close()
     assert "Отказа игроку нет: машина выдаётся всегда." in txt                     # a section that began past character 9000
-    assert "вариант B вопроса отозван" in txt and "older decisions are not shown" in txt
+    assert "вариант B вопроса отозван" in txt and "- старое решение" in txt   # L-25: the file whole (С-5 of the check)
     assert "Такого быть не должно!" in txt and "a role's note" not in txt
     assert "owner_only" in txt
     assert len(txt) < 9000 + deputy.VISION_OWNER_CHARS + deputy.DECISIONS_CHARS + 30000

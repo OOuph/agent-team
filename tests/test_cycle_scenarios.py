@@ -659,7 +659,7 @@ def test_the_cards_say_that_proposals_are_filed_as_observations():
 
 def test_20b_a_task_that_commits_on_every_partial_run_is_not_stuck_on_its_criterion(tmp_path: Path):
     """The other side of scenario 20 (T-0926, 29.11): the same criterion stays unmet, but every run adds a commit — the task
-    moves on. Only the count of partial results in a row (3) stops it, not the criterion."""
+    moves on. New version (L-03): only the limit of 5 runs in the epoch stops it, not the criterion."""
     st, p = _make(tmp_path, "game")
     tid = _task(p, "developer", "three confirming runs left")
     runs = 0

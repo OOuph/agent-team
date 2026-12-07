@@ -156,7 +156,7 @@ NEEDS_CONTEXT_EVENT = "task.needs_context"
 RUN_LOOP_EVENT, RUN_COST_EVENT = "run.loop", "run.cost_guard"
 VERIFY_TIMEOUT_S = 900            # L-22: one verification command of a task, run by the dispatcher on the merged commit
 VERIFY_OUT_CHARS = 4000           # … the tail of its output that goes to the reviewer
-VERIFY_ENV_KEYS = ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR", "NODE_PATH")   # the only variables it sees: no secret of the dispatcher
+VERIFY_ENV_KEYS = ("PATH", "LANG", "LC_ALL", "NODE_PATH")   # the only variables it sees; HOME and TMPDIR are empty folders of its own
 VERIFY_ENV_RC = (126, 127)        # «cannot execute» / «command not found»: the environment, not the work — a question to the PO
 OWNER_WAIT_H = 24
 # (L-01 helpers `inconclusive_count`, `bump_inconclusive` are at the end of the module)                 # L-08: a dependency that waits for the owner longer than this is put to the PO, per dependent
@@ -1638,6 +1638,11 @@ class Cycle:
         with self.repo_lock:
             co = gitops.readonly_checkout(self.p.repo_dir, sha, work / "checkout")
         env = {k: os.environ[k] for k in VERIFY_ENV_KEYS if k in os.environ}
+        # the independent check of 07.12, С-4: the command (written by the PO, a model) must not read the credentials in the
+        # dispatcher user's home — it gets an empty home and temp folder of its own
+        home = work / "home"
+        (home / "tmp").mkdir(parents=True, exist_ok=True)
+        env.update(HOME=str(home), TMPDIR=str(home / "tmp"))
         cfg = self.p.heavy_runs_cfg
         fh = heavy_mod.take_slot(str(self.st.data_dir / "locks" / "heavy.lock"), int(cfg["slots"]), float(VERIFY_TIMEOUT_S))
         lines, broken = [], []

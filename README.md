@@ -62,8 +62,8 @@ Run time (SCHEME.md §3): every role run has a hard limit and an inactivity watc
 `claude.timeout_s` / `claude.inactivity_s` (team.yaml, all roles) → `claude.roles.<role>` → `claude.roles_by_repo_kind.<kind>.<role>`
 (ships 2700 s for the developer of a service repository) → `roles: {<role>: {timeout_s, inactivity_s}}` in product.yaml; nothing
 goes above 3600 s. A developer or designer run stopped by the limit is not restarted: its work is kept as a `wip:` commit on
-the task branch and the next cycle continues it, up to `cycle.max_continuations` times (team.yaml, or `cycle:` in
-product.yaml), then the PO is asked to split the task. `run_profile` (team.yaml) sets how the time of a run is broken
+the task branch and the next cycle continues it; a continuation is an ordinary run among the 5 a task gets per decision on
+it (new version, L-03, `team/rules.py`), then the PO is asked to split the task. `run_profile` (team.yaml) sets how the time of a run is broken
 down; `team task <slug> show --id T` prints where each run of a task spent its time.
 
 Parallel work inside a cycle (SCHEME.md §3 «Параллельные дорожки»): the reviews of released tasks run beside the PO's

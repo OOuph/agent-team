@@ -57,3 +57,17 @@ def test_answers_of_the_po_and_of_the_deputy_are_not_owner_decisions(tmp_path):
     s.close()
     text = (p.dir / "decisions.md").read_text(encoding="utf-8")
     assert "ANSWER-OF-THE-PO" not in text and "ANSWER-OF-THE-DEPUTY" not in text
+
+
+def test_an_old_decision_stays_after_many_long_ones(tmp_path):
+    """С-5 of the independent check (07.12): the file goes whole — the oldest decision is still there after 40 long ones."""
+    p = _product(tmp_path)
+    s = Store(p.dir)
+    q = s.ask(from_="po", to="owner", question="The very first decision?")
+    s.answer(q["id"], "THE-FIRST-DECISION", "owner")
+    for i in range(40):
+        qi = s.ask(from_="po", to="owner", question=f"long question {i}? " + "x" * 300)
+        s.answer(qi["id"], f"long answer {i}: " + "y" * 1100, "owner")
+    txt = prompts.po_prompt(p, s, **_kw())
+    s.close()
+    assert "THE-FIRST-DECISION" in txt

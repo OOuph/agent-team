@@ -75,3 +75,18 @@ def test_the_po_adds_a_command_without_changing_the_criteria(tmp_path: Path):
     cyc.store.close()
     t = _state(p, tid)
     assert notes and t["verify"] == [{"criterion": "works", "cmd": "npm run check:works"}] and t["acceptance"] == before
+
+
+def test_the_command_does_not_see_the_home_of_the_dispatcher(tmp_path: Path, monkeypatch):
+    """С-4 of the independent check (07.12): HOME of the command is an empty folder of its own, not the dispatcher user's."""
+    fake_home = tmp_path / "dispatcher-home"
+    (fake_home / ".config").mkdir(parents=True)
+    (fake_home / ".config" / "credentials").write_text("token=do-not-read\n", encoding="utf-8")
+    monkeypatch.setenv("HOME", str(fake_home))
+    st, p, tid = _task_with(tmp_path / "w", "cat \"$HOME/.config/credentials\" 2>/dev/null || echo no-credentials-here")
+    r = LaneRunner()
+    cyc = Cycle(st, p, r, "c1")
+    cyc.run(["review"])
+    cyc.store.close()
+    prompt = r.prompts["reviewer"][0]
+    assert "no-credentials-here" in prompt and "do-not-read" not in prompt

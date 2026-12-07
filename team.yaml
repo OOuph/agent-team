@@ -70,9 +70,8 @@ cycle:
   voice_cap_usd: 3.0
   max_ready: 3
   max_execute_per_cycle: 1        # one implementation task per product per cycle; WIP stays low
-  max_continuations: 3            # owner 21.11: a developer/designer run stopped by the time limit is continued next cycle from a `wip:` commit on
-                                  # task/<id>; after this many continuations the task is blocked and the PO is asked to split it
-                                  # (product.yaml `cycle: {max_continuations: N}` overrides; 0 = never continue)
+                                  # (new version, L-03: no separate limit of continuations — a run stopped by the time limit is
+                                  # continued from its `wip:` commit and counts among the 5 runs of the task's epoch, team/rules.py)
   parallel:                       # owner 21.11 (frictions F21, F29): role runs of one product's cycle overlap — team/lanes.py, SCHEME §3
     enabled: true                 # the reviews run beside triage and execution, every seat below is its own lane, a repository role
                                   # works in its own git worktree of the task (data/work/<slug>/wt/<task id>).
