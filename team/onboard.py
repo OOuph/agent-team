@@ -39,6 +39,7 @@ PLAN_YAML = "plan.yaml"
 LOG_FILE = "log.jsonl"
 GAME_DESIGN_FILE = "GAME-DESIGN.md"
 STATE_QUESTIONS, STATE_DONE = "questions", "done"
+STATE_STORIES = "stories"         # R-2: the plan is written, the starting stories wait for the owner's look (`team onboard --approve`)
 QUESTIONS_CAP_USD = 3.0
 PLAN_CAP_USD = 3.0
 MAX_TURNS = 8
@@ -71,6 +72,8 @@ def product_state(p: C.Product) -> str | None:
 def not_finished(p: C.Product) -> str | None:
     """The reason the cycle must not run this product yet, or None."""
     s = product_state(p)
+    if s == STATE_STORIES:
+        return f"onboarding waits for the owner's look at the starting stories: `team onboard {p.slug} --approve`"
     if s is not None and s != STATE_DONE:
         return f"onboarding not finished (state={s}): answer {p.dir / DIR / QUESTIONS_MD} and run `team onboard {p.slug} --answers`"
     return None
@@ -109,10 +112,48 @@ def vision_template(profile: str) -> str:
 
 # ------------------------------------------------------------------ prompts
 
+def roles_section(roles: list[dict[str, Any]]) -> str:
+    """The VISION section «Роли и пути» from role cards (the format team/roles_vision.py reads)."""
+    out = ["## Роли и пути", ""]
+    for r in roles:
+        out += [f"### {r['name']}", f"- С чем приходит: {r.get('comes_with', '')}", f"- Цель визита: {r.get('goal', '')}",
+                "- Шаги: " + " → ".join(str(x) for x in r.get("steps") or []), f"- Признак успеха: {r.get('success', '')}", ""]
+    return "\n".join(out)
+
+
+def approve(st: C.Settings, slug: str, by: str = "owner") -> dict[str, Any]:
+    """R-2, the owner's second stop: the starting stories go to work (their planned state), the onboarding is done; from
+    here no task waits for the owner because of the roles."""
+    d = st.products_dir / slug
+    raw = _read_yaml(d / "product.yaml")
+    state = str((raw.get("onboarding") or {}).get("state") or "")
+    if state != STATE_STORIES:
+        raise OnboardingError(f"{slug}: onboarding state is {state or 'none'!r}, expected {STATE_STORIES!r}")
+    store = Store(d)
+    moved = []
+    try:
+        for t in store.tasks(["proposed"]):
+            planned = t.get("onboarding_state")
+            if planned and planned != "proposed":
+                store.transition(t["id"], planned, by, "the starting stories approved by the owner (onboarding)", force=True)
+                moved.append(t["id"])
+    finally:
+        store.close()
+    raw["onboarding"].update({"state": STATE_DONE, "approved": utcnow(), "approved_by": by})
+    _write_yaml(d / "product.yaml", raw)
+    _log(d, "approve", tasks=len(moved), by=by)
+    return {"tasks": moved}
+
+
 def questions_prompt(slug: str, brief: str, raw: dict[str, Any]) -> str:
     return (f"# ONBOARDING — step 1: QUESTIONS — product `{slug}` · profile `{_profile(raw)}`\n\n"
             "Read the owner's brief and return the onboarding-questions schema: one batch of clarifying questions (each with "
             "why, options, default) and the accounts/access the team needs with reasons. Nothing the brief already answers.\n\n"
+            "ROLES (new version, R-2): research who will use the product — the real kinds of visitors the brief's audience is "
+            "made of, as the market shows them — and return them in `roles`, the most important first: for each, with what the "
+            "visitor comes, the goal of the visit, the steps of the path by name (2–9), and the sign of success (an event at the "
+            "end of the path). As many roles as the research finds. The owner reviews these cards together with the questions — "
+            "there is no other stop for them.\n\n"
             "## BRIEF (the owner's words)\n" + brief.strip() +
             "\n\n## WHAT THE DISPATCHER ALREADY KNOWS\n" + yaml.safe_dump({k: raw.get(k) for k in ("slug", "name", "host", "repo", "budget_usd_per_day")},
                                                                          sort_keys=False, allow_unicode=True) +
@@ -149,6 +190,13 @@ def plan_prompt(slug: str, brief: str, qa: dict[str, Any], raw: dict[str, Any], 
              "Name each note you applied in `decisions`.\n" + yaml.safe_dump(notes, sort_keys=False, allow_unicode=True, width=110) if notes else "") +
             "\n## PRODUCT (product.yaml as it is now)\n" + yaml.safe_dump({k: raw.get(k) for k in ("slug", "name", "host", "repo", "budget_usd_per_day")},
                                                                           sort_keys=False, allow_unicode=True) +
+            ("\n## ROLES AND PATHS (R-2: the cards the owner accepted, in this order; `owner` = the owner's word on the card)\n"
+             "Write them into VISION.md as the section «## Роли и пути»: one «### <name>» per role in this order, and under it the lines "
+             "«- С чем приходит: …», «- Цель визита: …», «- Шаги: a → b → c», «- Признак успеха: …». Apply the owner's corrections. "
+             "Then write the starting backlog AS STORIES: every task that changes what a visitor sees has `story: {role, step, text}` "
+             "with «как <роль> хочу <шаг>, чтобы <результат>»; a shared step of several roles is ONE story. The owner looks at this "
+             "starting set once; after that no task waits for the owner because of the roles.\n"
+             + yaml.safe_dump(qa.get("roles") or [], sort_keys=False, allow_unicode=True, width=110) if qa.get("roles") else "") +
             "\n## VISION TEMPLATE (fill every section; keep the headings)\n" + vision_template(_profile(raw)))
 
 
@@ -161,6 +209,16 @@ def render_questions_md(slug: str, res: dict[str, Any]) -> str:
            "## Как мы поняли продукт", str(res.get("summary") or "").strip()]
     if res.get("proposed_name"):
         out += ["", f"Предлагаемое имя: {res['proposed_name']}"]
+    if res.get("roles"):
+        out += ["", "## Роли и пути (исследование; первая — главная)",
+                "Под каждой ролью после `Решение:` — принять (пусто), поправка своими словами или «убрать». Порядок ролей — приоритет; "
+                "чтобы его поменять, напишите новый порядок в любой поправке."]
+        for r in res["roles"]:
+            out += ["", f"### {r['id']} · {r['name']}", f"С чем приходит: {r.get('comes_with', '')}", f"Цель визита: {r.get('goal', '')}",
+                    "Шаги: " + " → ".join(str(x) for x in r.get("steps") or []), f"Признак успеха: {r.get('success', '')}"]
+            if r.get("evidence"):
+                out += [f"Откуда: {r['evidence']}"]
+            out += [f"{DECISION_LABEL} "]
     out += ["", "## Вопросы"]
     for q in res.get("questions") or []:
         out += ["", f"### {q['id']} · {q.get('topic', '')} · {q['question']}", f"Зачем: {q.get('why', '')}"]
@@ -179,7 +237,7 @@ def render_questions_md(slug: str, res: dict[str, Any]) -> str:
     return "\n".join(out) + "\n"
 
 
-_HEAD = re.compile(r"^###\s+([QA]\d{1,2})\b")
+_HEAD = re.compile(r"^###\s+([QAR]\d{1,2})\b")
 
 
 def parse_answers(md: str) -> dict[str, dict[str, str]]:
@@ -195,7 +253,7 @@ def parse_answers(md: str) -> dict[str, dict[str, str]]:
         nonlocal buf, collecting
         if cur and collecting:
             text = "\n".join(buf).strip()
-            (answers if cur.startswith("Q") else decisions)[cur] = text
+            (answers if cur.startswith("Q") else decisions)[cur] = text      # A… and R… carry a `Решение:`
         buf, collecting = [], None
 
     for ln in md.splitlines():
@@ -210,7 +268,7 @@ def parse_answers(md: str) -> dict[str, dict[str, str]]:
             continue
         if cur and ln.startswith(ANSWER_LABEL) and cur.startswith("Q"):
             flush(); collecting = "a"; buf = [ln[len(ANSWER_LABEL):].strip()]
-        elif cur and ln.startswith(DECISION_LABEL) and cur.startswith("A"):
+        elif cur and ln.startswith(DECISION_LABEL) and cur.startswith(("A", "R")):
             flush(); collecting = "d"; buf = [ln[len(DECISION_LABEL):].strip()]
         elif collecting:
             buf.append(ln.rstrip())
@@ -264,7 +322,13 @@ def merge_answers(questions: dict[str, Any], parsed: dict[str, dict[str, str]]) 
     for a in questions.get("accounts") or []:
         d = parsed["decisions"].get(a["id"], "").strip()
         acc.append({"id": a["id"], "what": a["what"], "needed_by": a.get("needed_by"), "decision": d or "позже (ответа нет)", "answered": bool(d)})
-    return {"questions": qa, "accounts": acc}
+    roles = []
+    for r in questions.get("roles") or []:
+        d = parsed["decisions"].get(r["id"], "").strip()
+        if d.lower().startswith(("убрать", "нет", "remove", "drop")):
+            continue                                        # the owner removed the role
+        roles.append({**{k: r.get(k) for k in ("id", "name", "comes_with", "goal", "steps", "success")}, "owner": d or "принять (по умолчанию)"})
+    return {"questions": qa, "accounts": acc, "roles": roles}
 
 
 # ------------------------------------------------------------------ the two steps
@@ -296,7 +360,7 @@ def start(st: C.Settings, slug: str, brief_path: Path, *, name: str | None = Non
         raise OnboardingError(f"{brief_path}: the brief is empty")
     if (d / "product.yaml").exists():
         raw = _read_yaml(d / "product.yaml")
-        if product_state(C.load_product(st, d)) == STATE_DONE:
+        if product_state(C.load_product(st, d)) in (STATE_DONE, STATE_STORIES):
             raise OnboardingError(f"{d}: onboarding already finished; edit VISION.md or create a new product")
     else:
         d.mkdir(parents=True)
@@ -379,6 +443,9 @@ def apply_plan(d: Path, raw: dict[str, Any], plan: dict[str, Any], qa: dict[str,
         from . import standing
         vision = vision.rstrip("\n") + f"\n\n## {VISION_STANDING_HEADING}\n{standing.vision_section()}\n"
         log.warning("%s: the onboarding plan's VISION had no «%s» section — the default one was appended", d.name, VISION_STANDING_HEADING)
+    if qa.get("roles") and "## роли и пути" not in vision.lower():
+        vision = vision.rstrip("\n") + "\n\n" + roles_section(qa["roles"])         # R-2: the accepted cards are in VISION whatever the plan did
+        log.warning("%s: the onboarding plan's VISION had no «Роли и пути» — the accepted role cards were appended", d.name)
     (d / "VISION.md").write_text(vision, encoding="utf-8")
     gdd = str(plan.get("game_design_md") or "").strip()
     if gdd:
@@ -398,7 +465,10 @@ def apply_plan(d: Path, raw: dict[str, Any], plan: dict[str, Any], qa: dict[str,
     if prod.get("phase_gates"):
         raw["phase_gates"] = dict(prod["phase_gates"])
     raw.setdefault("onboarding", {})
-    raw["onboarding"].update({"state": STATE_DONE, "answered": utcnow()})
+    # R-2: with role cards the starting stories wait for the owner's one look (`team onboard --approve`), the second and last
+    # stop of the onboarding; a product without roles (the old path) is done at once
+    stories = bool(qa.get("roles"))
+    raw["onboarding"].update({"state": STATE_STORIES if stories else STATE_DONE, "answered": utcnow()})
     _write_yaml(d / "product.yaml", raw)
     lines = [f"\n## {utcnow()[:10]} — онбординг\n"] + [f"- {s}" for s in plan.get("decisions") or []]
     for a in qa.get("accounts") or []:
@@ -410,7 +480,8 @@ def apply_plan(d: Path, raw: dict[str, Any], plan: dict[str, Any], qa: dict[str,
     tasks: list[str] = []
     try:
         for bt in plan.get("backlog") or []:
-            state = str(bt.get("state") or "ready")
+            planned = str(bt.get("state") or "ready")
+            state = "proposed" if stories and planned == "ready" else planned
             t = store.create_task(title=bt["title"], type_=bt["type"], problem=bt["problem"], scope=bt.get("scope") or "",
                                   acceptance=list(bt.get("acceptance") or []), negative_cases=list(bt.get("negative_cases") or []),
                                   goal=str(bt.get("goal") or raw.get("stage") or "M0"), created_by=ROLE, priority=bt.get("priority", "P2"),
@@ -419,6 +490,10 @@ def apply_plan(d: Path, raw: dict[str, Any], plan: dict[str, Any], qa: dict[str,
             changed = False
             if bt.get("repo_only"):
                 t["repo_only"] = True; changed = True
+            if isinstance(bt.get("story"), dict) and bt["story"].get("role"):
+                t["story"] = {k: str(bt["story"].get(k) or "")[:300] for k in ("role", "step", "text")}; changed = True
+            if state != planned:
+                t["onboarding_state"] = planned; changed = True
             if state == "deferred":
                 t["return_condition"] = str(bt.get("return_condition") or "")[:300]; changed = True
             if changed:

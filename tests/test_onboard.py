@@ -49,7 +49,7 @@ def test_start_writes_questions_and_blocks_the_cycle(tmp_path: Path):
     d = st.products_dir / "fleets"
     assert res["n_questions"] == 5 and res["n_accounts"] == 3 and res["source"].startswith("fixture")
     md = (d / "onboarding" / "questions.md").read_text(encoding="utf-8")
-    assert md.count("\nОтвет:") == 5 and md.count("\nРешение:") == 3
+    assert md.count("\nОтвет:") == 5 and md.count("\nРешение:") == 3 + 2      # R-2: two role cards carry a decision too
     assert "A1 · хост" in md and "Что передать:" in md and "Без него:" in md
     assert (d / "onboarding" / "brief.md").exists() and (d / "onboarding" / "questions.yaml").exists()
     p = C.load_product(st, d)
@@ -121,7 +121,7 @@ def test_rendered_questions_md_round_trips_through_the_parser(tmp_path: Path):
     md_path.write_text(md, encoding="utf-8")
     parsed = onboard.parse_answers(md)
     assert parsed["answers"]["Q1"] == "ждём 2 минуты" and parsed["answers"]["Q5"] == ""
-    assert set(parsed["decisions"]) == {"A1", "A2", "A3"}
+    assert set(parsed["decisions"]) == {"A1", "A2", "A3", "R1", "R2"}           # R-2: the role cards
 
 
 def test_text_outside_the_answer_fields_goes_to_the_plan_with_a_warning(tmp_path: Path, caplog):
@@ -134,7 +134,7 @@ def test_text_outside_the_answer_fields_goes_to_the_plan_with_a_warning(tmp_path
     assert onboard.stray_notes(clean, clean) == []                     # the file as it was rendered holds no notes
     filled = clean.replace("Ответ: \n", "Ответ: ждём 2 минуты\nи ещё строка ответа\n", 1)
     assert onboard.stray_notes(filled, clean) == []                    # an answer, however long, is not a note
-    md = filled.replace("## Вопросы", "Поправка: продукт только для Бразилии, не для всей Латинской Америки.\n\n## Вопросы", 1)
+    md = filled.replace("## Роли и пути", "Поправка: продукт только для Бразилии, не для всей Латинской Америки.\n\n## Роли и пути", 1)
     md += "\n## От владельца\nДомен уже куплен, новый не предлагать.\n"
     md_path.write_text(md, encoding="utf-8")
     notes = onboard.stray_notes(md, clean)
@@ -169,7 +169,7 @@ def test_apply_answers_writes_vision_tasks_and_finishes(tmp_path: Path):
     assert vision.startswith("# Два флота — VISION") and "| M0 |" in vision
     assert res["game_design"] == "" and not (d / "GAME-DESIGN.md").exists()      # fixture leaves the GDD to the game-designer task
     p = C.load_product(st, d)
-    assert p.raw["onboarding"]["state"] == "done" and p.raw["profile"] == "game" and p.raw["stage"] == "M0"
+    assert p.raw["onboarding"]["state"] == "stories" and p.raw["profile"] == "game" and p.raw["stage"] == "M0"   # R-2: the stories wait
     assert p.raw["repo"]["kind"] == "service" and p.raw["repo"]["url"] == "https://github.com/example/fleets.git"   # the CLI URL wins over the plan's empty one
     assert p.raw["repo"]["health_path"] == "/healthz" and p.raw["deploy"] == {"mode": "pending"}
     assert p.raw["phase_gates"]["marketing"] == "M2"
@@ -178,7 +178,7 @@ def test_apply_answers_writes_vision_tasks_and_finishes(tmp_path: Path):
     assert len(tasks) == 6 and res["tasks"] == sorted(tasks)
     by_title = {t["title"]: t for t in tasks.values()}
     gdd = by_title["GAME-DESIGN.md v1: правила, пять кораблей, условие победы, таблица баланса"]
-    assert gdd["type"] == "design" and gdd["role"] == "game-designer" and gdd["state"] == "ready" and gdd["created_by"] == "onboarding"
+    assert gdd["type"] == "design" and gdd["role"] == "game-designer" and gdd["state"] == "proposed" and gdd.get("onboarding_state") == "ready" and gdd["created_by"] == "onboarding"   # R-2
     core = by_title["Ход и выстрел по GAME-DESIGN.md на сервере; клиент показывает состояние"]
     assert core["type"] == "milestone" and set(core["depends_on"]) == {gdd["id"], by_title["Комнаты по коду: создать, войти вторым, старт партии"]["id"]}
     assert not hypothesis.applies(core)                                       # milestone tasks are outside the hypothesis rule
@@ -191,12 +191,17 @@ def test_apply_answers_writes_vision_tasks_and_finishes(tmp_path: Path):
     decisions = (d / "decisions.md").read_text(encoding="utf-8")
     assert "Q1 по умолчанию" in decisions and "доступ A1" in decisions
     assert (d / "digests" / "onboarding.md").read_text(encoding="utf-8").count("deferred") == 1
-    # the cycle now runs (no runner → phases pass with nothing to do, not stopped)
+    # R-2: the cycle waits for the owner's look at the starting stories; after `approve` it runs
     cyc = Cycle(st, p, None, "c2")
+    assert "--approve" in (cyc.stopped() or "")
+    cyc.store.close()
+    onboard.approve(st, "fleets")
+    p = C.load_product(st, d)
+    cyc = Cycle(st, p, None, "c3")
     assert cyc.stopped() is None
     cyc.store.close()
     log_lines = [json.loads(x) for x in (d / "onboarding" / "log.jsonl").read_text(encoding="utf-8").splitlines()]
-    assert [x["kind"] for x in log_lines] == ["questions", "plan"] and log_lines[1]["tasks"] == 6
+    assert [x["kind"] for x in log_lines] == ["questions", "plan", "approve"] and log_lines[1]["tasks"] == 6   # R-2
 
 
 def test_apply_answers_without_start_is_refused(tmp_path: Path):
@@ -260,7 +265,11 @@ def test_cli_dry_run_end_to_end(tmp_path: Path, monkeypatch, capsys):
     assert "state=questions" in capsys.readouterr().out
     assert main(["onboard", "demo-game", "--answers", "--dry-run"]) == 0
     out = capsys.readouterr().out
-    assert "onboarding done (fixture" in out and "deferred: T-0006" in out and "team cycle --product demo-game --dry-run" in out
+    assert "onboarding plan written (fixture" in out and "deferred: T-0006" in out and "team cycle --product demo-game --dry-run" in out
+    assert main(["onboard", "demo-game", "--status"]) == 0
+    assert "state=stories" in capsys.readouterr().out                           # R-2: the starting stories wait for the owner
+    assert main(["onboard", "demo-game", "--approve"]) == 0
+    assert "onboarding done" in capsys.readouterr().out
     assert main(["onboard", "demo-game", "--status"]) == 0
     assert "state=done" in capsys.readouterr().out
     with pytest.raises(SystemExit):
@@ -295,7 +304,7 @@ def test_site_profile_plan_has_no_standing_and_no_gdd(tmp_path: Path):
     assert onboard.VISION_STANDING_HEADING not in vision                 # no game section appended to a site
     assert res["game_design"] == "" and not (d / "GAME-DESIGN.md").exists()
     p = C.load_product(st, d)
-    assert p.profile == "site" and p.raw["onboarding"]["state"] == "done" and p.deploy_mode == "git_pull"
+    assert p.profile == "site" and p.raw["onboarding"]["state"] == "stories" and p.deploy_mode == "git_pull"   # R-2
     assert p.raw["repo"]["kind"] == "static" and "phase_gates" not in p.raw
     assert len(res["deferred"]) == 1
 
@@ -318,4 +327,4 @@ def test_cli_profile_site(tmp_path: Path, monkeypatch, capsys):
     assert main(["onboard", "demo-site", "--brief", str(_brief(tmp_path)), "--profile", "site", "--dry-run"]) == 0
     assert "3 questions and 3 accounts" in capsys.readouterr().out
     assert main(["onboard", "demo-site", "--answers", "--dry-run"]) == 0
-    assert "onboarding done (fixture" in capsys.readouterr().out
+    assert "onboarding plan written (fixture" in capsys.readouterr().out

@@ -97,14 +97,17 @@ def cmd_onboard(st: C.Settings, a: argparse.Namespace) -> int:
                   f"owner question {res['question_id']}; fill the file, then: team onboard {a.slug} --answers {res['questions_md']}")
         elif a.answers is not None:
             res = onboard.apply_answers(st, a.slug, Path(a.answers) if a.answers else None, runner=runner, dry_run=a.dry_run)
-            print(f"{a.slug}: onboarding done ({res['source']}): VISION {res['vision']}" + (f", GDD {res['game_design']}" if res["game_design"] else "")
+            print(f"{a.slug}: onboarding plan written ({res['source']}): VISION {res['vision']}" + (f", GDD {res['game_design']}" if res["game_design"] else "")
                   + f"; tasks {', '.join(res['tasks'])}" + (f" (deferred: {', '.join(res['deferred'])})" if res["deferred"] else ""))
             if res.get("notes_outside_fields"):
                 print(f"WARNING: {res['notes_outside_fields']} piece(s) of text stood outside the `Ответ:` / `Решение:` fields; they went to the plan as "
                       f"the owner's notes — see `notes` in products/{a.slug}/onboarding/answers.yaml and check that the plan applied them.")
             print("\n" + res["summary_md"].strip() + f"\n\nnext: team cycle --product {a.slug} --dry-run")
+        elif getattr(a, "approve", False):
+            res = onboard.approve(st, a.slug)
+            print(f"{a.slug}: the starting stories approved — {len(res['tasks'])} task(s) to work; onboarding done. next: team cycle --product {a.slug}")
         else:
-            sys.exit("team onboard: one of --brief FILE, --answers [FILE], --status is required")
+            sys.exit("team onboard: one of --brief FILE, --answers [FILE], --approve, --status is required")
     except onboard.OnboardingError as exc:
         sys.exit(f"onboard: {exc}")
     return 0
@@ -984,6 +987,7 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("onboard"); s.add_argument("slug"); s.add_argument("--brief"); s.add_argument("--answers", nargs="?", const="")
     s.add_argument("--status", action="store_true"); s.add_argument("--name"); s.add_argument("--host"); s.add_argument("--repo")
     s.add_argument("--budget", type=float, default=None); s.add_argument("--dry-run", action="store_true")
+    s.add_argument("--approve", action="store_true", help="R-2: the owner looked at the starting stories — they go to work")
     s.add_argument("--profile", choices=["game", "site"], default=None, help="new product: game (default) or site"); s.set_defaults(fn=cmd_onboard)
     s = sub.add_parser("deploy"); s.add_argument("slug"); s.add_argument("--sha"); s.add_argument("--rollback", action="store_true")
     s.add_argument("--force", action="store_true"); s.add_argument("--show", action="store_true"); s.set_defaults(fn=cmd_deploy)
