@@ -103,3 +103,18 @@ def test_without_service_data_the_product_state_is_still_saved(tree):
     assert not [p for p in pushed if p.startswith("services/")]
     assert not list((tree["disp"] / "data" / "backups").glob("services-*.tgz"))
     assert "no service data" in r.stdout
+
+
+def test_playwright_traces_and_huge_files_stay_out_of_the_state_repo(tree):
+    """07.12: traces of up to 240 MB under products/*/reviews broke every push since 01.12 (GitHub refuses files over
+    100 MB); they stay in the local tarball only."""
+    rev = tree["disp"] / "products" / "p1" / "reviews" / "T-1"
+    rev.mkdir(parents=True)
+    (rev / "shot-desktop__trace.zip").write_bytes(b"0" * 1000)
+    (rev / "big.bin").write_bytes(b"0" * 3000)
+    (rev / "report.md").write_text("ok\n", encoding="utf-8")
+    r = _run(tree, STATE_GIT_MAX_SIZE="2k")
+    assert r.returncode == 0, r.stderr
+    pushed = _pushed(tree)
+    assert "products/p1/reviews/T-1/report.md" in pushed
+    assert not any(p.endswith("__trace.zip") or p.endswith("big.bin") for p in pushed)

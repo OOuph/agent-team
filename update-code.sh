@@ -36,6 +36,13 @@ main() {
   export TEAM_CODE_GATE=1
   # 8>&- 9>&-: the children do not inherit the locks (a detached `git gc --auto` left by fetch would keep them held)
   git fetch -q origin "$BRANCH" 8>&- 9>&- || { log "git fetch origin $BRANCH failed"; exit 1; }
+  # 07.12 (plan 0-3): a file changed by hand on the server whose content is exactly what origin/$BRANCH now has (team.yaml
+  # brought into git by a PR) is taken from git, so the fast-forward is not refused; any other local change still refuses it
+  for f in $(git diff --name-only 8>&- 9>&-); do
+    if git diff --quiet "origin/$BRANCH" -- "$f" 8>&- 9>&-; then
+      git checkout -q -- "$f" 8>&- 9>&- && log "local $f equals origin/$BRANCH: taken from git"
+    fi
+  done
   git merge -q --ff-only "origin/$BRANCH" 8>&- 9>&- || { log "fast-forward to origin/$BRANCH failed (local commits or changes?)"; exit 1; }
   after=$(git rev-parse --short HEAD)
   if [ -f gate-lock.sh ] && [ -f data/locks/code.version ]; then
