@@ -38,6 +38,7 @@
 
 | Срез | Что | Красный тест | Доказано |
 |---|---|---|---|
+| S-3 | Снимок базы через `.backup`, `restore-state.sh`; учение на базах копии 03–05.12 прошло | `tests/test_backup_state.py::test_s3_…` | код снят → красный |
 | S-2, S-5 | Битый `product.yaml` не валит остальных; wip-коммит без мусора | `tests/test_broken_product.py`, `tests/test_wip_paths.py` | код снят → красные |
 | S-1 | Явный список переменных окружения роли (`claude.role_env` для своих) | `tests/test_role_env.py` | код снят → красный |
 | L-05 | Вход рецензии из задачи и диффа | `tests/test_review_input.py` | код снят → 2 красных |

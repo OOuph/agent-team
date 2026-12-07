@@ -29,8 +29,19 @@ prune() { ls -1t "$BACKUP_DIR"/"$1"-*.tgz 2>/dev/null | tail -n +"$((BACKUP_KEEP
 mkdir -p "$BACKUP_DIR"
 log "start: backups in $BACKUP_DIR (keep $BACKUP_KEEP), services in $SERVICES_DIR, state repo $STATE_REPO_DIR"
 
-# 1. product state: local tarball
-tar czf "$BACKUP_DIR/products-$stamp.tgz" products .env 2>/dev/null
+# 1. product state: local tarball. S-3 (new version, audit R10): the products are copied into a staging folder and every
+# products/*/team.db is taken there with `sqlite3 .backup` — one consistent file, not the live base and its journal
+ST=$(mktemp -d); trap 'rm -rf "$ST"' EXIT
+rsync -a --exclude "team.db" --exclude "team.db-wal" --exclude "team.db-shm" products/ "$ST/products/"
+for db in products/*/team.db; do
+  [ -f "$db" ] || continue
+  if sqlite3 "$db" ".backup '$ST/$db'" && sqlite3 "$ST/$db" "PRAGMA journal_mode=DELETE" >/dev/null; then   # a plain file: no WAL to go with it
+    log "base $db: snapshot by sqlite ($(sqlite3 "$ST/$db" 'PRAGMA integrity_check' 2>&1 | head -1))"
+  else
+    log "WARNING base $db: sqlite .backup failed — copied as a file"; cp "$db" "$ST/$db"
+  fi
+done
+tar czf "$BACKUP_DIR/products-$stamp.tgz" -C "$ST" products -C "$PWD" .env 2>/dev/null
 prune products
 log "products tarball: $(du -h "$BACKUP_DIR/products-$stamp.tgz" 2>/dev/null | cut -f1)"
 
@@ -59,7 +70,7 @@ if [ ! -d "$S/.git" ]; then
   git -C "$S" config user.name agent-team; git -C "$S" config user.email agent-team@formachines.ai
 fi
 pex=(); for pat in $STATE_GIT_SKIP; do pex+=(--exclude "$pat"); done
-rsync -a --delete --delete-excluded --max-size="$STATE_GIT_MAX_SIZE" --exclude "team.db-wal" --exclude "team.db-shm" "${pex[@]}" products/ "$S/products/"
+rsync -a --delete --delete-excluded --max-size="$STATE_GIT_MAX_SIZE" --exclude "team.db-wal" --exclude "team.db-shm" "${pex[@]}" "$ST/products/" "$S/products/"
 cp team.yaml "$S/team.yaml"
 for s in "${svc[@]}"; do
   ex=(); for pat in $SERVICE_GIT_SKIP; do ex+=(--exclude "$pat"); done

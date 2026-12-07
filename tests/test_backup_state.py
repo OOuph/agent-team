@@ -118,3 +118,33 @@ def test_playwright_traces_and_huge_files_stay_out_of_the_state_repo(tree):
     pushed = _pushed(tree)
     assert "products/p1/reviews/T-1/report.md" in pushed
     assert not any(p.endswith("__trace.zip") or p.endswith("big.bin") for p in pushed)
+
+
+@pytest.mark.nv
+def test_s3_the_database_is_snapshotted_by_sqlite_and_restores(tree, tmp_path):
+    """S-3 (new version, audit R10): the live SQLite base was archived as a file while the dispatcher wrote to it (its WAL
+    left out) — the copy could miss the newest rows or be torn; restoring was never tried. Now each products/*/team.db is
+    taken with `sqlite3 .backup` and restore-state.sh brings a tarball back into a clean folder."""
+    import sqlite3
+    if not shutil.which("sqlite3"):
+        pytest.skip("sqlite3 is not installed")
+    db = tree["disp"] / "products" / "p1" / "team.db"
+    con = sqlite3.connect(db)
+    con.execute("PRAGMA journal_mode=WAL")
+    con.execute("CREATE TABLE events(id INTEGER PRIMARY KEY, kind TEXT)")
+    con.executemany("INSERT INTO events(kind) VALUES (?)", [(f"e{i}",) for i in range(500)])
+    con.commit()                                                   # the rows sit in team.db-wal: no checkpoint yet
+    assert (tree["disp"] / "products" / "p1" / "team.db-wal").exists()
+    cp = _run(tree)
+    con.close()
+    assert cp.returncode == 0, cp.stderr
+    tgz = sorted((tree["disp"] / "data" / "backups").glob("products-*.tgz"))[-1]
+    shutil.copy2(ROOT / "restore-state.sh", tree["disp"] / "restore-state.sh")
+    dest = tmp_path / "restored"
+    rp = subprocess.run(["bash", str(tree["disp"] / "restore-state.sh"), str(tgz), str(dest)], capture_output=True, text=True, timeout=60)
+    assert rp.returncode == 0, rp.stderr + rp.stdout
+    assert not (dest / "products" / "p1" / "team.db-wal").exists()      # one consistent file, not a live base and its journal
+    back = sqlite3.connect(dest / "products" / "p1" / "team.db")
+    assert back.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+    assert back.execute("SELECT count(*) FROM events").fetchone()[0] == 500
+    back.close()
