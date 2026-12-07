@@ -188,6 +188,13 @@ def po_prompt(product: Product, store: Store, *, cycle_id: str, observations: li
     q_txt = "\n\n".join(_y(q) for q in questions) or "(none)"
     from .deputy import decisions_tail                 # L-25: the owner's decisions, whatever their age (decisions.md)
     answered_txt = decisions_tail(product).strip() or "(none)"
+    from . import roles_vision                         # R-3 (new version): the roles of VISION and the rule of a story
+    vroles = roles_vision.roles(product.vision())
+    roles_txt = ("\n\n# ROLES OF THE USERS (VISION «Роли и пути», in priority order)\n"
+                 + "\n".join(f"- {r.order}. {r.name}: " + " → ".join(r.steps) for r in vroles)
+                 + "\nA task that changes what a visitor sees names the role and the step it serves: `story: {role, step, text}` with "
+                   "«как <роль> хочу <шаг>, чтобы <результат>» (in `ready_tasks`; for a task of the owner or the operator, in `edit_tasks`). "
+                   "A shared step of several roles is one story. Pick the work by the step where a role stumbles worst.") if vroles else ""
     fw_txt = framework_context(product)
     mkt_txt = po_marketing_block(product, store, caps=channel_caps)
     game_txt = "\n\n".join(x for x in (game_block(product), standing_block(product, store), cjm_mod.po_block(product),
@@ -202,6 +209,7 @@ def po_prompt(product: Product, store: Store, *, cycle_id: str, observations: li
     body = ("# VISION\n" + product.vision()
             + (("\n\n" + stuck_md) if stuck_md else "")
             + run_time_block(product, store)
+            + roles_txt
             + "\n\n# BACKLOG (open tasks)\n" + _po_backlog(tasks, cfg["compact_finished"] or light_for is not None, light_for)
             + "\n\n# RECENTLY FINISHED\n" + (_y([{k: t.get(k) for k in ("id", "title", "state")} for t in recent_done]) if recent_done else "(none)")
             + (closed_block(store) if product.duplicates_cfg["closed_list"] else "")

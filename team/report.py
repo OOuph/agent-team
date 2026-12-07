@@ -75,7 +75,7 @@ def product_ledger(p: Product, store: Store, since: datetime) -> dict[str, Any]:
     since_iso = since.isoformat(timespec="seconds")
     roles: dict[str, dict[str, list[dict[str, Any]]]] = {r: {"tasks": [], "items": []} for r in ROLES_WORKING}
     po: dict[str, Any] = {"created": [], "decisions": {}, "answers": 0, "closed": [], "implemented": [], "owner_questions": []}
-    disp: dict[str, Any] = {"merged": [], "duplicates_skipped": 0, "phase_errors": 0, "posts": []}
+    disp: dict[str, Any] = {"merged": [], "duplicates_skipped": 0, "phase_errors": 0, "posts": [], "without_role": []}
 
     # tasks: who moved them and what came out
     for t in store.tasks():
@@ -145,6 +145,8 @@ def product_ledger(p: Product, store: Store, since: datetime) -> dict[str, Any]:
             roles[e["actor"]]["items"].append({"kind": "observation", "title": _short(d.get("title"), 120), "class": d.get("classification")})
         elif k == "framework.merged":
             disp["merged"].append({"task": e.get("subject"), "pr": d.get("pr"), "files": (d.get("files") or [])[:6]})
+        elif k == "task.visible_without_role":            # R-3: a visible change that names no role of VISION
+            disp["without_role"].append({"task": e.get("subject"), "title": _short(d.get("title"), 100), "files": (d.get("files") or [])[:3]})
         elif k == "task.duplicate_skipped":
             disp["duplicates_skipped"] += 1
         elif k == "phase.error":
@@ -304,6 +306,8 @@ def ledger_md(led: dict[str, Any]) -> str:
             extra.append("влито без человека: " + ", ".join(f"{m['task']} ({m['pr']})" for m in d["merged"]))
         if d["duplicates_skipped"]:
             extra.append(f"дублей задач отброшено {d['duplicates_skipped']}")
+        if d.get("without_role"):
+            extra.append(f"видимых правок без роли пользователя {len(d['without_role'])}: " + ", ".join(x["task"] for x in d["without_role"][:6]))
         if d["phase_errors"]:
             extra.append(f"ошибок фаз {d['phase_errors']}")
         if extra:

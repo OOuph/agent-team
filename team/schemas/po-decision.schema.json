@@ -350,6 +350,29 @@
         }
        }
       }
+     },
+     "story": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "role",
+       "step"
+      ],
+      "description": "R-3 (new version): a task that changes what a visitor sees names at least one role of VISION «Роли и пути» and the step of its path: «как <роль> хочу <шаг>, чтобы <результат>». A missing role blocks nothing — it is a line of the digest.",
+      "properties": {
+       "role": {
+        "type": "string",
+        "maxLength": 80
+       },
+       "step": {
+        "type": "string",
+        "maxLength": 80
+       },
+       "text": {
+        "type": "string",
+        "maxLength": 300
+       }
+      }
      }
     }
    }
@@ -695,6 +718,29 @@
          "type": "string",
          "maxLength": 500
         }
+       }
+      }
+     },
+     "story": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "role",
+       "step"
+      ],
+      "description": "R-3 (new version): a task that changes what a visitor sees names at least one role of VISION «Роли и пути» and the step of its path: «как <роль> хочу <шаг>, чтобы <результат>». A missing role blocks nothing — it is a line of the digest.",
+      "properties": {
+       "role": {
+        "type": "string",
+        "maxLength": 80
+       },
+       "step": {
+        "type": "string",
+        "maxLength": 80
+       },
+       "text": {
+        "type": "string",
+        "maxLength": 300
        }
       }
      }

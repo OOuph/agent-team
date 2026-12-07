@@ -7,6 +7,7 @@ the PR, a human merges.
 
 ## New version (branch from nv-base, 07.12)
 
+- R-3: a task carries `story: {role, step, text}` (the PO's `ready_tasks` and, for a task of the owner or the operator, `edit_tasks`); the PO's prompt lists the roles of VISION with their steps and the rule. A merged task that changed a file visitors see (`design_review.paths`) and names no role is a line of the report (`task.visible_without_role`) — never a block.
 - S-3: backup-state.sh takes every products/*/team.db with `sqlite3 .backup` into a staging folder (plain journal mode) before the tarball and the state repo; `restore-state.sh <tarball> <dest>` unpacks into a clean folder and checks every base (`PRAGMA integrity_check`).
 - S-2: a product whose product.yaml does not load is left out with an ERROR (`config.broken_products` names them); the others go on. S-5: the dispatcher's wip commit takes the task's work only — no logs, caches, dependencies, test output, files over 5 MB (`gitops.wip_paths`); what is left out is named in the log.
 - R-1, R-2: the VISION templates carry «Роли и пути» (role cards in priority order, read by `team/roles_vision.py`). The onboarding researches the roles: step 1 returns the role cards with the clarifying questions (the owner's first stop: accept, correct or remove each); step 2 writes VISION with the accepted cards and the starting backlog as stories (`story: {role, step, text}`), created `proposed`; `team onboard <slug> --approve` (the second and last stop) puts them to work and finishes the onboarding.

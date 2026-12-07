@@ -168,7 +168,7 @@ NO_METRIC_TYPES = ("quality", "defect", "design")          # task types with no 
 NO_METRIC_ROLES = ("game-designer", "designer", "tester", "analyst")
 NO_METRIC_TITLE_RE = re.compile(r"\b(e2e|tests?|specs?|proofs?|unit|vitest|playwright)\b|\.md\b|\bdesign/|\bDESIGN\b|\bGAME-DESIGN\b", re.IGNORECASE)
 QUEUE_ROLES = ("developer",)                # `cycle.queue.ahead`: the roles whose ready queue the PO keeps at `target_ready`
-TASK_MARKS = ("visible", "redesign", "new_function", "verify")   # the PO's marks of a visible change (rework slice 5) and its verification commands (L-22), kept on the task
+TASK_MARKS = ("visible", "redesign", "new_function", "verify", "story")   # the PO's marks of a visible change (rework slice 5) and its verification commands (L-22), kept on the task
 PRE_MERGE = "pre_merge"                    # task field: in `review` with its commit on task/<id> only — not merged, not deployed
 REVIEW_BEFORE_MERGE_EVENT, REDESIGN_REFUSED_EVENT = "review.before_merge", "task.redesign_refused"
 FAIL_REDESIGN = "redesign_without_function"   # `fail_reason` of a verdict: the change re-lays an existing screen and adds nothing to do
@@ -1806,6 +1806,22 @@ class Cycle:
             self.merge_task(now, self.p.worktree_dir(now["id"]), str(now.get("role") or "developer"), f"{self.cycle_id}-review-{now['id']}",
                             reviewed=reviewed)
 
+    def note_visible_without_role(self, t: dict[str, Any], sha: str) -> None:
+        """R-3 (new version): a merged task that changed a file visitors see (`design_review.paths`) and names no role of
+        VISION is a line of the digest (event `task.visible_without_role`) — never a block. Visible or not is read from the
+        files the commit changed, not from the task's words."""
+        paths = self.p.design_review_cfg["paths"]
+        if not paths or (t.get("story") or {}).get("role"):
+            return
+        try:
+            files = [f for f in self.commit_files(sha, False) if writer_mod.matches(f, paths)]
+        except Exception as exc:  # noqa: BLE001 — a note never costs a merge
+            log.debug("%s: %s: visible files not read: %s", self.p.slug, t["id"], exc)
+            return
+        if files:
+            self.store.event("task.visible_without_role", t["id"], "dispatcher", {"files": files[:8], "title": str(t.get("title") or "")[:140]})
+            log.info("%s: %s changed what visitors see (%s) and names no role — a line of the digest", self.p.slug, t["id"], ", ".join(files[:3]))
+
     def wants_checkout(self, t: dict[str, Any], sha: str, pre_merge: bool = False) -> bool:
         """L-05 (new version): the review reads a checkout instead of the live site when there is no site, or when the
         reviewed commit changes no file a visitor sees (the product's `design_review.paths`) and the PO did not mark the
@@ -3240,6 +3256,12 @@ class Cycle:
             t = self.store.task(str(e.get("task_id")))
             if not t or t.get("state") in ("done", "rejected"):
                 continue
+            if isinstance(e.get("story"), dict) and str(e["story"].get("role") or "").strip():
+                # R-3: the PO names the role and the step of an owner's or an operator's task when it cuts it
+                t["story"] = {k: str(e["story"].get(k) or "")[:300] for k in ("role", "step", "text")}
+                self.store.save_task(t)
+                self.store.event("task.edited", t["id"], "po", {"story": t["story"]})
+                notes.append(f"{t['id']}: роль {t['story']['role']}, шаг {t['story']['step']}")
             if isinstance(e.get("verify"), list):
                 # L-22 (new version): the PO adds verification commands without changing the criteria
                 ver = [{"criterion": str(v.get("criterion") or "")[:300], "cmd": str(v.get("cmd") or "")[:500]}
@@ -4693,6 +4715,7 @@ class Cycle:
                 self.store.transition(t["id"], "released", "dispatcher", f"merged {sha[:10]}", force=True, released_at=utcnow(), released_sha=sha,
                                       last_review=None, **clear)
             self.store.event("worktree.removed", t["id"], "dispatcher", {"state": "accepted" if reviewed else "released", "path": str(repo)})
+            self.note_visible_without_role(t, sha)
             self.deploy_after_merge(t, sha)
         return True
 
