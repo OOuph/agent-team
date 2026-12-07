@@ -107,8 +107,12 @@ def is_failure(r: dict[str, Any], prev: dict[str, Any] | None = None) -> bool:
 
 
 def failures(t: dict[str, Any]) -> int:
+    """Runs without progress in the current epoch. Each result is compared with the one before it in the task — the first
+    result of an epoch with the last one of the epoch before (more met criteria than THAT is progress, not more than none)."""
+    every = list(t.get("results") or [])
     res = epoch_results(t)
-    return sum(1 for i, r in enumerate(res) if is_failure(r, res[i - 1] if i else None))
+    first = len(every) - len(res)
+    return sum(1 for i, r in enumerate(res) if is_failure(r, every[first + i - 1] if first + i > 0 else None))
 
 
 def abort_streak(t: dict[str, Any]) -> tuple[str | None, int]:

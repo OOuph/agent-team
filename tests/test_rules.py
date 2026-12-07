@@ -66,3 +66,11 @@ def test_an_old_result_tells_progress_by_its_commit_fields():
     assert rules.progress({"status": "partial", "commit": "abc", "no_new_commit": True}) is False
     assert rules.progress({"status": "partial", "commit": "abc"}) is True
     assert rules.progress({"status": "partial", "commit": "abc", "wip_commit": "w"}) is None
+
+
+def test_the_first_result_of_an_epoch_is_compared_with_the_last_one_before_it():
+    """Found by the journal player (07.12): the first run after a decision was compared with nothing, so any met criterion
+    counted as progress."""
+    same = {"status": "partial", "no_new_commit": True, "self_check": [{"criterion": "a", "met": True, "evidence": "x"}]}
+    t = {"results": [same, same, same, same], "epoch": {"n": 1, "at": "2026-12-07T10:00:00+00:00", "by": "po", "results": 1}}
+    assert rules.failures(t) == 3 and rules.decide(t) == "stuck"
