@@ -195,6 +195,12 @@ def po_prompt(product: Product, store: Store, *, cycle_id: str, observations: li
                  + "\nA task that changes what a visitor sees names the role and the step it serves: `story: {role, step, text}` with "
                    "«как <роль> хочу <шаг>, чтобы <результат>» (in `ready_tasks`; for a task of the owner or the operator, in `edit_tasks`). "
                    "A shared step of several roles is one story. Pick the work by the step where a role stumbles worst.") if vroles else ""
+    if vroles:                                         # R-5: the metric by path, a number only from 30 starters
+        try:
+            counts = json.loads((product.dir / roles_vision.PATHS_FILE).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            counts = {}
+        roles_txt += roles_vision.po_metrics_block(vroles, counts if isinstance(counts, dict) else {})
     fw_txt = framework_context(product)
     mkt_txt = po_marketing_block(product, store, caps=channel_caps)
     game_txt = "\n\n".join(x for x in (game_block(product), standing_block(product, store), cjm_mod.po_block(product),

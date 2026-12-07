@@ -51,3 +51,31 @@ def test_both_vision_templates_carry_the_roles_section():
         text = (tpl / name).read_text(encoding="utf-8")
         assert "## Роли и пути" in text and "Для кого и зачем" not in text, name
         assert roles_vision.roles(text)[0].name == "<роль>"
+
+
+def test_r5_29_starters_is_too_little_data_30_is_a_number_and_no_starters_is_not_compared():
+    roles = roles_vision.roles(VISION)
+    m = {x["role"]: x for x in roles_vision.path_metrics(roles, {"Болельщик перед матчем": {"главная": 29, "аргументы": 20}})}
+    assert m["Болельщик перед матчем"]["state"] == "мало данных" and m["Журналист"]["state"] == "no starters"
+    m = {x["role"]: x for x in roles_vision.path_metrics(roles, {"Болельщик перед матчем": {"главная": 30, "матч": 24, "прогноз": 9, "аргументы": 6}})}
+    assert m["Болельщик перед матчем"]["state"] == "ok" and m["Болельщик перед матчем"]["share"] == 0.2 and m["Болельщик перед матчем"]["worst_step"] == "прогноз"   # 24 → 9 is the biggest loss
+    block = roles_vision.po_metrics_block(roles, {"Болельщик перед матчем": {"главная": 29}})
+    assert "мало данных" in block and "nobody started" in block
+
+
+def test_r5_the_pos_prompt_carries_the_paths(tmp_path):
+    import json
+    import yaml
+    from team import config as C, prompts
+    from team.store import Store
+    st = C.Settings(C._merge(C.DEFAULTS, {}), tmp_path, tmp_path / "products", tmp_path / "data", tmp_path / "data" / "repos")
+    d = st.products_dir / "p1"
+    (d / "metrics").mkdir(parents=True)
+    (d / "product.yaml").write_text(yaml.safe_dump({"slug": "p1", "name": "p1", "host": ""}), encoding="utf-8")
+    (d / "VISION.md").write_text(VISION, encoding="utf-8")
+    (d / "metrics" / "paths.json").write_text(json.dumps({"Болельщик перед матчем": {"главная": 40, "аргументы": 10}}), encoding="utf-8")
+    p = C.load_product(st, d)
+    s = Store(d)
+    txt = prompts.po_prompt(p, s, cycle_id="c", observations=[], questions=[], metrics_md="", spent_today=0, cap=5, max_ready=3, idle=False)
+    s.close()
+    assert "# PATHS OF THE ROLES" in txt and "40 started, 10 reached the end (25 %)" in txt

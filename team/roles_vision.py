@@ -74,3 +74,48 @@ def roles(text: str) -> list[Role]:
 def role_named(text: str, name: str) -> Role | None:
     key = " ".join(str(name or "").lower().split())
     return next((r for r in roles(text) if " ".join(r.name.lower().split()) == key), None)
+
+
+# ------------------------------------------------------------------ R-5: the metric by path (owner 06.12: «5 и 30»)
+MIN_STARTED = 30                  # starters of a path below which the PO gets «мало данных», not a number
+PATHS_FILE = "metrics/paths.json" # {role: {step: visitors who reached the step}} — written by the product's metrics
+
+
+def path_metrics(roles_: list[Role], counts: dict[str, dict[str, int]], min_started: int = MIN_STARTED) -> list[dict[str, Any]]:
+    """Per role: how many started its path (its first step), how many reached the end, and the share — only when at least
+    `min_started` started; per step the share of starters who got there, so the worst step can be named. A path nobody
+    started is not compared."""
+    out = []
+    for r in roles_:
+        c = {str(k): int(v or 0) for k, v in (counts.get(r.name) or {}).items()}
+        started = c.get(r.steps[0], 0) if r.steps else 0
+        row: dict[str, Any] = {"role": r.name, "order": r.order, "started": started}
+        if started == 0:
+            row["state"] = "no starters"
+        elif started < min_started:
+            row["state"] = "мало данных"
+        else:
+            reached = c.get(r.steps[-1], 0)
+            row.update(state="ok", reached=reached, share=round(reached / started, 3),
+                       steps=[{"step": s, "share": round(c.get(s, 0) / started, 3)} for s in r.steps])
+            drops = [(row["steps"][i - 1]["share"] - row["steps"][i]["share"], row["steps"][i]["step"]) for i in range(1, len(row["steps"]))]
+            row["worst_step"] = max(drops)[1] if drops else r.steps[0]          # where most of the visitors are lost
+        out.append(row)
+    return out
+
+
+def po_metrics_block(roles_: list[Role], counts: dict[str, dict[str, int]]) -> str:
+    """The lines of the PO's prompt «where each role stumbles» (R-5); "" without roles."""
+    if not roles_:
+        return ""
+    lines = []
+    for m in path_metrics(roles_, counts):
+        if m["state"] == "ok":
+            lines.append(f"- {m['role']}: {m['started']} started, {m['reached']} reached the end ({round(m['share'] * 100)} %); "
+                         f"worst step: {m['worst_step']}")
+        elif m["state"] == "мало данных":
+            lines.append(f"- {m['role']}: мало данных ({m['started']} started, below {MIN_STARTED}) — go by the personas' events")
+        else:
+            lines.append(f"- {m['role']}: nobody started the path yet — not compared")
+    return ("\n\n# PATHS OF THE ROLES (share of the visitors who started a path and reached its end; a number only from "
+            f"{MIN_STARTED} starters)\n" + "\n".join(lines) + "\nPick the work by the step with the worst share; with too little data, by the personas.")
