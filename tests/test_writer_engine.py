@@ -46,3 +46,21 @@ def test_an_engine_that_fails_is_a_failed_run(tmp_path: Path):
     _run(st, p, r)
     t = _state(p, tid)
     assert t["state"] in ("ready", "blocked") and "the engine exited 3" in t["results"][-1]["summary"]
+
+
+def _engine_rc(tmp_path: Path, rc: int) -> Path:
+    eng = tmp_path / f"engine-{rc}.sh"
+    eng.write_text(f"#!/bin/bash\nmkdir -p reviews\necho one > reviews/2026-12-09-a.md\necho 'exit {rc}' >&2\nexit {rc}\n", encoding="utf-8")
+    eng.chmod(eng.stat().st_mode | stat.S_IEXEC)
+    return eng
+
+
+def test_exit_10_is_a_partial_result_and_exit_20_is_an_infrastructure_abort(tmp_path: Path):
+    """The contract of the race package (Hit the Line thread, 07.12): 10 = more texts are due, 20 = no login to the model."""
+    for rc, check in ((10, lambda t: t["results"][-1]["status"] == "partial" and "more are due" in t["results"][-1]["summary"]),
+                      (20, lambda t: t["results"][-1].get("abort") == "auth" and t["state"] == "ready")):
+        texts = WRITER.replace("texts: ['content/**/*.md']", "texts: ['reviews/*.md']")
+        st, p, tid, r = _setup(tmp_path / str(rc), extra=texts + f"  engine_cmd: \"{_engine_rc(tmp_path, rc)}\"\n  editor: false\n")
+        _run(st, p, r)
+        t = _state(p, tid)
+        assert check(t), (rc, t["state"], t["results"][-1])

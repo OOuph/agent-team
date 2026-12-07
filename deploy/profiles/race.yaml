@@ -16,6 +16,7 @@ claude:
   timeout_s: 1500
   inactivity_s: 600
   max_turns: 60
+  role_env: [RACE_MODEL]            # the article engine reads its model from it (default claude-opus-5-5)
 
 budget:
   run_caps:                         # one run of a role, USD (passed to the CLI as --max-budget-usd); team.yaml budget.run_caps

@@ -159,6 +159,7 @@ VERIFY_TIMEOUT_S = 900            # L-22: one verification command of a task, ru
 VERIFY_OUT_CHARS = 4000           # … the tail of its output that goes to the reviewer
 VERIFY_ENV_KEYS = ("PATH", "LANG", "LC_ALL", "NODE_PATH")   # the only variables it sees; HOME and TMPDIR are empty folders of its own
 VERIFY_ENV_RC = (126, 127)        # «cannot execute» / «command not found»: the environment, not the work — a question to the PO
+ENGINE_MORE_DUE, ENGINE_NO_LOGIN = 10, 20   # the race package's exit codes (07.12): more texts are due / no model login (dry run)
 OWNER_WAIT_H = 24
 # (L-01 helpers `inconclusive_count`, `bump_inconclusive` are at the end of the module)                 # L-08: a dependency that waits for the owner longer than this is put to the PO, per dependent
 OWNER_WAIT_EVENT = "task.dependency_waits_owner"
@@ -4876,7 +4877,10 @@ class Cycle:
         secs = time.monotonic() - t0
         self.store.event("writer.engine", t["id"], "dispatcher", {"cmd": cmd[:200], "rc": rc, "day": day, "duration_s": round(secs)})
         tail = " ".join(out.strip().split())[-600:]
-        if rc != 0:
+        if rc == ENGINE_NO_LOGIN:
+            # the race package's contract (07.12): 20 = no login to the model, a dry run — the infrastructure, not the task
+            return RunResult(False, None, None, 0.0, 0, f"the engine exited 20: dry-run, refused by the login (no model): {tail}", duration_s=secs)
+        if rc not in (0, ENGINE_MORE_DUE):
             return RunResult(False, None, None, 0.0, 0, f"the engine exited {rc}: {tail}", duration_s=secs)
         changed = [f for f in gitops.git(repo, "diff", "--name-only", "HEAD").splitlines() if f.strip()] + \
                   [f for f in gitops.git(repo, "ls-files", "--others", "--exclude-standard").splitlines() if f.strip()]
@@ -4884,8 +4888,10 @@ class Cycle:
             gitops.git(repo, "add", "-A")
             gitops.git(repo, "commit", "-q", "-m", f"{t['id']}: texts of {day or 'the day'} by the engine")
         texts = [f for f in changed if writer_mod.matches(f, wcfg["texts"])]
-        summary = (f"the engine wrote {len(texts)} text(s) for {day or 'the day'}" if texts else f"the engine had nothing due for {day or 'the day'}") + f": {tail[-300:]}"
-        structured = {"status": "done", "summary": summary, "changes": changed[:40], "how_to_verify": texts[:10],
+        more = rc == ENGINE_MORE_DUE                     # 10 = it wrote what fitted, more texts are due: call it again
+        summary = (f"the engine wrote {len(texts)} text(s) for {day or 'the day'}" if texts else f"the engine had nothing due for {day or 'the day'}") \
+            + ("; more are due — the next run continues" if more else "") + f": {tail[-300:]}"
+        structured = {"status": "partial" if more else "done", "summary": summary, "changes": changed[:40], "how_to_verify": texts[:10],
                       "self_check": [{"criterion": c, "met": True, "evidence": f"engine exit 0; {len(texts)} text(s)"} for c in (t.get("acceptance") or [])][:6],
                       **({} if changed else {"no_change_reason": f"nothing due for {day or 'the day'}"})}
         return RunResult(True, structured, None, 0.0, 0, None, duration_s=secs)

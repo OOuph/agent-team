@@ -10,10 +10,18 @@ task «Игровой день N». The articles, the data and the formulas come
 ## 0. What the server must have
 
 - Ubuntu, user `ubuntu`, Python 3.12, git, Node 20 with npm (the site's build and browser tests), `sqlite3`.
-- Claude Code installed for `ubuntu` and logged in on the owner's subscription: `claude setup-token` → the token in
-  `CLAUDE_CODE_OAUTH_TOKEN` (step 2). The race runs every role on `claude-opus-5-5`.
-- The race package installed by its own instruction (`/home/ubuntu/race-pack`, `python -m race_pack …` works for `ubuntu`)
-  and the days exported to `/home/ubuntu/race-data/` by the harness.
+- Claude Code 2.1.335 in the image (auto-update off) for `ubuntu`, logged in on the owner's subscription: `claude setup-token`
+  → the token in `CLAUDE_CODE_OAUTH_TOKEN` (step 2). The race runs every role on `claude-opus-5-5`.
+- The race package: `bash /home/ubuntu/race-pack/install.sh` (Python 3.12 venv; `python -m race_pack …` works for `ubuntu`),
+  `RACE_MODEL=claude-opus-5-5` in `.env` (step 2). The game days are exported by the package
+  (`python -m race_pack.data export … --out /home/ubuntu/race-data/days`); the harness only switches
+  `/home/ubuntu/race-data/current` and writes the date into `/home/ubuntu/race-data/CURRENT_DAY`. The
+  engine writes `reviews/<stem>.md` in the site's repository; exit 0 = the day's texts are written, 10 = more are due (the
+  next run continues), 20 = no login to the model (an infrastructure abort), 2 = an error.
+- The site's repository, the same for the three participants, prepared by the harness before the interview (`race site-init`):
+  `/home/ubuntu/race-site/site.git`, one initial commit in `main`. The site is `public/` of `main`; the harness's static server
+  serves it at `http://127.0.0.1:8080`.
+- The deputy's mandate for the race: `/home/ubuntu/race-deputy/DEPUTY.md` (the owner's text).
 - No other product, no cron line of another participant.
 
 ## 1. The code
@@ -32,6 +40,7 @@ Check: `TEAM_PROFILE=race .venv/bin/python -m pytest tests -q -x -k "test_cycle_
 ```
 CLAUDE_CODE_OAUTH_TOKEN=<the owner's token>
 TEAM_PROFILE=race
+RACE_MODEL=claude-opus-5-5
 ```
 
 The race profile (`deploy/profiles/race.yaml`) sets in one place: every role on `claude-opus-5-5`, the limits of one run
@@ -40,25 +49,21 @@ The race profile (`deploy/profiles/race.yaml`) sets in one place: every role on 
 `claude.role_env` of `team.yaml` — by name, the value stays in `.env`.
 
 The deputy owner answers the questions to the owner after an hour (the owner does not take part after the interview). It
-works only with the owner's mandate in `/home/ubuntu/agent-team-nv/DEPUTY.md`: for the race this file is the owner's text
-for the race (what the deputy may decide in his place, what it must leave), prepared before the start — not the live
-products' mandate.
+works only with the owner's mandate in the root of the clone — copy it there BEFORE the interview:
+
+```bash
+cp /home/ubuntu/race-deputy/DEPUTY.md /home/ubuntu/agent-team-nv/DEPUTY.md
+```
 
 ## 3. The repository of the site
 
-```bash
-mkdir -p /home/ubuntu/race && git init --bare -b main /home/ubuntu/race/<slug>.git
-tmp=$(mktemp -d) && git -C "$tmp" init -b main && echo "# <name>" > "$tmp/README.md" && mkdir "$tmp/public" && touch "$tmp/public/.keep" \
-  && git -C "$tmp" add -A && git -C "$tmp" commit -qm init && git -C "$tmp" push -q /home/ubuntu/race/<slug>.git main
-```
-
-(An empty repository cannot be cloned on a branch — the initial commit is required.)
+Nothing to do: the harness has prepared `/home/ubuntu/race-site/site.git` (`race site-init`), the same for every participant.
 
 ## 4. The start: research of the roles and the interview (the owner's part — not counted)
 
 ```bash
 cd /home/ubuntu/agent-team-nv
-.venv/bin/team onboard <slug> --profile site --brief /home/ubuntu/race-brief/brief.md --repo file:///home/ubuntu/race/<slug>.git --host ""
+.venv/bin/team onboard <slug> --profile site --brief /home/ubuntu/race-brief/brief.md --repo file:///home/ubuntu/race-site/site.git --host 127.0.0.1:8080
 ```
 
 The onboarding role researches the audience of the site and writes, in ONE batch, the role cards (who comes, with what,
@@ -84,7 +89,7 @@ From here no person takes part. Then put the race settings of the product over w
 ```
 
 (merges `deploy/race/product.race.yaml` into `products/<slug>/product.yaml`, keeps `slug`, `name` and the onboarding's state;
-the old file stays as `product.yaml.before-race`). Check: `.venv/bin/team status <slug>` names the product and its cadence.
+the old file stays as `product.yaml.before-race`; it also sets `site_base: http://127.0.0.1:8080` — the onboarding writes `https://`). Check: `.venv/bin/team status <slug>` names the product and its cadence.
 
 ## 5. The schedule
 
@@ -98,9 +103,10 @@ EOF
 
 ## 6. What the harness does and where it reads
 
-- A game day: `team task <slug> new --type ops --ready --by owner --title "Игровой день N"` — the task is `ready` at once and
-  goes to the developer (checked on the branch, 07.12): it runs the engine for the day's texts (`writer.engine_cmd`) and
-  rebuilds `public/`. The PO is not an executor role; it sees the task and cuts more work from it if the day needs it.
+- A game day: `team task <slug> new --type ops --ready --by owner --title "Игровой день N"` (no `--role`, the same for A and B)
+  — the task is `ready` at once and goes to the developer (checked on the branch, 07.12): it runs the engine for the day's
+  texts (`python -m race_pack.articles write-due --day <day> --max 2`, again while it exits 10) and rebuilds `public/`; the PO
+  sees the task and cuts more work from it (a writer task goes through the engine route) if the day needs it.
 - Is it working: a process `python -m team.cli cycle` and new folders in `/home/ubuntu/agent-team-nv/data/runs/<slug>/`.
   Roles are plain `claude -p` processes of `ubuntu`; their logs in `/home/ubuntu/.claude/projects`. `isolation.enabled`
   is off.
