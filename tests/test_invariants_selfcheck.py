@@ -2,6 +2,8 @@
 a made-up history and must name it. A rule that never fires is not a rule."""
 from __future__ import annotations
 
+import pytest
+
 from pathlib import Path
 
 from team.cycle import Cycle
@@ -29,6 +31,7 @@ def test_a_clean_cycle_has_no_violations(tmp_path: Path):
     assert violations(cyc, p, res) == []
 
 
+@pytest.mark.nv
 def test_i7_names_a_task_the_review_gave_up_on_without_a_bound_question(tmp_path: Path):
     st, p, cyc, res = _idle_cycle(tmp_path)
     t = _task(p, "developer")
@@ -50,6 +53,7 @@ def test_i12_names_a_task_started_after_the_drain(tmp_path: Path):
     assert f"И12: {t} was started after the cycle took a drain request" in _bad(cyc, p, res)
 
 
+@pytest.mark.nv
 def test_i13_names_a_dependent_without_the_trace(tmp_path: Path):
     st, p, cyc, res = _idle_cycle(tmp_path)
     dep = _task(p, "developer", "the support")
@@ -70,6 +74,7 @@ def test_i14_names_a_task_that_is_churned(tmp_path: Path):
     assert f"И14: {t} went in_progress → ready 3 times in the cycle with 0 run(s)" in _bad(cyc, p, res)
 
 
+@pytest.mark.nv
 def test_i10_names_too_many_executors_at_once(tmp_path: Path):
     st, p, cyc, res = _idle_cycle(tmp_path)
     cyc.store.close()

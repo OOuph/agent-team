@@ -26,85 +26,85 @@ ROOT = Path(os.environ.get("TEAM_ROOT") or Path(__file__).resolve().parent.paren
 # `after_light` (30.11, owner: «что ещё можно сделать с кэшем PO»): the PO's run right after a merged design task
 # (`po-after-T-…`) gets the unfinished tasks as cards, not their full text — except the merged task and its neighbours.
 # ai-battles 28–30.11: 61 of 101 PO runs were such runs, each carried the whole backlog (58 % of 199 000 characters)
-PO_PROMPT_DEFAULTS: dict[str, bool] = {"compact_finished": False, "stable_first": False, "merged_since": False, "after_light": False,
+PO_PROMPT_DEFAULTS: dict[str, bool] = {"compact_finished": True, "stable_first": True, "merged_since": False, "after_light": True,
                                        # `after_session` (30.11): that run continues the CLI session of the PO's earlier run of the
                                        # same cycle and gets only what changed since; the earlier prompt is read from the cache
-                                       "after_session": False}   # `cycle.po_prompt`, see DEFAULTS
-ESCALATION_DEFAULTS: dict[str, bool] = {"needs_context": False, "review_return": False, "references": False, "budget_split": False, "review_exit": False,
+                                       "after_session": True}   # `cycle.po_prompt`, see DEFAULTS
+ESCALATION_DEFAULTS: dict[str, bool] = {"needs_context": True, "review_return": True, "references": True, "budget_split": True, "review_exit": True,
                                         # 28.11 (pokerbr К7, К8): `owner_ping` true = every open question to the owner goes to
                                         # the owner's channel as one line, once; `operator_hold` true = a task taken with
                                         # `team task <product> take` is left alone by seats, reviews, replans and closings
-                                        "owner_ping": False, "operator_hold": False,
+                                        "owner_ping": True, "operator_hold": True,
                                         # 28.11, pack 2 (pokerbr К1, К2): `task_checks` true = a task the PO creates is read for
                                         # criteria that only the deployed product shows (the executor is told they are the
                                         # reviewer's) and for work a role without tools cannot do (a note in the digest);
                                         # `review_needs_merge` true = `team task move --to review` of a task with no merged
                                         # commit is refused without --force and a --note
-                                        "task_checks": False, "review_needs_merge": False,
+                                        "task_checks": True, "review_needs_merge": True,
                                         # the lifecycle table's F-02 (28.11): `reask_blocks` true = a question a task repeats
                                         # after it was answered opens a new question that blocks the task (to the owner from
                                         # the second repeat) instead of leaving it to run again every cycle
-                                        "reask_blocks": False,
+                                        "reask_blocks": True,
                                         # the lifecycle table's F-15 (28.11): `successor_runs` true = a task with no failed
                                         # attempt of its own is not stopped as stuck for the failures of the tasks it continues
-                                        "successor_runs": False,
+                                        "successor_runs": True,
                                         # 01.12 (ai-battles T-1146 → T-1175, T-1176): `split_own_count` true = when the PO answered a
                                         # stuck task's question by cutting it into slices, the slices count their own failures
                                         # only (the split was the decision on the chain); `continue_branch` true = a new task
                                         # that `continues` others starts from the latest base with their unmerged branches merged in
-                                        "split_own_count": False, "continue_branch": False,
+                                        "split_own_count": True, "continue_branch": True,
                                         # 02.12 (ai-battles T-1294): `partial_keeps_tools` true = the developer's card says that the
                                         # scripts a task needs (scanners, replays, tables) live in the repository and are committed
                                         # before `partial` — a file in /tmp is lost to the next run, which then adds no commit and
                                         # is called stuck
-                                        "partial_keeps_tools": False,
+                                        "partial_keeps_tools": True,
                                         # 03.12 (owner, after ai-battles T-1294): `no_split_when_moving` true = the question of a
                                         # stuck task whose branch has commits of its own offers «re-scope it or close it» only — the
                                         # PO does not cut a task that is moving into slices; a branch with none: as before
-                                        "no_split_when_moving": False,
+                                        "no_split_when_moving": True,
                                         # the lifecycle table's F-05 (03.12, hittheline T-0443/T-0444 after three runs refused at
                                         # the login): `failed_asks` true = a task the dispatcher blocks after its runs failed (three
                                         # executions, three reviews that did not run) gets a question to the PO that blocks it —
                                         # retry, narrow or close; before, `blocked` with no question and nobody to answer was a dead end
-                                        "failed_asks": False}   # `cycle.escalation`, see DEFAULTS
-DUPLICATES_DEFAULTS: dict[str, bool] = {"closed_list": False, "closed_check": False}   # `cycle.duplicates`, see DEFAULTS
-VISIBLE_DEFAULTS: dict[str, bool] = {"review_before_merge": False, "redesign_gate": False}   # `cycle.visible`, see DEFAULTS
+                                        "failed_asks": True}   # `cycle.escalation`, see DEFAULTS
+DUPLICATES_DEFAULTS: dict[str, bool] = {"closed_list": True, "closed_check": True}   # `cycle.duplicates`, see DEFAULTS
+VISIBLE_DEFAULTS: dict[str, bool] = {"review_before_merge": True, "redesign_gate": True}   # `cycle.visible`, see DEFAULTS
 # `cycle.queue` (rework slice 9): the PO cuts tasks ahead
 QUEUE_DEFAULTS: dict[str, Any] = {
     "ahead": False,               # true = the PO is woken when a seat's ready queue is low and may cut more tasks per run
     "target_ready": 6,            # ready tasks of a role with seats below which the PO is woken (1..50)
     "max_per_run": 6,             # Ready tasks the PO may propose in one run while `ahead` is on (1..12; off: cycle.max_ready)
     "wake_every_min": 30,         # the PO is not woken for a low queue more often than this (5..1440)
-    "remind_parked": False,       # true = `proposed` tasks older than a day are listed for the PO («promote or close»), and the
+    "remind_parked": True,       # true = `proposed` tasks older than a day are listed for the PO («promote or close»), and the
                                   # daily digest names the `deferred` ones for the owner (the PO may not raise those) (27–28.11)
     "cut_on_design": False,       # true = the PO runs as soon as a design document is merged inside the execute phase (27.11)
 }
 _QUEUE_RANGE = {"target_ready": (1, 50), "max_per_run": (1, 12), "wake_every_min": (5, 1440)}
 DEPENDENCIES_DEFAULTS: dict[str, Any] = {
-    "at_merge": False,            # true = a dependency is met once it is MERGED (`released`), not only once it is accepted. 27.11,
+    "at_merge": True,            # true = a dependency is met once it is MERGED (`released`), not only once it is accepted. 27.11,
                                   # ai-battles: reviews take an hour, all 23 tasks with a dependency waited for it (median 54 min)
     "roles": [],                  # … only for dependencies whose own role is in this list; [] = every role
-    "report_stuck": False,        # true = a dependency that is finished without a usable result, or that leads back to the task
+    "report_stuck": True,        # true = a dependency that is finished without a usable result, or that leads back to the task
                                   # itself (a circle), is reported like a rejected one: an event and a question to the PO (27.11)
     "in_answers": False,          # true = the PO may answer a question with `wait_for: [T-…]`: the blocked task returns to ready
                                   # with those tasks as dependencies instead of an hour guessed for `not_before` (28.11: T-0690 and
                                   # T-0742 of the game were put off to 12:30 and 14:00 when they waited for another task's acceptance)
-    "gate_notice": False,         # true = a task of an operator's `after_accepted` that was closed is said aloud: moved to its
+    "gate_notice": True,         # true = a task of an operator's `after_accepted` that was closed is said aloud: moved to its
                                   # replacement or dead (nothing replaced it) — a WARNING, an event and one observation per task and
                                   # gate naming `team task sched`; a dead gate is no longer skipped in silence (ai-battles 02.12,
                                   # T-1129 waited for T-1261, which the PO split into three)
 }
-ANALYST_PROMPT_DEFAULTS: dict[str, bool] = {"compact_tasks": False}   # `cycle.analyst_prompt`, see DEFAULTS
-MEASURE_DEFAULTS: dict[str, bool] = {"by_day": False}   # `cycle.measure`, see DEFAULTS
-GAME_DESIGNER_DEFAULTS: dict[str, bool] = {"checkout": False}   # `cycle.game_designer`, see DEFAULTS
+ANALYST_PROMPT_DEFAULTS: dict[str, bool] = {"compact_tasks": True}   # `cycle.analyst_prompt`, see DEFAULTS
+MEASURE_DEFAULTS: dict[str, bool] = {"by_day": True}   # `cycle.measure`, see DEFAULTS
+GAME_DESIGNER_DEFAULTS: dict[str, bool] = {"checkout": True}   # `cycle.game_designer`, see DEFAULTS
 REVIEW_TESTS_DEFAULTS: dict[str, bool] = {
-    "skip_for_docs": False,
-    "once_per_batch": False,      # true = the test suite runs once on the head of the main branch and every review of a merged
+    "skip_for_docs": True,
+    "once_per_batch": True,      # true = the test suite runs once on the head of the main branch and every review of a merged
                                   # task whose commit is in that head takes its result (27.11: ~113 of 360 suite runs a day, each
                                   # ~1000 CPU seconds, on a server at load 28–31 on 8 cores). A red head: every task gets its own run
-    "changed_files": False,       # true = the reviewer's prompt lists the files the merged commit changed (28.11: reviewers and
+    "changed_files": True,       # true = the reviewer's prompt lists the files the merged commit changed (28.11: reviewers and
                                   # testers of the game spent 13 turns in three cycles on `git show --stat`, which they may not run)
-    "docs_outside_slots": False,  # true = the review of a commit that changes documents only takes no run slot (it is a 12-second
+    "docs_outside_slots": True,  # true = the review of a commit that changes documents only takes no run slot (it is a 12-second
                                   # read; 27.11 such reviews waited 19 minutes for a slot)
 }   # `cycle.review_tests`, see DEFAULTS
 # `cycle.heavy_tests` (01.12, owner «Да, делаем»): the product's heavy tests (balance, simulations) apart from its suite. `cmd`
@@ -120,12 +120,12 @@ HEAVY_TESTS_DEFAULTS: dict[str, Any] = {"cmd": "", "paths": [], "every_h": 24.0}
 # put in the developer's rule under `test_budget.related_only`. "" = off; a head whose package.json lacks the script runs
 # without it. ai-battles 30.11–01.12: 442 browser runs inside developer runs, 14.3 h; related_only left nobody running them all
 E2E_TESTS_DEFAULTS: dict[str, Any] = {"smoke_cmd": "", "smoke_paths": [], "full_cmd": "", "every_h": 24.0, "hours_utc": [], "map": ""}
-NODE_CACHE_DEFAULTS: dict[str, bool] = {"enabled": False}   # `cycle.node_cache`, see DEFAULTS
+NODE_CACHE_DEFAULTS: dict[str, bool] = {"enabled": True}   # `cycle.node_cache`, see DEFAULTS
 # `cycle.guards` (rework slice 4): what stops a run that goes wrong, beside the time limit and the inactivity watchdog
 # `cycle.test_budget` (28.11): how often a role's run may run the product's WHOLE test suite. ai-battles 27.11: 247 runs of the
 # suite inside developer runs, 2.6 per run, ~1000 CPU seconds each — a third of an 8-core server. `full_runs`: 0 = no rule (as
 # before); N = the role is told to run the tests of what it touched while it works and the whole suite at most N times, at the end.
-TEST_BUDGET_DEFAULTS: dict[str, Any] = {"full_runs": 0, "roles": ["developer", "designer"], "related_only": False}
+TEST_BUDGET_DEFAULTS: dict[str, Any] = {"full_runs": 0, "roles": ["developer", "designer"], "related_only": True}
 # `related_only` (01.12, owner «Да, делаем»): true = the role runs only the tests of what it touched and NEVER the whole suite —
 # the dispatcher runs it on the merged head (`review_tests.once_per_batch`) and a red result comes back through the review.
 # 30.11–01.12, ai-battles: 79 % of a developer run went to tests and to polling them; 169 whole-suite runs, 35 at the 600 s limit
@@ -165,64 +165,64 @@ HEAVY_RUNS_DEFAULTS: dict[str, Any] = {"deny": [], "queue": [], "roles": [], "ni
 ISOLATION_DEFAULTS: dict[str, Any] = {"enabled": False, "roles_weight": 400, "heavy_weight": 100, "memory_max_mb": 0}
 _ISOLATION_RANGE = {"roles_weight": (1, 10000), "heavy_weight": (1, 10000), "memory_max_mb": (0, 1048576)}
 GUARDS_DEFAULTS: dict[str, Any] = {
-    "loop": False,                # true = a run that repeats one tool call with the same input and output is stopped
+    "loop": True,                # true = a run that repeats one tool call with the same input and output is stopped
     "loop_repeats": 5,            # … after this many identical calls in a row (3..50)
-    "cost": False,                # true = the cap of a run is at most cost_factor × the role's median spend per run
+    "cost": True,                # true = the cap of a run is at most cost_factor × the role's median spend per run
     "cost_factor": 8.0,           # (2..100)
     "cost_min_runs": 20,          # runs of the role in the window needed for a median (3..10000); fewer = no guard
     "cost_days": 7,               # the window of the median, days (1..90)
     "cost_floor_usd": 1.0,        # the guard never lowers a cap below this (0..100)
-    "idle_reasons": False,        # true = at the end of the execute phase every task that is still `ready` gets its reason on record
+    "idle_reasons": True,        # true = at the end of the execute phase every task that is still `ready` gets its reason on record
                                   # (one event `execute.left` per cycle) — not only when the cycle executed nothing (26.11: a task of
                                   # a role without a seat lay three hours and nothing said why)
-    "reap_orphans": False,        # true = before the seats start, processes whose working folder is a DELETED folder of this product's
+    "reap_orphans": True,        # true = before the seats start, processes whose working folder is a DELETED folder of this product's
                                   # work directory are ended (28.11: vitest of worktrees removed hours ago was still running)
-    "end_run_tree": False,        # true = when a role's run ends — done, killed, failed — the dispatcher ends what it left: the whole
+    "end_run_tree": True,        # true = when a role's run ends — done, killed, failed — the dispatcher ends what it left: the whole
                                   # process group of the run and the scopes of its heavy runs (`team-heavy-<run id>-…`). 01.12: test
                                   # workers of a run that had finished twenty minutes before held 3.5 GB each; the server ran out
-    "stop_drains": False,         # true = a STOP (file, `paused`) that appears while a cycle runs acts as a drain request: no new task,
+    "stop_drains": True,         # true = a STOP (file, `paused`) that appears while a cycle runs acts as a drain request: no new task,
                                   # review or phase is started, the runs in flight finish (01.12, ai-battles: STOP at 20:22, a new
                                   # review run started at 20:37 inside the running cycle)
-    "no_name_kill": False,        # true = a role's run may not stop processes by name or pattern: pkill, killall, pgrep are denied
+    "no_name_kill": True,        # true = a role's run may not stop processes by name or pattern: pkill, killall, pgrep are denied
                                   # to it and its request says how to stop what it started (28.11: one run killed three others)
-    "tester_load_only": False,    # true = a task for the `tester` that is not of type `load` is not sent into a load run: it is
+    "tester_load_only": True,    # true = a task for the `tester` that is not of type `load` is not sent into a load run: it is
                                   # blocked with a question to the PO (28.11, found on the toy product: a «look at the page» task
                                   # for the tester went through the load path and was closed as done)
-    "partial_limit": 0,           # N > 0 = after N partial results in a row (whatever their summaries say) the task is blocked
+    "partial_limit": 3,           # N > 0 = after N partial results in a row (whatever their summaries say) the task is blocked
                                   # with a question to the PO (28.11, pokerbr К4: seven runs of one task, each «partial»)
-    "budget_halt": False,         # true = once the day's budget is used up and nothing in flight can free any, the seats take
+    "budget_halt": True,         # true = once the day's budget is used up and nothing in flight can free any, the seats take
                                   # no further task in this cycle (27.11, found by a scenario: with retake and three passes
                                   # every ready task went ready → in_progress → ready three times per cycle)
-    "stuck_progress_aware": False,  # true = «the same partial twice = stuck» skips a run that moved the task's branch (a new commit,
+    "stuck_progress_aware": True,  # true = «the same partial twice = stuck» skips a run that moved the task's branch (a new commit,
                                   # saved work) and does not compare with results from before an owner's rollback of the split
                                   # (01.12, ai-battles T-1146: a run that merged main and committed was blocked as stuck because
                                   # its friction kind matched a result from before the rollback; the PO was asked to split again)
-    "crash_release": False,       # true = a task whose lane raised an exception goes back to `ready` (after CRASHES_MAX times: to
+    "crash_release": True,       # true = a task whose lane raised an exception goes back to `ready` (after CRASHES_MAX times: to
                                   # the PO with a question) instead of staying `in_progress` with a run id nobody holds (27.11)
-    "checker_regress": False,     # 05.12 (Hit the Line T-0497): a branch that changes the script `writer.check_cmd` names runs it
+    "checker_regress": True,     # 05.12 (Hit the Line T-0497): a branch that changes the script `writer.check_cmd` names runs it
                                   # over every approved text before the merge; the ones that fail now are named to the PO
-    "texts_are_writers": False,   # 05.12 (Hit the Line T-0544): a branch of another role that changes the writer's fact-checked
+    "texts_are_writers": True,   # 05.12 (Hit the Line T-0544): a branch of another role that changes the writer's fact-checked
                                   # texts is not merged; the task goes to the PO («a text change is the writer's task»)
-    "drop_checkouts": False,      # 04.12 (the disk at 100 %: ~60 GB of play-test and suite checkouts of one day, kept 24 h): the
+    "drop_checkouts": True,      # 04.12 (the disk at 100 %: ~60 GB of play-test and suite checkouts of one day, kept 24 h): the
                                   # play-test checkout goes as soon as its review is over (server.log stays), the suite checkout as
                                   # soon as its result is in the cache — `team reap` stays the net for a cycle that crashed
-    "plan_stop_drains": False,    # 04.12 (Hit the Line: the plan limit at 18:02 ended every seat lane; the cycle went on with reviews
+    "plan_stop_drains": True,    # 04.12 (Hit the Line: the plan limit at 18:02 ended every seat lane; the cycle went on with reviews
                                   # one by one for 50 min after the 18:30 reset and no new cycle could start): a run skipped because
                                   # the plan and credits are exhausted makes the cycle drain — nothing new starts, it ends, and
                                   # the next cycle after the reset seats everybody
-    "auth_stop": False,           # true = a run refused by the login (401) costs $0, does not count as the task's attempt, and
+    "auth_stop": True,           # true = a run refused by the login (401) costs $0, does not count as the task's attempt, and
                                   # stops all runs of all products until one probe run every `auth_probe_min` minutes gets
                                   # through; one line to the owner when the login goes and when it is back (03.12: from 17:55
                                   # UTC every run failed with «401 OAuth access token is invalid», each booked $0.50, tasks blocked)
     "auth_probe_min": 10,         # minutes between probe runs while the login is down
-    "pending_edits": False,       # true = the cycle runs the product's queued edits (`team pending <p> add`) right after it took
+    "pending_edits": True,       # true = the cycle runs the product's queued edits (`team pending <p> add`) right after it took
                                   # the product lock, before it reads product.yaml again (04.12: edits waiting with flock lost the
                                   # lock to chained cycles for 15–40 minutes; team/pending.py)
-    "stall_signal": False,        # true = a task `in_progress` for a run that is gone, longer than `stall_min`, is said to the owner
+    "stall_signal": True,        # true = a task `in_progress` for a run that is gone, longer than `stall_min`, is said to the owner
                                   # in one line, once per run — the case `crash_release` should have taken (04.12, hittheline T-0443:
                                   # 6 h 10 min in_progress after a lane raised on «git fetch: Connection reset»)
     "stall_min": 30,
-    "inconclusive_signal": False, # true = the second inconclusive review in a row with the same reason is said to the owner in one
+    "inconclusive_signal": True, # true = the second inconclusive review in a row with the same reason is said to the owner in one
                                   # line, before the third and «accepted without external proof» (04.12, T-0443: 3× «URLs 404, no checkout»)
     "parity_signal": False,       # true = the daily digest says every switch the reference product (team.yaml parity.reference,
                                   # ai-battles) has on and this one off, and a private repository without repo.private (team/parity.py)
@@ -738,7 +738,7 @@ class Product:
     @property
     def dependencies_cfg(self) -> dict[str, Any]:
         """`cycle.dependencies`: team.yaml first, this product's block on top; a wrong value keeps the default."""
-        out = {"at_merge": False, "roles": [], "report_stuck": False, "in_answers": False, "gate_notice": False}
+        out = dict(DEPENDENCIES_DEFAULTS); out["roles"] = list(DEPENDENCIES_DEFAULTS["roles"])
         own = self.raw.get("cycle")
         for where, src in (("team.yaml", self.st.cycle.get("dependencies")), (f"{self.slug} product.yaml", own.get("dependencies") if isinstance(own, dict) else None)):
             if not isinstance(src, dict):
@@ -761,7 +761,7 @@ class Product:
     @property
     def test_budget_cfg(self) -> dict[str, Any]:
         """`cycle.test_budget`: team.yaml first, this product's block on top; a wrong value keeps the default."""
-        out: dict[str, Any] = {"full_runs": 0, "roles": list(TEST_BUDGET_DEFAULTS["roles"]), "related_only": False}
+        out: dict[str, Any] = {"full_runs": TEST_BUDGET_DEFAULTS["full_runs"], "roles": list(TEST_BUDGET_DEFAULTS["roles"]), "related_only": TEST_BUDGET_DEFAULTS["related_only"]}
         own = self.raw.get("cycle")
         for where, src in (("team.yaml", self.st.cycle.get("test_budget")), (f"{self.slug} product.yaml", own.get("test_budget") if isinstance(own, dict) else None)):
             if not isinstance(src, dict):

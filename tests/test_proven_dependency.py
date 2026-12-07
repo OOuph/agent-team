@@ -74,6 +74,7 @@ def test_a_task_closed_with_nothing_behind_it_is_still_no_dependency_met(tmp_pat
     assert violations(cyc, p, res, r) == [] and _state(p, child)["state"] == "ready" and "developer" not in r.calls
 
 
+@pytest.mark.nv
 def test_after_a_refusal_the_lane_goes_straight_to_the_next_task(tmp_path: Path):
     """28.11 04:21–04:29: three developer lanes each met a waiting task first, gave their slots away and came back four
     minutes later for the next one — which waited, too. With 51 tasks ready no developer task was in work."""

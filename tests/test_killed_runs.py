@@ -64,6 +64,7 @@ def test_a_run_ended_by_a_signal_is_not_an_outage():
     assert is_outage("API Error: 529 overloaded", True) is True and is_outage(None, True) is True and is_outage("x", False) is True
 
 
+@pytest.mark.nv
 @BOTH
 def test_a_killed_run_does_not_idle_the_other_seats(tmp_path: Path, name: str):
     st = _settings(tmp_path, SETTINGS[name])

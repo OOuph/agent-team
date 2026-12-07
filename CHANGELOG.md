@@ -5,6 +5,10 @@ request that changes behaviour (roles, phases, states, tools, policies) updates 
 PR, citing the friction records (F-xxxx) or the owner decision behind it. The retro role proposes, the developer writes
 the PR, a human merges.
 
+## New version (branch from nv-base, 07.12)
+
+- D-4a: every behaviour is one decision for every product — the protections and the switches both live products had on are the defaults; `queue.ahead`, `parity_signal`, `on_credits` are off for all (docs/new-version.md). The scenario sets are the profiles `site` and `game`; the old single-switch tests run on the old defaults (`tests/legacy_switches.py`), tests of the new version are marked `nv`.
+
 ## 2026-12-04
 
 - update-code.sh: a file changed by hand on the server whose content equals origin/main is taken from git before the fast-forward (other local changes still refuse it) — for bringing the server's team.yaml into git (07.12, plan 0-3).

@@ -61,16 +61,18 @@ def all_switches_on() -> dict[str, Any]:
 
 
 def game_like() -> dict[str, Any]:
-    """Every switch on, the seats and the run slots of ai-battles."""
-    cyc = copy.deepcopy(all_switches_on())
-    cyc["parallel"] = {**cyc.get("parallel", {}), **GAME_PARALLEL}
-    cyc["execute_slots"] = dict(GAME_SLOTS)
-    cyc["test_workers"] = {"count": 3}
-    cyc.setdefault("guards", {})["partial_limit"] = 3            # a number, not a switch: the count pokerbr gets (28.11)
+    """The new version (07.12, slice D-4a): every behaviour is the same for every product, so the second set is no longer
+    «every switch on» but the seats, the run slots and the numbers of ai-battles on top of the decided defaults."""
+    cyc: dict[str, Any] = {"parallel": dict(GAME_PARALLEL), "execute_slots": dict(GAME_SLOTS), "test_workers": {"count": 3}}
     return {"cycle": cyc}
 
 
-SETTINGS = {"defaults": {}, "game": game_like()}                  # the two sets every scenario runs on
+def site_like() -> dict[str, Any]:
+    """A small site: one seat per role and the run slots of the defaults, on top of the decided defaults."""
+    return {}
+
+
+SETTINGS = {"site": site_like(), "game": game_like()}             # the two sets every scenario runs on (rule 2: two product profiles)
 
 
 def run_cycle(cyc: Any, phases: list[str] | None = None, limit_s: float = CYCLE_LIMIT_S) -> dict[str, Any]:

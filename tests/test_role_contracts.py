@@ -79,6 +79,7 @@ def test_no_request_is_over_its_limit_or_grows_with_the_backlog(tmp_path: Path):
 
 
 
+@pytest.mark.nv
 def test_what_the_task_refers_to_is_in_the_request_or_in_the_working_folder(tmp_path: Path):
     """№5 (the game designer started in an empty folder) and №13 (the task named OBS-… and the role never saw its text)."""
     st = _settings(tmp_path, game_like())

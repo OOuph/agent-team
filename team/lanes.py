@@ -77,7 +77,7 @@ DEFAULTS: dict[str, Any] = {
     "enabled": True,              # false = strictly sequential cycle (no thread is started)
     "max_runs": 3,                # lanes (role runs with their preparation) at once inside one product's cycle
     "review_max_runs": None,      # of them reviews / play-tests at most; None = max_runs - 1 (at least 1)
-    "main_outside": False,        # true = a run of the cycle's own thread (the PO, the deputy, the analyst) takes no run slot and
+    "main_outside": True,        # true = a run of the cycle's own thread (the PO, the deputy, the analyst) takes no run slot and
                                   # waits for none. 27.11: with the seats started early all six slots were taken before the PO
                                   # needed one, and it waited 499–601 s in three cycles; it is one light run
     "review_reserve": 0,          # run slots the execute lanes never take, so a waiting review always finds one (0..max_runs-1).
@@ -165,7 +165,7 @@ def settings(team_cycle: dict[str, Any] | None, product_raw: dict[str, Any] | No
             keep = DEFAULTS[key]
         hours[key] = float(keep)
     reserve = _int(raw.get("review_reserve", 0), 0, 0, max(0, max_runs - 1), pre + "review_reserve")
-    main_outside = raw.get("main_outside", False)
+    main_outside = raw.get("main_outside", DEFAULTS["main_outside"])
     if not isinstance(main_outside, bool):
         log.warning("%smain_outside=%r is not true/false — false in use", pre, main_outside)
         main_outside = False

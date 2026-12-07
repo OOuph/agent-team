@@ -41,41 +41,41 @@ log = logging.getLogger("team.flow")
 # ------------------------------------------------------------------ parameters (team.yaml `cycle.flow`, product.yaml `cycle.flow` overrides)
 
 DEFAULTS: dict[str, Any] = {
-    "refill": False,              # a freed seat takes the next startable task inside the same execute phase
+    "refill": True,              # a freed seat takes the next startable task inside the same execute phase
     "refill_min": 20,             # … until the execute phase is this many minutes old (1..180); later starts wait for the next cycle
     "refill_max_min": 60,         # … and beyond that while reviews of this cycle still run or wait for a slot — the cycle is held by
                                   # them anyway — but never after the phase is this old (refill_min..360)
-    "refill_until_idle": False,   # true = the window does not close by the clock at all: a freed seat takes the next startable
+    "refill_until_idle": True,   # true = the window does not close by the clock at all: a freed seat takes the next startable
                                   # task as long as there is one, up to `refill_idle_max_min`. 28.11, ai-battles: the seats stood
                                   # idle 1352 of 4228 minutes, 1247 of them in cycles where 23–34 tasks could have been started
     "refill_idle_max_min": 240,   # … the execute phase is never older than this (refill_min..1440); the collect, the PO's triage,
                                   # the measure and the digest of the cycle wait for the phase to end
-    "refill_keep_on_failure": False,  # true = a run that failed for its own reason (its cap, the time limit, no answer) does not
+    "refill_keep_on_failure": True,  # true = a run that failed for its own reason (its cap, the time limit, no answer) does not
                                   # close refill for the cycle; an outage or repeated failures still do (27.11)
-    "refill_while_running": False,    # true = past refill_min refill stays open while ANY run of the cycle still goes — an execute
+    "refill_while_running": True,    # true = past refill_min refill stays open while ANY run of the cycle still goes — an execute
                                   # seat or a review — up to refill_max_min (27.11)
-    "early_execute": False,       # true = the seats start on the tasks that are ready at the START of the cycle, beside collect
+    "early_execute": True,       # true = the seats start on the tasks that are ready at the START of the cycle, beside collect
                                   # and the PO's triage, instead of after them (needs refill; 27.11)
-    "retake": False,              # true = a task that became `ready` again inside the cycle (its question was answered, its run
+    "retake": True,              # true = a task that became `ready` again inside the cycle (its question was answered, its run
                                   # failed) may be taken again in that cycle while refill is open (27.11)
     "retake_max": 1,              # … this many more times per task and cycle (0..3)
-    "fair_seats": False,          # true = every seat with a startable task gets a run slot in turn: the first lane of each seat
+    "fair_seats": True,          # true = every seat with a startable task gets a run slot in turn: the first lane of each seat
                                   # is queued before the second lane of any, a seat lane gives its slot to a waiting one between
                                   # two tasks, and a seat that got its first task in mid-cycle gets its lane then (needs refill; 27.11)
-    "no_late_pass": False,        # true = once refill has closed, the execute phase starts no further pass: what is startable then
+    "no_late_pass": True,        # true = once refill has closed, the execute phase starts no further pass: what is startable then
                                   # is the next cycle's, which begins at once. 28.11: a pass at minute 65 seated one game designer
                                   # for a 25-minute run while three developer seats, shut out by the closed refill, stood idle
-    "fast_store": False,          # true = the store reads task files with the C parser of the YAML library and keeps what it parsed
+    "fast_store": True,          # true = the store reads task files with the C parser of the YAML library and keeps what it parsed
                                   # while a file is unchanged (its time, size and inode): 29.11, ai-battles — 933 task files, 15 s
                                   # for ONE listing with the Python parser, 1.4 s with the C one; a seat lists the tasks for every
                                   # task it looks at, and a refused pick cost 40 s
-    "skip_waiting": False,        # true = a seat does not take a task whose dependency is not finished yet (and is not a dead
+    "skip_waiting": True,        # true = a seat does not take a task whose dependency is not finished yet (and is not a dead
                                   # one): it looks at the next. 28.11: 11 such picks at the start of a cycle, the second and the
                                   # third developer seat began 8–9 minutes after the first
-    "review_in_cycle": False,     # true = a merged task is queued for its review as soon as it may be reviewed — after the batch
+    "review_in_cycle": True,     # true = a merged task is queued for its review as soon as it may be reviewed — after the batch
                                   # deploy that made it live, or between two tasks of a seat — instead of at the start of the NEXT
                                   # cycle (27.11: 27 of the 60 minutes from «merged» to «accepted» were that wait)
-    "chain": False,               # `team cycle --due` starts the next cycle right after a cycle that did work, while work waits
+    "chain": True,               # `team cycle --due` starts the next cycle right after a cycle that did work, while work waits
     "chain_max": 6,               # cycles of one product in one `team cycle --due` process (1..50; 1 = no chaining)
     "chain_pause_s": 5,           # seconds without any lock between two chained cycles: the window of a waiting operator script
     "chain_lock_wait_s": 120,     # the next chained cycle waits this long for whoever took the product lock in that window

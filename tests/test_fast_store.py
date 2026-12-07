@@ -76,6 +76,7 @@ def test_a_listing_by_state_does_not_parse_the_files_again(tmp_path: Path, monke
     s.close()
 
 
+@pytest.mark.nv
 @BOTH
 def test_a_seat_does_not_pick_a_task_that_only_waits_for_its_dependency(tmp_path: Path, name: str):
     """Scenario of 28.11 23:31: the head of the queue is a chain — tasks that wait for a task in work — and behind it a
@@ -99,10 +100,7 @@ def test_a_seat_does_not_pick_a_task_that_only_waits_for_its_dependency(tmp_path
     ran = [c.name for c in r.cwds.get("developer", [])]
     assert base in ran
     refused = [x["task"] for x in cyc._not_started if x["task"] in chain]
-    if name == "game":
-        assert p.flow.skip_waiting and p.flow.fast_store and cyc.store.fast
-        assert free in ran and _state(p, free)["state"] != "ready"
-        assert not [c for c in chain if cyc.picks.get(c)] or all(_state(p, c)["state"] != "ready" for c in chain if cyc.picks.get(c))
-        assert refused == []                                           # no «not started: waits for …» at all
-    else:
-        assert not p.flow.skip_waiting and not cyc.store.fast          # the defaults: as before
+    assert p.flow.skip_waiting and p.flow.fast_store and cyc.store.fast
+    assert free in ran and _state(p, free)["state"] != "ready"
+    assert not [c for c in chain if cyc.picks.get(c)] or all(_state(p, c)["state"] != "ready" for c in chain if cyc.picks.get(c))
+    assert refused == []                                               # no «not started: waits for …» at all

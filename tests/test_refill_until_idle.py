@@ -6,12 +6,14 @@ when the refill window closed by the clock (60 minutes), 23–34 developer tasks
 cycle stays, its window does not close by the clock."""
 from __future__ import annotations
 
+import pytest
+
 import time
 from pathlib import Path
 
 from team.cycle import Cycle
 
-from cycle_invariants import SETTINGS, all_switches_on
+from cycle_invariants import SETTINGS
 from test_parallel_lanes import LaneRunner, _events, _product, _settings
 
 import copy
@@ -19,7 +21,7 @@ import copy
 
 def _cycle(tmp_path: Path, until_idle: bool, **flow):
     cfg = copy.deepcopy(SETTINGS["game"])
-    cfg["cycle"]["flow"].update({"refill_until_idle": until_idle, **flow})
+    cfg.setdefault("cycle", {}).setdefault("flow", {}).update({"refill_until_idle": until_idle, **flow})
     st = _settings(tmp_path, cfg)
     p = _product(st)
     cyc = Cycle(st, p, LaneRunner(), "c1")
@@ -54,10 +56,10 @@ def test_what_still_closes_it_the_hard_length_and_a_stop(tmp_path: Path):
     cyc.store.close()
 
 
+@pytest.mark.nv
 def test_the_setting_its_range_and_the_scenario_sets(tmp_path: Path):
     st, p, cyc = _cycle(tmp_path / "a", True, refill_idle_max_min=5)
     assert p.flow.refill_idle_max_min >= p.flow.refill_min            # never below the window it replaces
     cyc.store.close()
     plain = _product(_settings(tmp_path / "b"))
-    assert plain.flow.refill_until_idle is False and plain.flow.refill_idle_max_min == 240
-    assert "refill_until_idle" not in all_switches_on()["flow"]       # a trial, not how the game runs: the scenario sets leave it off
+    assert plain.flow.refill_until_idle is True and plain.flow.refill_idle_max_min == 240     # D-4a: both live products had it on

@@ -56,6 +56,8 @@ SITUATIONS_SEEN = M.load_situations()
 FINDINGS = M.findings_of_table(RULES, TABLE)
 _seen: dict[str, dict[str, Any]] = {}              # pair → the cell observed in this test run
 
+pytestmark = pytest.mark.nv                                   # the decided behaviour of the new version (D-4a)
+
 
 def _observed(key: str, tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
     if key not in _seen:

@@ -42,11 +42,9 @@ def test_take_marks_the_task_and_give_clears_it(tmp_path: Path):
     assert _events(p, "task.given")[0]["detail"]["was_held_by"] == "operator"
 
 
-def test_take_refuses_while_the_switch_is_off_and_for_an_unknown_task(tmp_path: Path):
+def test_take_refuses_an_unknown_task(tmp_path: Path):
+    """New version (D-4a): `operator_hold` is the behaviour of every product — no «switch is off» refusal is left."""
     st, p = _root(tmp_path, on=False)
-    tid = _task(p, "developer")
-    cp = _cli(tmp_path, "task", "fleets", "take", "--id", tid, "--by", "operator")
-    assert cp.returncode == 2 and "operator_hold" in cp.stderr and "held_by" not in _state(p, tid)
     assert _cli(tmp_path, "task", "fleets", "take", "--by", "operator").returncode == 2
     assert _cli(tmp_path, "task", "fleets", "give", "--id", "T-9999").returncode == 2
 

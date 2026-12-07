@@ -29,6 +29,7 @@ def _look_every_time(monkeypatch):
 PHASES = ["review", "triage", "execute", "measure"]
 
 
+@pytest.mark.nv
 @BOTH
 @pytest.mark.parametrize("where", ["product", "all"])
 def test_a_request_in_the_middle_of_execution(tmp_path: Path, name: str, where: str):
@@ -57,7 +58,7 @@ def test_a_request_in_the_middle_of_execution(tmp_path: Path, name: str, where: 
     assert len(left) == len(devs) + len(des) - started                 # … and what was not started is untouched
     assert "measure" not in res["phases"] and "analyst" not in r.calls # no further phase
     assert len(_events(p, "cycle.drain")) == 1
-    assert go is False and ("drain" in why if name == "game" else "chain is off" in why)      # and no chained cycle
+    assert go is False and "drain" in why                              # and no chained cycle
     assert drain.requested(st, p.slug)                                 # the request stands until its owner removes it
 
 

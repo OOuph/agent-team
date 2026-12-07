@@ -10,8 +10,10 @@
 #   po_answer     PO: the answer to a question that names the task.  po_close: the PO closes the task with this reason.
 #   ops / files   game-designer: commands, then the files of the design-spec.   tester_ops: a tester task.
 #
-# Heavy commands are written the way the role is told to start them: `team-heavy npm test`. A stand-in that typed
-# `npm test` would be refused by the rule the dispatcher passes — exactly as the real CLI refuses it.
+# Heavy commands are written the way the role is told to start them: `team-heavy npx vitest run tests/unit` — the tests of
+# what it touched (new version, D-4a: `test_budget.related_only` is the behaviour of every product, the whole suite
+# `npm test` is denied to the role and the dispatcher runs it on the merged head). A stand-in that typed the command without
+# `team-heavy` would be refused by the rule the dispatcher passes — exactly as the real CLI refuses it.
 
 S01:
   attempts:
@@ -56,7 +58,7 @@ S02:
               });
             });
         - run: "npm run build"
-        - run: "team-heavy npm test"
+        - run: "team-heavy npx vitest run tests/unit"
         - commit: "describeRace: one sentence about a finished race, with unit tests"
       result: {status: done, summary: "describeRace added in src/shared/describe.ts with two unit tests; npm test passes.", changes: [src/shared/describe.ts, tests/unit/describe.test.ts]}
   review:
@@ -168,7 +170,7 @@ S06:
           old: "| `GET /api/balance` |"
           new: "| `GET /api/recent` | `200 {\"races\": [{\"seed\", \"winner\", \"turns\"}]}`: the last 5 races, newest first; memory only |\n| `GET /api/balance` |"
         - run: "npm run build"
-        - run: "team-heavy npm test"
+        - run: "team-heavy npx vitest run tests/unit"
         - commit: "GET /api/recent: the server remembers the last 5 races"
       result: {status: done, summary: "RecentRaces (limit 5, newest first) in src/shared/recent.ts; the server adds every race and answers GET /api/recent; PROTOCOL.md has the row; unit tests pass.", changes: [src/shared/recent.ts, src/server/index.ts, PROTOCOL.md, tests/unit/recent.test.ts]}
   review:
@@ -239,7 +241,7 @@ S09:
               });
             });
         - run: "npm run build"
-        - run: "team-heavy npm test"
+        - run: "team-heavy npx vitest run tests/unit"
         - commit: "clampSeed with the test of the plain case"
       result:
         status: done
@@ -273,7 +275,7 @@ S09:
               });
             });
         - run: "npm run build"
-        - run: "team-heavy npm test"
+        - run: "team-heavy npx vitest run tests/unit"
         - commit: "clampSeed: the three edge tests"
       result: {status: done, summary: "The three edge tests of clampSeed are added after the failed review; npm test passes.", changes: [tests/unit/clamp.test.ts]}
   review:
@@ -404,7 +406,7 @@ S18:
           old: "  it(\"an empty seed becomes a random positive one\", () => {\n"
           new: "  it(\"trims spaces around the seed\", () => {\n    expect(parseSeed(\" 5 \")).toBe(5);\n    expect(parseSeed(\"   \")).toBeGreaterThan(0);\n  });\n\n  it(\"an empty seed becomes a random positive one\", () => {\n"
         - run: "npm run build"
-        - run: "team-heavy npm test"
+        - run: "team-heavy npx vitest run tests/unit"
         - commit: "parseSeed trims spaces around the seed"
       result: {status: done, summary: "parseSeed trims the raw value before the checks; a unit test covers ' 5 ' and a value of spaces only.", changes: [src/shared/seed.ts, tests/unit/seed.test.ts]}
   review:
@@ -476,7 +478,7 @@ S24:
           old: "  it(\"win rates add up to one\", () => {\n"
           new: "  it(\"leaderOf works for a table of two carts\", () => {\n    const two: Balance = { ...balance, carts: balance.carts.slice(0, 2) };\n    expect(leaderOf(two, { bolt: 3, mule: 5 })).toBe(\"mule\");\n    expect(leaderOf(two, { bolt: 4, mule: 4 })).toBe(\"bolt\");\n  });\n\n  it(\"win rates add up to one\", () => {\n"
         - run: "npm run build"
-        - run: "team-heavy npm test"
+        - run: "team-heavy npx vitest run tests/unit"
         - commit: "leaderOf: a test for a table of two carts"
       result: {status: done, summary: "One new unit test: leaderOf with a table of two carts; npm test passes; only tests/unit/engine.test.ts is touched.", changes: [tests/unit/engine.test.ts]}
   review:

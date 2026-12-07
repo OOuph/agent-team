@@ -6,6 +6,8 @@ for a 25-minute run. The cycle lasted over 70 minutes with 49 tasks ready; the n
 not start."""
 from __future__ import annotations
 
+import pytest
+
 from pathlib import Path
 
 from team import flow
@@ -44,6 +46,7 @@ def _late_task(tmp_path: Path, on: bool):
     return p, r, made[0]
 
 
+@pytest.mark.nv
 def test_on_nothing_is_seated_after_refill_closed(tmp_path: Path):
     p, r, late = _late_task(tmp_path, True)
     assert "game-designer" not in r.calls and _state(p, late)["state"] == "ready"      # the next cycle's

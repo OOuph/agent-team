@@ -103,14 +103,6 @@ def test_team_task_new_warns_and_a_review_by_hand_needs_a_merge_or_a_reason(tmp_
     assert _cli(tmp_path, "task", "fleets", "move", "--id", merged, "--to", "review", "--force").returncode == 0      # a merged task moves as before
 
 
-def test_with_the_switches_off_the_command_only_warns(tmp_path: Path):
-    st, p = _root(tmp_path, on=False)
-    cp = _cli(tmp_path, "task", "fleets", "new", "--title", "Landing", "--ready", "--acceptance", "the page answers 200 on the live site")
-    tid = cp.stdout.strip()
-    assert cp.returncode == 0 and "BEFORE the merge" in cp.stderr and "after_deploy" not in _state(p, tid)
-    assert _cli(tmp_path, "task", "fleets", "move", "--id", tid, "--to", "review", "--force").returncode == 0
-
-
 def test_a_private_repository_gives_every_review_the_checkout(tmp_path: Path):
     """К1: the reviewer's only way to the files was raw.githubusercontent, which answers 404 for a private repository."""
     seen = {}

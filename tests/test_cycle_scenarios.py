@@ -23,11 +23,13 @@ from team.cycle import Cycle
 from team.runner import RunResult
 from team.store import Store
 
-from cycle_invariants import SETTINGS, all_switches_on, game_like, run_cycle, violations
-from test_parallel_lanes import DONE, LaneRunner, _commit, _events, _killed, _product, _settings, _state, _task
+from cycle_invariants import SETTINGS, game_like, run_cycle, violations
+from test_parallel_lanes import DONE, SLOTS, LaneRunner, _commit, _events, _killed, _product, _settings, _state, _task
 
 PHASES = ["review", "execute", "measure"]
 BOTH = pytest.mark.parametrize("name", sorted(SETTINGS))
+
+pytestmark = pytest.mark.nv                                   # the decided behaviour of the new version (D-4a)
 
 
 def _make(tmp_path: Path, name: str):
@@ -35,14 +37,19 @@ def _make(tmp_path: Path, name: str):
     return st, _product(st)
 
 
-def test_the_game_set_has_every_switch_on():
-    """The set is built from the defaults: a new switch is in it by itself."""
-    on = all_switches_on()
-    for key in ("retake", "fair_seats", "early_execute", "refill", "refill_while_running"):
-        assert on["flow"][key] is True
-    assert on["escalation"]["needs_context"] is True and on["guards"]["crash_release"] is True
-    g = game_like()["cycle"]
-    assert g["parallel"]["max_runs"] == 6 and g["parallel"]["review_reserve"] == 2 and g["execute_slots"]["developer"] == 3
+def test_d4a_a_product_without_a_guards_block_has_every_protection(tmp_path: Path):
+    """D-4a (new version, 07.12): the protections are the behaviour of every product, not a switch the game has on and a new
+    product forgets (hittheline T-0443: 6 h 10 min `in_progress` for a lane that raised, because `crash_release` was off)."""
+    st, p = _make(tmp_path, "site")
+    assert "guards" not in (p.raw.get("cycle") or {})
+    g = p.guards_cfg
+    for key in ("crash_release", "reap_orphans", "stall_signal", "auth_stop", "end_run_tree", "no_name_kill", "budget_halt",
+                "plan_stop_drains", "stop_drains", "drop_checkouts", "loop", "cost", "idle_reasons", "tester_load_only"):
+        assert g[key] is True, key
+    assert p.dependencies_cfg["at_merge"] is True                      # Р3-а: a dependency is met once merged
+    assert p.flow.refill and p.flow.retake and p.escalation_cfg["needs_context"]
+    gl = game_like()["cycle"]
+    assert gl["parallel"]["max_runs"] == 6 and gl["parallel"]["review_reserve"] == 2 and gl["execute_slots"]["developer"] == 3
 
 
 @BOTH
@@ -64,11 +71,8 @@ def test_1_six_tasks_three_roles_one_waits_for_a_dependency_in_work(tmp_path: Pa
     res = run_cycle(cyc, PHASES)
     cyc.store.close()
     assert violations(cyc, p, res) == []
-    if name == "game":
-        # `cycle.dependencies.at_merge` is among the switches: the dependency was merged, so the task was taken in this cycle
-        assert _state(p, waits)["state"] != "ready" and any(c.name == waits for c in r.cwds["developer"])
-    else:
-        assert _state(p, waits)["state"] == "ready"                   # its dependency is merged, not accepted: it goes on waiting
+    # `cycle.dependencies.at_merge` is among the switches: the dependency was merged, so the task was taken in this cycle
+    assert _state(p, waits)["state"] != "ready" and any(c.name == waits for c in r.cwds["developer"])
     assert _state(p, waits_long)["state"] == "ready" and cyc.picks.get(waits_long, 0) <= 4      # … and this one waits on both sets
     assert _state(p, dep)["state"] != "ready" and r.calls.count("designer") == 1
     if name == "game":
@@ -156,19 +160,11 @@ def test_4_runs_that_fail_each_in_its_own_way(tmp_path: Path, name: str):
     res = run_cycle(cyc, PHASES)
     cyc.store.close()
     bad = violations(cyc, p, res)
-    if name == "defaults":
-        # known and kept until `cycle.guards.crash_release` is the only behaviour: without the switch the task of a lane
-        # that raised stays `in_progress` with a run id nobody holds
-        assert len(bad) == 1 and bad[0].startswith(f"И4: {broken} is `in_progress` held by")
-    else:
-        assert bad == []
-        assert _state(p, broken)["state"] == "ready" and _state(p, broken)["crashes"] == 1 and _state(p, broken)["not_before"]
+    assert bad == []
+    assert _state(p, broken)["state"] == "ready" and _state(p, broken)["crashes"] == 1 and _state(p, broken)["not_before"]
     assert _state(p, fine)["state"] not in ("ready", "in_progress")
     split = [e["subject"] for e in _events(p, "task.budget_split")]
-    if name == "game":
-        assert split == [cap] and [c.name for c in r.cwds["developer"]].count(cap) == 1      # И11: one run at the cap, then the PO splits it
-    else:
-        assert split == []
+    assert split == [cap] and [c.name for c in r.cwds["developer"]].count(cap) == 1      # И11: one run at the cap, then the PO splits it
     for t in (cap, slow, silent):
         assert _state(p, t)["state"] in ("ready", "in_progress", "blocked")      # each has a way on: the next run, or the PO
 
@@ -278,11 +274,8 @@ def test_7_an_answer_in_mid_cycle_and_a_free_seat(tmp_path: Path, name: str):
     cyc.store.close()
     assert violations(cyc, p, res, r) == []
     runs = [c.name for c in r.cwds["developer"]].count(asks)
-    if name == "game":
-        assert runs == 2 and _state(p, asks)["state"] != "ready"       # taken again in the same cycle, with the answer
-        assert "the label is cut on a narrow screen" in r.prompts["developer"][-1]
-    else:
-        assert runs == 1                                               # by default: the next cycle
+    assert runs == 2 and _state(p, asks)["state"] != "ready"       # taken again in the same cycle, with the answer
+    assert "the label is cut on a narrow screen" in r.prompts["developer"][-1]
 
 
 def _game_backlog(p, devs: int = 6, gds: int = 4) -> None:
@@ -328,12 +321,11 @@ def test_9_reviews_and_the_po_beside_busy_seats(tmp_path: Path, name: str):
     cyc.store.close()
     assert violations(cyc, p, res, r) == []                            # И10: executors within their share; the PO did not wait
     assert all(_state(p, t)["state"] == "accepted" for t in released)
-    if name == "game":
-        checks = [a for role, a, b in r.spans if role in ("reviewer", "tester")]
-        last_exec_end = max(b for role, a, b in r.spans if role in ("developer", "game-designer", "designer", "analyst"))
-        # the three tasks merged before the cycle were reviewed while the seats were still at work (with `review_in_cycle`
-        # the tasks merged IN the cycle are reviewed in it as well: more than three reviews)
-        assert len(checks) >= 3 and sorted(checks)[2] < last_exec_end
+    checks = [a for role, a, b in r.spans if role in ("reviewer", "tester")]
+    last_exec_end = max(b for role, a, b in r.spans if role in ("developer", "game-designer", "designer", "analyst"))
+    # the three tasks merged before the cycle were reviewed while the seats were still at work (with `review_in_cycle`
+    # the tasks merged IN the cycle are reviewed in it as well: more than three reviews)
+    assert len(checks) >= 3 and sorted(checks)[2] < last_exec_end
 
 
 
@@ -373,14 +365,9 @@ def test_11_a_task_left_in_progress_by_a_cycle_that_is_gone(tmp_path: Path, name
     res = run_cycle(cyc, PHASES)
     cyc.store.close()
     bad = violations(cyc, p, res, r)
-    if name == "defaults":
-        # known and kept while `cycle.guards.crash_release` is a switch: nothing releases such a task
-        assert len(bad) == 1 and bad[0].startswith(f"И4: {orphan} is `in_progress` held by c0-exec-")
-        assert "developer" not in r.calls
-    else:
-        assert bad == []
-        assert [e["subject"] for e in _events(p, "task.run_orphaned")] == [orphan]
-        assert r.calls.count("developer") == 1 and _state(p, orphan)["state"] in ("released", "accepted", "done")
+    assert bad == []
+    assert [e["subject"] for e in _events(p, "task.run_orphaned")] == [orphan]
+    assert r.calls.count("developer") == 1 and _state(p, orphan)["state"] in ("released", "accepted", "done")
 
 
 @BOTH
@@ -399,9 +386,8 @@ def test_11b_a_dead_runs_lease_does_not_hold_the_task(tmp_path: Path, name: str)
     cyc = Cycle(st, p, r, "c1")
     res = run_cycle(cyc, PHASES)
     cyc.store.close()
-    if name != "defaults":
-        assert [e["subject"] for e in _events(p, "task.lease_dead")] == [orphan]
-        assert r.calls.count("developer") == 1 and _state(p, orphan)["state"] in ("released", "accepted", "done")
+    assert [e["subject"] for e in _events(p, "task.lease_dead")] == [orphan]
+    assert r.calls.count("developer") == 1 and _state(p, orphan)["state"] in ("released", "accepted", "done")
 
 
 @BOTH
@@ -422,7 +408,7 @@ def test_12_the_review_gives_up_on_a_task(tmp_path: Path, name: str):
     s = Store(p.dir)
     q = s.questions(["open"])
     assert s.task(tid)["state"] == "blocked" and len(q) == 1
-    assert (q[0].get("blocks") == [tid]) is (name == "game")
+    assert q[0].get("blocks") == [tid]
     s.close()
 
 
@@ -445,7 +431,7 @@ def test_13_dependencies_that_are_finished_without_a_result_or_go_in_a_circle(tm
     cyc.store.close()
     assert violations(cyc, p, res) == []
     told = sorted(e["subject"] for e in _events(p, "task.dependency_dead"))
-    assert told == (sorted([on_stub, a, b]) if name == "game" else [])
+    assert told == (sorted([on_stub, a, b]) )
 
 
 
@@ -469,13 +455,10 @@ def test_14_a_task_merged_in_the_cycle_is_reviewed_in_the_same_cycle(tmp_path: P
     res = run_cycle(cyc, ["review", "execute"])
     cyc.store.close()
     assert violations(cyc, p, res, r) == []
-    if name == "game":
-        assert _state(p, first)["state"] == "accepted" and _state(p, second)["state"] == "accepted"      # both, in the cycle that merged them
-        assert sum(e["detail"]["lanes"] for e in _events(p, "review.in_cycle")) == 2
-        reviews = [a for role, a, b in r.spans if role in ("reviewer", "tester")]
-        assert len(reviews) == 2                                       # one review per task and cycle
-    else:
-        assert _state(p, first)["state"] == "released" and "reviewer" not in r.calls and _events(p, "review.in_cycle") == []
+    assert _state(p, first)["state"] == "accepted" and _state(p, second)["state"] == "accepted"      # both, in the cycle that merged them
+    assert sum(e["detail"]["lanes"] for e in _events(p, "review.in_cycle")) == 2
+    reviews = [a for role, a, b in r.spans if role in ("reviewer", "tester")]
+    assert len(reviews) == 2                                       # one review per task and cycle
 
 
 @BOTH
@@ -501,16 +484,12 @@ def test_15_a_task_that_answers_partial_every_time_with_new_words(tmp_path: Path
         runs += r.calls.count("designer")
     t = _state(p, tid)
     limited = _events(p, "task.partial_limit")
-    if name == "game":
-        assert runs == 3 and t["state"] == "blocked" and "3 partial results in a row" in t["history"][-2]["note"] + t["history"][-1]["note"]
-        assert len(limited) == 1 and limited[0]["subject"] == tid and limited[0]["detail"]["streak"] == 3
-        s = Store(p.dir)
-        q = [x for x in s.questions(["open"]) if tid in (x.get("blocks") or [])]
-        s.close()
-        assert len(q) == 1 and q[0]["to"] == "po" and "3 times in a row" in q[0]["question"]
-    else:
-        # known and kept while the count is off: the task goes round as long as its words differ
-        assert runs >= 5 and t["state"] == "in_progress" and limited == []
+    assert runs == 3 and t["state"] == "blocked" and "3 partial results in a row" in t["history"][-2]["note"] + t["history"][-1]["note"]
+    assert len(limited) == 1 and limited[0]["subject"] == tid and limited[0]["detail"]["streak"] == 3
+    s = Store(p.dir)
+    q = [x for x in s.questions(["open"]) if tid in (x.get("blocks") or [])]
+    s.close()
+    assert len(q) == 1 and q[0]["to"] == "po" and "3 times in a row" in q[0]["question"]
 
 
 @BOTH
@@ -528,9 +507,6 @@ def test_16_a_question_to_the_owner_reaches_the_owners_channel_once(tmp_path: Pa
         cyc.store.close()
         assert violations(cyc, p, res) == []
     told = [e["detail"]["text"] for e in _events(p, "owner.told") if "вопрос владельцу" in e["detail"]["text"]]
-    if name == "defaults":
-        assert told == []
-        return
     assert len(told) == 1 and first in told[0] and "Which domain" in told[0] and f"team answer {p.slug} {first}" in told[0]
     s = Store(p.dir)
     assert [q for q in s.questions(["open"]) if q["id"] == first][0]["told"]
@@ -570,9 +546,6 @@ def test_17_a_task_the_operator_took_is_left_alone(tmp_path: Path, name: str):
     cyc.store.close()
     assert violations(cyc, p, res, r) == []
     ran = [c.name for c in r.cwds.get("developer", [])]
-    if name == "defaults":
-        assert held in ran                         # the mark alone changes nothing: `take` refuses without the switch
-        return
     assert free in ran and _state(p, free)["state"] != "ready"
     t = _state(p, held)
     assert held not in ran and t["state"] == "ready" and t["priority"] == "P2" and t["held_by"] == "operator"
@@ -598,11 +571,9 @@ def test_18_a_tester_task_that_is_not_a_load_task(tmp_path: Path, name: str):
     """28.11, found by the toy product's set (its S13): a «open the page and look at three elements» task of type `quality`
     for the tester went into the load run and was closed as done. With `cycle.guards.tester_load_only` it is blocked with
     a question to the PO; a `load` task goes its way as before."""
-    if name == "defaults":
-        return                       # the tester has no seat in the default settings: such a task never starts there (scenario 6)
     import copy
     cfg = copy.deepcopy(SETTINGS[name])
-    cfg["cycle"]["execute_slots"]["tester"] = 1
+    cfg.setdefault("cycle", {}).setdefault("execute_slots", dict(SLOTS))["tester"] = 1
     st = _settings(tmp_path, cfg)
     p = _product(st)
     look = _task(p, "tester", "open the page and look at three elements")
@@ -666,16 +637,13 @@ def test_20_a_partial_twice_with_the_same_criterion_unmet(tmp_path: Path, name: 
         assert violations(cyc, p, res) == []
         runs += r.calls.count("designer")
     t = _state(p, tid)
-    if name == "game":
-        assert runs == 2 and t["state"] == "blocked" and t["results"][-1]["no_new_commit"] is True
-        ev = _events(p, "task.partial_same_unmet")
-        assert len(ev) == 1 and ev[0]["subject"] == tid and "observation filed" in ev[0]["detail"]["unmet"][0]
-        s = Store(p.dir)
-        q = [x for x in s.questions(["open"]) if tid in (x.get("blocks") or [])]
-        s.close()
-        assert len(q) == 1 and q[0]["to"] == "po" and "the same acceptance criteria unmet" in q[0]["question"] and "observation filed" in q[0]["question"]
-    else:
-        assert runs >= 4 and t["state"] == "in_progress"               # known and kept while the count is off
+    assert runs == 2 and t["state"] == "blocked" and t["results"][-1]["no_new_commit"] is True
+    ev = _events(p, "task.partial_same_unmet")
+    assert len(ev) == 1 and ev[0]["subject"] == tid and "observation filed" in ev[0]["detail"]["unmet"][0]
+    s = Store(p.dir)
+    q = [x for x in s.questions(["open"]) if tid in (x.get("blocks") or [])]
+    s.close()
+    assert len(q) == 1 and q[0]["to"] == "po" and "the same acceptance criteria unmet" in q[0]["question"] and "observation filed" in q[0]["question"]
 
 
 def test_the_cards_say_that_proposals_are_filed_as_observations():
