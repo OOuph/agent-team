@@ -416,10 +416,17 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def only_raw_github_urls(urls: Any) -> bool:
-    """True when how_to_verify lists URLs and every one is raw.githubusercontent.com (a repo-only deliverable)."""
-    urls = [u for u in (urls or []) if isinstance(u, str) and u.strip()]
-    return bool(urls) and all(re.match(r"https://raw\.githubusercontent\.com/", u.strip()) for u in urls)
+def shot_urls(t: dict[str, Any], base: str, max_pages: int) -> list[str]:
+    """L-05 (new version): the pages of the site the TASK names — its scope, acceptance, problem, links — never the author's
+    `how_to_verify` (the author chose what the reviewer looked at). The home page when the task names none."""
+    host = re.sub(r"^https?://", "", base).split("/")[0]
+    text = " ".join(str(x) for x in [t.get("scope"), t.get("acceptance"), t.get("problem"), t.get("links")] if x)
+    urls: list[str] = []
+    for u in re.findall(r"https?://[^\s'\"<>()\]]+", text):
+        u = u.rstrip(".,;:")
+        if re.sub(r"^https?://", "", u).split("/")[0] == host and u not in urls and "raw.githubusercontent" not in u:
+            urls.append(u)
+    return urls[:max_pages] or [base.rstrip("/") + "/"]
 
 
 CANARY_EMPTY_REASON = "canary empty result"
@@ -1697,7 +1704,7 @@ class Cycle:
         tools = env = None
         sha = t.get("released_sha")
         tests_out = ""
-        if not t.get("repo_only") and (only_raw_github_urls((result or {}).get("how_to_verify")) or not self.p.site_base):
+        if not t.get("repo_only") and self.wants_checkout(t, str(t.get("released_sha") or ""), bool(t.get(PRE_MERGE))):
             with self.store.lock:                    # the PO may be changing this task beside the review: read it again, then write
                 t = self.store.task(t["id"]) or t
                 t["repo_only"] = True                # T-0017: nothing on the live site to check → read-only checkout (also: no site at all yet, game profile before deploy)
@@ -1792,6 +1799,17 @@ class Cycle:
             # round here, a review that passes while a developer's lane is merging would wait for it for ever, and it for us.
             self.merge_task(now, self.p.worktree_dir(now["id"]), str(now.get("role") or "developer"), f"{self.cycle_id}-review-{now['id']}",
                             reviewed=reviewed)
+
+    def wants_checkout(self, t: dict[str, Any], sha: str, pre_merge: bool = False) -> bool:
+        """L-05 (new version): the review reads a checkout instead of the live site when there is no site, or when the
+        reviewed commit changes no file a visitor sees (the product's `design_review.paths`) and the PO did not mark the
+        task `visible`. Decided by the diff, not by the author's report (before: «every link is raw.githubusercontent»)."""
+        if not self.p.site_base:
+            return True
+        paths = self.p.design_review_cfg["paths"]
+        if not paths or t.get("visible") or not sha:
+            return False
+        return not any(writer_mod.matches(f, paths) for f in self.commit_files(sha, pre_merge))
 
     def design_due(self, t: dict[str, Any], sha: str, pre_merge: bool = False) -> bool:
         """`cycle.design_review` (04.12, Hit the Line, owner «Да, передай»: one designer task of 507; the league switcher built for 3
@@ -1890,13 +1908,7 @@ class Cycle:
             cfg["widths"] = [375, 1280, 1440]     # `design_review` without `review_shots`: the designer still needs the pictures
         base = self.p.site_base.rstrip("/")
         host = re.sub(r"^https?://", "", base).split("/")[0]
-        text = " ".join(str(x) for x in [(result or {}).get("how_to_verify"), t.get("scope"), t.get("acceptance"), t.get("problem")] if x)
-        urls: list[str] = []
-        for u in re.findall(r"https?://[^\s'\"<>()\]]+", text):
-            u = u.rstrip(".,;:")
-            if re.sub(r"^https?://", "", u).split("/")[0] == host and u not in urls and "raw.githubusercontent" not in u:
-                urls.append(u)
-        urls = urls[: int(cfg["max_pages"])] or [base + "/"]
+        urls = shot_urls(t, base, int(cfg["max_pages"]))
         if local_base:                       # the held commit's build, served here: the same pages on the local server
             urls = [local_base + u[len(base):] if u.startswith(base) else u for u in urls]
             host = "127.0.0.1"

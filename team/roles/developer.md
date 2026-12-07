@@ -116,7 +116,7 @@ repository checkout you were started in (the task branch is already checked out)
   (those are proposals). The retro role reads these to improve the framework; an empty list is fine.
 
 ## Output
-The task-result schema: status (done / partial / blocked / needs_context with `missing`), a summary, the list of changes, how_to_verify (public URLs
-after deployment and what should be visible; for repo-only deliverables — code, tests, README — the
-`https://raw.githubusercontent.com/<org>/<repo>/<commit>/<path>` URL of each changed file), self_check per acceptance criterion with evidence, proposals, the branch
+The task-result schema: status (done / partial / blocked / needs_context with `missing`), a summary, the list of changes, how_to_verify (what should be
+visible and where; the reviewer's pages and its checkout are chosen by the dispatcher from the task and the diff, not from
+these lines), self_check per acceptance criterion with evidence, proposals, the branch
 and the commit hash (`git rev-parse HEAD`). English.
