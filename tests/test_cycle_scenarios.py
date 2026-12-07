@@ -874,3 +874,19 @@ def test_l02_a_check_task_with_nothing_to_change_goes_to_the_review(tmp_path: Pa
     t = _state(p, tid)
     assert any(h["to"] == "review" for h in t["history"])                       # through the review …
     assert not any(h["to"] == "accepted" and h["actor"] == "dispatcher" for h in t["history"])    # … not accepted on its own word
+
+
+@BOTH
+def test_l17_a_p0_gets_the_seat_before_a_p3_that_came_back_from_its_review(tmp_path: Path, name: str):
+    """L-17 (new version; T-1661, an urgent P0 waited behind started work): the order of execution is the priority first,
+    and inside one priority the started task first — not «started first, whatever its priority»."""
+    st, p = _make(tmp_path, name)
+    low = _task(p, "developer", "P3 returned by its review", priority="P3")
+    s = Store(p.dir)
+    s.transition(low, "in_progress", "reviewer", "failed review: returned to work", force=True, assignee_run=None)
+    s.close()
+    urgent = _task(p, "developer", "P0 that came now", priority="P0")
+    cyc = Cycle(st, p, LaneRunner(), "c1")
+    order = [x["id"] for x in cyc.execute_candidates()]
+    cyc.store.close()
+    assert order.index(urgent) < order.index(low)

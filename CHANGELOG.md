@@ -7,6 +7,7 @@ the PR, a human merges.
 
 ## New version (branch from nv-base, 07.12)
 
+- L-17: the order of execution is (priority, not started, created): a P0 that came now goes before a started P3; inside one priority the started task still goes first.
 - L-04: `replaced_by` may be a list (the PO's `close_tasks` too): a dependency on a task closed into several waits for every replacement (`cycle.resolve_all`); a rejected replacement is a dead dependency with a question to the PO; an `after_accepted` gate closed with nothing in its place puts a question to the PO besides the event and the observation.
 - L-01: `review_inconclusive` is `{sha, n}` — the «not checked» verdicts of the reviewed commit only; a new merge starts from zero; the «limit minus one» set after a return to work and the resets are gone (`cycle.inconclusive_count`, `bump_inconclusive`).
 - L-22: a task may carry `verify: [{criterion, cmd}]` (the PO sets it in `ready_tasks` or `edit_tasks`, the criteria stay). Before the review the dispatcher runs each command in a read-only checkout of the reviewed commit, with only PATH/HOME/LANG in the environment, in a heavy slot, and gives the outputs to the reviewer; exit 126/127 blocks the task with a question to the PO and no verdict (`review.verify`).

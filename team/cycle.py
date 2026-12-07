@@ -3137,7 +3137,7 @@ class Cycle:
     def execute_candidates(self) -> list[dict[str, Any]]:
         """Tasks the execute phase looks at, in its order: in_progress (a failed review or a partial result) before
         new ones, then by priority, then by age. A task the operator holds is not among them."""
-        return sorted(self.not_held(self.store.tasks(["in_progress", "ready"])), key=lambda x: (x["state"] != "in_progress", PRIO.get(x.get("priority"), 9), x.get("created", "")))
+        return sorted(self.not_held(self.store.tasks(["in_progress", "ready"])), key=lambda x: (PRIO.get(x.get("priority"), 9), x["state"] != "in_progress", x.get("created", "")))   # L-17: the priority first
 
     @staticmethod
     def seat_key(role: str, slots: dict[str, int]) -> str | None:
