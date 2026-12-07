@@ -7,6 +7,7 @@ the PR, a human merges.
 
 ## New version (branch from nv-base, 07.12)
 
+- S-1: a role's process gets an explicit list of variables (`runner.role_env`: PATH, HOME, locale, TEAM_*, PLAYWRIGHT_*, npm config, the CLI's own auth, …) plus the names in `claude.role_env`; the channels' tokens, GITHUB_TOKEN and any other secret of the dispatcher no longer reach it. toybox names its stand-in's two variables there.
 - L-05: the review's pages are the task's (`shot_urls`: scope, acceptance, problem, links — never the author's `how_to_verify`); the checkout instead of the live site is chosen by the diff (`wants_checkout`: no site, or no file of `design_review.paths` changed and the task not marked `visible`); `only_raw_github_urls` and the developer card's raw links are gone.
 - L-17: the order of execution is (priority, not started, created): a P0 that came now goes before a started P3; inside one priority the started task still goes first.
 - L-04: `replaced_by` may be a list (the PO's `close_tasks` too): a dependency on a task closed into several waits for every replacement (`cycle.resolve_all`); a rejected replacement is a dead dependency with a question to the PO; an `after_accepted` gate closed with nothing in its place puts a question to the PO besides the event and the observation.

@@ -17,6 +17,7 @@ claude:
   # → product.yaml `roles: {<role>: {timeout_s, inactivity_s}}`. Hard ceiling 3600 s (team/config.py
   # RUN_TIMEOUT_CEILING_S): a higher value is clamped with a WARNING. The effective limit is in the log and in run.json.
   roles: {}                       # e.g. designer: {timeout_s: 1800}   reviewer: {inactivity_s: 420}
+  role_env: []                    # new version, S-1: extra variable NAMES a role's process may see (team/runner.py ROLE_ENV_ALLOW is the rest)
   roles_by_repo_kind:             # defaults by `repo.kind` of the product (static / service)
     service:
       developer: {timeout_s: 2700}   # a service repository: install, build, start the server and play e2e specs in one run (was 1500)

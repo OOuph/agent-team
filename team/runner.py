@@ -23,6 +23,25 @@ from .config import RUN_TIMEOUT_CEILING_S
 
 log = logging.getLogger("team.runner")
 ROLE_ENV_DENY_PREFIXES = ("DATAFORSEO_", "BING_WEBMASTER_")      # never in a role's environment (team/keywords.py)
+# S-1 (new version; audit R01): a role with a shell sees only what is named here — before, the dispatcher's whole environment
+# minus a list of prefixes reached it (the channels' tokens, the GitHub token, every secret a new product brought along)
+ROLE_ENV_ALLOW = ("PATH", "HOME", "USER", "LOGNAME", "SHELL", "LANG", "TERM", "TMPDIR", "TZ", "PWD", "COLORTERM",
+                  "NODE_PATH", "NODE_OPTIONS", "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "SSL_CERT_DIR", "REQUESTS_CA_BUNDLE",
+                  "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "no_proxy",
+                  "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL", "API_TIMEOUT_MS", "CLAUDE_CONFIG_DIR",
+                  "DISABLE_AUTOUPDATER", "VIRTUAL_ENV")
+ROLE_ENV_ALLOW_PREFIXES = ("LC_", "XDG_", "TEAM_", "PLAYWRIGHT_", "NPM_CONFIG_", "npm_config_", "GIT_AUTHOR_", "GIT_COMMITTER_", "CLAUDE_CODE_",
+                           "PYTHON")
+ROLE_ENV_NEVER = ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT")
+
+
+def role_env(environ: dict[str, str], extra_names: list[str] | tuple[str, ...] = ()) -> dict[str, str]:
+    """S-1: the environment of a role's process — the allowed names and prefixes only (and the product's own extra names,
+    `claude.role_env`), never the keyword-data credentials, never CLAUDECODE."""
+    allow = set(ROLE_ENV_ALLOW) | {str(x) for x in extra_names or ()}
+    return {k: v for k, v in environ.items()
+            if k not in ROLE_ENV_NEVER and not k.startswith(ROLE_ENV_DENY_PREFIXES)
+            and (k in allow or k.startswith(ROLE_ENV_ALLOW_PREFIXES))}
 
 # never available to a role: the dispatcher routes everything through files and the allowed Bash commands
 AGENTS_ARG_MAX = 100_000   # bytes; the kernel limit for a single argv string is 128 KiB
@@ -214,7 +233,7 @@ class Runner:
         for d in add_dirs or []:
             argv += ["--add-dir", str(d)]
         # owner 28.11: the keyword-data credentials are the dispatcher's alone (team/keywords.py); no role process gets them
-        env = {k: v for k, v in os.environ.items() if k not in ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT") and not k.startswith(ROLE_ENV_DENY_PREFIXES)}
+        env = role_env(dict(os.environ), self.cfg.get("role_env") or ())
         env.update(env_extra or {})
         auth = str(self.cfg.get("auth", "oauth_token"))
         if auth == "oauth_token":

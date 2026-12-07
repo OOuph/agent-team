@@ -290,6 +290,8 @@ def step_root(sb: Sandbox, state: dict[str, Any], code: Path, python: str, env: 
     team = yaml.safe_load((code / "team.yaml").read_text(encoding="utf-8")) or {}
     auth = CLAUDE_AUTH or ("oauth_token" if env.get("CLAUDE_CODE_OAUTH_TOKEN") else "login")
     team.setdefault("claude", {})["auth"] = auth
+    # S-1 (new version): a role sees only the variables named for it — the stand-in reads its plan and state from these two
+    team["claude"]["role_env"] = sorted(set(team["claude"].get("role_env") or []) | {"TOYBOX_STANDIN_PLAN", "TOYBOX_STANDIN_STATE"})
     team["paths"] = {"products_dir": "products", "data_dir": "data", "repos_dir": "data/repos"}
     team.setdefault("cycle", {})["review_after_min"] = REVIEW_AFTER_MIN
     (sb.root / "team.yaml").write_text(yaml.safe_dump(team, sort_keys=False, allow_unicode=True), encoding="utf-8")
