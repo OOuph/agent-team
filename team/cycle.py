@@ -154,6 +154,10 @@ NEEDS_CONTEXT = "needs_context"            # result status: the role lacks what 
 NEEDS_CONTEXT_ITEMS = 5                    # of the role's `missing` list that go into the question to the PO
 NEEDS_CONTEXT_EVENT = "task.needs_context"
 RUN_LOOP_EVENT, RUN_COST_EVENT = "run.loop", "run.cost_guard"
+VERIFY_TIMEOUT_S = 900            # L-22: one verification command of a task, run by the dispatcher on the merged commit
+VERIFY_OUT_CHARS = 4000           # … the tail of its output that goes to the reviewer
+VERIFY_ENV_KEYS = ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR", "NODE_PATH")   # the only variables it sees: no secret of the dispatcher
+VERIFY_ENV_RC = (126, 127)        # «cannot execute» / «command not found»: the environment, not the work — a question to the PO
 OWNER_WAIT_H = 24                 # L-08: a dependency that waits for the owner longer than this is put to the PO, per dependent
 OWNER_WAIT_EVENT = "task.dependency_waits_owner"
 DEAD_DEPENDENCY_EVENT = "task.dependency_dead"   # a ready task waits for a rejected or missing task (hittheline 26.11)   # rework slice 4: a run stopped by the loop guard / the cost guard
@@ -162,7 +166,7 @@ NO_METRIC_TYPES = ("quality", "defect", "design")          # task types with no 
 NO_METRIC_ROLES = ("game-designer", "designer", "tester", "analyst")
 NO_METRIC_TITLE_RE = re.compile(r"\b(e2e|tests?|specs?|proofs?|unit|vitest|playwright)\b|\.md\b|\bdesign/|\bDESIGN\b|\bGAME-DESIGN\b", re.IGNORECASE)
 QUEUE_ROLES = ("developer",)                # `cycle.queue.ahead`: the roles whose ready queue the PO keeps at `target_ready`
-TASK_MARKS = ("visible", "redesign", "new_function")       # the PO's marks of a visible change (rework slice 5), kept on the task
+TASK_MARKS = ("visible", "redesign", "new_function", "verify")   # the PO's marks of a visible change (rework slice 5) and its verification commands (L-22), kept on the task
 PRE_MERGE = "pre_merge"                    # task field: in `review` with its commit on task/<id> only — not merged, not deployed
 REVIEW_BEFORE_MERGE_EVENT, REDESIGN_REFUSED_EVENT = "review.before_merge", "task.redesign_refused"
 FAIL_REDESIGN = "redesign_without_function"   # `fail_reason` of a verdict: the change re-lays an existing screen and adds nothing to do
@@ -1615,6 +1619,47 @@ class Cycle:
             log.warning("%s: reviews inside the cycle not queued: %s", self.p.slug, str(exc)[:200])
             return 0
 
+    def run_verify(self, t: dict[str, Any], sha: str, verify: list[dict[str, Any]]) -> str | None:
+        """L-22 (new version): the task's verification commands (`verify: [{criterion, cmd}]`, set by the task, never by the
+        author's report) run by the dispatcher in a read-only checkout of the reviewed commit, with no secret in the
+        environment, in one of the server's places for heavy runs. The reviewer gets their outputs and judges the criteria
+        from them (Hit the Line T-1588, T-1609, T-1613: «sha256 of the file», «the clip renders» — unverifiable without a
+        shell). Returns the block for the reviewer's prompt; None when a command could not run in this environment
+        (exit 126/127) — the task is blocked with a question to the PO and gets no verdict."""
+        work = self.p.work_dir / self.cycle_id / f"verify-{t['id']}"
+        with self.repo_lock:
+            co = gitops.readonly_checkout(self.p.repo_dir, sha, work / "checkout")
+        env = {k: os.environ[k] for k in VERIFY_ENV_KEYS if k in os.environ}
+        cfg = self.p.heavy_runs_cfg
+        fh = heavy_mod.take_slot(str(self.st.data_dir / "locks" / "heavy.lock"), int(cfg["slots"]), float(VERIFY_TIMEOUT_S))
+        lines, broken = [], []
+        try:
+            for v in verify:
+                cmd = str(v["cmd"])
+                try:
+                    cp = subprocess.run(["bash", "-c", cmd], cwd=co, env=env, capture_output=True, text=True, timeout=VERIFY_TIMEOUT_S)
+                    rc, out = cp.returncode, (cp.stdout or "") + (cp.stderr or "")
+                except subprocess.TimeoutExpired:
+                    rc, out = 124, f"(stopped by the dispatcher after {VERIFY_TIMEOUT_S} s)"
+                self.store.event("review.verify", t["id"], "dispatcher", {"cmd": cmd[:200], "rc": rc, "sha": sha[:12]})
+                if rc in VERIFY_ENV_RC:
+                    broken.append((cmd, rc, out.strip()[-400:]))
+                lines.append(f"## `{cmd}` (criterion: {_short_text(v.get('criterion'), 160) or '—'})\nexit code {rc}\n```\n{out[-VERIFY_OUT_CHARS:]}\n```")
+        finally:
+            if fh is not None:
+                fh.close()
+        if broken:
+            what = "; ".join(f"`{c}` → exit {rc}: {o}" for c, rc, o in broken)
+            log.warning("%s: %s — a verification command could not run here (%s): question to the PO", self.p.slug, t["id"], what[:300])
+            self.store.transition(t["id"], "blocked", "dispatcher", f"verification command cannot run in this environment: {what}"[:400], force=True)
+            self.store.ask(from_="dispatcher", to="po", task_id=t["id"], blocks=[t["id"]], question=(
+                f"Task {t['id']} ({_short_text(t.get('title'), 100)}): its verification command could not run on the server — {what[:600]}. "
+                "This is the environment (a program or a secret is missing), not a verdict on the work. Give a command that runs here "
+                "(`edit_tasks` with `verify`), or answer «close without proof» — the code stays, nothing is rolled back."))
+            return None
+        return ("\n# THE DISPATCHER RAN THE TASK'S VERIFICATION COMMANDS on the reviewed commit (no secrets; you cannot run them, "
+                "and need not): judge the criteria they name from these outputs — pass or fail, not «inconclusive»\n" + "\n\n".join(lines) + "\n")
+
     def review_task(self, t: dict[str, Any]) -> None:
         """One review lane; whatever happens inside, the checkouts it made do not outlive it (04.12: a review that crashed
         before its own `try` left 2 GB a time on the disk — 35 GB of hittheline's 37)."""
@@ -1641,6 +1686,12 @@ class Cycle:
                                "A criterion about which files the change touches («the diff touches only …») is judged from this list.\n"
                                + stat[:CHANGED_FILES_CHARS] + "\n")
                 prompt += files_block
+        verify = [x for x in (t.get("verify") or []) if isinstance(x, dict) and str(x.get("cmd") or "").strip()]
+        if verify and t.get("released_sha") and not self.dry_run:
+            block = self.run_verify(t, str(t["released_sha"]), verify)
+            if block is None:
+                return                            # the environment could not run a command: the PO was asked, no verdict
+            prompt += block
         work = self.p.work_dir / self.cycle_id / f"review-{t['id']}"
         tools = env = None
         sha = t.get("released_sha")
@@ -3170,7 +3221,19 @@ class Cycle:
         notes = []
         for e in items or []:
             t = self.store.task(str(e.get("task_id")))
-            if not t or t.get("state") in ("done", "rejected") or "depends_on" not in e:
+            if not t or t.get("state") in ("done", "rejected"):
+                continue
+            if isinstance(e.get("verify"), list):
+                # L-22 (new version): the PO adds verification commands without changing the criteria
+                ver = [{"criterion": str(v.get("criterion") or "")[:300], "cmd": str(v.get("cmd") or "")[:500]}
+                       for v in e["verify"] if isinstance(v, dict) and str(v.get("cmd") or "").strip()][:6]
+                t["verify"] = ver
+                t.setdefault("history", []).append({"ts": utcnow(), "actor": "po", "from": t["state"], "to": t["state"],
+                                                    "note": f"verify: {len(ver)} command(s): {str(e.get('reason') or '')[:200]}"})
+                self.store.save_task(t)
+                self.store.event("task.edited", t["id"], "po", {"verify": [v["cmd"][:120] for v in ver]})
+                notes.append(f"{t['id']}: команды проверки — {len(ver)}")
+            if "depends_on" not in e:
                 continue
             new = [str(x) for x in (e.get("depends_on") or []) if self.store.task(str(x))]
             old = [str(x) for x in t.get("depends_on") or []]

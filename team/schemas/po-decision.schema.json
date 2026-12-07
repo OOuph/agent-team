@@ -328,6 +328,28 @@
       "type": "string",
       "maxLength": 300,
       "description": "what the player can newly DO thanks to this change; a redesign without it waits for the owner"
+     },
+     "verify": {
+      "type": "array",
+      "maxItems": 6,
+      "description": "L-22: commands the dispatcher runs on the merged commit (no secrets, a heavy slot) and gives to the reviewer; each names the criterion it proves. Exit 126/127 = a question to you, not a verdict",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "cmd"
+       ],
+       "properties": {
+        "criterion": {
+         "type": "string",
+         "maxLength": 300
+        },
+        "cmd": {
+         "type": "string",
+         "maxLength": 500
+        }
+       }
+      }
      }
     }
    }
@@ -620,13 +642,12 @@
   "edit_tasks": {
    "type": "array",
    "maxItems": 10,
-   "description": "change an open task in place instead of closing it and creating a new one; today: its dependencies",
+   "description": "change an open task in place instead of closing it and creating a new one: its dependencies, its verification commands (`verify`) — the criteria stay",
    "items": {
     "type": "object",
     "additionalProperties": false,
     "required": [
-     "task_id",
-     "depends_on"
+     "task_id"
     ],
     "properties": {
      "task_id": {
@@ -637,11 +658,33 @@
       "items": {
        "type": "string"
       },
-      "description": "the task's whole new list of dependencies (ids); empty = it waits for nothing"
+      "description": "the task's whole new list of dependencies (ids); empty = it waits for nothing (leave out to keep them)"
      },
      "reason": {
       "type": "string",
       "maxLength": 200
+     },
+     "verify": {
+      "type": "array",
+      "maxItems": 6,
+      "description": "L-22: commands the dispatcher runs on the merged commit (no secrets, a heavy slot) and gives to the reviewer; each names the criterion it proves. Exit 126/127 = a question to you, not a verdict",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "cmd"
+       ],
+       "properties": {
+        "criterion": {
+         "type": "string",
+         "maxLength": 300
+        },
+        "cmd": {
+         "type": "string",
+         "maxLength": 500
+        }
+       }
+      }
      }
     }
    }

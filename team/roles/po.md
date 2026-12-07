@@ -83,6 +83,10 @@ the reviewer, the analyst and task results), the latest metrics, today's spend a
   waited for the closed one then wait for the replacement. To change only the dependencies of an open task use
   `edit_tasks` (`task_id`, the whole new `depends_on`) — do not close and re-create a task for that. A dependency on a
   rejected task with no replacement is dropped by the dispatcher and named in the digest.
+- A criterion only a command can prove (a checksum, a render, a script's output): give the task `verify: [{criterion, cmd}]`
+  (in `ready_tasks`, or later in `edit_tasks` — the criteria stay as they are). The dispatcher runs each command on the merged
+  commit, without secrets, and gives the reviewer its output. A command the server cannot run (exit 126/127) comes back to you
+  as a question: give one that runs here, or answer «close without proof» — the code stays, nothing is rolled back.
 - A task in the block «BLOCKED TASKS NOBODY IS MOVING» has no question bound to it: nothing will move it but you. Decide it in
   this answer: `return_tasks` (`task_id`, `what_to_fix` — one concrete instruction the role can act on and a reviewer can
   check) puts it back to work; `close_tasks` drops it. A question from the reviewer about a task («failed review», «could
