@@ -29,7 +29,7 @@ def _no_network_side_effects(monkeypatch):
 def _legacy_switches(request, monkeypatch):
     """New version (D-4a): a test not marked `nv` runs on the old «off» defaults of the live framework's switches
     (tests/legacy_switches.py); an `nv` test sees the decided behaviour of the new version."""
-    if request.node.get_closest_marker("nv") is None:
+    if request.node.get_closest_marker("nv") is None and os.environ.get("TEAM_TESTS_NO_LEGACY") != "1":   # 1 = see what fails without them
         import legacy_switches
         legacy_switches.apply(monkeypatch)
     yield

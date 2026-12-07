@@ -29,15 +29,6 @@ def _tasks(s: Store, n: int = 3) -> list[dict]:
     return out
 
 
-def test_default_is_the_old_prompt(tmp_path: Path):
-    p = _product(_settings(tmp_path))
-    s = Store(p.dir)
-    ts = _tasks(s)
-    txt = prompts.analyst_prompt(p, s, metrics=[], accepted=ts, posts=[])
-    assert all(f"PROBLEM-{i}" in txt and f"ACC-{i}" in txt for i in range(3)) and p.analyst_prompt_cfg == {"compact_tasks": False}
-    s.close()
-
-
 def test_compact_keeps_every_task_and_what_the_effect_is_judged_by(tmp_path: Path):
     p = _product(_settings(tmp_path), cycle={"analyst_prompt": {"compact_tasks": True}})
     s = Store(p.dir)

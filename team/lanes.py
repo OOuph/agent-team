@@ -104,7 +104,7 @@ class Config:
     max_runs: int = 3
     review_max_runs: int = 2
     review_reserve: int = 0
-    main_outside: bool = False
+    main_outside: bool = True
     overlap_roles: tuple[str, ...] = ()
     max_merge_conflicts: int = 2
     worktree_keep_h: float = 72.0
@@ -167,8 +167,8 @@ def settings(team_cycle: dict[str, Any] | None, product_raw: dict[str, Any] | No
     reserve = _int(raw.get("review_reserve", 0), 0, 0, max(0, max_runs - 1), pre + "review_reserve")
     main_outside = raw.get("main_outside", DEFAULTS["main_outside"])
     if not isinstance(main_outside, bool):
-        log.warning("%smain_outside=%r is not true/false — false in use", pre, main_outside)
-        main_outside = False
+        log.warning("%smain_outside=%r is not true/false — %s in use", pre, main_outside, DEFAULTS["main_outside"])
+        main_outside = bool(DEFAULTS["main_outside"])
     cfg = Config(enabled=enabled, max_runs=max_runs, review_max_runs=review, review_reserve=reserve, main_outside=main_outside, overlap_roles=tuple(str(r) for r in roles),
                  max_merge_conflicts=_int(raw["max_merge_conflicts"], int(DEFAULTS["max_merge_conflicts"]), 1, 20, pre + "max_merge_conflicts"),
                  worktree_keep_h=hours["worktree_keep_h"], workdir_keep_h=hours["workdir_keep_h"])

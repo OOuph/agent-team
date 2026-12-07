@@ -38,10 +38,3 @@ def test_the_whole_suite_is_denied_to_the_developer_directly_and_through_team_he
     assert "denied to this run" in c.test_budget_prompt("developer")
     assert not any("npm test" in r for r in c.heavy_deny("reviewer"))
     c.store.close()
-
-
-def test_without_related_only_nothing_more_is_denied(tmp_path: Path):
-    st, p = _p(tmp_path, None)
-    c = Cycle(st, p, None, "c1")
-    assert not any("npm test" in r for r in c.heavy_deny("developer"))
-    c.store.close()

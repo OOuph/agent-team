@@ -57,12 +57,11 @@ def test_a_stop_in_the_middle_of_a_cycle_starts_nothing_new(tmp_path: Path, name
     assert len(ev) == 1 and "stopped" in str(ev[0])
 
 
-def test_off_a_stop_does_not_count_as_a_drain(tmp_path: Path):
+def test_with_the_switch_a_stop_counts_as_a_drain(tmp_path: Path):
     st = _settings(tmp_path, SETTINGS[sorted(SETTINGS)[0]])
     p = _product(st)
     p.stop_file.write_text("owner\n")
     cyc = Cycle(st, p, LaneRunner(), "c1")
-    assert cyc.draining() is None
     p.raw.setdefault("cycle", {}).setdefault("guards", {})["stop_drains"] = True
     assert "stopped" in (cyc.draining() or "")
     cyc.store.close()

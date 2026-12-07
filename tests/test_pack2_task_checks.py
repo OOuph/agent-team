@@ -66,13 +66,6 @@ def test_the_executor_is_told_which_criteria_are_the_reviewers(tmp_path: Path):
     assert "do not report `partial` because of" in prompt
 
 
-def test_off_by_default_nothing_is_read_and_nothing_is_said(tmp_path: Path):
-    st, p, cyc, tasks = _po_creates(tmp_path, {})
-    assert "after_deploy" not in tasks["Landing page of the ranking"]
-    assert "Проверка новых задач" not in (p.dir / "digests" / "c1.md").read_text(encoding="utf-8") and _events(p, "task.toolless") == []
-    cyc.store.close()
-
-
 def _cli(root: Path, *args: str) -> subprocess.CompletedProcess:
     env = {**os.environ, "PYTHONPATH": str(REPO), "TEAM_ROOT": str(root)}
     return subprocess.run([sys.executable, "-m", "team.cli", *args], cwd=root, env=env, capture_output=True, text=True, timeout=60)

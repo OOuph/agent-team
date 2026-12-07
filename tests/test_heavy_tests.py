@@ -8,6 +8,8 @@ import json
 from datetime import timedelta
 from pathlib import Path
 
+import pytest
+
 from team import config as C
 from team import gitops, prompts
 from team import cycle as cycle_mod
@@ -26,10 +28,11 @@ def _cyc(tmp_path: Path, extra: str = HEAVY):
     return st, p, Cycle(st, p, None, "c1")
 
 
-def test_defaults_are_off(tmp_path: Path):
+@pytest.mark.nv
+def test_defaults(tmp_path: Path):
     st = _settings(tmp_path)
     p = _product(st)
-    assert p.test_budget_cfg["related_only"] is False and p.heavy_tests_cfg == {"cmd": "", "paths": [], "every_h": 24.0}
+    assert p.test_budget_cfg["related_only"] is True and p.heavy_tests_cfg == {"cmd": "", "paths": [], "every_h": 24.0}
     assert Cycle(st, p, None, "c1").heavy_tests_for(gitops.head(p.repo_dir)) == ("", "off")
 
 
@@ -69,18 +72,17 @@ def test_the_heavy_command_runs_after_the_suite_with_its_own_exit_code(tmp_path:
 
 
 def test_related_only_replaces_the_whole_suite_rule_in_the_prompt(tmp_path: Path):
-    for name, extra, want in (("off", "", False), ("on", "cycle:\n  test_budget:\n    related_only: true\n    full_runs: 1\n", True)):
-        st = _settings(tmp_path / name)
-        p = _product(st, extra=extra )
-        p.raw.setdefault("repo", {})["test_cmd"] = "npm ci && npm test"
-        cyc = Cycle(st, p, None, "c1")
-        block = cyc.test_budget_prompt("developer")
-        tid = _task(p)
-        from team.store import Store
-        s = Store(p.dir)
-        txt = prompts.developer_prompt(p, s.task(tid), p.repo_dir, "task/x", [], None)
-        s.close()
-        assert ("NEVER THE WHOLE SUITE" in block) is want, name
-        assert ("the whole suite (`npm ci && npm test`) is run by the dispatcher" in txt) is want, name
-        assert ("A task is not done while that command fails" in txt) is (not want), name
-        assert cyc.test_budget_prompt("tester") == ("" if want else cyc.test_budget_prompt("tester"))
+    st = _settings(tmp_path)
+    p = _product(st, extra="cycle:\n  test_budget:\n    related_only: true\n    full_runs: 1\n")
+    p.raw.setdefault("repo", {})["test_cmd"] = "npm ci && npm test"
+    cyc = Cycle(st, p, None, "c1")
+    block = cyc.test_budget_prompt("developer")
+    tid = _task(p)
+    from team.store import Store
+    s = Store(p.dir)
+    txt = prompts.developer_prompt(p, s.task(tid), p.repo_dir, "task/x", [], None)
+    s.close()
+    assert "NEVER THE WHOLE SUITE" in block
+    assert "the whole suite (`npm ci && npm test`) is run by the dispatcher" in txt
+    assert "A task is not done while that command fails" not in txt
+    assert cyc.test_budget_prompt("tester") == ""

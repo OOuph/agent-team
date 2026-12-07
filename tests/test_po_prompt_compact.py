@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 import yaml
 
 from team import config as C
@@ -53,19 +54,6 @@ def _kw() -> dict:
 
 def _backlog(txt: str) -> str:
     return txt.split("# BACKLOG (open tasks)", 1)[1].split("\n# RECENTLY FINISHED", 1)[0]
-
-
-def test_default_is_the_old_prompt(tmp_path: Path) -> None:
-    p = _product(_settings(tmp_path))
-    s = Store(p.dir)
-    ids = _fill(s)
-    txt = prompts.po_prompt(p, s, **_kw())
-    assert txt.startswith("# Cycle 20261126T0931 — PO triage")
-    for state in ("ready", "released", "accepted", "measured"):
-        assert f"PROBLEM-{state}" in _backlog(txt), state      # every not-closed task with its full text, as before
-    assert ids["done"] not in _backlog(txt) and ids["rejected"] not in _backlog(txt)
-    assert not p.po_prompt_cfg["compact_finished"] and not p.po_prompt_cfg["stable_first"]
-    s.close()
 
 
 def test_compact_finished_keeps_every_task_and_cuts_the_text(tmp_path: Path) -> None:
@@ -120,11 +108,13 @@ def test_stable_first_moves_cycle_and_spend_to_the_end(tmp_path: Path) -> None:
     s.close()
 
 
-def test_bad_setting_falls_back_to_off(tmp_path: Path) -> None:
+@pytest.mark.nv
+def test_bad_setting_falls_back_to_the_decided_default(tmp_path: Path) -> None:
+    decided = {"compact_finished": True, "stable_first": True, "merged_since": False, "after_light": True, "after_session": True}
     p = _product(_settings(tmp_path), cycle={"po_prompt": {"compact_finished": "yes please", "stable_first": 1}})
-    assert p.po_prompt_cfg == {"compact_finished": False, "stable_first": False, "merged_since": False, "after_light": False, "after_session": False}
+    assert p.po_prompt_cfg == decided
     p2 = _product(_settings(tmp_path), cycle={"po_prompt": "on"})
-    assert p2.po_prompt_cfg == {"compact_finished": False, "stable_first": False, "merged_since": False, "after_light": False, "after_session": False}
+    assert p2.po_prompt_cfg == decided
 
 
 # ------------------------------------------------------------------ the run after a merged task (30.11)
@@ -147,18 +137,14 @@ def _after_fill(s: Store) -> dict[str, str]:
     return ids
 
 
-def test_after_light_is_off_by_default_and_leaves_the_regular_triage_alone(tmp_path: Path) -> None:
-    for cycle in (None, {"po_prompt": {"after_light": True}}):
-        p = _product(_settings(tmp_path / str(bool(cycle))), cycle=cycle)
-        s = Store(p.dir)
-        ids = _after_fill(s)
-        regular = prompts.po_prompt(p, s, **_kw())                       # the regular triage: every unfinished text, switch or not
-        for name in ("base", "child", "far1", "far2"):
-            assert f"PROBLEM-{name}" in _backlog(regular), (cycle, name)
-        if cycle is None:                                                # switch off: the run after a merge is the old prompt too
-            after = prompts.po_prompt(p, s, **_kw(), after=s.task(ids["design"]))
-            assert after == regular
-        s.close()
+def test_after_light_leaves_the_regular_triage_alone(tmp_path: Path) -> None:
+    p = _product(_settings(tmp_path), cycle={"po_prompt": {"after_light": True}})
+    s = Store(p.dir)
+    _after_fill(s)
+    regular = prompts.po_prompt(p, s, **_kw())                           # the regular triage: every unfinished text
+    for name in ("base", "child", "far1", "far2"):
+        assert f"PROBLEM-{name}" in _backlog(regular), name
+    s.close()
 
 
 def test_after_light_gives_cards_for_tasks_not_tied_to_the_merged_one(tmp_path: Path) -> None:

@@ -6,7 +6,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from team import config as C
 from team import gitops, prompts
 from team.cycle import Cycle
 from team.runner import RunResult
@@ -64,15 +63,6 @@ def test_the_game_designer_gets_the_observation_text_when_on(tmp_path: Path):
     r = GD()
     c = Cycle(st, p, r, "c1"); c.run(["execute"]); c.store.close()
     assert "DECISION-TEXT" in r.prompts["game-designer"] and "# WHAT THIS TASK REFERS TO" in r.prompts["game-designer"]
-
-
-def test_off_the_prompt_is_the_old_one(tmp_path: Path):
-    st, p, s, oid, qid = _setup(tmp_path, False)
-    assert C.DEFAULTS["cycle"]["escalation"]["references"] is False
-    _task(s, oid, "game-designer"); s.close()
-    r = GD()
-    c = Cycle(st, p, r, "c1"); c.run(["execute"]); c.store.close()
-    assert "DECISION-TEXT" not in r.prompts["game-designer"]
 
 
 def test_the_developer_prompt_takes_the_block(tmp_path: Path):

@@ -65,15 +65,6 @@ def _count_tests(monkeypatch) -> list:
     return ran
 
 
-def test_off_the_tests_run_for_a_document_as_before(tmp_path: Path, monkeypatch):
-    st, p, tid = _setup(tmp_path, False, {"design/gdd/21-3.md": "# Rulings\n"})
-    assert C.DEFAULTS["cycle"]["review_tests"] == {"skip_for_docs": False, "once_per_batch": False, "changed_files": False, "docs_outside_slots": False}
-    ran = _count_tests(monkeypatch)
-    r = Reviewer()
-    c = Cycle(st, p, r, "c1"); c.run(["review"]); c.store.close()
-    assert len(ran) == 1 and "TEST RUN (by the dispatcher)" in r.prompt
-
-
 def test_on_a_document_only_change_is_reviewed_without_tests(tmp_path: Path, monkeypatch):
     st, p, tid = _setup(tmp_path, True, {"design/gdd/21-3.md": "# Rulings\n", "docs/notes.txt": "n\n"})
     ran = _count_tests(monkeypatch)

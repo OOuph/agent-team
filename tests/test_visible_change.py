@@ -15,6 +15,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from team import config as C
 from team import gitops, playtest
 from team.cycle import Cycle
@@ -82,10 +84,11 @@ def _po(st, p, tasks: list[dict]) -> None:
 
 # ------------------------------------------------------------------ the mark
 
+@pytest.mark.nv
 def test_schema_and_defaults():
     props = json.loads((SCHEMAS / "po-decision.schema.json").read_text())["properties"]["ready_tasks"]["items"]["properties"]
     assert props["visible"]["type"] == "boolean" and props["redesign"]["type"] == "boolean" and props["new_function"]["type"] == "string"
-    assert C.DEFAULTS["cycle"]["visible"] == {"review_before_merge": False, "redesign_gate": False}
+    assert C.DEFAULTS["cycle"]["visible"] == {"review_before_merge": True, "redesign_gate": True}
 
 
 def test_the_marks_are_kept_on_the_task_whatever_the_switches(tmp_path: Path):
@@ -156,16 +159,6 @@ def test_cards_carry_the_owners_principle():
 
 
 # ------------------------------------------------------------------ review before the merge
-
-def test_off_a_visible_task_is_merged_at_once_as_before(tmp_path: Path):
-    st = _settings(tmp_path)
-    p = _game(st)
-    tid = _task(p, visible=True)
-    cyc = Cycle(st, p, Runner(), "c1"); cyc.run(["execute"]); cyc.store.close()
-    s = Store(p.dir)
-    assert s.task(tid)["state"] == "released" and _on_base(p, "src/screen.ts") and not s.task(tid).get("pre_merge")
-    s.close()
-
 
 def test_a_visible_task_is_not_merged_until_the_review_passes(tmp_path: Path):
     st = _settings(tmp_path, review_before_merge=True)

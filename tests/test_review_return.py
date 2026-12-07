@@ -47,16 +47,6 @@ def _review(st, p, s, tid, rr, n=1):
         c.store.close()
 
 
-def test_default_is_off_and_blocks_as_before(tmp_path: Path):
-    st, p, s, tid = _setup(tmp_path, False)
-    assert C.DEFAULTS["cycle"]["escalation"]["review_return"] is False
-    _review(st, p, s, tid, _verdict(), 3)
-    t = s.task(tid)
-    assert t["state"] == "blocked" and t["blocked_by"] == "review" and not t.get("review_returns")
-    assert len([q for q in s.questions(["open"]) if q["to"] == "po"]) == 1
-    s.close()
-
-
 def test_third_inconclusive_returns_the_same_task_with_the_named_reason(tmp_path: Path):
     st, p, s, tid = _setup(tmp_path, True)
     _review(st, p, s, tid, _verdict(), 2)

@@ -54,15 +54,6 @@ def test_the_error_of_a_refused_login_is_told_apart():
         assert not authstop.is_auth_error(other), other
 
 
-def test_off_by_default_a_refused_run_is_booked_and_returned_as_before(tmp_path: Path):
-    st, p = _setup(tmp_path, None)
-    c = Cycle(st, p, CapRunner(REFUSED), "c1")
-    rr = c.role_run("developer", "prompt", None, cwd=tmp_path / "w", label="dev-T-1")
-    assert rr is REFUSED
-    assert _spent(p) > 0 and authstop.down(st.data_dir) is None
-    c.store.close()
-
-
 def test_a_refused_run_costs_nothing_returns_no_run_and_stops_the_next(tmp_path: Path, monkeypatch):
     st, p = _setup(tmp_path, {"auth_stop": True, "auth_probe_min": 10})
     told: list[str] = []

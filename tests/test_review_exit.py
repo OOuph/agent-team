@@ -34,16 +34,6 @@ def _fail_twice(tmp_path: Path, over: dict):
     return st, p, tid, r
 
 
-def test_off_the_question_is_bound_to_nothing_as_before(tmp_path: Path):
-    st, p, tid, r = _fail_twice(tmp_path, {})
-    s = Store(p.dir)
-    q = s.questions(["open"])
-    assert _state(p, tid)["state"] == "blocked" and len(q) == 1 and q[0]["to"] == "po" and not q[0].get("blocks")
-    s.answer(q[0]["id"], "fix the edge case", "po")
-    assert s.task(tid)["state"] == "blocked"                           # the dead end: the answer moved nothing
-    s.close()
-
-
 def test_on_the_question_is_bound_and_the_answer_puts_the_task_back_with_the_answer_in_the_prompt(tmp_path: Path):
     st, p, tid, r = _fail_twice(tmp_path, ON)
     s = Store(p.dir)
@@ -136,13 +126,3 @@ def test_the_po_returns_a_blocked_task_and_the_role_sees_what_to_fix(tmp_path: P
     assert len(q) == 1 and q[0]["to"] == "owner" and "one more try" in q[0]["question"]
     s.close()
     assert prompts.fix_block({"po_fix": []}) == ""
-
-
-def test_off_return_tasks_does_nothing(tmp_path: Path):
-    st = _settings(tmp_path)
-    p = _product(st)
-    old = _old_blocked(p, 110.0)
-    r = LaneRunner()
-    r.answers["po"] = {**PO_NOTHING, "return_tasks": [{"task_id": old, "what_to_fix": "x y z"}]}
-    cyc = Cycle(st, p, r, "c1"); run_cycle(cyc, ["triage"]); cyc.store.close()
-    assert _state(p, old)["state"] == "blocked"

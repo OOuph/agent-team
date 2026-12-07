@@ -91,22 +91,22 @@ GIT_TIMEOUT_S = 10                # `git rev-parse HEAD` of the dispatcher check
 
 @dataclass(frozen=True)
 class Config:
-    refill: bool = False
+    refill: bool = True
     refill_min: float = 20.0
     refill_max_min: float = 60.0
-    refill_until_idle: bool = False
+    refill_until_idle: bool = True
     refill_idle_max_min: float = 240.0
-    refill_keep_on_failure: bool = False
-    refill_while_running: bool = False
-    early_execute: bool = False
-    retake: bool = False
+    refill_keep_on_failure: bool = True
+    refill_while_running: bool = True
+    early_execute: bool = True
+    retake: bool = True
     retake_max: int = 1
-    fair_seats: bool = False
-    review_in_cycle: bool = False
-    fast_store: bool = False
-    skip_waiting: bool = False
-    no_late_pass: bool = False
-    chain: bool = False
+    fair_seats: bool = True
+    review_in_cycle: bool = True
+    fast_store: bool = True
+    skip_waiting: bool = True
+    no_late_pass: bool = True
+    chain: bool = True
     chain_max: int = 6
     chain_pause_s: float = 5.0
     chain_lock_wait_s: float = 120.0
@@ -166,18 +166,18 @@ def settings(team_cycle: dict[str, Any] | None, product_raw: dict[str, Any] | No
     cfg = Config(refill=_bool(raw["refill"], bool(DEFAULTS["refill"]), pre + "refill"),
                  refill_min=refill_min,
                  refill_max_min=max(refill_min, _num(raw["refill_max_min"], float(DEFAULTS["refill_max_min"]), 1, 360, pre + "refill_max_min")),
-                 refill_until_idle=_bool(raw["refill_until_idle"], False, pre + "refill_until_idle"),
+                 refill_until_idle=_bool(raw["refill_until_idle"], bool(DEFAULTS["refill_until_idle"]), pre + "refill_until_idle"),
                  refill_idle_max_min=max(refill_min, _num(raw["refill_idle_max_min"], float(DEFAULTS["refill_idle_max_min"]), 1, 1440, pre + "refill_idle_max_min")),
-                 refill_keep_on_failure=_bool(raw["refill_keep_on_failure"], False, pre + "refill_keep_on_failure"),
-                 refill_while_running=_bool(raw["refill_while_running"], False, pre + "refill_while_running"),
-                 early_execute=_bool(raw["early_execute"], False, pre + "early_execute"),
-                 retake=_bool(raw["retake"], False, pre + "retake"),
+                 refill_keep_on_failure=_bool(raw["refill_keep_on_failure"], bool(DEFAULTS["refill_keep_on_failure"]), pre + "refill_keep_on_failure"),
+                 refill_while_running=_bool(raw["refill_while_running"], bool(DEFAULTS["refill_while_running"]), pre + "refill_while_running"),
+                 early_execute=_bool(raw["early_execute"], bool(DEFAULTS["early_execute"]), pre + "early_execute"),
+                 retake=_bool(raw["retake"], bool(DEFAULTS["retake"]), pre + "retake"),
                  retake_max=int(_num(raw["retake_max"], 1, 0, 3, pre + "retake_max", whole=True)),
-                 fair_seats=_bool(raw["fair_seats"], False, pre + "fair_seats"),
-                 review_in_cycle=_bool(raw["review_in_cycle"], False, pre + "review_in_cycle"),
-                 fast_store=_bool(raw["fast_store"], False, pre + "fast_store"),
-                 skip_waiting=_bool(raw["skip_waiting"], False, pre + "skip_waiting"),
-                 no_late_pass=_bool(raw["no_late_pass"], False, pre + "no_late_pass"),
+                 fair_seats=_bool(raw["fair_seats"], bool(DEFAULTS["fair_seats"]), pre + "fair_seats"),
+                 review_in_cycle=_bool(raw["review_in_cycle"], bool(DEFAULTS["review_in_cycle"]), pre + "review_in_cycle"),
+                 fast_store=_bool(raw["fast_store"], bool(DEFAULTS["fast_store"]), pre + "fast_store"),
+                 skip_waiting=_bool(raw["skip_waiting"], bool(DEFAULTS["skip_waiting"]), pre + "skip_waiting"),
+                 no_late_pass=_bool(raw["no_late_pass"], bool(DEFAULTS["no_late_pass"]), pre + "no_late_pass"),
                  chain=_bool(raw["chain"], bool(DEFAULTS["chain"]), pre + "chain"),
                  chain_max=int(_num(raw["chain_max"], int(DEFAULTS["chain_max"]), 1, 50, pre + "chain_max", whole=True)),
                  chain_pause_s=_num(raw["chain_pause_s"], float(DEFAULTS["chain_pause_s"]), 0, 600, pre + "chain_pause_s"),

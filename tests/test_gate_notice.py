@@ -86,18 +86,6 @@ def test_a_gate_rejected_outside_a_po_answer_is_found_when_the_task_is_looked_at
     c.store.close()
 
 
-def test_without_the_switch_nothing_changes(tmp_path: Path):
-    st = _settings(tmp_path)
-    p = _product(st)
-    gate, waiting = _task(p, "developer", "Smoke set"), _task(p, "developer", "Turn e2e on")
-    _gate(p, waiting, [gate])
-    c = _po(st, p, close_tasks=[{"task_id": gate, "reason": "not needed"}])
-    assert c.startable(c.store.task(waiting)) is None
-    assert not _kinds(c.store, "task.gate_dead") and not _kinds(c.store, "task.gate_moved")
-    assert not [o for o in c.store.observations() if str(o.get("fingerprint", "")).startswith("gate-")]
-    c.store.close()
-
-
 def test_a_second_answer_keeps_the_first_and_says_so(tmp_path: Path):
     st = _settings(tmp_path)
     p = _product(st)

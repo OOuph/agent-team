@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from team import flow
 from team.cycle import Cycle
 from team.store import Store
@@ -22,9 +24,10 @@ def _obs(p) -> None:
     s.close()
 
 
-def test_default_is_off():
-    assert flow.DEFAULTS["early_execute"] is False
-    assert flow.settings({"flow": {"refill": True, "early_execute": "yes"}}).early_execute is False
+@pytest.mark.nv
+def test_default_is_on_and_a_bad_value_keeps_it():
+    assert flow.DEFAULTS["early_execute"] is True
+    assert flow.settings({"flow": {"refill": True, "early_execute": "yes"}}).early_execute is True
 
 
 def test_the_developer_starts_before_the_po_has_finished(tmp_path: Path):
@@ -44,17 +47,6 @@ def test_the_developer_starts_before_the_po_has_finished(tmp_path: Path):
     ev = _events(p, "execute.early")
     assert len(ev) == 1 and ev[0]["detail"]["lanes"] >= 1
     assert r.calls.count("developer") == 2                               # each task once: the main execute phase did not start them again
-
-
-def test_off_the_developer_waits_for_triage_as_before(tmp_path: Path):
-    st = _settings(tmp_path, {"cycle": {"flow": {"refill": True}}})
-    p = _product(st)
-    _task(p, "developer", "task")
-    _obs(p)
-    r = LaneRunner()
-    _dev_files(r)
-    cyc = Cycle(st, p, r, "c1"); cyc.run(); cyc.store.close()
-    assert r.calls.index("po") < r.calls.index("developer") and not r.overlap("po", "developer") and not _events(p, "execute.early")
 
 
 def test_a_task_the_po_creates_meanwhile_is_taken_in_the_same_cycle_and_seats_are_not_overfilled(tmp_path: Path):

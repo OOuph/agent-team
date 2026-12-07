@@ -9,6 +9,8 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
+import pytest
+
 from team import flow
 from team.cycle import Cycle, is_outage
 from team.runner import RunResult
@@ -20,10 +22,11 @@ KEEP = {"cycle": {"flow": {"refill": True, "refill_keep_on_failure": True}}}
 HOLD = {"cycle": {"flow": {"refill": True, "refill_while_running": True}}}
 
 
-def test_defaults_are_off():
-    assert flow.DEFAULTS["refill_keep_on_failure"] is False and flow.DEFAULTS["refill_while_running"] is False
+@pytest.mark.nv
+def test_defaults_are_on_and_a_bad_value_keeps_them():
+    assert flow.DEFAULTS["refill_keep_on_failure"] is True and flow.DEFAULTS["refill_while_running"] is True
     cfg = flow.settings({"flow": {"refill": True, "refill_keep_on_failure": "yes"}})
-    assert cfg.refill_keep_on_failure is False and cfg.refill_while_running is False
+    assert cfg.refill_keep_on_failure is True and cfg.refill_while_running is True
 
 
 def test_what_counts_as_an_outage():
@@ -67,17 +70,6 @@ def test_an_outage_still_closes_refill_and_so_do_repeated_failures(tmp_path: Pat
     cyc = Cycle(st, p, r, "c1"); cyc.run(["execute"]); cyc.store.close()
     assert len(r.calls) == cyc.REFILL_FAILURES_MAX                          # every run fails: it stops, the backlog is not burned
     assert "failed runs in this cycle" in _events(p, "flow.refill_closed")[0]["detail"]["why"]
-
-
-def test_off_one_failed_run_closes_refill_as_before(tmp_path: Path):
-    st = _settings(tmp_path, {"cycle": {"flow": {"refill": True}}})
-    p = _product(st)
-    [_task(p, "developer", f"task {i}") for i in range(4)]
-    r = LaneRunner()
-    r.work["developer"] = lambda cwd, n: (RunResult(False, None, None, 3.2, 9, "error_max_budget_usd", duration_s=1.0) if n == 2
-                                          else _commit(cwd, f"src/part-{cwd.name}.ts", "part\n"))
-    cyc = Cycle(st, p, r, "c1"); cyc.run(["execute"]); cyc.store.close()
-    assert r.calls == ["developer"] * 2
 
 
 def test_refill_lasts_while_another_seat_is_still_working(tmp_path: Path):

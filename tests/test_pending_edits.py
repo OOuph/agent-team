@@ -68,13 +68,3 @@ def test_the_cycle_runs_the_queue_under_its_lock_before_reading_product_yaml(tmp
     assert cli.main(["cycle", "--product", "site", "--phase", "collect"]) == 0
     assert _FakeCycle.seen == [90.0]                                         # this cycle already has the edit
     assert pending.waiting(st, "site") == []
-
-
-def test_off_by_default_the_queue_waits(tmp_path: Path, monkeypatch):
-    st = _settings(tmp_path)
-    _product(st, "site")
-    pending.add(st, "site", _script(tmp_path, "cap.sh", "exit 0\n"))
-    monkeypatch.setattr(cli.C, "load", lambda *a, **k: st)
-    monkeypatch.setattr(cli, "Cycle", _FakeCycle)
-    assert cli.main(["cycle", "--product", "site", "--phase", "collect"]) == 0
-    assert len(pending.waiting(st, "site")) == 1

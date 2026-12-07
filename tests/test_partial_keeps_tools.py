@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
+import pytest
+
 from team import config as C
 from team import prompts
 
@@ -22,10 +24,11 @@ def test_the_card_says_to_commit_the_tools_only_with_the_switch():
     assert on.startswith(off.split("Long commands")[0][:200])
 
 
-def test_the_switch_is_off_by_default_and_read_from_the_product(tmp_path):
+@pytest.mark.nv
+def test_the_switch_is_on_by_default_and_read_from_the_product(tmp_path):
     from test_parallel_lanes import _product, _settings
-    assert C.ESCALATION_DEFAULTS["partial_keeps_tools"] is False
+    assert C.ESCALATION_DEFAULTS["partial_keeps_tools"] is True
     p = _product(_settings(tmp_path))
-    assert p.escalation_cfg["partial_keeps_tools"] is False
-    p2 = _product(_settings(tmp_path / "b"), extra="cycle:\n  escalation:\n    partial_keeps_tools: true\n")
-    assert p2.escalation_cfg["partial_keeps_tools"] is True
+    assert p.escalation_cfg["partial_keeps_tools"] is True
+    p2 = _product(_settings(tmp_path / "b"), extra="cycle:\n  escalation:\n    partial_keeps_tools: false\n")
+    assert p2.escalation_cfg["partial_keeps_tools"] is False

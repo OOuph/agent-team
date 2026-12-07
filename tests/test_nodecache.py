@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from team import config as C
 from team import cycle as cycle_mod
 from team import gitops, nodecache
@@ -96,9 +98,10 @@ def _product(tmp_path: Path, on: bool):
     return st, p
 
 
+@pytest.mark.nv
 def test_review_tests_run_without_the_install_when_on(tmp_path: Path):
     st, p = _product(tmp_path, True)
-    assert C.DEFAULTS["cycle"]["node_cache"] == {"enabled": False}
+    assert C.DEFAULTS["cycle"]["node_cache"] == {"enabled": True}
     c = Cycle(st, p, None, "c1")
     out = run_tests_for_review(p.repo_dir, gitops.head(p.repo_dir), tmp_path / "run", p.test_cmd, prepare=c.seed_node_modules)
     assert "$ test -f node_modules/dep/from-lock && echo TESTS-OK" in out and "exit code: 0" in out and "TESTS-OK" in out

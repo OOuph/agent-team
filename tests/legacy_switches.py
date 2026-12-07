@@ -6,6 +6,12 @@ single-switch unit tests of the live framework were written against «off by def
 version's behaviour is marked `@pytest.mark.nv` (or the module sets `pytestmark = pytest.mark.nv`) and sees the decided
 defaults. The scenarios of whole cycles (tests/test_cycle_scenarios.py) and the lifecycle table are `nv`.
 
+Triage of 07.12.2026: the tests of the old «off» branch and of «the default is off» were deleted, and the assertions that
+stated an old default were turned into `nv` tests of the decided value. Every test that still runs on these old defaults
+is one whose SETUP assumes them — a review that does not run in the same cycle, no refill, no retake, no `by_day`, no
+`related_only`, and so on; none of them failed for a defect of the new version (TEAM_TESTS_NO_LEGACY=1 shows them). The
+triage list is kept in docs/new-version.md, section «Тесты».
+
 Shrinks with every slice: a key is removed here when the code of its «off» branch is removed.
 """
 from __future__ import annotations

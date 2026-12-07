@@ -17,6 +17,8 @@ import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import pytest
+
 from team import config as C
 from team import prompts
 from team.cycle import Cycle, needs_measure
@@ -57,11 +59,12 @@ class Analyst:
         return RunResult(True, self.out or {"summary_md": "day", "observations": []}, {}, 0.3, 2, None, session_id="s", duration_s=1.0)
 
 
+@pytest.mark.nv
 def test_schema_task_effects_optional_and_no_theme_effects():
     d = json.loads((SCHEMAS / "analyst-report.schema.json").read_text())
     assert "task_effects" not in d["required"] and "summary_md" in d["required"]
     assert "theme_effects" not in d["properties"] and "release_effects" not in d["properties"]
-    assert C.DEFAULTS["cycle"]["measure"] == {"by_day": False}
+    assert C.DEFAULTS["cycle"]["measure"] == {"by_day": True}
 
 
 def test_which_tasks_have_a_metric_of_their_own():

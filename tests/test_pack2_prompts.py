@@ -67,7 +67,6 @@ def test_the_reviewer_is_given_the_files_the_commit_changed(tmp_path: Path) -> N
     prompt = _review_prompt(tmp_path / "on", {"cycle": {"review_tests": {"changed_files": True}}})
     assert "# FILES THE MERGED COMMIT CHANGED" in prompt and "src/tower.ts" in prompt and "1 file changed" in prompt
     assert "«the diff touches only …») is judged from this list" in prompt        # the toy product, 28.11: «unproven 3×» on such a criterion
-    assert "# FILES THE MERGED COMMIT CHANGED" not in _review_prompt(tmp_path / "off", {})
 
 
 def test_the_developers_card_says_how_to_wait_without_monitor() -> None:

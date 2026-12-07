@@ -10,6 +10,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from team import config as C
 from team import gitops, prompts, replan
 from team.cycle import Cycle
@@ -67,12 +69,13 @@ def _task(s: Store) -> dict:
     return s.create_task(title="Price table", type_="feature", problem="p", scope="s", acceptance=["a"], goal="G1", created_by="po", state="ready")
 
 
+@pytest.mark.nv
 def test_schemas_know_needs_context():
     tr = json.loads((SCHEMAS / "task-result.schema.json").read_text())
     assert "needs_context" in tr["properties"]["status"]["enum"] and tr["properties"]["missing"]["type"] == "array"
     ds = json.loads((SCHEMAS / "design-spec.schema.json").read_text())
     assert ds["properties"]["missing"]["type"] == "array"
-    assert C.DEFAULTS["cycle"]["escalation"]["needs_context"] is False
+    assert C.DEFAULTS["cycle"]["escalation"]["needs_context"] is True
 
 
 def test_needs_context_becomes_one_po_question_and_is_not_a_failure(tmp_path: Path):
@@ -120,24 +123,6 @@ def test_old_blocked_with_a_question_takes_the_same_path_when_on(tmp_path: Path)
     t = s.task(t["id"])
     assert t["results"][-1]["status"] == "needs_context" and t["results"][-1]["missing"] == ["Which currency?"]
     assert replan.failures(t) == 0 and "Which currency?" in s.questions(["open"])[0]["question"]
-    s.close()
-
-
-def test_off_is_the_old_blocked_path(tmp_path: Path):
-    st = _settings(tmp_path, False)
-    p = _product(st)
-    s = Store(p.dir)
-    t = _task(s)
-    r = Runner(_res("needs_context", missing=["the currency", "the price list"]), _res("done"))
-    _run(st, p, s, r, t["id"], 1)
-    t = s.task(t["id"])
-    q = s.questions(["open"])[0]
-    assert t["results"][-1]["status"] == "blocked" and replan.failures(t) == 1          # counted, as a blocked result always was
-    assert q["question"] == "the currency; the price list" and t["state"] == "blocked"
-    assert not any(e["kind"] == "task.needs_context" for e in s.events())
-    s.answer(q["id"], "Euro", "po")
-    _run(st, p, s, r, t["id"], 2)
-    assert "ANSWERS TO THIS TASK'S QUESTIONS" not in r.prompts[1]                         # the prompt is the old one
     s.close()
 
 

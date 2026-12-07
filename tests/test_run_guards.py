@@ -12,6 +12,8 @@ import stat
 import time
 from pathlib import Path
 
+import pytest
+
 from team import config as C
 from team import friction
 from team.cycle import Cycle
@@ -130,17 +132,18 @@ def _setup(tmp_path: Path, guards: dict | None) -> tuple[C.Settings, C.Product]:
 OK = RunResult(True, {"x": 1}, {"total_cost_usd": 0.1}, 0.1, 3, None, session_id="s", duration_s=1.0)
 
 
-def test_guards_are_off_by_default_and_bad_values_fall_back(tmp_path: Path):
+@pytest.mark.nv
+def test_guards_are_on_by_default_and_bad_values_fall_back(tmp_path: Path):
     st, p = _setup(tmp_path, None)
-    assert p.guards_cfg == {"loop": False, "loop_repeats": 5, "cost": False, "cost_factor": 8.0, "cost_min_runs": 20, "cost_days": 7, "cost_floor_usd": 1.0,
-                            "idle_reasons": False, "reap_orphans": False, "no_name_kill": False, "end_run_tree": False, "stop_drains": False, "budget_halt": False, "crash_release": False, "tester_load_only": False, "auth_stop": False, "auth_probe_min": 10, "stall_signal": False, "stall_min": 30, "parity_signal": False, "pending_edits": False, "checker_regress": False, "texts_are_writers": False, "drop_checkouts": False, "plan_stop_drains": False}
-    st2, p2 = _setup(tmp_path / "b", {"loop": "yes", "loop_repeats": 1, "cost": True, "cost_factor": "many"})
+    assert p.guards_cfg == {"loop": True, "loop_repeats": 5, "cost": True, "cost_factor": 8.0, "cost_min_runs": 20, "cost_days": 7, "cost_floor_usd": 1.0,
+                            "idle_reasons": True, "reap_orphans": True, "no_name_kill": True, "end_run_tree": True, "stop_drains": True, "budget_halt": True, "crash_release": True, "tester_load_only": True, "auth_stop": True, "auth_probe_min": 10, "stall_signal": True, "stall_min": 30, "parity_signal": False, "pending_edits": True, "checker_regress": True, "texts_are_writers": True, "drop_checkouts": True, "plan_stop_drains": True}
+    st2, p2 = _setup(tmp_path / "b", {"loop": "yes", "loop_repeats": 1, "cost": False, "cost_factor": "many"})
     g = p2.guards_cfg
-    assert g["loop"] is False and g["loop_repeats"] == 5 and g["cost"] is True and g["cost_factor"] == 8.0
+    assert g["loop"] is True and g["loop_repeats"] == 5 and g["cost"] is False and g["cost_factor"] == 8.0
     r = CapRunner(OK)
     c = Cycle(st, p, r, "c1")
     c.role_run("tester", "prompt", None, cwd=tmp_path / "w", label="x", cap=2.0)
-    assert r.kw[0]["max_usd"] == 2.0 and not r.kw[0].get("loop_repeats")
+    assert r.kw[0]["max_usd"] == 2.0 and r.kw[0]["loop_repeats"] == 5        # the loop guard is on; the cost guard has no median yet
     c.store.close()
 
 

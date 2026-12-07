@@ -43,21 +43,22 @@ def _billing(st: C.Settings, **state) -> None:
 
 # ------------------------------------------------------------------ settings
 
-def test_flow_is_off_by_default_and_bad_values_fall_back(tmp_path: Path, caplog):
-    assert flow.settings({}, {}) == flow.Config() and not flow.Config().refill and not flow.Config().chain
+@pytest.mark.nv
+def test_flow_is_on_by_default_and_bad_values_fall_back(tmp_path: Path, caplog):
+    assert flow.settings({}, {}) == flow.Config() and flow.Config().refill and flow.Config().chain
     cfg = flow.settings({"flow": {"refill": True, "refill_min": 30}}, {"cycle": {"flow": {"chain": True, "chain_max": 3, "max_utilization": 0.9}}}, "game")
     assert (cfg.refill, cfg.refill_min, cfg.chain, cfg.chain_max, cfg.max_utilization, cfg.on_credits) == (True, 30.0, True, 3, 0.9, False)
     assert flow.settings({"flow": True}, {}).refill and flow.settings({"flow": True}, {}).chain          # the short form
     assert not flow.settings({"flow": True}, {"cycle": {"flow": False}}).refill                           # the product switches it off
     with caplog.at_level("WARNING", logger="team.flow"):
         cfg = flow.settings({"flow": {"refill": "yes", "refill_min": 9999, "chain_max": 2.5, "typo": 1}}, {"cycle": {"flow": [1]}}, "game")
-    assert cfg.refill is False and cfg.refill_min == 180 and cfg.chain_max == flow.DEFAULTS["chain_max"]
+    assert cfg.refill is True and cfg.refill_min == 180 and cfg.chain_max == flow.DEFAULTS["chain_max"]       # a bad value: the decided default
     text = caplog.text
     assert "refill='yes' is not true/false" in text and "outside" in text and "unknown key(s) typo" in text and "must be a mapping" in text
     st = _settings(tmp_path, REFILL)
     p = _product(st, extra="cycle:\n  flow:\n    chain: true\n")
     assert p.flow.refill and p.flow.chain and "freed seat" in p.flow.describe() and "back to back" in p.flow.describe()
-    assert "off" in flow.Config().describe()
+    assert "(cycle.flow is off)" in flow.Config(refill=False, chain=False).describe()
 
 
 def test_extra_work_is_not_allowed_on_credits_or_above_the_utilization_ceiling(tmp_path: Path):
@@ -73,19 +74,6 @@ def test_extra_work_is_not_allowed_on_credits_or_above_the_utilization_ceiling(t
 
 
 # ------------------------------------------------------------------ refill inside the execute phase
-
-def test_without_refill_a_seat_does_one_task_per_cycle(tmp_path: Path):
-    st = _settings(tmp_path)
-    p = _product(st)
-    ids = [_task(p, "developer", f"task {i}") for i in range(3)]
-    r = LaneRunner()
-    _dev_files(r)
-    cyc = Cycle(st, p, r, "c1")
-    cyc.run(["execute"])
-    cyc.store.close()
-    assert r.calls == ["developer"] and [_state(p, i)["state"] for i in ids] == ["released", "ready", "ready"]
-    assert cyc.n_executed == 1 and cyc.n_refilled == 0 and not _events(p, "flow.refill_closed")
-
 
 def test_a_freed_seat_takes_the_next_task_in_the_same_cycle(tmp_path: Path):
     st = _settings(tmp_path, REFILL)

@@ -55,16 +55,6 @@ def _kw() -> dict:
     return dict(cycle_id="c", observations=[], questions=[], metrics_md="", spent_today=0.0, cap=20.0, max_ready=3, idle=False)
 
 
-def test_off_by_default_nothing_changes(tmp_path: Path):
-    st, p, s = _setup(tmp_path)
-    assert C.DEFAULTS["cycle"]["duplicates"] == {"closed_list": False, "closed_check": False}
-    done = _mk(s, "Fix the cup counter", "done")
-    _po(st, p, [_rt("Fix the cup counter")])
-    assert len(s.tasks()) == 2 and "# CLOSED TASKS" not in prompts.po_prompt(p, s, **_kw())
-    assert done in [t["id"] for t in s.tasks(["done"])]
-    s.close()
-
-
 def test_closed_list_shows_every_recently_closed_task_with_its_reason(tmp_path: Path):
     st, p, s = _setup(tmp_path, closed_list=True)
     a = _mk(s, "Lobby seat mark", "rejected", "closed by PO: cannot finish as written, the negative cases forbid the protocol change " + "x" * 300)

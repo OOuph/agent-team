@@ -108,6 +108,3 @@ def test_the_map_is_named_in_the_developer_prompt_with_related_only(tmp_path: Pa
     p.raw.setdefault("repo", {})["test_cmd"] = "npm test"
     block = cyc.test_budget_prompt("developer")
     assert "tests/e2e/screens.json" in block and "smoke" in block
-    st, p, cyc = _cyc(tmp_path / "off", E2E)                       # without related_only the old rule stays as it was
-    p.raw.setdefault("repo", {})["test_cmd"] = "npm test"
-    assert "screens.json" not in cyc.test_budget_prompt("developer")

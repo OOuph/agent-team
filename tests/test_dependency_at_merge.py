@@ -21,12 +21,15 @@ ON = {"cycle": {"dependencies": {"at_merge": True}}}
 FAIL = {"verdict": "fail", "summary": "wrong", "first_failure": "the corridor check lets a car outside 35–65 % through", "checks": [], "observations": []}
 
 
+@pytest.mark.nv
 def test_settings(tmp_path: Path):
-    assert C.DEPENDENCIES_DEFAULTS["at_merge"] is False and C.DEFAULTS["cycle"]["dependencies"]["at_merge"] is False
+    assert C.DEPENDENCIES_DEFAULTS["at_merge"] is True and C.DEFAULTS["cycle"]["dependencies"]["at_merge"] is True
     p = _product(_settings(tmp_path))
-    assert p.dependencies_cfg == {"at_merge": False, "roles": [], "report_stuck": False, "in_answers": False, "gate_notice": False} and cycle_mod.merged_counts(p.dependencies_cfg) is None
+    decided = {"at_merge": True, "roles": [], "report_stuck": True, "in_answers": False, "gate_notice": True}
+    assert p.dependencies_cfg == decided and cycle_mod.merged_counts(p.dependencies_cfg)({"state": "released", "role": "designer"})
     p2 = _product(_settings(tmp_path / "b", {"cycle": {"dependencies": {"at_merge": "yes", "roles": "developer"}}}))
-    assert p2.dependencies_cfg == {"at_merge": False, "roles": [], "report_stuck": False, "in_answers": False, "gate_notice": False}                       # wrong values keep the defaults
+    assert p2.dependencies_cfg == decided                                  # wrong values keep the decided defaults
+    assert cycle_mod.merged_counts({"at_merge": False}) is None
     ok = cycle_mod.merged_counts({"at_merge": True, "roles": ["developer"]})
     assert ok({"state": "released", "role": "developer"}) and not ok({"state": "released", "role": "designer"})
     assert not ok({"state": "in_progress", "role": "developer"}) and not ok({"state": "review", "role": "developer"})
@@ -54,14 +57,6 @@ def _pair(tmp_path: Path, over: dict):
     dep = _merged(p)                                                   # merged, its review still to come
     waits = _task(p, "developer", "built on the merged task", depends_on=[dep])
     return st, p, dep, waits
-
-
-def test_off_the_task_waits_for_the_review_as_before(tmp_path: Path):
-    st, p, dep, waits = _pair(tmp_path, {})
-    r = LaneRunner()
-    cyc = Cycle(st, p, r, "c1"); res = run_cycle(cyc, ["execute"]); cyc.store.close()
-    assert _state(p, waits)["state"] == "ready" and "developer" not in r.calls
-    assert violations(cyc, p, res) == []
 
 
 def test_on_the_task_is_taken_once_its_dependency_is_merged(tmp_path: Path):

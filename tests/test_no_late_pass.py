@@ -19,8 +19,10 @@ from test_parallel_lanes import LaneRunner, _commit, _product, _settings, _state
 from team import config as C
 
 
-def test_default_is_off():
-    assert flow.DEFAULTS["no_late_pass"] is False and flow.settings({"flow": {"no_late_pass": True}}).no_late_pass is True
+@pytest.mark.nv
+def test_default_is_on():
+    assert flow.DEFAULTS["no_late_pass"] is True and flow.settings({}).no_late_pass is True
+    assert flow.settings({"flow": {"no_late_pass": False}}).no_late_pass is False and flow.settings({"flow": {"no_late_pass": "yes"}}).no_late_pass is True
 
 
 def _late_task(tmp_path: Path, on: bool):

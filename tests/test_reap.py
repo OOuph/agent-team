@@ -109,10 +109,11 @@ def test_waiting_for_memory_is_bounded():
     assert heavy.wait_for_memory(3000, 60, read=lambda: None, sleep=lambda s: None) >= 0  # no /proc/meminfo: no wait
 
 
-def test_settings_default_to_off_and_pass_through_the_environment(tmp_path: Path):
+@pytest.mark.nv
+def test_settings_defaults_and_pass_through_the_environment(tmp_path: Path):
     st = _settings(tmp_path)
     p = _product(st)
-    assert p.guards_cfg["end_run_tree"] is False
+    assert p.guards_cfg["end_run_tree"] is True
     h = p.heavy_runs_cfg
     assert (h["memory_max_mb"], h["slice_memory_max_mb"], h["mem_min_mb"], h["mem_wait_s"]) == (0, 0, 0, 240)
     from team.cycle import Cycle

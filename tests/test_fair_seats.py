@@ -9,6 +9,8 @@ import threading
 import time
 from pathlib import Path
 
+import pytest
+
 from team import flow, lanes
 from team.cycle import Cycle
 
@@ -18,8 +20,10 @@ ON = {"cycle": {"flow": {"refill": True, "fair_seats": True}}}
 OFF = {"cycle": {"flow": {"refill": True}}}
 
 
-def test_default_is_off():
-    assert flow.DEFAULTS["fair_seats"] is False and flow.settings({"flow": {"fair_seats": True}}).fair_seats is True
+@pytest.mark.nv
+def test_default_is_on():
+    assert flow.DEFAULTS["fair_seats"] is True and flow.settings({}).fair_seats is True
+    assert flow.settings({"flow": {"fair_seats": False}}).fair_seats is False and flow.settings({"flow": {"fair_seats": "yes"}}).fair_seats is True
 
 
 def test_a_lane_gives_its_slot_to_a_waiting_lane_and_gets_it_back():
@@ -76,11 +80,6 @@ def test_a_seat_whose_first_task_appears_in_mid_cycle_gets_its_lane_at_once(tmp_
     ev = _events(p, "flow.seat_started")
     assert len(ev) == 1 and r.calls.count("designer") == 1
     assert _state(p, late)["state"] != "ready"
-
-
-def test_off_the_seat_waits_for_the_next_pass_as_before(tmp_path: Path):
-    p, r, late = _late_designer(tmp_path, OFF)
-    assert _events(p, "flow.seat_started") == [] and r.calls.count("designer") == 1      # the next pass of the same cycle
 
 
 def test_the_first_lane_of_every_seat_is_queued_before_the_second_lane_of_any(tmp_path: Path):

@@ -1415,12 +1415,13 @@ def test_review_reserve_keeps_a_slot_for_reviews_while_every_seat_is_busy():
     assert len([x for x in order if x.startswith("exec")]) == 3
 
 
+@pytest.mark.nv
 def test_main_outside_lets_the_po_run_while_every_slot_is_taken():
     """27.11: the seats start early and hold all six slots; the PO waited 499–601 s for one. `cycle.parallel.main_outside`
     puts the runs of the cycle's own thread beside the lanes."""
     from team import lanes
-    assert lanes.settings({"parallel": {"enabled": True}}, {}, "t").main_outside is False
-    assert lanes.settings({"parallel": {"enabled": True, "main_outside": "yes"}}, {}, "t").main_outside is False
+    assert lanes.settings({"parallel": {"enabled": True}}, {}, "t").main_outside is True
+    assert lanes.settings({"parallel": {"enabled": True, "main_outside": "yes"}}, {}, "t").main_outside is True      # a bad value: the decided default
     for outside in (True, False):
         ls = lanes.Lanes(lanes.settings({"parallel": {"enabled": True, "max_runs": 2, "main_outside": outside}}, {}, "t"))
         release, busy = threading.Event(), threading.Barrier(3)

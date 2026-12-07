@@ -41,11 +41,6 @@ def test_stopping_processes_by_name_is_denied_to_every_role_and_the_role_is_told
     for kw, prompt in zip(r.kw, r.prompts):
         assert set(cycle_mod.NAME_KILL_RULES) <= set(kw["disallowed_tools"])
         assert "STOP ONLY WHAT YOU STARTED, AND ONLY BY ITS PID" in prompt and "`kill <pid>`" in prompt
-    off = Capture()
-    c2 = Cycle(_settings(tmp_path / "off"), _product(_settings(tmp_path / "off")), off, "c1")
-    c2.role_run("designer", "do the task", None, cwd=tmp_path / "w", label="des")
-    c2.store.close()
-    assert "disallowed_tools" not in off.kw[0] and "STOP ONLY WHAT YOU STARTED" not in off.prompts[0]
 
 
 def test_no_role_card_puts_a_killable_pattern_into_the_command_line_of_its_runs():

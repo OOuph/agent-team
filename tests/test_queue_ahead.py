@@ -10,6 +10,8 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import pytest
+
 from team import config as C
 from team.cycle import Cycle
 from team.runner import RunResult
@@ -46,10 +48,11 @@ def _busy(s: Store, ready: int) -> None:
         s.create_task(title=f"ready {i}", type_="defect", problem="p", scope="s", acceptance=["a"], goal="G1", created_by="po", state="ready")
 
 
+@pytest.mark.nv
 def test_off_by_default(tmp_path: Path):
     st = _settings(tmp_path, None)
     p = _product(st)
-    assert p.queue_cfg == {"ahead": False, "target_ready": 6, "max_per_run": 6, "wake_every_min": 30, "remind_parked": False,
+    assert p.queue_cfg == {"ahead": False, "target_ready": 6, "max_per_run": 6, "wake_every_min": 30, "remind_parked": True,
                            "cut_on_design": False}
     s = Store(p.dir); _busy(s, 1); s.close()
     r = PO()
@@ -104,7 +107,8 @@ def test_default_schema_and_limit_stay_when_off(tmp_path: Path):
     assert r.schemas[0]["properties"]["ready_tasks"]["maxItems"] == 3
 
 
+@pytest.mark.nv
 def test_bad_values_fall_back(tmp_path: Path):
     p = _product(_settings(tmp_path, {"ahead": "yes", "target_ready": 0, "max_per_run": 99, "wake_every_min": "soon"}))
-    assert p.queue_cfg == {"ahead": False, "target_ready": 6, "max_per_run": 6, "wake_every_min": 30, "remind_parked": False,
+    assert p.queue_cfg == {"ahead": False, "target_ready": 6, "max_per_run": 6, "wake_every_min": 30, "remind_parked": True,
                            "cut_on_design": False}

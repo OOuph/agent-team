@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from team import config as C
 from team import prompts
 from team.cycle import Cycle
 from team.runner import RunResult, Runner
@@ -60,14 +59,6 @@ def _run(tmp_path: Path, po_prompt: dict, fail_resumed: bool = False):
     r.answers["po"] = dict(PO_NOTHING)
     cyc = Cycle(st, p, r, "c1"); cyc.run(["execute"]); cyc.store.close()
     return p, r
-
-
-def test_default_is_off_every_po_run_is_a_run_of_its_own(tmp_path: Path):
-    p, r = _run(tmp_path, {})
-    assert C.PO_PROMPT_DEFAULTS["after_session"] is False
-    assert len(r.kw) >= 2 and all(k["resume"] is None for k in r.kw)
-    assert all("# VISION" in k["prompt"] for k in r.kw)
-    assert not _events(p, "po.session_step")
 
 
 def test_the_second_po_run_of_a_cycle_continues_the_session_of_the_first(tmp_path: Path):

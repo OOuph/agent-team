@@ -25,12 +25,3 @@ def test_on_the_play_test_checkout_goes_with_the_review(tmp_path: Path):
     c.drop_review_dirs("T-1")
     assert not (work / "checkout").exists() and (work / "server.log").is_file()
     c.store.close()
-
-
-def test_off_the_play_test_checkout_stays_without_node_modules(tmp_path: Path):
-    st, p = _setup(tmp_path, None)
-    c = Cycle(st, p, CapRunner(OK), "c1")
-    work = _playtest(c, "T-1")
-    c.drop_review_dirs("T-1")
-    assert (work / "checkout" / "src" / "a.ts").is_file() and not (work / "checkout" / "node_modules").exists()
-    c.store.close()

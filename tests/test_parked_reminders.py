@@ -7,7 +7,6 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from team import cycle as cycle_mod
 from team.cycle import Cycle, daily_digest
 from team.store import Store
 
@@ -35,15 +34,6 @@ def _setup(tmp_path: Path, over: dict):
     fresh = _park(p, "proposed", 2.0, "hypothesis rule: no evidence from people", "proposed an hour ago")
     held = _park(p, "deferred", 137.0, "владелец 21.11: мобильная разработка на паузе", "Телефон: полный экран на Android и iPhone")
     return st, p, old, fresh, held
-
-
-def test_off_by_default_nothing_is_said(tmp_path: Path):
-    st, p, old, fresh, held = _setup(tmp_path, {})
-    r = LaneRunner()
-    cyc = Cycle(st, p, r, "c1")
-    assert cyc.proposed_block() == "" and cycle_mod.parked_digest_lines(p, cyc.store) == []
-    assert "На паузе по слову владельца" not in daily_digest(p, cyc.store, "2026-11-28")
-    cyc.store.close()
 
 
 def test_the_po_is_told_about_old_proposed_tasks_and_not_about_deferred_ones(tmp_path: Path):

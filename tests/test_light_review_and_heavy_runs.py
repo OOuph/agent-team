@@ -48,12 +48,6 @@ def test_which_review_is_light(tmp_path: Path):
     cyc = Cycle(st, p, LaneRunner(), "c1")
     assert cyc.light_review(cyc.store.task(doc)) is True and cyc.light_review(cyc.store.task(code)) is False
     cyc.store.close()
-    st2 = _settings(tmp_path / "off", {"cycle": {"review_tests": {"skip_for_docs": True}}})
-    p2 = _product(st2)
-    doc2 = _merged(p2, "design/gdd/tower.md")
-    off = Cycle(st2, p2, LaneRunner(), "c1")
-    assert off.light_review(off.store.task(doc2)) is False             # the switch is off: a slot, as before
-    off.store.close()
 
 
 def test_a_lane_outside_the_slots_runs_while_every_slot_is_taken():

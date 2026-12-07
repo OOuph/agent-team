@@ -52,14 +52,6 @@ class GD:
         return RunResult(True, out, {}, 0.3, 4, None, session_id="s", duration_s=1.0)
 
 
-def test_off_is_the_old_run_without_files(tmp_path: Path):
-    st, p, tid = _setup(tmp_path, False)
-    assert C.DEFAULTS["cycle"]["game_designer"] == {"checkout": False}
-    r = GD()
-    c = Cycle(st, p, r, "c1"); c.run(["execute"]); c.store.close()
-    assert r.seen is None and r.tools == [] and "REPOSITORY CHECKOUT" not in r.prompt and r.turns == 8
-
-
 def test_on_the_role_sees_the_file_the_task_names(tmp_path: Path):
     st, p, tid = _setup(tmp_path, True)
     r = GD()

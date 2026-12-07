@@ -7,7 +7,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from team import config as C
 from team import gitops
 from team.cycle import Cycle
 from team.runner import RunResult
@@ -38,17 +37,6 @@ def _setup(tmp_path: Path, on: bool, role: str):
                       created_by="po", role=role, state="ready")
     s.close()
     return st, p, t["id"]
-
-
-def test_default_is_off_three_attempts_as_before(tmp_path: Path):
-    st, p, tid = _setup(tmp_path, False, "game-designer")
-    assert C.DEFAULTS["cycle"]["escalation"]["budget_split"] is False
-    r = R()
-    for i in range(3):
-        c = Cycle(st, p, r, f"c{i}"); c.run(["execute"]); c.store.close()
-    s = Store(p.dir)
-    assert len(r.calls) == 3 and s.task(tid)["state"] == "blocked" and not s.questions(["open"])
-    s.close()
 
 
 def test_the_first_run_over_budget_goes_to_the_po_and_is_not_started_again(tmp_path: Path):
