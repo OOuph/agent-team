@@ -1,6 +1,7 @@
 """After `--unsplit` the goal's count of failed attempts starts again (02.12, ai-battles T-1146: the split was rolled back
 at 22:09; at 23:07 the dispatcher counted the partial results of 08:35 and 11:05 with the one of 22:15 — «stuck: 3 failed
-attempts on this goal» — and the PO replanned and closed the task again). `cycle.guards.stuck_progress_aware`."""
+attempts on this goal» — and the PO replanned and closed the task again). New version, L-08: the rollback opens a new epoch
+of the task (`team/unsplit.py`), and the failures are counted inside the epoch."""
 from __future__ import annotations
 
 from team import replan
@@ -29,24 +30,19 @@ class _Store:
         return self.t.get(tid)
 
 
-def test_without_the_switch_every_failure_counts():
+def test_without_a_decision_every_failure_counts():
     t = _t()
+    t.pop("unsplit")
     assert replan.failures(t) == 4
     assert replan.needs_attention(_Store(t), t, 3) == "replan"
 
 
-def test_with_the_switch_only_failures_after_the_unsplit_count():
-    t = _t()
-    assert replan.failures(t, since_unsplit=True) == 1
-    assert replan.chain_failures(_Store(t), t, since_unsplit=True) == 1
-    assert replan.needs_attention(_Store(t), t, 3, since_unsplit=True) is None
+def test_only_failures_after_the_rollback_epoch_count():
+    t = _t(epoch={"n": 1, "at": UNSPLIT["at"], "by": "owner", "why": "split rolled back"})
+    assert replan.failures(t) == 1
+    assert replan.chain_failures(_Store(t), t) == 1
+    assert replan.needs_attention(_Store(t), t, 3) is None
     t["history"].append({"ts": "2026-12-01T23:30:00+00:00", "note": "committed nothing"})
     t["results"].append({"run_id": "20261202T0010-exec-T-1146", "status": "partial"})
-    assert replan.failures(t, since_unsplit=True) == 3
-    assert replan.needs_attention(_Store(t), t, 3, since_unsplit=True) == "replan"
-
-
-def test_a_task_never_split_counts_as_before():
-    t = _t()
-    t.pop("unsplit")
-    assert replan.failures(t, since_unsplit=True) == replan.failures(t) == 4
+    assert replan.failures(t) == 3
+    assert replan.needs_attention(_Store(t), t, 3) == "replan"

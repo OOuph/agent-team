@@ -152,6 +152,8 @@ NEEDS_CONTEXT = "needs_context"            # result status: the role lacks what 
 NEEDS_CONTEXT_ITEMS = 5                    # of the role's `missing` list that go into the question to the PO
 NEEDS_CONTEXT_EVENT = "task.needs_context"
 RUN_LOOP_EVENT, RUN_COST_EVENT = "run.loop", "run.cost_guard"
+OWNER_WAIT_H = 24                 # L-08: a dependency that waits for the owner longer than this is put to the PO, per dependent
+OWNER_WAIT_EVENT = "task.dependency_waits_owner"
 DEAD_DEPENDENCY_EVENT = "task.dependency_dead"   # a ready task waits for a rejected or missing task (hittheline 26.11)   # rework slice 4: a run stopped by the loop guard / the cost guard
 ANALYST_FAILED_EVENT, UNMEASURED_CLOSED_EVENT = "analyst.failed", "measure.closed"     # rework slice 11 (`cycle.measure.by_day`)
 NO_METRIC_TYPES = ("quality", "defect", "design")          # task types with no user metric of their own: never wait for a measurement
@@ -1186,6 +1188,8 @@ class Cycle:
                 return False
             if self.p.dependencies_cfg["gate_notice"] and dead_gates(self.store, t):
                 return False                      # a dead `after_accepted`: `startable` says it, not skipped in silence
+            if self.owner_wait_due(t):
+                return False                      # L-08: a day of waiting for the owner — `startable` puts it to the PO
             return not dead_dependencies(self.store, t, self.p.dependencies_cfg["report_stuck"])
         except Exception as exc:  # noqa: BLE001 — when in doubt the task is picked and `startable` decides, as before
             log.debug("%s: %s: dependencies not read for the pick: %s", self.p.slug, t.get("id"), exc)
@@ -3112,6 +3116,41 @@ class Cycle:
                     + (f" — {', '.join(dead)} rejected or missing: it can never be met" if dead else ""))
         return ""
 
+    def owner_wait_due(self, t: dict[str, Any]) -> list[tuple[str, dict[str, Any], datetime]]:
+        """The dependencies of `t` that wait for the owner longer than OWNER_WAIT_H and were not put to the PO for `t` yet."""
+        asked = dict(t.get("owner_wait_asked") or {})
+        out = []
+        for d in [str(x) for x in t.get("depends_on") or []]:
+            if d in asked:
+                continue
+            dep = self.store.task(d)
+            if not dep or dep.get("state") != "waiting_owner":
+                continue
+            since = next((parse_ts(h.get("ts")) for h in reversed(dep.get("history") or []) if h.get("to") == "waiting_owner"), None)
+            if since is not None and _now() - since >= timedelta(hours=OWNER_WAIT_H):
+                out.append((d, dep, since))
+        return out
+
+    def report_owner_wait(self, t: dict[str, Any]) -> None:
+        """L-08 (new version): a dependency that waits for the owner longer than OWNER_WAIT_H does not hold this task in
+        silence — the PO gets one question per pair (dependent, dependency): rebuild the dependencies or wait. The task
+        itself is not blocked; the question is asked once per pair."""
+        for d, dep, since in self.owner_wait_due(t):
+            hours = int((_now() - since).total_seconds() // 3600)
+            log.warning("%s: %s waits for %s, which has waited for the owner for %d h — the PO is asked", self.p.slug, t["id"], d, hours)
+            if self.dry_run:
+                continue
+            with self.store.lock:
+                cur = self.store.task(t["id"]) or t
+                cur.setdefault("owner_wait_asked", {})[d] = utcnow()
+                self.store.save_task(cur)
+                t["owner_wait_asked"] = cur["owner_wait_asked"]
+                self.store.event(OWNER_WAIT_EVENT, t["id"], "dispatcher", {"dependency": d, "hours": hours})
+                self.store.ask(from_="dispatcher", to="po", task_id=None, question=(
+                    f"Task {t['id']} ({_short_text(t.get('title'), 80)}) waits for {d} ({_short_text(dep.get('title'), 80)}), which has waited "
+                    f"for the owner's answer for {hours} h. Rebuild the dependencies of {t['id']} — `edit_tasks`: "
+                    f"[{{task_id: {t['id']}, depends_on: [<ids or nothing>]}}] — or answer «wait» and it keeps waiting for {d}."))
+
     def report_dead_dependency(self, t: dict[str, Any], dead: list[str]) -> None:
         """`depends_on` names a task that was rejected (with nothing in its place) or does not exist: the task can never
         start. Said aloud every cycle in the log; recorded and put to the PO once per set of dead ids."""
@@ -3293,6 +3332,7 @@ class Cycle:
             dead = dead_dependencies(self.store, t, self.p.dependencies_cfg["report_stuck"])
             if dead:
                 self.report_dead_dependency(t, dead)
+            self.report_owner_wait(t)
             if self.p.dependencies_cfg["gate_notice"]:
                 for g in dead_gates(self.store, t):
                     self.gate_notice(t, g, None)
@@ -3597,13 +3637,10 @@ class Cycle:
             self.store.save_task(t)
             return False
         cfg = self.replan_cfg()
-        esc = self.p.escalation_cfg
-        fresh = bool(self.p.guards_cfg.get("stuck_progress_aware"))     # 02.12: after an unsplit the goal's count starts again
-        what = replan.needs_attention(self.store, t, int(cfg["threshold"]), own_first=esc["successor_runs"], split_ends=esc["split_own_count"],
-                                      since_unsplit=fresh)
+        what = replan.needs_attention(self.store, t, int(cfg["threshold"]))   # L-08: counted inside the epoch
         if what is None:
             return False
-        n = replan.chain_failures(self.store, t, own_first=esc["successor_runs"], split_ends=esc["split_own_count"], since_unsplit=fresh)
+        n = replan.chain_failures(self.store, t)
         if what == "replan":
             self.store.transition(t["id"], "blocked", "dispatcher", f"stuck: {n} failed attempts on this goal; the PO replans it with 3 alternatives",
                                   force=True, assignee_run=None, replan={"state": "asked", "at": utcnow(), "failures": n})

@@ -675,3 +675,93 @@ def test_20b_a_task_that_commits_on_every_partial_run_is_not_stuck_on_its_criter
         assert violations(cyc, p, res) == []
         runs += r.calls.count("developer")
     assert runs == 2 and _state(p, tid)["state"] == "in_progress" and _events(p, "task.partial_same_unmet") == []
+
+
+def _failed_three_times(p, tid: str) -> None:
+    """Three failed runs of the developer on the task, an hour ago, and the dispatcher's «stuck» block after them."""
+    s = Store(p.dir)
+    t = s.task(tid)
+    hour = (datetime.utcnow() - timedelta(hours=1)).strftime("%Y%m%dT%H%M")
+    t["results"] = [{"status": "partial", "summary": f"step {i} not done", "run_id": f"{hour}-exec-{tid}"} for i in range(3)]
+    s.save_task(t)
+    s.transition(tid, "blocked", "dispatcher", "stuck: 3 failed attempts on this goal", force=True)
+    s.close()
+
+
+@BOTH
+def test_l08_a_task_the_po_returned_after_three_failures_runs_again(tmp_path: Path, name: str):
+    """L-08 (new version): the PO's answer opens a new epoch of the task; the failures of the old epoch do not stop it
+    again before its role runs (hittheline T-0443: the operator's `--to ready` after three refused runs, re-blocked at once)."""
+    st, p = _make(tmp_path, name)
+    tid = _task(p, "developer", "failed three times, then the PO answered")
+    _failed_three_times(p, tid)
+    s = Store(p.dir)
+    q = s.ask(from_="dispatcher", to="po", question=f"{tid} is stuck: retry, narrow or close?", task_id=tid)
+    s.answer(q["id"], "retry: the source is fixed now", "po")
+    t = s.task(tid)
+    s.close()
+    assert t["state"] == "ready" and (t.get("epoch") or {}).get("by") == "po"
+    r = LaneRunner()
+    cyc = Cycle(st, p, r, "c1")
+    res = run_cycle(cyc, PHASES)
+    cyc.store.close()
+    assert violations(cyc, p, res, r) == []
+    assert r.calls.count("developer") == 1 and _events(p, "task.replan_asked") == []
+
+
+@BOTH
+def test_l08_the_deputys_answer_opens_no_epoch(tmp_path: Path, name: str):
+    """The default of the plan: the epoch is opened by the PO or the owner; the deputy's answer is not a decision."""
+    st, p = _make(tmp_path, name)
+    tid = _task(p, "developer", "failed three times, the deputy answered")
+    _failed_three_times(p, tid)
+    s = Store(p.dir)
+    q = s.ask(from_="dispatcher", to="owner", question=f"{tid} is stuck: what now?", task_id=tid)
+    s.answer(q["id"], "try again", "deputy")
+    assert not s.task(tid).get("epoch")
+    s.close()
+    r = LaneRunner()
+    cyc = Cycle(st, p, r, "c1")
+    run_cycle(cyc, PHASES)
+    cyc.store.close()
+    assert r.calls.count("developer") == 0 and [e["subject"] for e in _events(p, "task.replan_asked")] == [tid]
+
+
+def _waits_for_owner(p, title: str, hours: float) -> str:
+    tid = _task(p, "designer", title)
+    s = Store(p.dir)
+    s.ask(from_="dispatcher", to="owner", question=f"{title}: which of the two?", task_id=tid)
+    t = s.task(tid)
+    assert t["state"] == "waiting_owner"
+    then = (datetime.utcnow() - timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%S+00:00")
+    t["history"][-1]["ts"] = then
+    s.save_task(t)
+    s.close()
+    return tid
+
+
+@BOTH
+def test_l08_a_task_waiting_for_the_owner_for_a_day_asks_the_po_about_each_dependent(tmp_path: Path, name: str):
+    """L-08 (new version): a task that waits for the owner longer than a day does not hold its dependents in silence —
+    the PO gets one question per dependent: rebuild its dependencies or wait. Before a day there is no such question."""
+    st, p = _make(tmp_path, name)
+    old = _waits_for_owner(p, "waits a day", 25)
+    young = _waits_for_owner(p, "waits two hours", 2)
+    a = _task(p, "developer", "dependent a", depends_on=[old])
+    b = _task(p, "developer", "dependent b", depends_on=[old])
+    c = _task(p, "developer", "dependent of the young one", depends_on=[young])
+    for i in range(2):                                                  # a second cycle asks nothing new
+        r = LaneRunner()
+        cyc = Cycle(st, p, r, f"c{i}")
+        res = run_cycle(cyc, PHASES)
+        cyc.store.close()
+        assert violations(cyc, p, res, r) == []
+    s = Store(p.dir)
+    qs = [q for q in s.questions(["open"]) if q.get("to") == "po" and old in str(q.get("question"))]
+    s.close()
+    about = sorted(t for q in qs for t in (a, b, c) if t in str(q.get("question")))
+    assert about == sorted([a, b]) and len(qs) == 2
+    assert [e["subject"] for e in _events(p, "task.dependency_waits_owner")] == sorted([a, b]) or \
+        sorted(e["subject"] for e in _events(p, "task.dependency_waits_owner")) == sorted([a, b])
+    for t in (a, b, c):
+        assert _state(p, t)["state"] == "ready"                          # the question does not block the dependent

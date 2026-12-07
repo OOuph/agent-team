@@ -159,7 +159,8 @@ def test_after_a_dropped_replan_the_goal_counts_from_zero():
     """04.12, hittheline T-0443: the replan was dropped at 05:04 and the next pick saw the same 3 failures again."""
     from team import replan
     t = {"id": "T-1", "results": [{"run_id": f"20261204T0{h}00-exec-T-1", "status": "partial", "summary": "half"} for h in (2, 3, 4)],
-         "replan_dropped": [{"state": "asked", "failures": 3, "dropped_at": "2026-12-04T05:04:56+00:00", "by": "operator"}]}
+         "replan_dropped": [{"state": "asked", "failures": 3, "dropped_at": "2026-12-04T05:04:56+00:00", "by": "operator"}],
+         "epoch": {"n": 1, "at": "2026-12-04T05:04:56+00:00", "by": "operator", "why": "replan dropped"}}     # L-08: what the drop writes
     assert replan.failures(t) == 0
     t["results"].append({"run_id": "20261204T0600-exec-T-1", "status": "partial", "summary": "half"})
     assert replan.failures(t) == 1

@@ -1,7 +1,8 @@
 """01.12, ai-battles T-1146 → T-1175 / T-1176 (owner: «важнее, чтобы работал фреймворк»): the PO answered the stuck
 task's question by cutting it into two slices that «continue the branch». Each slice (1) started from main with nothing
 ahead, and the PO wrote «git merge task/T-1146» into its scope by hand; (2) was sent to a replan with probes after ONE
-partial of its own, because the parent's two failures were added to it. Both behind switches, off = as before."""
+partial of its own, because the parent's two failures were added to it. New version (L-08): the PO's answer opened an epoch
+on the parent, and the slices count from it."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -35,16 +36,12 @@ def _stuck_parent_with_slice(tmp_path: Path):
 
 def test_slice_after_the_po_split_counts_its_own_failures(tmp_path: Path):
     s, parent, sl = _stuck_parent_with_slice(tmp_path)
-    assert replan.split_answered(parent)
-    # as before: 1 + 2 = 3 → a replan after the slice's first partial
-    assert replan.chain_failures(s, sl, own_first=True) == 3
-    assert replan.needs_attention(s, sl, 3, own_first=True) == "replan"
-    # with the switch: only its own
-    assert replan.chain_failures(s, sl, own_first=True, split_ends=True) == 1
-    assert replan.needs_attention(s, sl, 3, own_first=True, split_ends=True) is None
+    assert (parent.get("epoch") or {}).get("by") == "po"               # the PO's answer opened an epoch on the parent
+    assert replan.chain_failures(s, sl) == 1                          # the parent's two failures are of the old epoch
+    assert replan.needs_attention(s, sl, 3) is None
     for i in range(2):
         s.add_result(sl["id"], {"status": "partial", "summary": f"still {i}"})
-    assert replan.needs_attention(s, s.task(sl["id"]), 3, own_first=True, split_ends=True) == "replan"   # three of its own
+    assert replan.needs_attention(s, s.task(sl["id"]), 3) == "replan"   # three of its own
 
 
 def test_a_recreated_task_without_a_stuck_answer_still_carries_the_chain(tmp_path: Path):
@@ -56,8 +53,8 @@ def test_a_recreated_task_without_a_stuck_answer_still_carries_the_chain(tmp_pat
     s.transition(a["id"], "rejected", "po", "closed by PO: replaced", force=True)
     b = _mk(s, f"OMIE still 404 (replaces {a['id']})")
     s.add_result(b["id"], {"status": "partial", "summary": "404 again"})
-    assert not replan.split_answered(s.task(a["id"]))
-    assert replan.chain_failures(s, s.task(b["id"]), split_ends=True) == 3
+    assert not s.task(a["id"]).get("epoch")                            # closed without a decision on the goal
+    assert replan.chain_failures(s, s.task(b["id"])) == 3
 
 
 # ------------------------------------------------------------------ (1) the slice starts from the parent's branch

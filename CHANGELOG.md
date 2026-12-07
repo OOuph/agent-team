@@ -7,6 +7,7 @@ the PR, a human merges.
 
 ## New version (branch from nv-base, 07.12)
 
+- L-08: the epoch of a decision. A move back to `ready` by the PO, the owner or the operator (an answer, `team task move --to ready`, a dropped replan, a rolled-back split) opens a new epoch (`task.epoch`); failures are counted inside it; the deputy's answer opens none. A task waiting for the owner longer than 24 h puts one question per dependent to the PO (event `task.dependency_waits_owner`). Gone: `escalation.successor_runs`, `escalation.split_own_count`, `since_unsplit`, the count by `replan_dropped`.
 - D-4a: every behaviour is one decision for every product — the protections and the switches both live products had on are the defaults; `queue.ahead`, `parity_signal`, `on_credits` are off for all (docs/new-version.md). The scenario sets are the profiles `site` and `game`; the old single-switch tests run on the old defaults (`tests/legacy_switches.py`), tests of the new version are marked `nv`.
 
 ## 2026-12-04

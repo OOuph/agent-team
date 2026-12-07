@@ -35,4 +35,5 @@
 
 | Срез | Что | Красный тест | Доказано |
 |---|---|---|---|
+| L-08 | Эпоха решения; через сутки ожидания владельца — вопрос PO по каждой зависимой | `tests/test_cycle_scenarios.py::test_l08_*` | код среза снят → 4 красных из 6 |
 | D-4а | Защиты и решённое поведение — умолчания для всех продуктов | `tests/test_cycle_scenarios.py::test_d4a_a_product_without_a_guards_block_has_every_protection`; сценарии 4 и 11 на наборе `site` | `team/config.py` основы на месте → 5 красных (`test_d4a…`, `test_4…[site,game]`, `test_11…[site,game]`) |

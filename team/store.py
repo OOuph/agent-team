@@ -30,6 +30,11 @@ log = logging.getLogger("team.store")
 TASK_STATES = ("proposed", "ready", "claimed", "in_progress", "review", "accepted", "released", "measured", "done",
                "blocked", "waiting_owner", "rejected", "deferred")
 TERMINAL = ("done", "rejected")
+# L-08 (new version): an epoch of a task is the stretch between two decisions on it. A decision is a move back to `ready`
+# made by the PO, the owner or the operator (an answer to a question bound to the task, `team task move --to ready`, a
+# dropped replan, a rolled-back split); the deputy's answer is not one. Every count of failures reads the current epoch only.
+EPOCH_DECIDERS = ("po", "owner", "operator")
+EPOCH_FROM = ("blocked", "waiting_owner")
 TASK_TYPES = ("feature", "defect", "quality", "research", "content", "marketing", "ops",
               "milestone", "design", "load", "cjm")   # owner 20.11: game profile — milestone (outside the hypothesis rule until M2), design (designer / game-designer), load (tester: N clients vs a threshold), cjm (tester: the daily check of the player journeys, team/cjm.py)
 PRIORITIES = ("P0", "P1", "P2", "P3")
@@ -57,6 +62,21 @@ QUESTION_DEDUPE_H = 72
 
 def _iso_hours_ago(h: int) -> str:
     return (datetime.now(timezone.utc) - timedelta(hours=h)).isoformat(timespec="seconds")
+
+
+def is_decider(actor: Any) -> bool:
+    """True for the PO, the owner and the operator (their session names start with «owner» or «operator»)."""
+    a = str(actor or "").strip().lower()
+    return a in EPOCH_DECIDERS or a.startswith(("owner", "operator"))
+
+
+def open_epoch(t: dict[str, Any], by: str, why: str = "") -> dict[str, Any]:
+    """Start a new epoch of the task (L-08): writes `epoch: {n, at, by, why}` on the dict and returns it."""
+    prev = t.get("epoch") or {}
+    t["epoch"] = {"n": int(prev.get("n") or 0) + 1, "at": utcnow(), "by": str(by), "why": str(why or "")[:200],
+                  # how many results and history lines came before the decision: the epoch counts what comes after them
+                  "results": len(t.get("results") or []), "history": len(t.get("history") or [])}
+    return t["epoch"]
 
 
 def utcnow() -> str:
@@ -383,6 +403,8 @@ class Store:
         t["state"] = to
         for k, v in fields.items():
             t[k] = v
+        if to == "ready" and frm in EPOCH_FROM and is_decider(actor):
+            open_epoch(t, actor, note)
         t.setdefault("history", []).append({"ts": utcnow(), "actor": actor, "from": frm, "to": to, "note": note[:500]})
         self.save_task(t)
         self.event("task.transition", task_id, actor, {"from": frm, "to": to, "note": note[:200]})
@@ -395,6 +417,7 @@ class Store:
         t = self.task(task_id)
         if t is None:
             return
+        result = {**result, "at": result.get("at") or utcnow()}       # L-08: a result is counted inside the epoch it came in
         t.setdefault("results", []).append(result)
         self.save_task(t)
 

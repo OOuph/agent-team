@@ -75,6 +75,8 @@ def rollback(store: Any, task_id: str, by: str, why: str = "") -> dict[str, Any]
             t = store.task(task_id)
             t.pop("replaced_by", None)
             t["unsplit"] = {"at": at, "by": by, "why": why or "split rolled back", "slices": [s["id"] for s in slices]}
+            from .store import open_epoch
+            open_epoch(t, by, f"split rolled back: {why or ''}")          # L-08: the rollback is a decision on the goal
             note = "split rolled back" + (f": replaced_by {old} cleared" if old else "") + (f"; answers revoked {', '.join(revoked)}" if revoked else "")
             t.setdefault("history", []).append({"ts": at, "actor": by, "from": t.get("state"), "to": t.get("state"), "note": note + (f" ({why})" if why else "")})
             store.save_task(t)

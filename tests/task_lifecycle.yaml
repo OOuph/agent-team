@@ -572,7 +572,7 @@ cells:
     question: [po]
     blocked_by: open
     lease: false
-    set: []
+    set: [epoch]
     cleared: []
     history: 1
     events: [task.transition]
@@ -584,7 +584,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: []
+    set: [epoch]
     cleared: []
     history: 1
     events: [task.transition]
@@ -596,7 +596,7 @@ cells:
     question: [owner]
     blocked_by: open
     lease: false
-    set: []
+    set: [epoch]
     cleared: []
     history: 1
     events: [task.transition]
@@ -3692,7 +3692,7 @@ cells:
     question: [po]
     blocked_by: open
     lease: false
-    set: []
+    set: [epoch]
     cleared: []
     history: 1
     events: [task.transition]
@@ -3704,7 +3704,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: []
+    set: [epoch]
     cleared: []
     history: 1
     events: [task.transition]
@@ -3716,7 +3716,7 @@ cells:
     question: [owner]
     blocked_by: open
     lease: false
-    set: []
+    set: [epoch]
     cleared: []
     history: 1
     events: [task.transition]
@@ -8108,7 +8108,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: []
+    set: [epoch]
     cleared: [blocked_by]
     history: 2
     events: [question.answer, question.open, question.repeat, task.create, task.transition]
@@ -8252,7 +8252,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: []
+    set: [epoch]
     cleared: [blocked_by]
     history: 1
     events: [question.answer, question.open, question.repeat, task.create, task.transition]
@@ -8492,7 +8492,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: []
+    set: [epoch]
     cleared: [blocked_by]
     history: 1
     events: [question.answer, task.transition]
@@ -8504,7 +8504,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: []
+    set: [epoch]
     cleared: []
     history: 1
     events: [question.answer, question.open, task.transition]
@@ -8516,7 +8516,7 @@ cells:
     question: [owner]
     blocked_by: ''
     lease: false
-    set: []
+    set: [epoch]
     cleared: [blocked_by]
     history: 1
     events: [question.answer, question.open, task.transition]
@@ -8588,7 +8588,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: []
+    set: [epoch]
     cleared: [blocked_by]
     history: 2
     events: [question.answer, question.open, question.repeat, task.transition]
@@ -8732,7 +8732,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: []
+    set: [epoch]
     cleared: [blocked_by]
     history: 1
     events: [question.answer, question.open, question.repeat, task.transition]
@@ -8972,7 +8972,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: [not_before]
+    set: [epoch, not_before]
     cleared: [blocked_by]
     history: 1
     events: [question.answer, task.transition]
@@ -8984,7 +8984,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: [not_before]
+    set: [epoch, not_before]
     cleared: []
     history: 1
     events: [question.answer, question.open, task.transition]
@@ -8996,7 +8996,7 @@ cells:
     question: [owner]
     blocked_by: ''
     lease: false
-    set: [not_before]
+    set: [epoch, not_before]
     cleared: [blocked_by]
     history: 1
     events: [question.answer, question.open, task.transition]
@@ -9452,7 +9452,7 @@ cells:
     question: [po]
     blocked_by: ''
     lease: false
-    set: []
+    set: [epoch]
     cleared: [blocked_by]
     history: 1
     events: [question.answer, question.open, task.transition]
@@ -9464,7 +9464,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: []
+    set: [epoch]
     cleared: []
     history: 1
     events: [question.answer, question.open, task.transition]
@@ -9476,7 +9476,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: []
+    set: [epoch]
     cleared: [blocked_by]
     history: 1
     events: [question.answer, task.transition]
@@ -12572,7 +12572,7 @@ cells:
     question: [po]
     blocked_by: ''
     lease: false
-    set: [po_fix, review_asks]
+    set: [epoch, po_fix, review_asks]
     cleared: [assignee_run, blocked_by]
     history: 1
     events: [task.returned, task.transition]
@@ -12584,7 +12584,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: [po_fix, review_asks]
+    set: [epoch, po_fix, review_asks]
     cleared: [assignee_run]
     history: 1
     events: [task.returned, task.transition]

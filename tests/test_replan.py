@@ -177,7 +177,7 @@ def test_retro_task_stuck_twice_one_owner_question_no_second_replan(tmp_path: Pa
 def test_a_task_with_no_failure_of_its_own_runs_once_before_the_chain_can_stop_it(tmp_path: Path):
     """The lifecycle table's F-15 (28.11, ai-battles T-0916 and T-0919): a task cut to carry out the owner's decision on a
     stuck chain inherited the chain's three failures and went to the owner before its first run — twice in three hours.
-    With `own_first` it runs; after one failure of its own the old rule («one replan per chain, then the owner») holds."""
+    New version: a predecessor whose goal went to the owner ends the chain; the task that continues it counts its own."""
     s = Store(tmp_path / "p")
     def task(title, **kw):
         return s.create_task(title=title, type_="defect", problem="p", scope="s", acceptance=["a"], goal="G1", created_by="po", state="ready", **kw)
@@ -188,19 +188,17 @@ def test_a_task_with_no_failure_of_its_own_runs_once_before_the_chain_can_stop_i
     s.transition(first["id"], "rejected", "po", "split by the owner's decision", force=True)
     half = task("the first half, as the owner decided")
     t = s.task(half["id"]); t["continues"] = [first["id"]]; s.save_task(t)
-    assert replan.needs_attention(s, s.task(half["id"]), 3) == "owner"                       # as it was: stopped before its first run
-    assert replan.needs_attention(s, s.task(half["id"]), 3, own_first=True) is None          # it runs
+    assert replan.needs_attention(s, s.task(half["id"]), 3) is None                          # it runs
     # 29.11, ai-battles T-0926: one partial result with real progress, and the task went to the owner on the chain's count
     # («4 failed attempts») without a second run. The task that continues a chain the owner was asked about carries out a
     # decision: it counts its own failures, up to the threshold, and only then goes to the owner
     s.add_result(half["id"], {"run_id": "r9", "status": "partial", "summary": "the cause is found, the fix is committed"})
-    assert replan.needs_attention(s, s.task(half["id"]), 3) == "owner"                       # as it was
-    assert replan.needs_attention(s, s.task(half["id"]), 3, own_first=True) is None          # a second run
+    assert replan.needs_attention(s, s.task(half["id"]), 3) is None                          # a second run
     s.add_result(half["id"], {"run_id": "r10", "status": "partial", "summary": "two of three confirming runs"})
-    assert replan.needs_attention(s, s.task(half["id"]), 3, own_first=True) is None          # and a third
+    assert replan.needs_attention(s, s.task(half["id"]), 3) is None                          # and a third
     s.add_result(half["id"], {"run_id": "r11", "status": "error", "summary": "its third failure"})
-    assert replan.needs_attention(s, s.task(half["id"]), 3, own_first=True) == "owner"       # three of its own: the owner, not another replan
-    assert replan.chain_failures(s, s.task(half["id"]), own_first=True) == 3 and replan.chain_failures(s, s.task(half["id"])) == 6
+    assert replan.needs_attention(s, s.task(half["id"]), 3) == "owner"                       # three of its own: the owner, not another replan
+    assert replan.chain_failures(s, s.task(half["id"])) == 3
     # a chain that never went through a replan still counts as one goal: the switch changes nothing there
     plain = task("a goal nobody replanned")
     for i in range(2):
@@ -209,5 +207,5 @@ def test_a_task_with_no_failure_of_its_own_runs_once_before_the_chain_can_stop_i
     again = task("the same goal under a new id")
     t = s.task(again["id"]); t["continues"] = [plain["id"]]; s.save_task(t)
     s.add_result(again["id"], {"run_id": "p9", "status": "error", "summary": "the third failure of the goal"})
-    assert replan.needs_attention(s, s.task(again["id"]), 3, own_first=True) == "replan"
+    assert replan.needs_attention(s, s.task(again["id"]), 3) == "replan"
     s.close()

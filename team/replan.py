@@ -47,32 +47,14 @@ def predecessors(t: dict[str, Any]) -> list[str]:
     return uniq
 
 
-CHAIN_ENDS = ("done", "owner")           # a predecessor whose replan finished: failures before it were answered by it
-CHAIN_ENDS_OWN = CHAIN_ENDS + ("exhausted",)   # … and, with `successor_runs`, one the owner was asked about: the task that
-                                               # continues it carries out a decision and counts its own failures only
+CHAIN_ENDS = ("done", "owner", "exhausted")   # a predecessor whose replan finished, or whose stuck goal went to the owner:
+                                              # failures before it were answered by it; the task that continues it carries
+                                              # out a decision and counts its own failures (the old `successor_runs`)
 
 
-STUCK_NOTES = ("stuck", "partial repeated")      # the dispatcher's notes when it blocks a task as stuck
-ANSWER_NOTE_RE = re.compile(r"^answered Q-\d+")
-
-
-def split_answered(t: dict[str, Any]) -> bool:
-    """True when the task was blocked as stuck and the PO then answered the question (01.12, ai-battles T-1146: the PO
-    answered Q-0407 by cutting the task into slices A and B). The answer is the decision on the chain, as a finished
-    replan is: the tasks that continue it count their own failures."""
-    hist = list(t.get("history") or [])
-    for i, h in enumerate(hist):
-        if h.get("to") == "blocked" and h.get("actor") == "dispatcher" and any(x in str(h.get("note") or "") for x in STUCK_NOTES):
-            if any(x.get("actor") == "po" and ANSWER_NOTE_RE.match(str(x.get("note") or "")) for x in hist[i + 1:]):
-                return True
-    return False
-
-
-def chain(store: Any, t: dict[str, Any], depth: int = 10, ends: tuple[str, ...] = CHAIN_ENDS,
-          split_ends: bool = False) -> list[dict[str, Any]]:
+def chain(store: Any, t: dict[str, Any], depth: int = 10, ends: tuple[str, ...] = CHAIN_ENDS) -> list[dict[str, Any]]:
     """The task and the tasks it continues, newest first, up to (not including) a task whose replan finished
-    (`done`/`owner`): failures before a finished replan were already answered by it. With `split_ends`
-    (`cycle.escalation.split_own_count`) a task whose stuck question the PO answered ends the chain the same way."""
+    (`done`/`owner`): failures before a finished replan were already answered by it."""
     out, seen, todo = [], {t.get("id")}, [t]
     while todo and len(out) < depth:
         cur = todo.pop(0)
@@ -84,7 +66,7 @@ def chain(store: Any, t: dict[str, Any], depth: int = 10, ends: tuple[str, ...] 
             prev = store.task(pid)
             if prev is None:
                 continue
-            if (prev.get("replan") or {}).get("state") in ends or (split_ends and split_answered(prev)):
+            if (prev.get("replan") or {}).get("state") in ends:
                 continue
             todo.append(prev)
     return out
@@ -121,24 +103,36 @@ def _refused_login(r: dict[str, Any]) -> bool:
     return str(r.get("status")) == "error" and authstop.is_auth_error(r.get("summary"))
 
 
-def failures(t: dict[str, Any], since_unsplit: bool = False) -> int:
-    """Failed attempts on one task: partial/blocked/error results plus «committed nothing» records. `since_unsplit`
-    (`cycle.guards.stuck_progress_aware`, 02.12): a task whose split was rolled back counts only what came after
-    `unsplit.at` — the rollback is the owner's decision on the goal, as a finished replan is."""
-    since = str((t.get("unsplit") or {}).get("at") or "")[:16] if since_unsplit else ""
-    dropped = [str(d.get("dropped_at") or "")[:16] for d in t.get("replan_dropped") or [] if isinstance(d, dict)]
-    if dropped:                       # 04.12 (hittheline T-0443): a replan the operator dropped is a decision on the goal —
-        since = max([since, *dropped])  # the count starts again from it, as after an unsplit
-    res = [r for r in (t.get("results") or []) if str(r.get("status")) in FAILED_STATUSES and not _refused_login(r)]
-    hist = [h for h in (t.get("history") or []) if "committed nothing" in str(h.get("note") or "")]
+def epoch_start(t: dict[str, Any]) -> str:
+    """When the current epoch of the task began (L-08), as «YYYY-MM-DDTHH:MM:SS» (UTC); "" = no decision on it yet."""
+    return str((t.get("epoch") or {}).get("at") or "")[:19]
+
+
+def failures(t: dict[str, Any], since: str = "") -> int:
+    """Failed attempts on one task: partial/blocked/error results plus «committed nothing» records, counted from `since`
+    (an ISO time; default: the task's own epoch). A result is timed by its `at` (written by `Store.add_result`), else by
+    the start of its run (the run id, to the minute). L-08: a decision of the PO, the owner or the operator opens a new
+    epoch — the failures before it were answered by it (the old `unsplit.at`, `replan_dropped`, `split_own_count`)."""
+    ep = t.get("epoch") or {}
+    results, history = list(t.get("results") or []), list(t.get("history") or [])
+    if "results" in ep:                                  # the own epoch by position: what came after the decision
+        results, history = results[int(ep["results"] or 0):], history[int(ep.get("history") or 0):]
+        since = since if since > epoch_start(t) else ""
+    else:
+        since = max(since, epoch_start(t))
+    res = [r for r in results if str(r.get("status")) in FAILED_STATUSES and not _refused_login(r)]
+    hist = [h for h in history if "committed nothing" in str(h.get("note") or "")]
     if since:
-        res = [r for r in res if (_run_started(r.get("run_id")) or since) >= since]
-        hist = [h for h in hist if str(h.get("ts") or h.get("at") or since)[:16] >= since]
+        res = [r for r in res if (str(r.get("at") or "")[:19] or _run_started(r.get("run_id")) or since) >= since]
+        hist = [h for h in hist if str(h.get("ts") or h.get("at") or since)[:19] >= since]
     return len(res) + len(hist)
 
 
-def chain_failures(store: Any, t: dict[str, Any], own_first: bool = False, split_ends: bool = False, since_unsplit: bool = False) -> int:
-    return sum(failures(x, since_unsplit) for x in chain(store, t, ends=CHAIN_ENDS_OWN if own_first else CHAIN_ENDS, split_ends=split_ends))
+def chain_failures(store: Any, t: dict[str, Any]) -> int:
+    """Failures over the chain of the goal, counted from the latest decision on any task of the chain."""
+    ch = chain(store, t)
+    since = max([epoch_start(x) for x in ch] or [""])
+    return sum(failures(x, since) for x in ch)
 
 
 def tried(store: Any, t: dict[str, Any], limit: int = 8) -> list[str]:
@@ -158,20 +152,19 @@ def is_probe(t: dict[str, Any]) -> bool:
     return bool(t.get("probe_of"))
 
 
-def needs_attention(store: Any, t: dict[str, Any], threshold: int, own_first: bool = False, split_ends: bool = False,
-                    since_unsplit: bool = False) -> str | None:
+def needs_attention(store: Any, t: dict[str, Any], threshold: int) -> str | None:
     """None, or what to do with a developer task about to run: 'replan' (first time stuck) or 'owner' (stuck again
-    after a replan on this chain). `own_first` (`cycle.escalation.successor_runs`): a task with no failed attempt of its
-    own is never stopped for the failures of the tasks it continues — it runs at least once."""
+    after a replan on this chain). A task with no failed attempt of its own in its epoch is never stopped for the failures
+    of the tasks it continues — it runs at least once."""
     if (t.get("role") or "developer") != "developer" or is_probe(t):
         return None
-    if own_first and failures(t, since_unsplit) == 0:
+    if failures(t) == 0:
         # the lifecycle table's F-15 (28.11, ai-battles T-0916 and T-0919): a task cut to carry out the owner's or the
         # operator's decision on a stuck chain inherited the chain's failures and went to the owner before its first run
         return None
     if (t.get("replan") or {}).get("state"):
         return None                     # already in a replan (or the owner answered): the state machine owns it
-    if chain_failures(store, t, own_first, split_ends, since_unsplit) < threshold:
+    if chain_failures(store, t) < threshold:
         return None
     if replanned_before(store, t) or (is_framework_fix(t) and same_title_replanned(store, t)):
         return "owner"
@@ -243,7 +236,8 @@ def rollback_asked(store: Any, task_id: str, by: str, why: str = "") -> dict[str
     runs refused at the login): drop a replan. `asked` — the PO has not answered; `probing` — its probe tasks are
     rejected too, but only while none of them has run (no result): a probe with a result is evidence, kept. Later states
     (done, exhausted, owner) have the PO's or the owner's work in them and are not undone. The old record is kept under
-    `replan_dropped`. None = no replan to drop; ValueError = the task is unknown or its replan cannot be dropped."""
+    `replan_dropped` for the record; dropping it is a decision and opens a new epoch (L-08). None = no replan to drop;
+    ValueError = the task is unknown or its replan cannot be dropped."""
     from datetime import datetime, timezone
     with store.lock:
         t = store.task(task_id)
@@ -263,6 +257,8 @@ def rollback_asked(store: Any, task_id: str, by: str, why: str = "") -> dict[str
         at = datetime.now(timezone.utc).isoformat(timespec="seconds")
         t.pop("replan", None)
         t.setdefault("replan_dropped", []).append({**rp, "dropped_at": at, "by": by, "why": why or "replan dropped"})
+        from .store import open_epoch
+        open_epoch(t, by, f"replan dropped: {why or ''}")
         t.setdefault("history", []).append({"ts": at, "actor": by, "from": t.get("state"), "to": t.get("state"),
                                             "note": f"replan dropped (was asked on {rp.get('failures')} failures)" + (f" ({why})" if why else "")})
         store.save_task(t)

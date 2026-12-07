@@ -45,14 +45,10 @@ ESCALATION_DEFAULTS: dict[str, bool] = {"needs_context": True, "review_return": 
                                         # after it was answered opens a new question that blocks the task (to the owner from
                                         # the second repeat) instead of leaving it to run again every cycle
                                         "reask_blocks": True,
-                                        # the lifecycle table's F-15 (28.11): `successor_runs` true = a task with no failed
-                                        # attempt of its own is not stopped as stuck for the failures of the tasks it continues
-                                        "successor_runs": True,
-                                        # 01.12 (ai-battles T-1146 → T-1175, T-1176): `split_own_count` true = when the PO answered a
-                                        # stuck task's question by cutting it into slices, the slices count their own failures
-                                        # only (the split was the decision on the chain); `continue_branch` true = a new task
-                                        # that `continues` others starts from the latest base with their unmerged branches merged in
-                                        "split_own_count": True, "continue_branch": True,
+                                        # (`successor_runs` and `split_own_count` are gone: L-08, the epoch of a decision)
+                                        # 01.12 (ai-battles T-1176): `continue_branch` true = a new task that `continues` others
+                                        # starts from the latest base with their unmerged branches merged in
+                                        "continue_branch": True,
                                         # 02.12 (ai-battles T-1294): `partial_keeps_tools` true = the developer's card says that the
                                         # scripts a task needs (scanners, replays, tables) live in the repository and are committed
                                         # before `partial` — a file in /tmp is lost to the next run, which then adds no commit and
