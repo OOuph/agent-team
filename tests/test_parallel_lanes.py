@@ -587,7 +587,7 @@ def test_a_product_mid_task_on_the_old_layout_continues_after_the_update(tmp_pat
     assert seen == {"cwd": p.worktree_dir(tid), "branch": f"task/{tid}", "server": "// half of the room logic\n", "leftover": False, "clone_branch": "main"}
     assert any("parked on main" in m for m in caplog.messages)
     pr = r.prompts["developer"][0]
-    assert "# CONTINUATION — DO NOT START OVER" in pr and wip[:10] in pr and "src/server.ts" in pr and "continuation 1 of 3" in pr
+    assert "# CONTINUATION — DO NOT START OVER" in pr and wip[:10] in pr and "src/server.ts" in pr and "run 2 of 5 the task may take" in pr
     for x in (tid, other):
         assert _state(p, x)["state"] == "released", x
     assert {"src/server.ts", "src/client.ts", "DESIGN.md"} <= _main_files(p) and "leftover.txt" not in _main_files(p)

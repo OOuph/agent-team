@@ -138,7 +138,6 @@ other_findings:
 defaults_known:
   - {breaks: L3, event: "review_*", switch: "cycle.escalation.review_exit", what: "ревью сдалось: вопрос PO не привязан к задаче (аудит 27.11, З1)"}
   - {breaks: L7, event: "review_*", switch: "cycle.escalation.review_exit", what: "то же"}
-  - {breaks: L13, event: "execute_partial_no_progress", switch: "cycle.guards.partial_limit", what: "частичный итог по кругу без продвижения живёт без предела (ai-battles 29.11, T-0962)"}
   - {breaks: L3, event: "*", from: "in_progress", switch: "cycle.guards.crash_release", what: "задача за пропавшим запуском остаётся in_progress (аудит 27.11, З3)"}
   - {breaks: L3, event: "*", from: "claimed", switch: "cycle.guards.crash_release", what: "то же для claimed"}
 

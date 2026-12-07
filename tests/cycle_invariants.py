@@ -217,7 +217,7 @@ def violations(cyc: Any, product: C.Product, result: dict[str, Any] | None = Non
             d = e["detail"] or {}
             if e["kind"] == "task.transition" and d.get("from") == "in_progress" and d.get("to") == "ready":
                 back[e["subject"]] = back.get(e["subject"], 0) + 1
-            elif e["kind"] == "task.run_crashed":
+            elif e["kind"] in ("task.run_crashed", "task.run_aborted"):     # L-03: an infrastructure abort is an attempt too
                 runs[e["subject"]] = runs.get(e["subject"], 0) + 1          # the code raised: that was an attempt, not a walk
             elif e["kind"] == "run":
                 for tid in tasks:

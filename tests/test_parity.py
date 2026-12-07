@@ -24,17 +24,17 @@ def _p(st: C.Settings, slug: str, body: dict) -> C.Product:
 
 def test_every_protection_on_for_the_reference_and_off_here_is_named_but_not_the_game_ones(tmp_path: Path):
     st = _st(tmp_path)
-    ref = _p(st, "ai-battles", {"cycle": {"guards": {"crash_release": True, "stuck_progress_aware": True},
+    ref = _p(st, "ai-battles", {"cycle": {"guards": {"crash_release": True, "stop_drains": True},
                                           "visible": {"redesign_gate": True}},
                                 "roles": {"developer": {"inactivity_s": 900}}})
     p = _p(st, "site", {"cycle": {"guards": {"crash_release": True}}, "parity": {"ignore": []}})
     lines = parity.diff(p, ref, check_remote=False)
-    assert any(x.startswith("guards.stuck_progress_aware") for x in lines)
+    assert any(x.startswith("guards.stop_drains") for x in lines)
     assert not any("crash_release" in x for x in lines)                  # on for both
     assert not any("redesign_gate" in x for x in lines)                  # a game switch
     assert any(x.startswith("roles.developer.inactivity_s") for x in lines)
-    q = _p(st, "site2", {"parity": {"ignore": ["guards_cfg.stuck_progress_aware"]}, "roles": {"developer": {"inactivity_s": 900}}})
-    assert not any("stuck_progress_aware" in x for x in parity.diff(q, ref, check_remote=False))
+    q = _p(st, "site2", {"parity": {"ignore": ["guards_cfg.stop_drains"]}, "roles": {"developer": {"inactivity_s": 900}}})
+    assert not any("stop_drains" in x for x in parity.diff(q, ref, check_remote=False))
 
 
 def test_a_closed_repository_without_repo_private_is_said(tmp_path: Path, monkeypatch):

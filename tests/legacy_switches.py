@@ -21,7 +21,7 @@ LEGACY: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {
     "escalation": (C.ESCALATION_DEFAULTS, dict.fromkeys((
         "needs_context", "review_return", "references", "budget_split", "review_exit", "owner_ping", "operator_hold", "task_checks",
         "review_needs_merge", "reask_blocks", "continue_branch", "partial_keeps_tools",
-        "no_split_when_moving", "failed_asks"), False)),
+        "failed_asks"), False)),
     "duplicates": (C.DUPLICATES_DEFAULTS, dict.fromkeys(("closed_list", "closed_check"), False)),
     "visible": (C.VISIBLE_DEFAULTS, dict.fromkeys(("review_before_merge", "redesign_gate"), False)),
     "queue": (C.QUEUE_DEFAULTS, {"remind_parked": False}),
@@ -34,8 +34,8 @@ LEGACY: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {
     "test_budget": (C.TEST_BUDGET_DEFAULTS, {"related_only": False}),
     "guards": (C.GUARDS_DEFAULTS, {**dict.fromkeys((
         "loop", "cost", "idle_reasons", "reap_orphans", "end_run_tree", "stop_drains", "no_name_kill", "tester_load_only", "budget_halt",
-        "stuck_progress_aware", "crash_release", "checker_regress", "texts_are_writers", "drop_checkouts", "plan_stop_drains",
-        "auth_stop", "pending_edits", "stall_signal", "inconclusive_signal"), False), "partial_limit": 0}),
+        "crash_release", "checker_regress", "texts_are_writers", "drop_checkouts", "plan_stop_drains",
+        "auth_stop", "pending_edits", "stall_signal", "inconclusive_signal"), False)}),
     "flow": (flow.DEFAULTS, dict.fromkeys((
         "refill", "refill_keep_on_failure", "refill_while_running", "early_execute", "retake", "chain", "fair_seats", "review_in_cycle",
         "no_late_pass", "fast_store", "skip_waiting", "refill_until_idle"), False)),

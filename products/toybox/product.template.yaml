@@ -128,7 +128,6 @@ cycle:
     reap_orphans: true
     idle_reasons: true
     budget_halt: true
-    partial_limit: 3
     tester_load_only: true     # PR #599: задача tester не типа load не идёт в нагрузочный прогон, а блокируется с вопросом PO
   visible:
     review_before_merge: true

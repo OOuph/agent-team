@@ -464,12 +464,12 @@ def test_14_a_task_merged_in_the_cycle_is_reviewed_in_the_same_cycle(tmp_path: P
 @BOTH
 def test_15_a_task_that_answers_partial_every_time_with_new_words(tmp_path: Path, name: str):
     """28.11, pokerbr К4 (seven designer runs of one task in two hours) and К1 (three partial runs of T-0038): every
-    partial said something new, so «the same partial twice» never fired. With `cycle.guards.partial_limit: 3` the third
-    partial in a row blocks the task with a question to the PO bound to it."""
+    partial said something new, so «the same partial twice» never fired. New version (L-03): every run adds a commit, so
+    the task moves; what stops it is the limit of runs in the epoch (5): a question to the PO bound to it."""
     st, p = _make(tmp_path, name)
     tid = _task(p, "designer", "needs a browser the seat does not have")
     runs = 0
-    for i in range(5):
+    for i in range(7):
         r = LaneRunner()
 
         def des(cwd: Path, n: int, i=i):
@@ -483,13 +483,14 @@ def test_15_a_task_that_answers_partial_every_time_with_new_words(tmp_path: Path
         assert violations(cyc, p, res) == []
         runs += r.calls.count("designer")
     t = _state(p, tid)
-    limited = _events(p, "task.partial_limit")
-    assert runs == 3 and t["state"] == "blocked" and "3 partial results in a row" in t["history"][-2]["note"] + t["history"][-1]["note"]
-    assert len(limited) == 1 and limited[0]["subject"] == tid and limited[0]["detail"]["streak"] == 3
+    limited = _events(p, "task.run_limit")
+    assert runs == 5 and t["state"] == "blocked" and "5 runs in this epoch" in t["history"][-2]["note"] + t["history"][-1]["note"]
+    assert len(limited) == 1 and limited[0]["subject"] == tid and limited[0]["detail"]["runs"] == 5
+    assert _events(p, "task.partial_limit") == []
     s = Store(p.dir)
     q = [x for x in s.questions(["open"]) if tid in (x.get("blocks") or [])]
     s.close()
-    assert len(q) == 1 and q[0]["to"] == "po" and "3 times in a row" in q[0]["question"]
+    assert len(q) == 1 and q[0]["to"] == "po" and "used 5 runs" in q[0]["question"]
 
 
 @BOTH
@@ -618,11 +619,12 @@ def test_20_a_partial_twice_with_the_same_criterion_unmet(tmp_path: Path, name: 
     """29.11, ai-battles T-0962: a designer's task, five runs of 20 seconds in eight hours, each «partial» with the same
     criterion unmet («an observation is filed for the developer»: the role had no way to see it was) and a summary that
     differed by a commit hash — so «the same partial twice» never fired, and a task of the tower waited behind it.
-    With `cycle.guards.partial_limit` on, the second such result blocks the task with a question that names the criterion."""
+    New version (L-03): the words are not compared; the first run met a criterion (progress), the next three moved
+    nothing (no commit, no more criteria met) — three runs without progress block it with a question to the PO."""
     st, p = _make(tmp_path, name)
     tid = _task(p, "designer", "restate the panel for the 189-px card")
     runs = 0
-    for i in range(4):
+    for i in range(5):
         r = LaneRunner()
 
         def des(cwd: Path, n: int, i=i):
@@ -637,13 +639,13 @@ def test_20_a_partial_twice_with_the_same_criterion_unmet(tmp_path: Path, name: 
         assert violations(cyc, p, res) == []
         runs += r.calls.count("designer")
     t = _state(p, tid)
-    assert runs == 2 and t["state"] == "blocked" and t["results"][-1]["no_new_commit"] is True
-    ev = _events(p, "task.partial_same_unmet")
-    assert len(ev) == 1 and ev[0]["subject"] == tid and "observation filed" in ev[0]["detail"]["unmet"][0]
+    assert runs == 4 and t["state"] == "blocked" and t["results"][-1]["no_new_commit"] is True
+    ev = _events(p, "task.stuck")
+    assert len(ev) == 1 and ev[0]["subject"] == tid and _events(p, "task.partial_same_unmet") == []
     s = Store(p.dir)
     q = [x for x in s.questions(["open"]) if tid in (x.get("blocks") or [])]
     s.close()
-    assert len(q) == 1 and q[0]["to"] == "po" and "the same acceptance criteria unmet" in q[0]["question"] and "observation filed" in q[0]["question"]
+    assert len(q) == 1 and q[0]["to"] == "po" and "made no progress in 3 runs" in q[0]["question"]
 
 
 def test_the_cards_say_that_proposals_are_filed_as_observations():
@@ -765,3 +767,86 @@ def test_l08_a_task_waiting_for_the_owner_for_a_day_asks_the_po_about_each_depen
         sorted(e["subject"] for e in _events(p, "task.dependency_waits_owner")) == sorted([a, b])
     for t in (a, b, c):
         assert _state(p, t)["state"] == "ready"                          # the question does not block the dependent
+
+
+def _runs_over_cycles(st, p, work, cycles: int, phases=("execute",)) -> int:
+    runs = 0
+    for i in range(cycles):
+        r = LaneRunner()
+        r.work["developer"] = work
+        cyc = Cycle(st, p, r, f"c{i}")
+        res = run_cycle(cyc, list(phases))
+        cyc.store.close()
+        assert violations(cyc, p, res) == []
+        runs += r.calls.count("developer")
+    return runs
+
+
+@BOTH
+def test_l03a_three_partials_each_with_a_new_commit_are_not_stuck(tmp_path: Path, name: str):
+    """L-03: a run that adds a commit moves the task. Three such partial runs are no failures — no replan, no block for
+    «partial three times in a row» (the old `partial_limit`)."""
+    st, p = _make(tmp_path, name)
+    tid = _task(p, "developer", "a long task that moves every run")
+
+    def dev(cwd: Path, n: int):
+        _commit(cwd, f"src/part-{n}-{len(list(cwd.glob('src/*')))}.ts", "part\n")
+        return {"status": "partial", "summary": "one more part is committed", "changes": ["src/"], "how_to_verify": [],
+                "self_check": [{"criterion": "works", "met": False, "evidence": ""}]}
+    runs = _runs_over_cycles(st, p, dev, 3)
+    t = _state(p, tid)
+    assert runs == 3 and t["state"] in ("ready", "in_progress")
+    assert _events(p, "task.partial_limit") == [] and _events(p, "task.replan_asked") == []
+    assert all(r.get("head_before") and r.get("head_after") and r["head_before"] != r["head_after"] for r in t["results"])
+
+
+@BOTH
+def test_l03b_three_stops_by_the_time_limit_with_only_a_wip_commit_go_to_a_replan(tmp_path: Path, name: str):
+    """L-03: a run stopped by its time limit that left only the dispatcher's `wip:` commit did not move the task. Three of
+    them are three failures: the PO replans; `cycle.max_continuations` is gone (each continuation is an ordinary run)."""
+    st, p = _make(tmp_path, name)
+    tid = _task(p, "developer", "never gets anywhere before the limit")
+
+    def dev(cwd: Path, n: int):
+        (cwd / f"scratch-{n}-{len(list(cwd.glob('scratch-*')))}.txt").write_text("half a thought\n", encoding="utf-8")
+        return _killed()
+    runs = _runs_over_cycles(st, p, dev, 5)
+    t = _state(p, tid)
+    assert runs == 3
+    assert [e["subject"] for e in _events(p, "task.replan_asked")] == [tid]
+    assert _events(p, "task.continuations_exhausted") == []
+    assert all(r.get("wip") and r.get("stopped") == "timeout" for r in t["results"])
+
+
+@BOTH
+def test_l03c_three_git_fetch_aborts_in_a_row_ask_the_po_and_are_no_failure(tmp_path: Path, name: str, monkeypatch):
+    """L-03 (hittheline 04.12, T-0443: «git fetch: Connection reset» three times — the task went to a replan as if its work
+    had failed). An abort of the infrastructure is recorded and is not a failure; three of one kind in a row → the PO."""
+    from team import gitops
+    st, p = _make(tmp_path, name)
+    tid = _task(p, "developer", "its checkout cannot be fetched")
+
+    def broken(self, t):
+        raise gitops.GitError("git fetch origin: fatal: unable to access 'https://github.com/x/y.git/': Connection reset by peer")
+    monkeypatch.setattr(Cycle, "task_checkout", broken)
+    for i in range(4):
+        s = Store(p.dir)                                               # the retry pause (ABORT_RETRY_MIN) is over
+        cur = s.task(tid)
+        cur.pop("not_before", None)
+        hour_ago = (datetime.utcnow() - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%S+00:00")
+        for h in cur.get("history") or []:                             # the earlier cycles were an hour ago, not this second
+            h["ts"] = min(str(h.get("ts")), hour_ago)
+        s.save_task(cur)
+        s.close()
+        r = LaneRunner()
+        cyc = Cycle(st, p, r, f"c{i}")
+        res = run_cycle(cyc, ["execute"])
+        cyc.store.close()
+        assert violations(cyc, p, res) == []
+    t = _state(p, tid)
+    assert [r.get("abort") for r in t["results"]] == ["git_fetch"] * 3
+    assert _events(p, "task.replan_asked") == [] and [e["subject"] for e in _events(p, "task.aborts_in_a_row")] == [tid]
+    s = Store(p.dir)
+    q = [x for x in s.questions(["open"]) if tid in (x.get("blocks") or [])]
+    s.close()
+    assert t["state"] == "blocked" and len(q) == 1 and q[0]["to"] == "po" and "aborted by the infrastructure (git_fetch)" in q[0]["question"]

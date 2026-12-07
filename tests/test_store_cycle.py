@@ -314,93 +314,20 @@ def test_duplicate_slot_distinguishes_channels():
     assert C._channels_in("Mastodon trial post 1") == frozenset({"mastodon"}) and C._channels_in("Threads post") == frozenset({"threads"})
 
 
-def test_stub_and_repeated_partial_guards():
+def test_stub_guard():
     from team import cycle as C
     assert C.is_stub_result("Дубликат вызова; см. предыдущий отчёт")
     assert C.is_stub_result("short")
     assert not C.is_stub_result("Metrics for 02.11: 55 human sources, 11 engaged, 0 returns; /go/ 141 requests of which 123 human; " * 2)
-    t = {"results": [{"status": "partial", "summary": "Added the stop-list entry; the report T-0029 does not exist, continuing.",
-                      "friction": [{"kind": "missing_data", "what": "report T-0029 missing"}]}]}
-    same = {"status": "partial", "summary": "Added the stop-list entry; the report T-0029 does not exist, continuing.", "friction": []}
-    assert C.repeated_partial(t, same)
-    same_friction = {"status": "partial", "summary": "another wording", "friction": [{"kind": "missing_data", "what": "report T-0029 missing"}]}
-    assert C.repeated_partial(t, same_friction)
-    progress = {"status": "partial", "summary": "Stop-list done; llms.txt link needs build.py, asking PO.", "friction": [{"what": "scope"}]}
-    assert not C.repeated_partial(t, progress)
-    assert not C.repeated_partial({"results": []}, same)
 
 
-def test_same_friction_kind_twice_blocks():
-    from team import cycle as C
-    prev = {"status": "partial", "summary": "a", "friction": [{"kind": "missing_data", "what": "x"}]}
-    t = {"results": [prev]}
-    assert C.repeated_partial(t, {"status": "partial", "summary": "b", "friction": [{"kind": "missing_data", "what": "y"}]})
-    assert not C.repeated_partial(t, {"status": "partial", "summary": "b", "friction": [{"kind": "environment", "what": "y"}]})
-    assert C.repeated_partial({"results": [{"status": "blocked", "summary": "a", "friction": [{"kind": "environment", "what": "q"}]}]},
-                              {"status": "partial", "summary": "b", "friction": [{"kind": "environment", "what": "z"}]})
 
 
-def test_repeated_partial_ignores_added_environment_kind():
-    from team import cycle as C
-    fr = lambda *ks: [{"kind": k, "what": f"w-{k}-{len(ks)}"} for k in ks]
-    t = {"results": [{"status": "partial", "summary": "a", "friction": fr("missing_data", "unclear_instruction")}]}
-    assert C.repeated_partial(t, {"status": "partial", "summary": "b", "friction": fr("missing_data", "unclear_instruction", "environment")})
-    assert C.repeated_partial(t, {"status": "partial", "summary": "b", "friction": fr("missing_data")})  # overlap is enough
-    assert not C.repeated_partial(t, {"status": "partial", "summary": "b", "friction": fr("environment")})
 
 
-class PartialRunner(FakeRunner):
-    """Developer commits something every run and returns partial with the same friction category but different wording."""
-
-    def run(self, role, prompt, schema, *, cwd, **kw):
-        if role != "developer":
-            return super().run(role, prompt, schema, cwd=cwd, **kw)
-        self.calls.append(role)
-        n = self.calls.count("developer")
-        (Path(cwd) / f"part{n}.txt").write_text(str(n))
-        gitops.git(Path(cwd), "add", "-A"); gitops.git(Path(cwd), "commit", "-q", "-m", f"T-0001: part {n}")
-        out = {"status": "partial", "summary": f"attempt {n}: could not reach the data", "changes": [], "how_to_verify": [], "self_check": [],
-               "friction": [{"kind": "missing_data", "what": f"source unreachable ({n})"}]}
-        return RunResult(True, out, {"total_cost_usd": 0.1}, 0.1, 3, None, session_id="s", duration_s=1.0)
 
 
-def test_two_partials_same_friction_block_and_ask_po(tmp_path: Path):
-    st = _settings(tmp_path)
-    p = _product(st)
-    s = Store(p.dir)
-    t = s.create_task(title="t", type_="defect", problem="p", scope="s", acceptance=["a"], goal="G1", created_by="po", state="ready", role="developer")
-    r = PartialRunner()
-    for i in (1, 2):
-        Cycle(st, p, r, f"c{i}").phase_execute()
-        if i == 1:
-            assert s.task(t["id"])["state"] == "in_progress"       # first partial continues
-    assert s.task(t["id"])["state"] == "blocked"
-    assert [q for q in s.questions(["open"]) if q.get("task") == t["id"] and q["to"] == "po"]
-    Cycle(st, p, r, "c3").phase_execute()
-    assert r.calls.count("developer") == 2                          # no third developer run
-    assert s.task(t["id"])["state"] == "blocked"
 
-
-class NoCommitPartialRunner(FakeRunner):
-    def run(self, role, prompt, schema, *, cwd, **kw):
-        if role != "developer":
-            return super().run(role, prompt, schema, cwd=cwd, **kw)
-        self.calls.append(role)
-        out = {"status": "partial", "summary": f"attempt {self.calls.count('developer')}: nothing to commit yet", "changes": [], "how_to_verify": [],
-               "self_check": [], "friction": [{"kind": "unclear_instruction", "what": "x"}, {"kind": "missing_data", "what": "y"}]}
-        return RunResult(True, out, {"total_cost_usd": 0.1}, 0.1, 3, None, session_id="s", duration_s=1.0)
-
-
-def test_partial_without_commits_still_blocks_on_second_attempt(tmp_path: Path):
-    st = _settings(tmp_path)
-    p = _product(st)
-    s = Store(p.dir)
-    t = s.create_task(title="t", type_="defect", problem="p", scope="s", acceptance=["a"], goal="G1", created_by="po", state="ready", role="developer")
-    r = NoCommitPartialRunner()
-    for i in (1, 2, 3):
-        Cycle(st, p, r, f"c{i}").phase_execute()
-    assert s.task(t["id"])["state"] == "blocked"
-    assert r.calls.count("developer") == 2
 
 
 def test_depends_on_gates_start(tmp_path: Path):

@@ -54,10 +54,6 @@ ESCALATION_DEFAULTS: dict[str, bool] = {"needs_context": True, "review_return": 
                                         # before `partial` — a file in /tmp is lost to the next run, which then adds no commit and
                                         # is called stuck
                                         "partial_keeps_tools": True,
-                                        # 03.12 (owner, after ai-battles T-1294): `no_split_when_moving` true = the question of a
-                                        # stuck task whose branch has commits of its own offers «re-scope it or close it» only — the
-                                        # PO does not cut a task that is moving into slices; a branch with none: as before
-                                        "no_split_when_moving": True,
                                         # the lifecycle table's F-05 (03.12, hittheline T-0443/T-0444 after three runs refused at
                                         # the login): `failed_asks` true = a task the dispatcher blocks after its runs failed (three
                                         # executions, three reviews that did not run) gets a question to the PO that blocks it —
@@ -184,15 +180,9 @@ GUARDS_DEFAULTS: dict[str, Any] = {
     "tester_load_only": True,    # true = a task for the `tester` that is not of type `load` is not sent into a load run: it is
                                   # blocked with a question to the PO (28.11, found on the toy product: a «look at the page» task
                                   # for the tester went through the load path and was closed as done)
-    "partial_limit": 3,           # N > 0 = after N partial results in a row (whatever their summaries say) the task is blocked
-                                  # with a question to the PO (28.11, pokerbr К4: seven runs of one task, each «partial»)
     "budget_halt": True,         # true = once the day's budget is used up and nothing in flight can free any, the seats take
                                   # no further task in this cycle (27.11, found by a scenario: with retake and three passes
                                   # every ready task went ready → in_progress → ready three times per cycle)
-    "stuck_progress_aware": True,  # true = «the same partial twice = stuck» skips a run that moved the task's branch (a new commit,
-                                  # saved work) and does not compare with results from before an owner's rollback of the split
-                                  # (01.12, ai-battles T-1146: a run that merged main and committed was blocked as stuck because
-                                  # its friction kind matched a result from before the rollback; the PO was asked to split again)
     "crash_release": True,       # true = a task whose lane raised an exception goes back to `ready` (after CRASHES_MAX times: to
                                   # the PO with a question) instead of staying `in_progress` with a run id nobody holds (27.11)
     "checker_regress": True,     # 05.12 (Hit the Line T-0497): a branch that changes the script `writer.check_cmd` names runs it
@@ -224,7 +214,7 @@ GUARDS_DEFAULTS: dict[str, Any] = {
                                   # ai-battles) has on and this one off, and a private repository without repo.private (team/parity.py)
 }
 _GUARDS_RANGE = {"loop_repeats": (3, 50, int), "cost_factor": (2.0, 100.0, float), "cost_min_runs": (3, 10000, int),
-                 "cost_days": (1, 90, int), "cost_floor_usd": (0.0, 100.0, float), "partial_limit": (0, 20, int),
+                 "cost_days": (1, 90, int), "cost_floor_usd": (0.0, 100.0, float),
                  "auth_probe_min": (1, 240, int), "stall_min": (5, 1440, int)}
 DEFAULTS: dict[str, Any] = {
     "paths": {"products_dir": "products", "data_dir": "data", "repos_dir": "data/repos"},
@@ -241,7 +231,6 @@ DEFAULTS: dict[str, Any] = {
     "cycle": {"review_after_min": 6, "measure_after_h": 24, "max_review_fails": 2, "persona_every_h": 12,
               "digest_hour_utc": 7, "digest_hours_utc": [7, 19], "measure_every_h": 6, "seo_every_h": 12, "geo_every_h": 168, "voice_every_h": 84, "dev_idle_po_every_h": 12,
               "max_ready": 3, "max_execute_per_cycle": 1,
-              "max_continuations": 3,       # runs stopped by the time limit that may be continued per task before the PO splits it
               # parallel lanes inside one product's cycle (owner 21.11, team/lanes.py): reviews beside execution, one
               # execute lane per seat, one git worktree per task; product.yaml `cycle: {parallel: {...}}` overrides
               "parallel": dict(PARALLEL_DEFAULTS),
@@ -710,7 +699,7 @@ class Product:
             for k, v in src.items():
                 if k not in out:
                     continue
-                if k in ("loop", "cost", "crash_release", "idle_reasons", "budget_halt", "no_name_kill", "reap_orphans", "tester_load_only", "end_run_tree", "stop_drains", "stuck_progress_aware", "auth_stop", "stall_signal", "inconclusive_signal", "parity_signal", "pending_edits", "plan_stop_drains", "drop_checkouts", "texts_are_writers", "checker_regress"):
+                if k in ("loop", "cost", "crash_release", "idle_reasons", "budget_halt", "no_name_kill", "reap_orphans", "tester_load_only", "end_run_tree", "stop_drains", "auth_stop", "stall_signal", "inconclusive_signal", "parity_signal", "pending_edits", "plan_stop_drains", "drop_checkouts", "texts_are_writers", "checker_regress"):
                     if isinstance(v, bool):
                         out[k] = v
                     else:
@@ -1027,23 +1016,6 @@ class Product:
     def run_limits(self, role: str) -> dict[str, Any]:
         """`{timeout_s, inactivity_s, source}` for one run of `role` on this product (see `run_limits` above)."""
         return run_limits(self.st, self, role)
-
-    @property
-    def max_continuations(self) -> int:
-        """How many times a task whose run was stopped by the time limit is continued before it goes to the PO to be
-        split: `cycle.max_continuations` of product.yaml, else of team.yaml. 0 = never continue."""
-        own = self.raw.get("cycle")
-        v = own.get("max_continuations") if isinstance(own, dict) else None
-        if v is None:
-            v = self.st.cycle.get("max_continuations")
-        default = int(DEFAULTS["cycle"]["max_continuations"])
-        if v is None:
-            return default
-        try:
-            return max(0, int(v))
-        except (TypeError, ValueError):
-            log.warning("%s: cycle.max_continuations=%r is not a number — %d in use", self.slug, v, default)
-            return default
 
     @property
     def daily_cap(self) -> float:

@@ -145,13 +145,6 @@ def test_limits_resolve_global_then_team_role_then_repo_kind_then_product(tmp_pa
     assert game.run_limits("developer")["inactivity_s"] == 200
 
 
-def test_max_continuations_setting(tmp_path: Path):
-    st = _settings(tmp_path)
-    assert _product(st, "a").max_continuations == 3
-    st.raw["cycle"]["max_continuations"] = 2
-    assert _product(st, "b").max_continuations == 2
-    assert _product(st, "c", "cycle:\n  max_continuations: 5\n  every_min: 10\n").max_continuations == 5
-    assert _product(st, "d", "cycle:\n  max_continuations: 0\n").max_continuations == 0
 
 
 def test_run_gets_its_limit_and_the_prompt_names_the_budget(tmp_path: Path):
@@ -206,7 +199,7 @@ def test_timeout_saves_a_wip_commit_and_the_next_run_continues_and_releases(tmp_
     # the PO sees one line about the stopped run; `team task show` prints the profile
     po = prompts.po_prompt(p, s, cycle_id="c2", observations=[], questions=[], metrics_md="", spent_today=0.0, cap=20.0, max_ready=3, idle=False)
     assert "# RUN TIME" in po and f"- developer {tid}: 2700 s (tools 2700 s), e2e 100 % in 5 calls, killed by the time limit (2700 s)" in po
-    assert "same command 5×" in po and "up to 3 times per task" in po
+    assert "same command 5×" in po and "5 runs per decision on it" in po
     s.close()
     monkeypatch.setattr(cli.C, "load", lambda *a, **k: st)
     assert cli.main(["task", p.slug, "show", "--id", tid]) == 0
@@ -219,7 +212,7 @@ def test_timeout_saves_a_wip_commit_and_the_next_run_continues_and_releases(tmp_
     assert "# CONTINUATION — DO NOT START OVER" in prompt and "was stopped by the time limit after 2700 s" in prompt
     assert wip[:10] in prompt and "src/server.ts" in prompt and "src/draft1.ts" in prompt and "Do not rewrite what is already written" in prompt
     assert "Where the stopped run spent its time" in prompt and "e2e 2700 s (100 %) in 5 calls" in prompt and "flag: same command 5×" in prompt
-    assert "continuation 1 of 3" in prompt and prompt.count("by category:") == 1          # the profile is shown once
+    assert "run 2 of 5 the task may take" in prompt and prompt.count("by category:") == 1          # the profile is shown once
     # a normal run releases the task with ALL changes: the wip commit's files and its own
     s = Store(p.dir)
     t = s.task(tid)
@@ -255,38 +248,6 @@ def test_uncommitted_work_survives_into_the_continuation(tmp_path: Path):
     assert "stopped by the inactivity watchdog" in r.prompts[-1][1]
 
 
-def test_after_max_continuations_the_task_goes_to_the_po_with_the_profiles(tmp_path: Path):
-    st = _settings(tmp_path)
-    p = _product(st, extra="cycle:\n  max_continuations: 2\n")
-    tid = _task(p)
-    base0 = gitops.git(p.repo_dir, "rev-parse", "main")
-    r = FakeRunner(["kill", "kill", "kill", "done"])
-    for i in (1, 2):
-        _exec(st, p, r, f"c{i}")
-    s = Store(p.dir)
-    t = s.task(tid)
-    assert t["state"] == "in_progress" and t["continuations"] == 2 and not s.questions(["open"])
-    assert "continuation 2 of 2: if this run is stopped too" not in r.prompts[-1][1] and "continuation 1 of 2" in r.prompts[-1][1]
-    s.close()
-    _exec(st, p, r, "c3")                                              # the third stopped run: no continuation is left
-    assert "continuation 2 of 2: if this run is stopped too, the task is blocked" in r.prompts[-1][1]
-    s = Store(p.dir)
-    t = s.task(tid)
-    assert t["state"] == "blocked" and t["continuations"] == 2 and not t.get("attempts")
-    q = s.questions(["open"])
-    assert len(q) == 1 and q[0]["to"] == "po" and q[0]["from"] == "dispatcher" and q[0]["blocks"] == [tid] and t["blocked_by"] == q[0]["id"]
-    text = q[0]["question"]
-    assert "stopped by the run time limit 3 times" in text and "Split it into smaller tasks" in text and f"git merge task/{tid}" in text
-    assert text.count(f"- developer {tid}: 2700 s") == 3 and "e2e 100 % in 5 calls" in text and "same command 5×" in text
-    assert f"team task {p.slug} show --id {tid}" in text and len(text) < 1500
-    kinds = [e["kind"] for e in s.events()]
-    assert kinds.count("run.wip_saved") == 3 and "task.continuations_exhausted" in kinds and "task.replan_asked" not in kinds
-    # every stopped run's work is on the branch, none of it on the base branch
-    assert gitops.git(p.repo_dir, "rev-parse", "main") == base0
-    assert gitops.git(p.repo_dir, "rev-list", "--count", f"main..task/{tid}") == "3"
-    s.close()
-    _exec(st, p, r, "c4")                                              # blocked: not started again by itself
-    assert r.calls.count("developer") == 3
 
 
 def test_a_failed_run_that_is_not_a_kill_keeps_todays_behaviour(tmp_path: Path):

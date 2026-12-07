@@ -74,7 +74,11 @@ def is_decider(actor: Any) -> bool:
 def open_epoch(t: dict[str, Any], by: str, why: str = "") -> dict[str, Any]:
     """Start a new epoch of the task (L-08): writes `epoch: {n, at, by, why}` on the dict and returns it."""
     prev = t.get("epoch") or {}
-    t["epoch"] = {"n": int(prev.get("n") or 0) + 1, "at": utcnow(), "by": str(by), "why": str(why or "")[:200],
+    from . import rules                                   # L-03: did the epoch that ends now move the task?
+    old = rules.epoch_results(t)
+    moved = any(rules.progress(r, old[i - 1] if i else None) for i, r in enumerate(old))
+    still = 0 if moved or not old else int(prev.get("still") or 0) + 1
+    t["epoch"] = {"n": int(prev.get("n") or 0) + 1, "at": utcnow(), "by": str(by), "why": str(why or "")[:200], "still": still,
                   # how many results and history lines came before the decision: the epoch counts what comes after them
                   "results": len(t.get("results") or []), "history": len(t.get("history") or [])}
     return t["epoch"]

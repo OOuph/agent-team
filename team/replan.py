@@ -21,7 +21,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from . import authstop
+from . import authstop, rules
 
 DEFAULTS = {"threshold": 3, "probe_budget_usd": 1.5, "tried_max": 8}
 PREDECESSOR_RE = re.compile(r"\b(?:replaces|supersedes|retry of|retries|instead of|re-?opens?|continues|follow-?up (?:of|to))\s+(T-\d{3,5})",
@@ -120,7 +120,9 @@ def failures(t: dict[str, Any], since: str = "") -> int:
         since = since if since > epoch_start(t) else ""
     else:
         since = max(since, epoch_start(t))
-    res = [r for r in results if str(r.get("status")) in FAILED_STATUSES and not _refused_login(r)]
+    # L-03: a failure is a run without progress that was not an infrastructure abort (team/rules.py); the result keeps its
+    # position so that «more met criteria than the previous result» reads the right neighbour
+    res = [r for i, r in enumerate(results) if not _refused_login(r) and rules.is_failure(r, results[i - 1] if i else None)]
     hist = [h for h in history if "committed nothing" in str(h.get("note") or "")]
     if since:
         res = [r for r in res if (str(r.get("at") or "")[:19] or _run_started(r.get("run_id")) or since) >= since]

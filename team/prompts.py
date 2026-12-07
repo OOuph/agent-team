@@ -517,10 +517,11 @@ def budget_block(budget_s: int | None, continuation: dict[str, Any] | None = Non
             out += ("\nWhere the stopped run spent its time (% = share of the time inside tool calls):\n" + str(c["profile_md"])
                     + "\nDo not spend this run the same way: fix the cause instead of re-running the same command.")
         if c.get("reason") != "partial":
-            left = int(c.get("max") or 0) - int(c.get("used") or 0)
-            out += (f"\nThis is continuation {c.get('used')} of {c.get('max')}"
-                    + (f"; after {left} more stopped run(s) the task is blocked and the PO splits it." if left > 0
-                       else ": if this run is stopped too, the task is blocked and the PO splits it.")
+            runs, most = int(c.get("used") or 0), int(c.get("max") or 0)
+            left = most - runs - 1
+            out += (f"\nThis is run {runs + 1} of {most} the task may take since the last decision on it"
+                    + (f"; after {left} more run(s) without `done` the task goes to the PO." if left > 0
+                       else ": if this run does not finish it, the task goes to the PO.")
                     + " If what is left does not fit into this run, return `partial` early with a precise list of what is left.")
     return out
 

@@ -36,6 +36,7 @@ from .config import HYPOTHESIS_FROM_STAGE, Product, Settings, stage_index
 from .config import WORKTREES_DIRNAME
 from .runner import Runner, RunResult, front_matter
 from .store import Store, parse_ts, utcnow
+from . import rules                                       # L-03: decisions as functions of the history
 from . import runprofile                                  # own lines: the import lists above are edited by other branches
 from .runner import KILLED_LOOP, killed_kind
 from . import canary as canary_mod
@@ -55,6 +56,7 @@ from .lanes import LANE_EXECUTE, LANE_REVIEW
 
 # parallel lanes and per-task checkouts (owner 21.11, frictions F21/F29; team/lanes.py)
 CRASH_RETRY_MIN = 15                                      # … and the task is not offered again for this many minutes (0 = at once)
+ABORT_RETRY_MIN = 10              # L-03: an infrastructure abort (git) is retried this many minutes later, not in the same cycle
 PO_FIX_CHARS, PO_FIX_MAX = 800, 3                        # `apply_task_returns`: the PO's instruction kept on the card, and how many of them
 SUPPORT_WHY_CHARS, SUPPORT_NOTES_MAX = 400, 5            # `note_failed_support`: the reason kept on the card, and how many such lines
 REVIEW_ASKS_MAX = 2                                       # `cycle.escalation.review_exit`: times the PO may send a task back after its review gave up; then the owner is asked
@@ -1201,6 +1203,9 @@ class Cycle:
         1 + `retake_max` times in this cycle. Without the switch: never, as before («one handling per task and cycle»)."""
         # The count is of picks. 27.11, first live cycle: T-0619 was `ready` again but not startable (its question was still
         # open), so it was picked, refused, and picked again three times in a minute — a count of RUNS never grew.
+        nb = parse_ts(t.get("not_before"))
+        if nb and _now() < nb:
+            return False                  # L-03: put off on purpose (an infrastructure abort, a crash): not taken again now
         return bool(self.flow.retake and t.get("state") == "ready" and self._handled.get(t["id"], 0) > 0
                     and self._retaken.get(t["id"], 0) < self.flow.retake_max)
 
@@ -3247,24 +3252,6 @@ class Cycle:
                                           "замены нет, задача не стартует; поправь team task sched --after-accepted"))
         return notes
 
-    def branch_commits(self, repo: Path) -> int:
-        """Commits of the task's own branch that the base branch does not have (0 when git cannot tell)."""
-        try:
-            return gitops.commits_ahead(repo, self.p.repo_branch)
-        except Exception as exc:  # noqa: BLE001 — unknown = not moving: the question stays as before
-            log.debug("%s: commits ahead of %s not read in %s: %s", self.p.slug, self.p.repo_branch, repo, exc)
-            return 0
-
-    def stuck_choices_for(self, t: dict[str, Any], repo: Path) -> str:
-        """The end of a stuck task's question to the PO (`stuck_choices`). `cycle.escalation.no_split_when_moving` (owner
-        03.12): a task whose branch has commits of its own is not offered «split it»."""
-        no_split = bool(self.p.escalation_cfg.get("no_split_when_moving"))
-        n = self.branch_commits(repo) if no_split else 0
-        if no_split and n:
-            log.info("%s: %s is stuck but its branch has %d commit(s) of its own: the PO is not offered a split", self.p.slug, t["id"], n)
-            self.store.event("task.stuck_no_split", t["id"], "dispatcher", {"commits": n})
-        return stuck_choices(moving=n > 0, no_split=no_split, commits=n)
-
     def gate_notice(self, t: dict[str, Any], gate: str, to: str | None) -> bool:
         """`cycle.dependencies.gate_notice`: a task of `after_accepted` (set by the operator: `team task sched
         --after-accepted`) was closed. `to`: the replacement the gate now follows through `replaced_by`; None = dead —
@@ -3349,7 +3336,7 @@ class Cycle:
                 "fingerprint": f"future-dated-{t['id']}", "run_id": f"{self.cycle_id}-execute",
                 "detail": "PO: set not_before on this task (or fix the title)."})
             return False
-        if self.guard_replan(t) or self.guard_no_commit_loop(t):
+        if self.guard_runs(t) or self.guard_replan(t) or self.guard_no_commit_loop(t):
             return False
         return True
 
@@ -3623,6 +3610,42 @@ class Cycle:
     def replan_cfg(self) -> dict[str, Any]:
         return replan.settings(self.st.raw.get("replan"))
 
+    def guard_runs(self, t: dict[str, Any]) -> bool:
+        """L-03 (new version): True = the task was stopped before its next run, by the rules of `team/rules.py`:
+        `TASK_RUN_LIMIT` runs in this epoch (aborts and continuations included) → the PO; `ABORT_STREAK` infrastructure aborts
+        of one kind in a row → a question to the PO, no failure counted; `FAIL_THRESHOLD` runs without progress of a role
+        other than the developer (the developer's goes to `guard_replan`) → the PO. When the epoch before this one also
+        ended without progress, the question goes to the owner: two decisions in a row did not move the task."""
+        if t.get("state") not in ("ready", "in_progress") or replan.is_probe(t):
+            return False
+        what = rules.decide(t)
+        role = str(t.get("role") or "developer")
+        if what is None or (what == "stuck" and role == "developer"):
+            return False
+        res = rules.epoch_results(t)
+        stale = int((t.get("epoch") or {}).get("still") or 0) >= 1 and what in ("stuck", "run_limit")
+        to = "owner" if stale else "po"
+        last = _short_text((res[-1] if res else {}).get("summary"), 240)
+        if what == "run_limit":
+            why = f"{len(res)} runs in this epoch (limit {rules.TASK_RUN_LIMIT}) without reaching done"
+            ask = f"Task {t['id']} ({_short_text(t.get('title'), 100)}) used {len(res)} runs since the last decision on it. Last: {last} Re-scope it, split it, or close it."
+        elif what == "aborts":
+            kind, n = rules.abort_streak(t)
+            why = f"{n} runs in a row aborted by the infrastructure ({kind}); not a failure of the task"
+            ask = (f"Task {t['id']} ({_short_text(t.get('title'), 100)}): its last {n} runs were aborted by the infrastructure ({kind}), not by the work. "
+                   "Retry it later, or say what to change.")
+        else:
+            why = f"{rules.failures(t)} runs without progress in this epoch"
+            ask = f"Task {t['id']} ({_short_text(t.get('title'), 100)}) made no progress in {rules.failures(t)} runs. Last: {last} Re-scope it, give it to another role, or close it."
+        if stale:
+            ask += " The epoch before this one also ended without progress: two decisions in a row did not move it."
+        log.warning("%s: %s stopped before its next run: %s — question to the %s", self.p.slug, t["id"], why, to)
+        self.store.transition(t["id"], "blocked", "dispatcher", f"stuck: {why}", force=True, assignee_run=None)
+        self.store.ask(from_="dispatcher", to=to, question=ask, task_id=t["id"], blocks=[t["id"]])
+        self.store.event({"run_limit": "task.run_limit", "aborts": "task.aborts_in_a_row"}.get(what, "task.stuck"), t["id"], "dispatcher",
+                         {"why": why, "to": to, "runs": len(res)})
+        return True
+
     def guard_replan(self, t: dict[str, Any]) -> bool:
         """True = the task was stopped before a run: its goal failed `replan.threshold` times over the task chain, so the
         PO replans it (first time) or the owner gets it (stuck again after a replan)."""
@@ -3755,7 +3778,7 @@ class Cycle:
                        "Name the file the developer must change, or make it a check task for the analyst, or close it.", task_id=t["id"], blocks=[t["id"]])
 
     def execute_task(self, t: dict[str, Any]) -> bool:
-        if self.guard_replan(t) or self.guard_no_commit_loop(t):
+        if self.guard_runs(t) or self.guard_replan(t) or self.guard_no_commit_loop(t):
             return False
         role = str(t.get("role") or "developer")
         if self.pending_role(t):
@@ -3985,16 +4008,27 @@ class Cycle:
 
     def exec_developer(self, t: dict[str, Any], run_id: str, role: str = "developer") -> bool:
         clone = self.p.repo_dir
-        with self.repo_lock:
-            if self.p.repo_url:
-                gitops.ensure_clone(clone, self.p.repo_url, self.p.repo_branch)
-            elif not (clone / ".git").exists():
-                if not self.ensure_local_repo():
-                    self.store.transition(t["id"], "blocked", "dispatcher", "no repository configured", force=True)
-                    return True
-            # the task's own checkout (owner 21.11): the developer and the designer of one product work at the same time,
-            # each in a worktree of its task; the clone itself stays on the base branch for the merges
-            repo, branch = self.task_checkout(t)
+        try:
+            with self.repo_lock:
+                if self.p.repo_url:
+                    gitops.ensure_clone(clone, self.p.repo_url, self.p.repo_branch)
+                elif not (clone / ".git").exists():
+                    if not self.ensure_local_repo():
+                        self.store.transition(t["id"], "blocked", "dispatcher", "no repository configured", force=True)
+                        return True
+                # the task's own checkout (owner 21.11): the developer and the designer of one product work at the same time,
+                # each in a worktree of its task; the clone itself stays on the base branch for the merges
+                repo, branch = self.task_checkout(t)
+        except gitops.GitError as exc:
+            # L-03: the dispatcher could not prepare the checkout (hittheline 04.12, T-0443: «git fetch: Connection reset») —
+            # an infrastructure abort: recorded, not a failure of the task; three in a row put a question to the PO
+            why = gitops.redact(str(exc))[:300]
+            log.warning("%s: %s — the checkout was not prepared (%s): an infrastructure abort", self.p.slug, t["id"], why)
+            self.store.add_result(t["id"], {"run_id": run_id, "role": role, "status": "error", "abort": "git_fetch", "summary": f"git: {why}"})
+            self.store.event("task.run_aborted", t["id"], "dispatcher", {"kind": "git_fetch", "why": why[:200]})
+            self.store.transition(t["id"], "ready", "dispatcher", f"infrastructure abort (git): {why[:200]}", force=True, assignee_run=None,
+                                  not_before=(_now() + timedelta(minutes=ABORT_RETRY_MIN)).isoformat(timespec="seconds"))
+            return True
         conflict = t.get(MERGE_CONFLICT) if isinstance(t.get(MERGE_CONFLICT), dict) else None
         # a service repository: two roles may each start the server in their own checkout at the same moment — each run is
         # told a port of its own (TEAM_PORT; not PORT itself, which would silently move a server the repository's own
@@ -4018,7 +4052,7 @@ class Cycle:
             prompt += writer_mod.prompt_block(self.p, repo, wcfg, voice=wvoice, task=t)
         cap = float(t.get("budget_usd") or self.st.budget["max_usd_per_run"])
         try:
-            head_before = gitops.head(repo)           # did the run itself add a commit? (`same_unmet`: stuck or moving on)
+            head_before = gitops.head(repo)           # L-03: did the run itself move the branch (team/rules.py `progress`)
         except gitops.GitError:
             head_before = ""
         rr = self.role_run(role, prompt, "task-result", cwd=repo, label=f"{'dev' if role == 'developer' else role}-{t['id']}", cap=cap,
@@ -4028,10 +4062,21 @@ class Cycle:
             self.store.transition(t["id"], "ready", "dispatcher", "no run (budget or dry-run)", force=True, assignee_run=None)
             return False
         if not (rr.ok and rr.structured):
-            if self.continue_interrupted(t, rr, run_id, repo, role):
+            if self.continue_interrupted(t, rr, run_id, repo, role, head_before):
                 return True                                 # owner 21.11: stopped by a limit → wip commit, the next cycle continues
             if self.budget_split(t, role, rr, run_id):
                 return True                                 # 27.11: over its budget once → the PO splits it, no second identical run
+            kind = rules.abort_kind({"status": "error", "summary": str(rr.error or "")})
+            if kind:
+                # L-03: the run was cut by the infrastructure (the plan window, a refused login, the network) — recorded,
+                # not an attempt of the task; the limit of runs in the epoch and three aborts in a row still bound it
+                why = str(rr.error or "")[:300]
+                self.store.add_result(t["id"], {"run_id": run_id, "role": role, "status": "error", "abort": kind, "summary": f"aborted: {why}",
+                                                "head_before": head_before})
+                self.store.event("task.run_aborted", t["id"], "dispatcher", {"kind": kind, "why": why[:200]})
+                self.store.transition(t["id"], "ready", "dispatcher", f"infrastructure abort ({kind}): {why[:200]}", force=True, assignee_run=None,
+                                      not_before=(_now() + timedelta(minutes=ABORT_RETRY_MIN)).isoformat(timespec="seconds"))
+                return True
             attempts = int(t.get("attempts") or 0) + 1
             note = f"run failed: {rr.error}"
             self.store.add_result(t["id"], {"run_id": run_id, "status": "error", "summary": note[:400]})
@@ -4047,6 +4092,10 @@ class Cycle:
             res["voice"] = writer_mod.voice_name(wvoice)
         elif wcfg is not None and writer_mod.per_draft(t, wcfg):
             res["voice"] = "per draft"
+        try:                                            # L-03: the head the role left, before the dispatcher's own `wip:` commit
+            res["head_before"], res["head_after"] = head_before, gitops.head(repo)
+        except gitops.GitError:
+            pass
         if res.get("status") == "partial" and not replan.is_probe(t):
             try:                                        # uncommitted work of a partial result survives the next attempt's reset
                 wip = self.save_wip(t, repo, "partial", run_id)
@@ -4056,6 +4105,7 @@ class Cycle:
             if wip:
                 res["wip_commit"], res["wip_files"] = wip["commit"], wip["files"]
         res["commit"] = gitops.head(repo)
+        res["wip"] = bool(res.get("wip_commit"))
         if head_before and res["commit"] == head_before and not res.get("wip_commit"):
             res["no_new_commit"] = True               # the run left the branch exactly where it found it
         self.store.add_result(t["id"], res)
@@ -4071,48 +4121,8 @@ class Cycle:
             self.store.ask(from_="developer", to="po", question=str(res.get("question") or res.get("summary"))[:1200], task_id=t["id"])
             return True
         if res.get("status") == "partial":
-            if repeated_partial(t, res, bool(self.p.guards_cfg.get("stuck_progress_aware"))):
-                # the same partial twice in a row = the task is stuck, not progressing (release-radar T-0033 burned three cycles
-                # on a report that did not exist); the PO re-scopes or closes it
-                self.store.transition(t["id"], "blocked", "dispatcher", "partial repeated with the same summary: stuck", force=True, assignee_run=None)
-                self.store.ask(from_="developer", to="po", question=f"Task {t['id']} returned the same partial result twice: "
-                               f"{_short_text(res.get('summary'), 300)} {self.stuck_choices_for(t, repo)}", task_id=t["id"], blocks=[t["id"]])
-                return True
-            limit = int(self.p.guards_cfg["partial_limit"])
-            streak = partial_streak(t)
-            unmet = unmet_criteria(res)
-            # … and the run added nothing to the branch: a task that moves on (a commit, saved work) is not stuck, however
-            # long its last criterion stays unmet (T-0926: «the cause is found, the fix is committed, three runs left»)
-            same = bool(limit) and bool(unmet) and bool(res.get("no_new_commit")) and same_unmet(t, res)
-            if same:
-                # 29.11, ai-battles T-0962: five partial results in eight hours, each a 20-second run with the SAME criterion
-                # unmet («an observation is filed» — which the role could not see was done) and a summary that differed by
-                # a commit hash, so «the same partial twice» never fired. Two in a row with the same unmet criteria: stuck
-                self.store.transition(t["id"], "blocked", "dispatcher", f"partial twice with the same unmet criteria: stuck ({len(unmet)})",
-                                      force=True, assignee_run=None)
-                self.store.ask(from_=role, to="po", question=f"Task {t['id']} returned a partial result twice with the same acceptance "
-                               f"criteria unmet: {'; '.join(f'«{c}»' for c in unmet[:4])}. Its last words: {_short_text(res.get('summary'), 200)} "
-                               "If the role cannot meet such a criterion (no tool, not its to do), change the criterion or give that "
-                               "part to another role; else re-scope the task or close it.", task_id=t["id"], blocks=[t["id"]])
-                self.store.event("task.partial_same_unmet", t["id"], "dispatcher", {"unmet": [c[:160] for c in unmet[:6]], "role": role})
-                log.warning("%s: %s blocked: partial twice with the same unmet criteria — question to the PO", self.p.slug, t["id"])
-                return True
-            if limit and streak >= limit:
-                # 28.11, pokerbr К4: each partial said something new, so «the same partial twice» never fired and the task
-                # ran seven times; a count of partial results in a row stops it whatever the summaries say
-                self.store.transition(t["id"], "blocked", "dispatcher", f"{streak} partial results in a row (cycle.guards.partial_limit {limit}): stuck",
-                                      force=True, assignee_run=None)
-                choices = self.stuck_choices_for(t, repo)
-                lacks = (" Say what it lacks (a tool, an access, a smaller scope): re-scope it, split it, or close it."
-                         if choices == stuck_choices(False, False) else f" Say what it lacks (a tool, an access, a smaller scope). {choices}")
-                self.store.ask(from_=role, to="po", question=f"Task {t['id']} returned a partial result {streak} times in a row; the last: "
-                               f"{_short_text(res.get('summary'), 300)}"
-                               + (f" Unmet criteria: {'; '.join(f'«{c}»' for c in unmet[:4])}." if unmet else "")
-                               + lacks,
-                               task_id=t["id"], blocks=[t["id"]])
-                self.store.event("task.partial_limit", t["id"], "dispatcher", {"streak": streak, "limit": limit, "role": role})
-                log.warning("%s: %s blocked after %d partial results in a row — question to the PO", self.p.slug, t["id"], streak)
-                return True
+            # L-03: no check of the words of a partial result (the same summary, the same unmet criteria, N partials in a row):
+            # before its next run the task goes through `guard_runs` — runs without progress, the limit of runs in the epoch
             self.store.transition(t["id"], "in_progress", "dispatcher", "partial — continues next cycle", force=True, last_review=None)
             return True
         ahead = gitops.commits_ahead(repo, self.p.repo_branch) or (1 if gitops.dirty(repo) else 0)
@@ -4633,16 +4643,24 @@ class Cycle:
                                                                       "branch": f"task/{t['id']}", "reason": reason})
         return wip
 
-    def continue_interrupted(self, t: dict[str, Any], rr: RunResult, run_id: str, repo: Path, role: str) -> bool:
+    def continue_interrupted(self, t: dict[str, Any], rr: RunResult, run_id: str, repo: Path, role: str, head_before: str = "") -> bool:
         """A repository role's run that the dispatcher stopped (hard time limit or inactivity watchdog): the unfinished work
         is saved as a wip commit on the task branch and the task stays `in_progress`, so the next cycle CONTINUES it (the
-        prompt names the commit and the run profile and forbids starting over). After `cycle.max_continuations`
+        prompt names the commit and the run profile and forbids starting over). In the live framework, after `cycle.max_continuations`
         continuations the task is blocked with a question to the PO that carries the profiles of the stopped runs, so
         the PO splits it instead of burning more runs. Returns False when this is not such a run or the work could not be
-        saved — the caller then handles it as any failed run."""
+        saved — the caller then handles it as any failed run.
+
+        New version (L-03): there is no separate limit of continuations — a continuation is an ordinary run, counted by
+        the limit of runs in the epoch; the result records the head of the branch before the run and before the `wip:`
+        commit, so a run that left only the dispatcher's commit is a run without progress (`team/rules.py`)."""
         kind = killed_kind(rr)
         if kind is None or role not in CONTINUE_ROLES:
             return False
+        try:
+            head_role = gitops.head(repo)
+        except gitops.GitError:
+            head_role = ""
         try:
             wip = self.save_wip(t, repo, kind, run_id)
         except (gitops.GitError, OSError, subprocess.SubprocessError) as exc:
@@ -4656,23 +4674,16 @@ class Cycle:
         summary = (f"run {what} after {secs} s; "
                    + (f"{wip['files']} file(s) of unfinished work saved on task/{t['id']} as wip commit {wip['commit'][:10]}" if wip
                       else "the working tree was clean, nothing uncommitted to save"))
-        result = {"run_id": run_id, "role": role, "status": INTERRUPTED, "killed": kind, "summary": summary, "duration_s": secs, "limit_s": limit_s}
+        result = {"run_id": run_id, "role": role, "status": INTERRUPTED, "killed": kind, "summary": summary, "duration_s": secs, "limit_s": limit_s,
+                  "stopped": kind, "head_before": head_before, "head_after": head_role, "wip": bool(wip)}
         if wip:
             result.update(wip_commit=wip["commit"], wip_files=wip["files"])
         if prof:
             result.update(profile_line=runprofile.line(prof, role=role, task=t["id"]), profile_md=runprofile.render(prof))
         self.store.add_result(t["id"], result)
-        used, allowed = int(t.get("continuations") or 0), self.p.max_continuations
-        if used >= allowed:
-            log.warning("%s: %s stopped by a limit again after %d continuation(s) — blocked, the PO splits it", self.p.slug, t["id"], used)
-            # the question first: it moves the task to `blocked` and sets `blocked_by`; then the note that says why
-            self.store.ask(from_="dispatcher", to="po", question=self.split_question(t["id"], limit_s), task_id=t["id"], blocks=[t["id"]])
-            self.store.transition(t["id"], "blocked", "dispatcher", f"{summary}; {used} continuation(s) used (max {allowed}): the PO splits it",
-                                  force=True, assignee_run=None)
-            self.store.event("task.continuations_exhausted", t["id"], "dispatcher", {"continuations": used, "max": allowed})
-            return True
-        log.info("%s: %s %s — continuation %d of %d next cycle", self.p.slug, t["id"], summary, used + 1, allowed)
-        self.store.transition(t["id"], "in_progress", "dispatcher", f"{summary} — continues next cycle (continuation {used + 1}/{allowed})",
+        used = int(t.get("continuations") or 0)
+        log.info("%s: %s %s — continuation %d next cycle", self.p.slug, t["id"], summary, used + 1)
+        self.store.transition(t["id"], "in_progress", "dispatcher", f"{summary} — continues next cycle (continuation {used + 1})",
                               force=True, continuations=used + 1, assignee_run=None)
         return True
 
@@ -4712,7 +4723,7 @@ class Cycle:
                 "reason": str(last.get("killed") or last.get("status") or ""), "duration_s": last.get("duration_s"), "limit_s": last.get("limit_s"),
                 "wip_commit": sha if held else "", "wip_lost": bool(sha) and not held, "wip_files": last.get("wip_files"),
                 "stat": gitops.commit_stat(repo, sha) if held else "", "profile_md": str(last.get("profile_md") or ""),
-                "used": int(t.get("continuations") or 0), "max": self.p.max_continuations,
+                "used": len(rules.epoch_results(t)), "max": rules.TASK_RUN_LIMIT,     # L-03: the runs of the epoch, not a separate limit
                 "ahead": gitops.commits_ahead(repo, self.p.repo_branch), "base": self.p.repo_branch}
 
     def exec_tester(self, t: dict[str, Any], run_id: str) -> bool:
@@ -6336,15 +6347,6 @@ def dead_dependencies(store: Any, t: dict[str, Any], wide: bool = False) -> list
     return [str(dep) for dep in t.get("depends_on") or [] if dead_reason(store, t, str(dep), wide)]
 
 
-def stuck_choices(moving: bool, no_split: bool, commits: int = 0) -> str:
-    """What the PO may do with a stuck task. Owner 03.12 (`cycle.escalation.no_split_when_moving`): when the task's branch
-    moves (commits of its own) — «re-scope it or close it», no «split it»; otherwise the words as before."""
-    if moving and no_split:
-        return (f"Its branch already has {commits} commit(s) of its own, so the work is moving: do not split it into slices — "
-                "re-scope it (say what the next run must finish, on this branch) or close it.")
-    return "Re-scope it, split it, or close it."
-
-
 def dead_gates(store: Any, t: dict[str, Any]) -> list[str]:
     """Ids from `after_accepted` that can never be met: the task does not exist, or it was rejected and nothing replaced
     it (`cycle.dependencies.gate_notice`, ai-battles 02.12)."""
@@ -6463,69 +6465,10 @@ def previous_no_commit(t: dict[str, Any]) -> bool:
     return no_commit_count(t) > 0
 
 
-def unmet_criteria(res: dict[str, Any] | None) -> list[str]:
-    """The acceptance criteria a result's own `self_check` marks as not met, as the role wrote them."""
-    return [" ".join(str(c.get("criterion") or "").split())[:200] for c in (res or {}).get("self_check") or []
-            if isinstance(c, dict) and c.get("met") is False and str(c.get("criterion") or "").strip()]
-
-
-def same_unmet(t: dict[str, Any], res: dict[str, Any]) -> bool:
-    """True when the result before this one was partial too and left the same NUMBER of criteria unmet at the same places
-    of `self_check` — the role words a criterion a little differently each time («… observation filed» / «… developer
-    observation filed»), its place in the list does not move. `t` is the task before this result was recorded."""
-    prev = (t.get("results") or [])[-1:] or [{}]
-    if prev[0].get("status") != "partial":
-        return False
-
-    def places(r: dict[str, Any]) -> list[int]:
-        return [i for i, c in enumerate(r.get("self_check") or []) if isinstance(c, dict) and c.get("met") is False]
-    now, before = places(res), places(prev[0])
-    return bool(now) and now == before and len(res.get("self_check") or []) == len(prev[0].get("self_check") or [])
-
-
-def partial_streak(t: dict[str, Any]) -> int:
-    """Partial results in a row counting the one just returned: `t` is the task as it was BEFORE that result was recorded."""
-    n = 1
-    for r in reversed(t.get("results") or []):
-        if r.get("status") != "partial":
-            break
-        n += 1
-    return n
-
-
 def _run_started(run_id: Any) -> str | None:
     """`20261201T2215-exec-T-1146` → `2026-12-01T22:15` (UTC, the dispatcher's run ids); None for a run id without a time."""
     m = re.match(r"(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})", str(run_id or ""))
     return f"{m[1]}-{m[2]}-{m[3]}T{m[4]}:{m[5]}" if m else None
-
-
-def repeated_partial(t: dict[str, Any], res: dict[str, Any], progress_aware: bool = False) -> bool:
-    """True when the previous recorded result was also partial with the same summary (first 200 chars) or the same frictions.
-    `progress_aware` (guards.stuck_progress_aware): a run that moved the branch is not stuck, and results from before an
-    owner's rollback of the split (`t["unsplit"]["at"]`) are not compared."""
-    prev = [r for r in (t.get("results") or []) if r.get("status") in ("partial", "blocked")]
-    if progress_aware:
-        since = str((t.get("unsplit") or {}).get("at") or "")[:16]
-        if since:
-            prev = [r for r in prev if (_run_started(r.get("run_id")) or since) >= since]
-    if not prev:
-        return False
-    last = prev[-1]
-    if progress_aware and (res.get("wip_commit") or (not res.get("no_new_commit") and res.get("commit") and res.get("commit") != last.get("commit"))):
-        log.info("stuck guard: %s moved the branch (%s → %s): not stuck", res.get("run_id"), last.get("commit"), res.get("commit") or res.get("wip_commit"))
-        return False
-    k_old = {str(f.get("kind")) for f in (last.get("friction") or []) if isinstance(f, dict) and f.get("kind")}
-    k_new = {str(f.get("kind")) for f in (res.get("friction") or []) if isinstance(f, dict) and f.get("kind")}
-    # a shared friction category on two consecutive attempts = stuck (T-0024); `environment` is ignored when other kinds are present,
-    # because it shows up incidentally between rounds (T-0025); if a side has only `environment`, it is compared as is
-    o, n = k_old - {"environment"} or k_old, k_new - {"environment"} or k_new
-    if o & n:
-        return True
-    same_summary = _short_text(last.get("summary"), 200) == _short_text(res.get("summary"), 200)
-    f_old = sorted(_friction_text(f) for f in _friction_items(last.get("friction")))
-    f_new = sorted(_friction_text(f) for f in _friction_items(res.get("friction")))
-    same_friction = bool(f_old) and f_old == f_new
-    return same_summary or same_friction
 
 
 class _Feed:

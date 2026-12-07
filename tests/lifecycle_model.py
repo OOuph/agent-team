@@ -40,6 +40,7 @@ if str(HERE) not in sys.path:
 if str(HERE.parent) not in sys.path:
     sys.path.insert(0, str(HERE.parent))
 
+from team import rules
 from team import cli, gitops, locks, replan                      # noqa: E402
 from team import config as C                                     # noqa: E402
 from team import cycle as cycle_mod                              # noqa: E402
@@ -607,7 +608,7 @@ def _events() -> dict[str, Event]:
                     only=PICKABLE, over=EXECUTE_OVER))
     ev.append(Event("execute_partial_no_progress", "диспетчер + разработчик",
                     "фаза исполнения: снова частичный итог, тот же критерий не выполнен, нового коммита нет, слова другие",
-                    "cycle.exec_developer: same_unmet + no_new_commit", _execute("partial_no_progress"), git=True, only=PICKABLE, over=EXECUTE_OVER))
+                    "cycle.exec_developer: no progress (L-03), counted by guard_runs", _execute("partial_no_progress"), git=True, only=PICKABLE, over=EXECUTE_OVER))
     ev.append(Event("execute_failed_3rd", "диспетчер + разработчик", "фаза исполнения: запуск без ответа, третья попытка", "cycle.exec_developer: attempts >= 3",
                     _execute("failed"), prepare=_set(attempts=2), git=True, only=PICKABLE, over=EXECUTE_OVER))
     return {e.name: e for e in ev}
@@ -716,7 +717,7 @@ INVARIANTS: dict[str, str] = {
     "L10": "когда задача закрывается, привязанные к ней открытые вопросы закрываются вместе с ней",
     "L11": "если роль остановилась с вопросом, задача ждёт ответа: она в blocked или waiting_owner с открытым привязанным вопросом",
     "L12": "задачу без единой собственной неудачи диспетчер не останавливает как застрявшую за неудачи других задач цепочки",
-    "L13": "частичный итог без продвижения (тот же невыполненный критерий, нового коммита нет) второй раз подряд не оставляет задачу в работе: она получает вопрос с адресатом",
+    "L13": "запусков без продвижения в эпохе не больше порога (L-03, `team/rules.py`): перед следующим запуском задача получает вопрос с адресатом",
 }
 STATIC = ("L1", "L2", "L3", "L7")      # hold or do not hold for a task as it stands; an event is blamed only for what it adds
 CLI_REFUSALS = ("exit 2", "exit 75")
@@ -785,8 +786,8 @@ def broken(w: World, tid: str, *, before: dict[str, Any] | None = None, cell: di
                 bad.append("L12")                   # stopped as stuck, and not one failed attempt is its own
     if before is not None and state == "in_progress" and len(t.get("results") or []) > len(before.get("results") or []):
         last = (t.get("results") or [{}])[-1]
-        if last.get("status") == "partial" and last.get("no_new_commit") and cycle_mod.same_unmet(before, last):
-            bad.append("L13")                       # round and round: nothing new on the branch, the same criterion unmet
+        if last.get("status") == "partial" and rules.failures(t) > rules.FAIL_THRESHOLD:
+            bad.append("L13")                       # round and round: more runs without progress than the threshold (L-03)
     if before is not None and len(t.get("results") or []) > len(before.get("results") or []):
         asked = str((t.get("results") or [{}])[-1].get("status") or "") in ("blocked", cycle_mod.NEEDS_CONTEXT)
         if asked and state not in ("blocked", "waiting_owner"):

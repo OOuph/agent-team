@@ -16160,7 +16160,7 @@ cells:
     set: [crashes, not_before]
     cleared: []
     history: 3
-    events: [execute.early, execute.idle, execute.left, flow.retake, flow.run_failed, phase.error, task.run_crashed, task.transition, worktree.created]
+    events: [execute.early, execute.left, flow.run_failed, phase.error, task.run_crashed, task.transition, worktree.created]
     dependent: waits
     runs: 1
     breaks: []
@@ -16173,7 +16173,7 @@ cells:
     set: [crashes, not_before]
     cleared: []
     history: 3
-    events: [execute.early, execute.idle, execute.left, flow.retake, flow.run_failed, phase.error, task.run_crashed, task.transition, worktree.created]
+    events: [execute.early, execute.left, flow.run_failed, phase.error, task.run_crashed, task.transition, worktree.created]
     dependent: waits
     runs: 1
     breaks: []
@@ -16186,7 +16186,7 @@ cells:
     set: [crashes, not_before]
     cleared: [assignee_run]
     history: 4
-    events: [execute.early, execute.idle, execute.left, flow.retake, flow.run_failed, phase.error, task.run_crashed, task.run_orphaned, task.transition, worktree.created]
+    events: [execute.early, execute.left, flow.run_failed, phase.error, task.run_crashed, task.run_orphaned, task.transition, worktree.created]
     dependent: waits
     runs: 1
     breaks: []
@@ -16199,7 +16199,7 @@ cells:
     set: [crashes, not_before]
     cleared: [assignee_run]
     history: 1
-    events: [execute.early, execute.idle, execute.left, flow.retake, flow.run_failed, phase.error, task.run_crashed, task.transition, worktree.created]
+    events: [execute.early, execute.left, flow.run_failed, phase.error, task.run_crashed, task.transition, worktree.created]
     dependent: waits
     runs: 1
     breaks: []
@@ -16212,7 +16212,7 @@ cells:
     set: [crashes, not_before]
     cleared: [assignee_run]
     history: 1
-    events: [execute.early, execute.idle, execute.left, flow.retake, flow.run_failed, phase.error, task.run_crashed, task.transition, worktree.created]
+    events: [execute.early, execute.left, flow.run_failed, phase.error, task.run_crashed, task.transition, worktree.created]
     dependent: waits
     runs: 1
     breaks: []
@@ -16334,15 +16334,15 @@ cells:
     runs: 1
     breaks: []
   in_progress.partial × execute_partial_no_progress:
-    to: blocked
+    to: in_progress
     error: ''
-    question: [po]
+    question: []
     blocked_by: ''
     lease: false
-    set: [results]
-    cleared: [assignee_run]
+    set: [assignee_run, results]
+    cleared: []
     history: 1
-    events: [execute.early, question.open, run, task.partial_same_unmet, task.transition, worktree.created]
+    events: [execute.early, run, task.transition, worktree.created]
     dependent: waits
     runs: 1
     breaks: []

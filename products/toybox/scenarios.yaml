@@ -289,7 +289,7 @@ scenarios:
       final_state: [done]
       exec_runs: 2
       result_statuses: [partial, done]
-      no_events: [task.partial_limit, task.dependency_dead]
+      no_events: [task.run_limit, task.stuck, task.dependency_dead]
 
   # ------------------------------------------------------------------ tester
   - key: S12

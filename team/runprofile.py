@@ -418,11 +418,12 @@ def po_block(store: Any, product: Any) -> str:
         return ""
     if not lines:
         return ""
-    n = getattr(product, "max_continuations", 3)
+    from .rules import TASK_RUN_LIMIT
+    n = TASK_RUN_LIMIT
     return ("# RUN TIME (runs since your last triage that took over "
             f"{int(cfg.get('event_min_s', 300))} s or were stopped by a limit; % = share of the time inside tool calls)\n"
             + "\n".join(f"- {ln}" for ln in lines)
-            + f"\nA run stopped by the time limit is continued on the same branch (up to {n} times per task), then the task is blocked "
+            + f"\nA run stopped by the time limit is continued on the same branch; a task gets {n} runs per decision on it, then it is blocked "
               "and you are asked to split it. A task whose runs keep hitting the limit is too big for one run: split it or cut its "
               "scope before that happens; a flag names what ate the time (the same command again and again, the full e2e suite "
               "run several times) — say it in the task's scope.")
