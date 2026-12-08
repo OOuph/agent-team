@@ -94,3 +94,25 @@ def test_the_race_day_is_1000_dollars_and_a_run_reserves_its_own_cap_only(tmp_pa
         cyc.role_run("reviewer", "x", None, cwd=tmp_path / f"w{i}", label=f"l{i}")
     cyc.store.close()
     assert r.caps and max(r.caps) <= 10.0 + 1e-9, r.caps
+
+
+def test_apply_product_stops_every_other_product_of_the_clone(tmp_path: Path, monkeypatch):
+    """The trial run of B (08.12): the clone carries the team's other products, and the hourly cycle would have run them on
+    the race server — the harness stopped `agent-team` by hand. apply_product.py, a step INSTALL has anyway, puts STOP into
+    every other folder of products/ and never into the race's."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("apply_product", ROOT / "deploy" / "race" / "apply_product.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    root = tmp_path / "clone"
+    (root / "deploy" / "race").mkdir(parents=True)
+    (root / "deploy" / "race" / "product.race.yaml").write_text((ROOT / "deploy" / "race" / "product.race.yaml").read_text(encoding="utf-8"),
+                                                              encoding="utf-8")
+    for slug in ("laliga", "agent-team", "toybox"):
+        (root / "products" / slug).mkdir(parents=True)
+    (root / "products" / "laliga" / "product.yaml").write_text("slug: laliga\nname: laliga\n", encoding="utf-8")
+    (root / "products" / "agent-team" / "product.yaml").write_text("slug: agent-team\n", encoding="utf-8")
+    monkeypatch.setattr(mod, "ROOT", root)
+    assert mod.main(["laliga"]) == 0
+    assert (root / "products" / "agent-team" / "STOP").exists() and (root / "products" / "toybox" / "STOP").exists()
+    assert not (root / "products" / "laliga" / "STOP").exists()

@@ -54,12 +54,8 @@ cd /home/ubuntu/agent-team-nv && python3.12 -m venv .venv && .venv/bin/pip insta
 (With GitHub at hand: `git clone -b claude/new-version-1f572e https://github.com/OOuph/agent-team.git /home/ubuntu/agent-team-nv`.)
 
 The clone carries other products of the team in `products/` (the live ones' settings). None of them may run on the race
-server — stop every product but the race's one as soon as the onboarding has created it (step 4), and the schedule of
-step 5 names the race's product only:
-
-```bash
-cd /home/ubuntu/agent-team-nv && for d in products/*/; do [ "$(basename "$d")" = "<slug>" ] || touch "$d/STOP"; done
-```
+server: `apply_product.py` of step 4 puts a STOP file into every other folder of `products/`, and the schedule of step 5
+names the race's product only.
 
 Check: `TEAM_PROFILE=race .venv/bin/python -m pytest tests -q -x -k "test_cycle_scenarios"` is green.
 
@@ -130,6 +126,7 @@ From here no person takes part. Then put the race settings of the product over w
 ```
 
 (merges `deploy/race/product.race.yaml` into `products/<slug>/product.yaml`, keeps `slug`, `name` and the onboarding's state;
+stops every other product of the clone with a STOP file;
 the old file stays as `product.yaml.before-race`; it also sets `site_base: http://127.0.0.1:8080` — the onboarding writes `https://`). Check: `.venv/bin/team status <slug>` names the product and its cadence.
 
 ## 5. The schedule

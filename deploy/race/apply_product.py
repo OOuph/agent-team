@@ -5,7 +5,8 @@
 Merges deploy/race/product.race.yaml into products/<slug>/product.yaml: a key of the race file replaces the same key, a
 mapping is merged key by key, an empty mapping replaces (`channels: {}` empties the channels); `slug`, `name`,
 `onboarding` and `stack` stay as the onboarding wrote them, `stage` is the race file's (M0); the placeholders <slug>/<name>
-are filled. A copy of the old file is kept as product.yaml.before-race.
+are filled. A copy of the old file is kept as product.yaml.before-race. Every other folder of products/ gets a STOP file:
+the race server runs the race's product only.
 """
 from __future__ import annotations
 
@@ -43,6 +44,14 @@ def main(argv: list[str] | None = None) -> int:
     shutil.copy2(path, path.with_name("product.yaml.before-race"))
     path.write_text(yaml.safe_dump(out, sort_keys=False, allow_unicode=True), encoding="utf-8")
     print(f"{path}: race settings applied (old file: product.yaml.before-race)")
+    # the trial run of B (08.12): the clone carries the team's other products — none of them runs on the race server
+    stopped = []
+    for d in sorted((ROOT / "products").iterdir()):
+        if d.is_dir() and d.name != a.slug and not (d / "STOP").exists():
+            (d / "STOP").write_text("the race server runs the race's product only (deploy/race/apply_product.py)\n", encoding="utf-8")
+            stopped.append(d.name)
+    if stopped:
+        print(f"stopped the other products of the clone: {', '.join(stopped)}")
     return 0
 
 
