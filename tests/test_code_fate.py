@@ -258,3 +258,39 @@ def test_p5_revert_merge_pulls_first_and_undoes_itself_on_a_refused_push(tmp_pat
         gitops.revert_merge(clone, sha_b, "main")
     assert (clone / "c.txt").exists(), "the revert did not start from what origin has"
     assert gitops.head(clone) == gitops.git(clone, "rev-parse", "origin/main"), "the local revert outlived the refused push"
+
+
+# ------------------------------------------------------------------ the sixth check of 08.12
+
+def test_h6_keep_asks_no_rollback_when_a_review_fails(tmp_path: Path):
+    """The race (mode keep): the PO still got «Roll its commit back or fix forward» at the review's failure (L-06)."""
+    st, p, tid = _merged(tmp_path, mode="keep")
+    cyc = Cycle(st, p, LaneRunner(), "c5")
+    cyc.record_failed_check(_state(p, tid), "the counter shows 0")
+    cyc.store.close()
+    s = Store(p.dir)
+    qs = [q for q in s.questions(["open"]) if "Roll its commit back" in q["question"]]
+    s.close()
+    assert qs == [] and _state(p, tid)["check"]["verdict"] == "fail"
+
+
+def test_h6_keep_refuses_a_revert_answered_on_an_old_question(tmp_path: Path):
+    """The sixth check: «revert» under keep on a question asked before the switch had no test."""
+    st, p, tid = _merged(tmp_path, auto=False)
+    _reject_failed(p, tid)
+    _settle(st, p)
+    q = _po_code_questions(p, tid)[0]
+    st.raw.setdefault("cycle", {}).setdefault("code_fate", {})["mode"] = "keep"
+    s = Store(p.dir)
+    s.answer(q["id"], "revert", "po")
+    s.close()
+    _settle(st, p)
+    assert "src/counter.ts" in _main_files(p) and _state(p, tid)["code"]["state"] == "kept"
+
+
+def test_h6_the_old_key_auto_revert_true_reads_as_auto(tmp_path: Path):
+    st = _settings(tmp_path, {"cycle": {"code_fate": {"auto_revert": True}}})
+    p = _product(st)
+    cyc = Cycle(st, p, LaneRunner(), "c0")
+    assert cyc.code_fate_cfg()["mode"] == "auto"
+    cyc.store.close()

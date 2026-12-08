@@ -161,6 +161,8 @@ VERIFY_OUT_CHARS = 4000           # … the tail of its output that goes to the 
 VERIFY_ENV_KEYS = ("PATH", "LANG", "LC_ALL", "NODE_PATH")   # the only variables it sees; HOME and TMPDIR are empty folders of its own
 VERIFY_ENV_RC = (126, 127)        # «cannot execute» / «command not found»: the environment, not the work — a question to the PO
 ENGINE_MORE_DUE, ENGINE_NO_LOGIN = 10, 20   # the race package's exit codes (07.12): more texts are due / no model login (dry run)
+ENGINE_PID_FILE = "engine.pid"                # Н6-2: products/<slug>/engine.pid — the pid (= group) of the dispatcher's engine while it runs
+BUSY_MTIME_SLACK_S = 2                       # … a busy file counts when changed at most this long before the role's run began
 ENGINE_LOCK_FILE = "engine.lock"              # С-4: products/<slug>/engine.lock — one engine of a product at a time
 DAY_WRITER_TITLE = "Тексты дня: {title}"      # С-4: the writer task a game day is split into
 DAY_REBUILD_NOTE = ("\n\nTHE DAY'S TEXTS are written by {wid} through the article engine (the writer route) — do not run the engine "
@@ -504,11 +506,16 @@ def _read_text(path: Path) -> str:
         return ""
 
 
-def run_group(argv: list[str], *, cwd: Path, env: dict[str, str], timeout_s: int) -> tuple[int, str]:
+def run_group(argv: list[str], *, cwd: Path, env: dict[str, str], timeout_s: int, pidfile: Path | None = None) -> tuple[int, str]:
     """Run a command in its own process group (Н-2): on `timeout_s` the whole group gets SIGTERM, then SIGKILL after
     ENGINE_KILL_GRACE_S — a child the command left in the background does not outlive it. Returns (rc, stdout+stderr);
     rc = ENGINE_STOPPED when the dispatcher stopped it."""
     proc = subprocess.Popen(argv, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
+    if pidfile is not None:
+        try:
+            pidfile.write_text(f"{proc.pid}\n", encoding="utf-8")       # the group's id is the pid: a new session
+        except OSError:
+            pass
     try:
         out, _ = proc.communicate(timeout=timeout_s)
         return proc.returncode, out or ""
@@ -518,6 +525,9 @@ def run_group(argv: list[str], *, cwd: Path, env: dict[str, str], timeout_s: int
     except BaseException:
         _stop_group(proc)                                  # the dispatcher itself is stopping: the group goes with it
         raise
+    finally:
+        if pidfile is not None:
+            pidfile.unlink(missing_ok=True)
 
 
 def _stop_group(proc: "subprocess.Popen[str]") -> str:
@@ -2495,6 +2505,10 @@ class Cycle:
             self.store.save_task(cur)
         if not sha or asked:
             return
+        if self.code_fate_cfg()["mode"] == "keep":
+            # the sixth check: in the race nothing reverts main — no «roll back or fix forward», the task is fixed forward
+            self.store.event("task.rollback_not_asked", t["id"], "dispatcher", {"sha": sha, "why": "cycle.code_fate.mode: keep"})
+            return
         below = [x["id"] for x in self.store.tasks() if t["id"] in [str(y) for y in (x.get("depends_on") or [])]
                  and x.get("state") not in ("done", "rejected")]
         self.store.ask(from_="dispatcher", to="po", task_id=None, question=(
@@ -3544,16 +3558,27 @@ class Cycle:
         log.info("%s: %s picked no option (%r) — asked again as %s", self.p.slug, q["id"], _short_text(q.get("answer"), 80), new["id"])
         return new
 
-    def stop_role_engine(self, t: dict[str, Any], repo: Path, wcfg: dict[str, Any] | None) -> bool:
+    def stop_role_engine(self, t: dict[str, Any], repo: Path, wcfg: dict[str, Any] | None, began: float | None = None) -> bool:
         """The fourth check of 08.12: refusing `write-due` to a role rests on the words of the command (`python3.12 -m …`,
         `bash -c …` pass). Whatever way a role started the engine, its busy files in the task's checkout
         (`writer.engine_busy_files`) make the dispatcher call the engine's own stop there right after the run. True = stopped."""
         if not wcfg or not str(wcfg.get("engine_cmd") or "").strip():
             return False
-        # the fifth check (П5-2): a file the base already holds is no sign of an engine this run started
-        busy = [f for f in wcfg.get("engine_busy_files") or [] if (Path(repo) / str(f)).exists() and not self._in_base(Path(repo), str(f))]
+        # the fifth and sixth checks (П5-2, Н6-2): only an UNTRACKED busy file changed since this run began is a sign of an engine
+        # the run started — not a file of the base, not one the role committed, not one it copied from another checkout
+        tracked = set(gitops.git(Path(repo), "ls-files", check=False).splitlines())
+        busy = [str(f) for f in wcfg.get("engine_busy_files") or [] if (Path(repo) / str(f)).exists() and str(f) not in tracked
+                and not self._in_base(Path(repo), str(f))
+                and (began is None or (Path(repo) / str(f)).stat().st_mtime >= began - BUSY_MTIME_SLACK_S)]
         stop = str(wcfg.get("engine_stop_cmd") or "").strip()
         if not busy or not stop:
+            return False
+        mine = self._dispatcher_engine_pids()
+        named = self._busy_pids(Path(repo), busy)
+        if mine & named:
+            # never the dispatcher's own engine (a role that copied the writer's reviews/ carries its pid)
+            self.store.event("writer.engine_stop_refused", t["id"], "dispatcher", {"busy": busy, "pids": sorted(named)})
+            log.warning("%s: %s — its busy files name the dispatcher's own engine (%s): not stopped", self.p.slug, t["id"], sorted(mine & named))
             return False
         # the race package (08.12, its unified thread): `stop` acts on the engine of ITS folder only (pid and group from
         # reviews/.race-run.json, alive and a race_pack process) — the writer's engine in another checkout is never touched,
@@ -3601,9 +3626,72 @@ class Cycle:
         log.warning("%s: %s — dropped from its branch before the merge: %s", self.p.slug, t["id"], ", ".join(files[:6]))
         return files
 
+    def _dispatcher_engine_pids(self) -> set[int]:
+        try:
+            return {int(x) for x in (self.p.dir / ENGINE_PID_FILE).read_text(encoding="utf-8").split() if x.strip().isdigit()}
+        except OSError:
+            return set()
+
+    @staticmethod
+    def _busy_pids(repo: Path, busy: list[str]) -> set[int]:
+        """The pid and the process group a busy file names (reviews/.race-run.json: {pid, pgid}; a lock file: a bare pid)."""
+        out: set[int] = set()
+        for f in busy:
+            text = _read_text(repo / f)
+            try:
+                d = json.loads(text)
+                out |= {int(d[k]) for k in ("pid", "pgid") if isinstance(d, dict) and str(d.get(k) or "").isdigit()}
+            except (ValueError, TypeError):
+                out |= {int(x) for x in text.split() if x.isdigit()}
+        return out
+
     def _in_base(self, repo: Path, path: str) -> bool:
         cp = subprocess.run(["git", "cat-file", "-e", f"{self.p.repo_branch}:{path}"], cwd=str(repo), capture_output=True, timeout=60)
         return cp.returncode == 0
+
+    def restore_stray_texts(self, t: dict[str, Any], repo: Path | None, files: list[str]) -> list[str]:
+        """The sixth check (Н6-1): a text of the engine on a branch that is not the writer route's goes back to its rightful
+        version, never simply away — the version on another task's branch (the writer's, which this branch may have merged
+        to build pages from it: deleting it here would cut it out of the base for good once this branch is merged), else
+        the base's, else it is not brought at all. A text already in its rightful version is left as it is. Returns the
+        files changed; an observation tells the PO."""
+        if not files or repo is None or not Path(repo).exists():
+            return []
+        src = Path(repo)
+        own = f"task/{t['id']}"
+        others = [b for b in gitops.git(src, "for-each-ref", "--format=%(refname:short)", "refs/heads/task/", check=False).splitlines()
+                  if b.strip() and b.strip() != own]
+        changed: list[str] = []
+        for f in files:
+            cur = _read_text(src / f) if (src / f).exists() else None
+            target = None
+            for b in others + [self.p.repo_branch]:
+                cp = subprocess.run(["git", "show", f"{b}:{f}"], cwd=str(src), capture_output=True, timeout=60)
+                if cp.returncode == 0:
+                    target = cp.stdout.decode("utf-8", errors="replace")
+                    if target == cur:
+                        break                                   # this branch's version is that one: rightful, nothing to do
+            if target == cur:
+                continue
+            if target is None:
+                gitops.git(src, "rm", "-q", "-f", "--cached", "--", f, check=False)
+                (src / f).unlink(missing_ok=True)
+            else:
+                (src / f).write_text(target, encoding="utf-8")
+                gitops.git(src, "add", "--", f, check=False)
+            changed.append(f)
+        if changed:
+            if gitops.git(src, "diff", "--cached", "--name-only", check=False).strip():
+                gitops.git(src, "commit", "-q", "-m", f"{t['id']}: the engine's texts back to their rightful version ({', '.join(changed[:4])})")
+            self.store.event("writer.dropped_from_branch", t["id"], "dispatcher", {"files": changed[:20], "kind": "engine texts"})
+            self.store.add_observation({
+                "title": f"{t['id']}: its branch carried texts of the article engine — not merged from it ({', '.join(changed[:3])})"[:140],
+                "classification": "ux_friction", "source": "dispatcher", "run_id": f"{self.cycle_id}-stray-texts", "url": "",
+                "expected": "the texts are written by the engine on a writer task (one route)",
+                "actual": f"{t['id']} ({t.get('role')}) brought {len(changed)} text(s) of its own; they went back to their rightful version",
+                "fingerprint": fingerprint(t["id"], "stray_texts", "", "")})
+            log.warning("%s: %s — engine texts on its branch went back to their rightful version: %s", self.p.slug, t["id"], ", ".join(changed[:6]))
+        return changed
 
     def stray_engine_texts(self, t: dict[str, Any], repo: Path | None, role: str, wcfg: dict[str, Any]) -> list[str]:
         """New texts with the engine's mark on the branch of a task that is not the writer route's (the fourth check)."""
@@ -3612,7 +3700,7 @@ class Cycle:
         mark = str(wcfg.get("engine_text_mark") or "")
         src = Path(repo) if repo is not None and Path(repo).exists() else self.p.repo_dir
         try:
-            added = [f for f in gitops.git(src, "diff", "--name-only", "--diff-filter=A", self.p.repo_branch, check=False).splitlines() if f.strip()]
+            added = [f for f in gitops.git(src, "diff", "--name-only", "--diff-filter=AM", self.p.repo_branch, check=False).splitlines() if f.strip()]
             added += [f for f in gitops.git(src, "ls-files", "--others", "--exclude-standard").splitlines() if f.strip()]
         except gitops.GitError:
             return []
@@ -4762,10 +4850,11 @@ class Cycle:
         if role == "writer" and wcfg and str(wcfg.get("engine_cmd") or "").strip():
             rr = self.run_engine(t, repo, run_id, wcfg)          # the race: the shared engine writes the texts, not the role
         else:
+            run_began = time.time()
             rr = self.role_run(role, prompt, "task-result", cwd=repo, label=f"{'dev' if role == 'developer' else role}-{t['id']}", cap=cap,
                                allowed_tools=["Bash", "Read", "Edit", "Write", "Glob", "Grep"],
                                env_extra={RUN_PORT_ENV: str(port)} if port else None)
-            self.stop_role_engine(t, repo, writer_mod.settings(self.p))
+            self.stop_role_engine(t, repo, writer_mod.settings(self.p), began=run_began)
         if rr is None:
             self.store.transition(t["id"], "ready", "dispatcher", "no run (budget or dry-run)", force=True, assignee_run=None)
             return False
@@ -5302,7 +5391,8 @@ class Cycle:
                 wins = (factcheck_mod.REPORT_SUFFIX,) if (wcfg.get("factcheck") or {}).get("report_wins") else ()
                 # the fifth check (П5-2, П5-3): what never belongs to the base is dropped from the branch, the rest is merged — the
                 # engine's own files from any branch, the engine's texts from a branch that is not the writer route's
-                self.drop_from_branch(t, repo, self.stray_engine_texts(t, repo, role, wcfg) + self.never_merge_files(repo, wcfg))
+                self.drop_from_branch(t, repo, self.never_merge_files(repo, wcfg))
+                self.restore_stray_texts(t, repo, self.stray_engine_texts(t, repo, role, wcfg))
                 sha = gitops.merge_and_push(clone, t["id"], self.p.repo_branch, worktree=repo if repo is not None and Path(repo).exists() else None,
                                             branch_wins=wins)
             except gitops.MergeConflict as exc:
@@ -5404,7 +5494,8 @@ class Cycle:
             return RunResult(False, None, None, 0.0, 0, "the engine was not started: another run of the engine is going, its lock is held",
                              duration_s=0.0)
         try:
-            rc, out = run_group(["bash", "-c", cmd], cwd=repo, env=env, timeout_s=int(wcfg.get("engine_timeout_s") or 3600))
+            rc, out = run_group(["bash", "-c", cmd], cwd=repo, env=env, timeout_s=int(wcfg.get("engine_timeout_s") or 3600),
+                                pidfile=self.p.dir / ENGINE_PID_FILE)
         finally:
             fcntl.flock(lock, fcntl.LOCK_UN)
             lock.close()

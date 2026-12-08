@@ -153,5 +153,6 @@ def test_p5_each_layer_of_the_guard_holds_alone(tmp_path: Path):
     env = {"CLAUDE_CODE_OAUTH_TOKEN": TOKEN}
     assert secretscan.found_in(f"x {TOKEN} y", env) == ["CLAUDE_CODE_OAUTH_TOKEN"]
     assert secretscan.found_in_bytes(f"x {TOKEN}".encode("utf-16-le"), env) == ["CLAUDE_CODE_OAUTH_TOKEN"]
+    assert secretscan.found_in_bytes(f"x {TOKEN}".encode("utf-16-be"), env) == ["CLAUDE_CODE_OAUTH_TOKEN"]      # the sixth check
     import gzip
     assert secretscan.found_in_bytes(gzip.compress(TOKEN.encode()), env) == ["CLAUDE_CODE_OAUTH_TOKEN"]

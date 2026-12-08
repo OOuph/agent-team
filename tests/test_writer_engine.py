@@ -332,9 +332,9 @@ def test_an_engine_a_role_started_itself_is_stopped_after_its_run(tmp_path: Path
     s.close()
 
     def dev(cwd: Path, n: int):
-        (cwd / "reviews").mkdir(exist_ok=True)
-        (cwd / "reviews" / ".race-lock").write_text("4242\n", encoding="utf-8")       # «python3.12 -m race_pack.articles write-due --detach»
         _commit_files(cwd)
+        (cwd / "reviews").mkdir(exist_ok=True)
+        (cwd / "reviews" / ".race-lock").write_text("4242\n", encoding="utf-8")       # «python3.12 -m race_pack.articles write-due --detach», still running
     r.work["developer"] = dev
     _run(st, p, r)
     assert stopped.exists()
@@ -420,11 +420,111 @@ def test_p52_a_roles_engine_is_stopped_even_while_the_writers_engine_runs(tmp_pa
     s.close()
 
     def dev(cwd: Path, n: int):
+        _commit_files(cwd)
         (cwd / "reviews").mkdir(exist_ok=True)
         (cwd / "reviews" / ".race-lock").write_text("4242\n", encoding="utf-8")
-        _commit_files(cwd)
     r.work["developer"] = dev
     with open(p.dir / "engine.lock", "a+") as fh:          # the writer's engine is running
         fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
         _run(st, p, r)
+    assert stopped.exists()
+
+
+# ------------------------------------------------------------------ the sixth check of 08.12 (Н6-1, Н6-2)
+
+MARK1 = "<!-- race-review stem=m1 kind=retro day=2026-12-09 -->\ntext of the writer\n"
+
+
+def _dev(tmp_path: Path, stopped: Path | None = None):
+    texts = WRITER.replace("texts: ['content/**/*.md']", "texts: ['reviews/*.md']")
+    extra = texts + ("  engine_cmd: \"true\"\n  engine_text_mark: race-review\n"
+                     + (f"  engine_stop_cmd: \"pwd >> {stopped}\"\n" if stopped else "")
+                     + "  engine_busy_files: ['reviews/.race-lock', 'reviews/.race-run.json']\n  editor: false\n"
+                     "  never_merge: ['reviews/.race-*', 'reviews/.race-tmp/**']\n")
+    st, p, tid, r = _setup(tmp_path / "w", extra=extra)
+    from team.store import Store
+    s = Store(p.dir)
+    t = s.task(tid); t["role"] = "developer"; t["type"] = "quality"; s.save_task(t)
+    s.close()
+    return st, p, tid, r
+
+
+@pytest.mark.parametrize("own_text", [False, True])
+def test_h61_the_writers_texts_survive_a_developer_who_merged_its_branch_first(tmp_path: Path, own_text: bool):
+    """Н6-1: the developer merged the writer's unmerged branch (to build pages from the texts); dropping «stray» texts by a
+    deleting commit then cut the writer's texts out of main for good — its branch merged after as already merged. A stray
+    text now goes back to its rightful version: the writer's branch's, else the base's, else it is not brought at all."""
+    from team.cycle import Cycle
+    from test_parallel_lanes import _commit
+    st, p, tid, r = _dev(tmp_path)
+    repo = p.repo_dir
+    gitops.git(repo, "checkout", "-q", "-b", "task/T-0900", "main")
+    _commit(repo, "reviews/m1.md", MARK1, "writer texts")
+    gitops.git(repo, "checkout", "-q", "main")
+
+    def dev(cwd: Path, n: int):
+        gitops.git(cwd, "merge", "-q", "--no-edit", "task/T-0900")
+        if own_text:                                      # and the role's own engine rewrote the writer's text and added one
+            _commit(cwd, "reviews/m1.md", MARK1.replace("text of the writer", "the role's own version"), "own engine")
+            _commit(cwd, "reviews/m2.md", "<!-- race-review stem=m2 kind=preview -->\nown\n", "own engine 2")
+        _commit(cwd, "public/index.html", "<p>rebuild with m1</p>\n", "rebuild")
+    r.work["developer"] = dev
+    cyc = Cycle(st, p, r, "c1")
+    cyc.run(["execute"])
+    cyc.store.close()
+    gitops.merge_and_push(repo, "T-0900", "main")
+    main = _main_files(p)
+    assert "reviews/m1.md" in main and "public/index.html" in main and "reviews/m2.md" not in main
+    assert gitops.git(repo, "show", "main:reviews/m1.md") == MARK1.strip()
+    if own_text:                                          # the PO is told the branch carried texts of the engine
+        from team.store import Store
+        s = Store(p.dir)
+        assert any(tid in str(o.get("title")) and "texts of the article engine" in str(o.get("title")) for o in s.observations())
+        s.close()
+
+
+@pytest.mark.parametrize("case", ["committed", "older_than_the_run", "the_dispatchers_engine"])
+def test_h62_stop_only_for_an_engine_this_run_started(tmp_path: Path, case: str):
+    """Н6-2: `stop` ran in the role's folder whenever a busy file was there: a role that copied reviews/ from the writer's
+    checkout could end the writer's live engine, and a committed file with an old pid made every repeat of the task call
+    `stop`. Only an untracked busy file changed since the run began counts, and never one naming the dispatcher's engine."""
+    import json
+    import os
+    import time
+    from test_parallel_lanes import _commit
+    stopped = tmp_path / "stopped.txt"
+    st, p, tid, r = _dev(tmp_path, stopped)
+
+    def dev(cwd: Path, n: int):
+        _commit(cwd, "public/index.html", "<p>x</p>\n", "rebuild")     # first: the busy file below stays untracked unless committed on purpose
+        (cwd / "reviews").mkdir(exist_ok=True)
+        run = cwd / "reviews" / ".race-run.json"
+        if case == "the_dispatchers_engine":
+            run.write_text(json.dumps({"pid": 777001, "pgid": 777001}), encoding="utf-8")
+        else:
+            run.write_text(json.dumps({"pid": 4242, "pgid": 4242}), encoding="utf-8")
+        if case == "committed":
+            gitops.git(cwd, "add", "-f", "reviews/.race-run.json"); gitops.git(cwd, "commit", "-q", "-m", "oops")
+        if case == "older_than_the_run":
+            old = time.time() - 3600
+            os.utime(run, (old, old))
+    r.work["developer"] = dev
+    if case == "the_dispatchers_engine":
+        (p.dir / "engine.pid").write_text("777001\n", encoding="utf-8")   # the dispatcher's own engine is running
+    _run(st, p, r)
+    assert not stopped.exists()
+
+
+def test_h62_a_fresh_untracked_busy_file_still_stops_the_roles_engine(tmp_path: Path):
+    import json
+    from test_parallel_lanes import _commit
+    stopped = tmp_path / "stopped.txt"
+    st, p, tid, r = _dev(tmp_path, stopped)
+
+    def dev(cwd: Path, n: int):
+        _commit(cwd, "public/index.html", "<p>x</p>\n", "rebuild")
+        (cwd / "reviews").mkdir(exist_ok=True)
+        (cwd / "reviews" / ".race-run.json").write_text(json.dumps({"pid": 4242, "pgid": 4242}), encoding="utf-8")
+    r.work["developer"] = dev
+    _run(st, p, r)
     assert stopped.exists()
