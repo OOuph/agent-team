@@ -45,7 +45,7 @@ DEFAULTS: dict[str, Any] = {
     "max_fetches": 15,
 }
 MARK_FILE = "role-personas.json"          # products/<slug>/: {"since": iso of the last batch, "batches": n}
-BUILT_STATES = ("released", "accepted", "measured", "done")
+from .task_state import MERGED as BUILT_STATES   # L-12
 PRIORITY_BY_ORDER = {1: "P1", 2: "P2"}    # the rest P3
 OPEN_STATES_EXCLUDED = TERMINAL           # a story is open until done or rejected (a released fix that still fails is a repeat)
 DISPUTES_FILE = "role-disputes.json"      # products/<slug>/: {step key: {step, winner, loser, by: order|owner, at, question?, waiting?}}

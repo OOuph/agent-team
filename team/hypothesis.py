@@ -26,7 +26,7 @@ REQUIRED = ("who", "pain", "evidence", "change", "expected_effect", "metric", "m
 SCORE_KEYS = ("reach", "pain", "confidence", "ease")
 REAL_OBS_CLASSES = ("feedback", "voice")
 READOUT_CLASS = "hypothesis_readout"
-READ_STATES = ("accepted", "released", "measured", "done")
+from .task_state import MERGED as READ_STATES   # L-12
 _OBS = re.compile(r"^OBS-\d{4}$")
 _VOICE = re.compile(r"^voice:\d{4}-\d{2}-\d{2}:[A-Za-z0-9_-]+$")
 

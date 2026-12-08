@@ -129,8 +129,9 @@ def test_never_created_means_due_now(tmp_path: Path):
     assert _due(p) == ["mechanics", "balance"]
 
 
-@pytest.mark.parametrize("state", [s for s in TASK_STATES if s not in standing.CLOSED_STATES])
-def test_an_open_task_blocks_whatever_its_age(tmp_path: Path, state: str):
+@pytest.mark.parametrize("state", [s for s in TASK_STATES if s not in standing.CLOSED_STATES and s not in ("blocked", "waiting_owner", "deferred", "proposed")])
+def test_an_open_task_in_motion_blocks_whatever_its_age(tmp_path: Path, state: str):
+    """A task the machine moves covers its direction at any age; one that stands longer than the term does not (L-12, Д4)."""
     p = _product(_settings(tmp_path))
     tid = _task(p, "balance", state, created_h_ago=500)
     assert _due(p) == ["mechanics"]
@@ -466,3 +467,52 @@ def test_a_site_direction_can_be_led_by_the_writer(tmp_path: Path):
     assert errors == []
     assert [(d.id, d.role) for d in dirs] == [("previews", "writer")]
     assert _due(p) == ["previews"]
+
+
+# ------------------------------------------------------------------ L-12 (new version): Д4 of the audit of 04.12
+
+@pytest.mark.nv
+@pytest.mark.parametrize("state", ["blocked", "waiting_owner", "deferred", "proposed"])
+def test_l12_a_direction_task_that_stands_longer_than_its_term_does_not_put_the_direction_out(tmp_path: Path, state: str):
+    """Д4: «open» was any state but the closed ones — one task of the direction stuck in a block, and no new task was ever
+    created. A task that stands (nothing moves it but a person) longer than the direction's term no longer covers it: the
+    next task is created and the PO is asked about the one that stands."""
+    st = _settings(tmp_path)
+    p = _product(st)
+    old = _task(p, standing.MECHANICS_ID, state, standing.MECHANICS_EVERY_H + 5)
+    s = Store(p.dir)
+    t = s.task(old)
+    t["created"] = (datetime.now(timezone.utc) - timedelta(hours=standing.MECHANICS_EVERY_H + 5)).isoformat(timespec="seconds")
+    s.save_task(t)
+    s.close()
+    assert standing.MECHANICS_ID in _due(p, datetime.now(timezone.utc))
+    cyc = Cycle(st, p, None, "c1")
+    created = cyc.create_standing_tasks()
+    cyc.store.close()
+    s = Store(p.dir)
+    mine = [x for x in s.tasks() if x.get("standing") == standing.MECHANICS_ID]
+    qs = [q for q in s.questions(["open"]) if q.get("to") == "po" and old in q["question"]]
+    s.close()
+    assert len(mine) == 2 and created, "the direction stayed out because of one standing task"
+    assert len(qs) == 1, "the PO is not asked about the task that stands"
+
+
+@pytest.mark.nv
+def test_l12_a_direction_task_in_motion_still_covers_the_direction(tmp_path: Path):
+    st = _settings(tmp_path)
+    p = _product(st)
+    _task(p, standing.MECHANICS_ID, "in_progress", standing.MECHANICS_EVERY_H + 5)
+    assert standing.MECHANICS_ID not in _due(p, datetime.now(timezone.utc))
+
+
+@pytest.mark.nv
+def test_l12_three_predicates_name_every_set_of_closed():
+    from team import cost, cjm, firstcycle, hypothesis, replan, role_personas, task_state
+    from team import cycle as cyc_mod
+    assert set(standing.CLOSED_STATES) == set(replan.TERMINAL) == set(cjm.OPEN_STATES_EXCLUDED) == set(cyc_mod.CLOSED_TWIN_STATES) \
+        == set(task_state.SETTLED)
+    assert set(cost.ACCEPTED_STATES) == set(hypothesis.READ_STATES) == set(firstcycle.FINISHED_STATES) == set(role_personas.BUILT_STATES) \
+        == set(task_state.MERGED)
+    assert set(cyc_mod.DEPENDENCY_DONE) == set(task_state.FINISHED)
+    t = {"state": "released", "code": {"state": "reverted"}}
+    assert not task_state.merged(t) and task_state.merged({"state": "released"}) and task_state.settled({"state": "rejected"})

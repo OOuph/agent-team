@@ -54,7 +54,7 @@ TASK_TYPE = "cjm"
 AUTHOR_TITLE = "CJM: write the player journeys file from VISION"
 CHECK_TITLE = "CJM check: play every player journey on the live site"   # no date: a date in a title trips the not_before guard
 FAIL_TITLE = "CJM `{jid}` fails on the live site: {title}"
-OPEN_STATES_EXCLUDED = ("done", "rejected", "measured", "accepted")   # a task in one of these no longer counts as open
+from .task_state import SETTLED as OPEN_STATES_EXCLUDED   # L-12   # a task in one of these no longer counts as open
 MAX_JOURNEYS = 40
 MAX_STEPS = 30
 _ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,60}$")

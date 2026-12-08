@@ -2659,6 +2659,16 @@ class Cycle:
             log.info("%s: standing directions skipped: stopped (%s)", self.p.slug, stop)
             return []
         created: list[str] = []
+        for d, t in standing.stale_tasks(self.p, self.store, _now()):
+            # L-12, Д4: the task stands longer than the direction's term — a new one is created below; the PO decides this one
+            if self.dry_run or (t.get("standing_asked") or "") == str(t.get("state")):
+                continue
+            q = self.store.ask(from_="dispatcher", to="po", blocks=[], question=(
+                f"Task {t['id']} of the standing direction «{d.id}» stands ({t.get('state')}) longer than the direction's {d.every_h:g} h. "
+                "A new task of the direction is created now. Close this one, or unblock it if its work is still needed."))
+            t["standing_asked"] = str(t.get("state"))
+            self.store.save_task(t)
+            self.store.event("standing.stale", t["id"], "dispatcher", {"direction": d.id, "state": t.get("state"), "question": q["id"]})
         for d in standing.due(self.p, self.store, _now()):
             if self.dry_run:
                 log.info("[dry-run] %s: would create the standing task `%s` (%s, role %s)", self.p.slug, d.id, d.cadence, d.role)
@@ -6781,7 +6791,7 @@ def analyst_not_done(rep: dict[str, Any], t: dict[str, Any], kw: dict[str, Any],
     return None
 
 
-DEPENDENCY_DONE = ("accepted", "measured", "done")
+from .task_state import FINISHED as DEPENDENCY_DONE    # L-12
 DEPENDENCY_CIRCLE_DEPTH = 12                      # `leads_back`: how far the chain of dependencies is followed
 DEPENDENCY_MERGED = "released"                    # `cycle.dependencies.at_merge`: merged into the main branch, its review still to come
 SUPPORT_FAILED_EVENT = "task.support_failed"      # a task this one was started on (merged, not yet accepted) failed its review
@@ -7046,7 +7056,7 @@ def _channels_in(title: str) -> frozenset[str]:
     return frozenset(out)
 
 
-CLOSED_TWIN_STATES = ("done", "rejected", "accepted", "measured")   # `cycle.duplicates.closed_check`: states a proposal is compared with
+from .task_state import SETTLED as CLOSED_TWIN_STATES   # L-12   # `cycle.duplicates.closed_check`: states a proposal is compared with
 CLOSED_TWIN_DAYS = 14                      # … closed within this many days
 
 

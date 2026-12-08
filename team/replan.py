@@ -27,7 +27,7 @@ DEFAULTS = {"threshold": 3, "probe_budget_usd": 1.5, "tried_max": 8}
 PREDECESSOR_RE = re.compile(r"\b(?:replaces|supersedes|retry of|retries|instead of|re-?opens?|continues|follow-?up (?:of|to))\s+(T-\d{3,5})",
                             re.IGNORECASE)
 FAILED_STATUSES = ("partial", "blocked", "error")
-TERMINAL = ("done", "rejected", "accepted", "measured")
+from .task_state import SETTLED as TERMINAL      # L-12
 
 
 def settings(raw: dict[str, Any] | None) -> dict[str, Any]:

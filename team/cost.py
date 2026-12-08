@@ -31,7 +31,7 @@ from .store import Store
 log = logging.getLogger("team.cost")
 
 DEFAULT_DAYS = 7
-ACCEPTED_STATES = ("accepted", "released", "measured", "done")   # the work was taken; `rejected` and the rest were not
+from .task_state import MERGED as ACCEPTED_STATES   # L-12   # the work was taken; `rejected` and the rest were not
 TASK_ID_RE = re.compile(r"T-\d{3,}")
 P_HIGH = 0.9
 

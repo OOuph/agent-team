@@ -47,7 +47,7 @@ log = logging.getLogger("team.standing")
 # --- parameters ------------------------------------------------------------------------------------------------------
 CONFIG_KEY = "standing"                 # product.yaml key and the task field that ties a task to its direction
 TASK_FIELD = "standing"
-CLOSED_STATES = ("accepted", "rejected", "done", "measured")   # every other task state means «the direction has a task open»
+from .task_state import SETTLED as CLOSED_STATES   # L-12: every other task state means «the direction has a task open»
 CREATED_BY = "dispatcher"
 EVENT_CREATED = "standing.created"
 TASK_STATE = "ready"
@@ -166,6 +166,7 @@ class Status:
     next_due: datetime | None = None
     wait_h: float = 0.0
     problems: list[str] = field(default_factory=list)
+    stale: list[dict[str, Any]] = field(default_factory=list)      # L-12: open tasks that stand longer than the term
 
 
 # ------------------------------------------------------------------ configuration
@@ -268,6 +269,17 @@ def gate_reason(product: Product, d: Direction) -> str | None:
     return None
 
 
+def stands_too_long(task: dict[str, Any], every_h: float, now: datetime) -> bool:
+    """L-12, Д4: the task is open but only a person or an answer moves it (blocked, waiting, deferred, proposed), and it has
+    been so longer than the direction's term — it no longer covers the direction."""
+    from .task_state import standing_still, still_since
+    from .store import parse_ts
+    if not standing_still(task):
+        return False
+    since = still_since(task, parse_ts)
+    return since is not None and (now - since).total_seconds() / 3600 >= every_h
+
+
 def is_open(task: dict[str, Any]) -> bool:
     return str(task.get("state") or "") not in CLOSED_STATES
 
@@ -293,15 +305,20 @@ def check(product: Product, store: Store, now: datetime | None = None) -> list[S
     out: list[Status] = []
     for d in ds:
         mine = tasks_of(all_tasks, d.id)
-        open_ = sorted((t for t in mine if is_open(t)), key=lambda t: str(t.get("created") or ""))
+        stale = [t for t in mine if is_open(t) and stands_too_long(t, d.every_h, now)]
+        open_ = sorted((t for t in mine if is_open(t) and t not in stale), key=lambda t: str(t.get("created") or ""))
         dated = [(c, t) for c, t in ((_created(t), t) for t in mine) if c]
         last_created, last_task = max(dated, key=lambda ct: ct[0]) if dated else (None, None)
         gate = gate_reason(product, d)
         st = Status(d, False, "", open_task=open_[0] if open_ else None, last_task=last_task, last_created=last_created, problems=problems)
+        st.stale = stale
         if gate:
             st.reason = gate
         elif open_:
             st.reason = f"open {open_[0]['id']} ({open_[0].get('state')})"
+        elif stale:
+            st.due, st.reason = True, (f"due now: {', '.join(t['id'] for t in stale)} stands ({stale[0].get('state')}) longer than "
+                                       f"{d.every_h:g} h and no longer covers the direction")
         elif last_created is None:
             st.due, st.reason = True, "due now (never created)"
         else:
@@ -314,6 +331,11 @@ def check(product: Product, store: Store, now: datetime | None = None) -> list[S
                 st.reason = f"next in {st.wait_h:g} h (last {last_task['id']} created {age_h:.1f} h ago)"
         out.append(st)
     return out
+
+
+def stale_tasks(product: Product, store: Store, now: datetime | None = None) -> list[tuple[Direction, dict[str, Any]]]:
+    """(direction, task) for every task that stands longer than its direction's term (L-12, Д4)."""
+    return [(st.direction, t) for st in check(product, store, now) if not gate_reason(product, st.direction) for t in getattr(st, "stale", [])]
 
 
 def due(product: Product, store: Store, now: datetime | None = None) -> list[Direction]:

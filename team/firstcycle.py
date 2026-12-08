@@ -70,7 +70,7 @@ SCHED_MIN_S = 30.0                            # the dispatcher's threads ran and
                                               # (29.11: an idle 20-second cycle of pokerbr was RED on 13 s of waiting)
 IDLE_TAIL_MIN_CYCLE_S = 1200.0                # a cycle shorter than this has no «idle tail» worth a word
 SIGNAL_RE = re.compile(r"exit (143|137|130|-15|-9|-2)\b")      # a run ended by SIGTERM / SIGKILL / SIGINT (as team/windowreport.py counts it)
-FINISHED_STATES = ("released", "accepted", "measured", "done")  # a dependency in one of these is merged work, not a dead end
+from .task_state import MERGED as FINISHED_STATES   # L-12  # a dependency in one of these is merged work, not a dead end
 
 
 def settings(team_raw: dict[str, Any] | None, product_raw: dict[str, Any] | None, slug: str = "-") -> dict[str, Any]:
