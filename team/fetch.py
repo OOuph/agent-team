@@ -84,8 +84,19 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     url = rest[0]
     allowed = [h.strip().lower() for h in os.environ.get("TEAM_ALLOWED_HOSTS", "").split(",") if h.strip()]
-    host = (urlsplit(url).hostname or "").lower()
-    if allowed and host not in allowed and not any(host.endswith("." + h) for h in allowed):
+    parts = urlsplit(url)
+    host = (parts.hostname or "").lower()
+    port = parts.port or (443 if parts.scheme == "https" else 80)
+
+    def _ok(entry: str) -> bool:
+        # an entry «host:port» allows that host on that port (the race's site: 127.0.0.1:8080 — the trial run of B, 08.12,
+        # compared the bare hostname with it and refused); a bare «host» allows it on any port, and its subdomains
+        e = urlsplit("//" + entry)
+        eh = (e.hostname or entry).lower()
+        if e.port is not None:
+            return host == eh and port == e.port
+        return host == eh or host.endswith("." + eh)
+    if allowed and not any(_ok(h) for h in allowed):
         print(f"team-fetch: host {host} is not allowed (allowed: {', '.join(allowed)})", file=sys.stderr)
         return 3
     ua = os.environ.get("TEAM_USER_AGENT", "agent-team/fetch")

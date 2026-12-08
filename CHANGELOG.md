@@ -7,6 +7,7 @@ the PR, a human merges.
 
 ## New version (branch from nv-base, 07.12)
 
+- team-fetch: an allowed entry «host:port» allows that host on that port (the race's site 127.0.0.1:8080 was refused — the trial run of B, Q-0005); a bare host allows it on any port and its subdomains.
 - After the race (branch claude/new-version-after-race): `cycle.geo_every_h: 0` is «off», as `voice_every_h: 0` — with N = 0 the check «N hours since the last report» let geo run every cycle once its gate opened (not in the race: the gate is closed and laliga has no geo queries).
 - The tenth check of 08.12: `po_fix` of a developer sent back to rebuild is a list of {at, what_to_fix} (a string broke its next prompt); only a day's texts task in work (ready, or in_progress with no open question) holds the later days — a day standing with a question, deferred or proposed, or with no date, holds nobody; the triage's «a waiting task is no work» has its test.
 - The ninth independent check of 08.12: a waiting task keeps its checkout, and a merge with none makes a checkout of the task's branch for the guards (В1); merge_and_push stashes the clone's leftovers instead of committing them on the base (В2); the game days' texts go strictly in their order (С3); the wait holds on the writer's own text commits, a dropped writer branch sends the developer back to rebuild public/, the PO is told again every 4 hours (С1); a waiting task is no work of the developer (С2); the PO's question after two conflicts on the engine's route says the branch was dropped; the toybox checks main holds merges only.
