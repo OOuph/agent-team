@@ -3814,8 +3814,9 @@ class Cycle:
                 # back to work, to rebuild from the base's texts (the PO's-fix field the role is shown)
                 self.store.transition(t["id"], "in_progress", "dispatcher", f"the writer's branch {mw['on']} it built from was dropped: rebuild",
                                       force=True, assignee_run=None, **{PRE_MERGE: None},
-                                      po_fix=f"The branch of {mw['on']} you merged was dropped (its texts were not merged): rebuild public/ from "
-                                             f"the texts in {self.p.repo_branch}, without those of {mw['on']}.")
+                                      po_fix=(list(t.get("po_fix") or []) + [{"at": utcnow(), "what_to_fix": (
+                                          f"The branch of {mw['on']} you merged was dropped (its texts were not merged): rebuild public/ from "
+                                          f"the texts in {self.p.repo_branch}, without those of {mw['on']}.")}])[-PO_FIX_MAX:])   # the tenth check: the form the prompt reads
                 continue
             if mw.get("reviewed"):
                 self.merge_task(t, self.p.worktree_dir(t["id"]), str(t.get("role") or "developer"), f"{self.cycle_id}-wait-{t['id']}",
@@ -7487,11 +7488,14 @@ def unmet_dependencies(store: Any, t: dict[str, Any], merged_ok: Any = None) -> 
     dependency that is merged and waits for its review counts as finished, too."""
     out = []
     if t.get("day_of") and t.get("day"):
-        # the ninth check (С3): the texts of the game days go strictly in their order — a later day's texts task does not
-        # start while an earlier day's is neither merged nor closed (each would write the other's texts again from main)
-        for x in store.tasks():
-            if (x.get("id") != t.get("id") and x.get("day_of") and str(x.get("day") or "") < str(t["day"])
-                    and x.get("state") not in ("rejected", "done") and not task_state.merged(x)):
+        # the ninth check (С3): the texts of the game days go in their order — a later day's texts task does not start while
+        # an earlier day's is IN WORK (each would write the other's texts again from main). The tenth check: only a day in
+        # work holds — `ready`, or `in_progress` with no open question; a day standing with a question, deferred or proposed
+        # holds nobody (one stuck day stopped every later one), and a day's task with no date holds nobody either
+        held = {b for q in store.questions(["open"]) for b in q.get("blocks") or []}
+        for x in store.tasks(["ready", "in_progress"]):
+            if (x.get("id") != t.get("id") and x.get("day_of") and str(x.get("day") or "") and str(x["day"]) < str(t["day"])
+                    and x["id"] not in held):
                 out.append(str(x["id"]))
     for dep in t.get("depends_on") or []:
         for d in resolve_all(store, str(dep)):             # L-04: met only when every replacement is

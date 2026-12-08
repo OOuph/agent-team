@@ -387,3 +387,70 @@ def test_v2_merge_and_push_without_a_worktree_commits_nothing_of_the_clone_to_th
     commits = gitops.git(repo, "rev-list", "--first-parent", f"{before}..main").split()
     assert commits and all(len(gitops.git(repo, "rev-list", "--parents", "-n", "1", c).split()) == 3 for c in commits)
     assert "public/stray.html" not in _main_files(p)
+
+
+# ------------------------------------------------------------------ the tenth check of 08.12
+
+def test_x1_the_developer_sent_back_to_rebuild_really_runs(tmp_path: Path):
+    """The tenth check: `po_fix` was written as a string where the prompt reads a list of {at, what_to_fix} — the next run's
+    prompt raised and the task stood in in_progress for good. The developer runs, and its prompt carries the instruction."""
+    st, p, tid, r, wid = _waiting_dev(tmp_path)
+    gitops.drop_task_branch(p.repo_dir, wid, None)
+    from team.store import Store
+    s = Store(p.dir); s.transition(wid, "ready", "dispatcher", "rerun after a conflict", force=True); s.close()
+    cyc = Cycle(st, p, r, "c2")
+    cyc.settle_merge_waits()
+    cyc.store.close()
+    t = _state(p, tid)
+    assert isinstance(t.get("po_fix"), list) and "rebuild public/" in t["po_fix"][-1]["what_to_fix"]
+    n = r.calls.count("developer")
+    r.work["developer"] = lambda cwd, k: _commit(cwd, "public/index.html", f"<p>rebuilt {k}</p>\n", "rebuild from main")
+    _run_cycle(st, p, r, "c3")
+    assert r.calls.count("developer") == n + 1 and "rebuild public/" in r.prompts["developer"][-1]
+
+
+def test_x2_a_day_standing_with_a_question_holds_no_later_day(tmp_path: Path):
+    """The tenth check: a day held the next ones while blocked, waiting, deferred or proposed — one stuck day stopped every
+    later day's texts and the PO did not know. Only a day in work (ready, or in_progress with no open question) holds them;
+    a day's task with no date holds nobody."""
+    import stat as st_
+    from team.store import Store
+    from test_writer import _setup
+    seen = tmp_path / "days.txt"
+    eng = tmp_path / "eng.sh"
+    eng.write_text(f"#!/bin/bash\necho $1 >> {seen}\nexit 0\n", encoding="utf-8")
+    eng.chmod(eng.stat().st_mode | st_.S_IEXEC)
+    st, p, tid, r = _setup(tmp_path / "w", extra="writer:\n  texts: ['reviews/*.md']\n" + f"  engine_cmd: \"{eng} {{day}}\"\n  editor: false\n")
+    s = Store(p.dir)
+    s.transition(tid, "rejected", "po", "not this one", force=True)
+    ids = []
+    for day in ("2026-12-09", "2026-12-10", "2026-12-11", ""):
+        w = s.create_task(title=f"Тексты дня: {day or 'no date'}", type_="content", problem="p", scope="s", acceptance=["x"], goal="G1",
+                          created_by="dispatcher", role="writer", state="ready")
+        t = s.task(w["id"]); t["day"] = day; t["day_of"] = "T-9999"; s.save_task(t)
+        ids.append(w["id"])
+    s.ask(from_="dispatcher", to="po", question="day 1: the data folder is missing — what now?", task_id=ids[0])
+    assert s.task(ids[0])["state"] == "blocked"
+    s.close()
+    for i in range(4):
+        _run_cycle(st, p, r, f"c{i}")
+    ran = seen.read_text(encoding="utf-8").split()
+    assert "2026-12-10" in ran and "2026-12-11" in ran and "2026-12-09" not in ran
+    for wid in ids[1:3]:
+        assert _state(p, wid)["state"] in ("released", "accepted", "done")
+
+
+def test_x3_a_waiting_task_does_not_keep_the_po_from_an_idle_team(tmp_path: Path):
+    """The tenth check: the filter «a waiting task is no work» in the triage had no test of its own."""
+    from team.store import Store
+    st, p, tid, r, wid = _waiting_dev(tmp_path)
+    s = Store(p.dir)
+    for o in s.observations("new"):                       # the line «waits for the merge» is read already: no other reason
+        s.update_observation(o["id"], status="archived")
+    s.close()
+    n = r.calls.count("po")
+    cyc = Cycle(st, p, r, "c2")
+    cyc.dev_idle_due = lambda now=None: False            # only the idleness of the whole team may wake the PO here
+    cyc.run(["triage"])
+    cyc.store.close()
+    assert r.calls.count("po") == n + 1
