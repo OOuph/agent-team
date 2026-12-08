@@ -116,3 +116,50 @@ def test_apply_product_stops_every_other_product_of_the_clone(tmp_path: Path, mo
     assert mod.main(["laliga"]) == 0
     assert (root / "products" / "agent-team" / "STOP").exists() and (root / "products" / "toybox" / "STOP").exists()
     assert not (root / "products" / "laliga" / "STOP").exists()
+
+
+@pytest.mark.parametrize("role", ["reviewer", "role-persona", "persona", "tester"])
+def test_the_race_product_lets_team_fetch_read_its_site(tmp_path: Path, monkeypatch, role):
+    """The trial run of B (08.12, Q-0005): the race's host is 127.0.0.1:8080, and team-fetch compares the URL's hostname with
+    no port — the reviewer could not open the site. The same holds in the old framework, so the fix is a setting for both,
+    not code: the race product names the bare host in `extra_hosts`. After apply_product, a role's team-fetch reads
+    http://127.0.0.1:8080/ (any port of 127.0.0.1) and still refuses a foreign host."""
+    import http.server
+    import importlib.util
+    import socket
+    import threading
+    from team import config as C, fetch
+    from team.cycle import Cycle
+    from test_parallel_lanes import LaneRunner, _settings
+    spec = importlib.util.spec_from_file_location("apply_product", ROOT / "deploy" / "race" / "apply_product.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    st = _settings(tmp_path)
+    clone = tmp_path / "clone"
+    (clone / "deploy" / "race").mkdir(parents=True)
+    (clone / "deploy" / "race" / "product.race.yaml").write_text((ROOT / "deploy" / "race" / "product.race.yaml").read_text(encoding="utf-8"),
+                                                               encoding="utf-8")
+    d = clone / "products" / "laliga"
+    d.mkdir(parents=True)
+    (d / "product.yaml").write_text("slug: laliga\nname: laliga\nhost: 127.0.0.1:8080\n", encoding="utf-8")
+    monkeypatch.setattr(mod, "ROOT", clone)
+    assert mod.main(["laliga"]) == 0
+    st.products_dir.mkdir(parents=True, exist_ok=True)
+    import shutil
+    shutil.copytree(d, st.products_dir / "laliga")
+    (st.products_dir / "laliga" / "VISION.md").write_text("# V\n", encoding="utf-8")
+    p = C.load_product(st, st.products_dir / "laliga")
+    cyc = Cycle(st, p, LaneRunner(), "c1")
+    allowed = cyc._allowed_hosts(role)
+    cyc.store.close()
+    monkeypatch.setenv("TEAM_ALLOWED_HOSTS", allowed)
+    monkeypatch.setenv("TEAM_PAUSE", "0")
+    monkeypatch.chdir(tmp_path)
+    s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
+    httpd = http.server.HTTPServer(("127.0.0.1", port), http.server.SimpleHTTPRequestHandler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:
+        assert fetch.main([f"http://127.0.0.1:{port}/"]) == 0          # the site's host (the stand serves 8080; any port of 127.0.0.1)
+    finally:
+        httpd.shutdown()
+    assert fetch.main(["http://evil.example/"]) == 3

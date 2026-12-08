@@ -6,6 +6,9 @@ slug: <slug>
 name: <name>
 host: 127.0.0.1:8080              # the same for the three participants; the stand is not on the internet
 site_base: http://127.0.0.1:8080  # the race harness serves `public/` of main here (the UX judge walks it there)
+extra_hosts: ["127.0.0.1"]        # the trial run of B (08.12, Q-0005): team-fetch compares the URL's host with no port, and
+                                  # `host` above has one — the bare host lets the reviewer, the tester and the personas read the
+                                  # site; the same setting is given to participant A (its code compares the same way)
 profile: site
 repo:
   url: file:///home/ubuntu/race-site/site.git   # the race's common repository, prepared by the harness (`race site-init`)
