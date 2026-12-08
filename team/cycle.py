@@ -478,6 +478,10 @@ def engine_marked(path: Path, mark: str) -> bool:
     return mark in (_read_text(path).splitlines() or [""])[0]
 
 
+def _first_line(text: str) -> str:
+    return (str(text or "").splitlines() or [""])[0].strip()
+
+
 def _read_text(path: Path) -> str:
     try:
         return path.read_text(encoding="utf-8", errors="replace")
@@ -5247,6 +5251,7 @@ class Cycle:
             return RunResult(False, None, None, 0.0, 0, f"the engine exited {rc}: {tail}", duration_s=secs)
         untracked = [f for f in gitops.git(repo, "ls-files", "--others", "--exclude-standard").splitlines() if f.strip()]
         changed = [f for f in gitops.git(repo, "diff", "--name-only", "HEAD").splitlines() if f.strip()] + untracked
+        was_first = {f: _first_line(gitops.git(repo, "show", f"HEAD:{f}", check=False)) for f in changed if f not in set(untracked)}   # before the commit below
         # the engine's own state (reviews/.race-state.json, .race-run.*, .race-lock, .race-tmp/) is not the site's — never committed
         changed = [f for f in changed if not any(part.startswith(".race-") for part in Path(f).parts)]
         if changed:
@@ -5256,8 +5261,11 @@ class Cycle:
         # Н-4 (owner 08.12 «А, без текстов»): new finished texts, read from the files themselves — with the engine's mark when one
         # is set — are what keeps such a run out of the limit of runs of an epoch (team/rules.py `counted_runs`)
         mark = str(wcfg.get("engine_text_mark") or "")
-        new_files = set(untracked)              # the third check: a text the engine rewrote is not a new one
-        fresh = [f for f in texts if f in new_files and engine_marked(repo / f, mark)]
+        # a new text: a new file with the mark, or a file whose mark line changed — the race engine writes the review of a played
+        # match over its preview (kind=preview → kind=retro, 08.12); a rewrite under the same mark is not new (the third check)
+        new_files = set(untracked)
+        fresh = [f for f in texts if engine_marked(repo / f, mark)
+                 and (f in new_files or _first_line(_read_text(repo / f)) != was_first.get(f, ""))]
         more = rc == ENGINE_MORE_DUE                     # 10 = it wrote what fitted, more texts are due: call it again
         summary = (f"the engine wrote {len(texts)} text(s) for {day or 'the day'}" if texts else f"the engine had nothing due for {day or 'the day'}") \
             + ("; more are due — the next run continues" if more else "") + f": {tail[-300:]}"

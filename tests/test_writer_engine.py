@@ -238,3 +238,24 @@ def test_a_text_the_engine_rewrote_is_not_a_new_text(tmp_path: Path):
         cyc.store.close()
     res = _state(p, tid)["results"]
     assert res[0].get("engine_texts") == 1 and res[1].get("engine_texts") == 0
+
+
+def test_a_retro_that_replaces_the_preview_is_a_new_text(tmp_path: Path):
+    """The race engine (08.12): the review of a played match is written into the same reviews/<stem>.md as its preview and
+    replaces it — the mark changes from kind=preview to kind=retro. That is a new text; a rewrite with the same mark is not."""
+    counter = tmp_path / "n"
+    eng = tmp_path / "engine-retro.sh"
+    eng.write_text("#!/bin/bash\nn=$(cat " + str(counter) + " 2>/dev/null || echo 0); n=$((n+1)); echo $n > " + str(counter) + "\n"
+                   "mkdir -p reviews\nif [ $n -eq 1 ]; then k=preview; else k=retro; fi\n"
+                   "printf '<!-- race-review stem=m1 kind=%s day=2026-12-07 engine=HTL -->\\nText %s.\\n' $k $n > reviews/m1.md\nexit 10\n",
+                   encoding="utf-8")
+    eng.chmod(eng.stat().st_mode | stat.S_IEXEC)
+    texts = WRITER.replace("texts: ['content/**/*.md']", "texts: ['reviews/*.md']")
+    st, p, tid, r = _setup(tmp_path / "w", extra=texts + f"  engine_cmd: \"{eng}\"\n  engine_text_mark: race-review\n  editor: false\n")
+    from team.cycle import Cycle
+    for i in range(3):
+        cyc = Cycle(st, p, r, f"c{i}")
+        cyc.run(["execute"])
+        cyc.store.close()
+    res = _state(p, tid)["results"]
+    assert [x.get("engine_texts") for x in res] == [1, 1, 0]      # the preview, the retro replacing it, a rewrite of the retro
