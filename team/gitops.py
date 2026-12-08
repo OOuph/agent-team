@@ -498,8 +498,16 @@ def merge_and_push(repo_dir: Path, task_id: str, base: str = "main", worktree: P
     base branch of the clone never holds what is not on origin. Call under the cycle's repository lock."""
     br = f"task/{task_id}"
     src = Path(worktree) if worktree is not None else repo_dir
-    if dirty(src):
+    if worktree is not None and dirty(src):
         commit_leftovers(src, task_id)
+    elif worktree is None and dirty(repo_dir):
+        # the ninth check (В2): leftovers of the clone are never committed — on the task's branch they are its work, on any
+        # other branch (the base!) they are set aside in a stash, never a plain commit of the dispatcher on the base
+        if current_branch(repo_dir) == br:
+            commit_leftovers(repo_dir, task_id)
+        else:
+            git(repo_dir, "stash", "push", "-u", "-q", "-m", f"dispatcher: leftovers of the clone before merging {br}", check=False)
+            log.warning("merge %s: the clone had leftovers on %s — stashed, not committed", br, current_branch(repo_dir) or "?")
     if worktree is not None:
         park_on_base(repo_dir, base)
     else:

@@ -718,6 +718,7 @@ scenarios:
       result_statuses: [partial, done]          # exit 10 on the first run is the scenario: an expected partial
       events: [writer.branch_dropped]
       no_events: [task.stuck, task.run_limit]
+      main_merges_only: true
       main_contains: {path: reviews/m1.md, text: "kind=retro"}
 
   - key: S32

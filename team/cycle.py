@@ -161,6 +161,7 @@ VERIFY_OUT_CHARS = 4000           # … the tail of its output that goes to the 
 VERIFY_ENV_KEYS = ("PATH", "LANG", "LC_ALL", "NODE_PATH")   # the only variables it sees; HOME and TMPDIR are empty folders of its own
 VERIFY_ENV_RC = (126, 127)        # «cannot execute» / «command not found»: the environment, not the work — a question to the PO
 ENGINE_MORE_DUE, ENGINE_NO_LOGIN = 10, 20   # the race package's exit codes (07.12): more texts are due / no model login (dry run)
+MERGE_WAIT_TELL_H = 4                        # the ninth check (С1): a task waiting for a writer's merge is named to the PO again this often
 ENGINE_PID_FILE = "engine.pid"                # Н6-2: products/<slug>/engine.pid — the pid (= group) of the dispatcher's engine while it runs
 BUSY_MTIME_SLACK_S = 2                       # … a busy file counts when changed at most this long before the role's run began
 ENGINE_LOCK_FILE = "engine.lock"              # С-4: products/<slug>/engine.lock — one engine of a product at a time
@@ -2826,8 +2827,8 @@ class Cycle:
         stuck_md = "\n\n".join(x for x in (stuck_md, self.blocked_block(), self.proposed_block(), self.role_persona_block()) if x)
         new_obs = self.store.observations("new")
         qs = [q for q in self.store.questions(["open"]) if q.get("to") == "po"]
-        active = self.store.tasks(["ready", "claimed", "in_progress", "review", "released"])
-        idle = not active
+        active = [x for x in self.store.tasks(["ready", "claimed", "in_progress", "review", "released"]) if not self.merge_wait_holds(x)]
+        idle = not active                                # the ninth check (С2): a task waiting for a writer's merge is no work
         dev_idle = not any(str(t.get("role") or "") == "developer" for t in active)
         dev_wake = dev_idle and self.dev_idle_due()
         qcfg = self.p.queue_cfg                          # rework slice 9: the PO cuts tasks ahead (off by default)
@@ -2932,7 +2933,7 @@ class Cycle:
         """L-27 (owner 06.12: «уточнять вопросом, если будет нечего делать»): the developer had nothing and the PO cut nothing
         for it — one question to the owner «what next» (the deputy answers it after `deputy.after_h`, owner 08.12 «заместитель
         на все»); not a second while one is open. The answer wakes the PO in a later triage. None = nothing asked."""
-        mine = self.store.tasks(["ready", "claimed", "in_progress", "review", "released"])
+        mine = [x for x in self.store.tasks(["ready", "claimed", "in_progress", "review", "released"]) if not self.merge_wait_holds(x)]
         if any(str(t.get("role") or "developer") == "developer" for t in mine):
             return None
         if any(q.get("queue_empty") for q in self.store.questions(["open"])):
@@ -3700,6 +3701,27 @@ class Cycle:
             log.warning("%s: %s — engine texts on its branch went back to the base's version: %s", self.p.slug, t["id"], ", ".join(changed[:6]))
         return changed
 
+    def branch_checkout(self, t: dict[str, Any]) -> Path | None:
+        """A checkout of the task's own branch `task/<id>` as it is (no base merged in), for a merge whose checkout is gone —
+        so the guards before the merge read and fix the branch itself. None when the branch does not exist."""
+        br = f"task/{t['id']}"
+        clone = self.p.repo_dir
+        try:
+            if not (clone / ".git").exists() or subprocess.run(["git", "rev-parse", "--verify", "-q", br], cwd=str(clone),
+                                                                capture_output=True).returncode != 0:
+                return None
+        except OSError:
+            return None
+        wt = self.p.worktree_dir(t["id"])
+        with self.repo_lock:
+            gitops.git(clone, "worktree", "prune", check=False)
+            if wt.exists():
+                shutil.rmtree(wt, ignore_errors=True)
+            wt.parent.mkdir(parents=True, exist_ok=True)
+            gitops.git(clone, "worktree", "add", "-q", str(wt), br)
+        log.info("%s: %s — a checkout of %s made for its merge", self.p.slug, t["id"], br)
+        return wt
+
     def merge_wait_on(self, t: dict[str, Any], repo: Path | None, role: str, wcfg: dict[str, Any]) -> str | None:
         """The eighth check of 08.12 (Н6-1 by waiting): the id of a writer task — not rejected, not done, its branch not in the
         base yet — whose commits this non-writer task's branch carries (it merged that branch, or `continue_branch` did).
@@ -3715,10 +3737,15 @@ class Cycle:
         for w in self.store.tasks():
             if w["id"] == t["id"] or str(w.get("role") or "") != "writer" or w.get("state") in ("rejected", "done"):
                 continue
-            theirs = set(gitops.git(src, "rev-list", f"task/{w['id']}", f"^{self.p.repo_branch}", check=False).split())
-            if theirs & mine:
+            if self.writer_commits(src, str(w["id"]), wcfg) & mine:
                 return str(w["id"])
         return None
+
+    def writer_commits(self, src: Path, wid: str, wcfg: dict[str, Any]) -> set[str]:
+        """The writer task's own commits not in the base: those of its branch that touch its texts (the ninth check, С1 —
+        a commit of another unmerged task both branches stand on is no reason to wait). Empty when the branch is gone."""
+        specs = [f":(glob){g}" for g in (wcfg.get("texts") or [])]
+        return set(gitops.git(src, "rev-list", f"task/{wid}", f"^{self.p.repo_branch}", "--", *specs, check=False).split()) if specs else set()
 
     def hold_for_writer(self, t: dict[str, Any], repo: Path | None, wid: str, reviewed: str = "") -> None:
         """Park the task until the writer task `wid` is merged or closed: `review` with its commit on its branch (as a review
@@ -3729,23 +3756,36 @@ class Cycle:
             gitops.commit_leftovers(Path(repo), t["id"])
         sha = gitops.head(Path(repo)) if repo is not None and Path(repo).exists() else str(cur.get("released_sha") or "")
         first = not (cur.get("merge_waits") or {}).get("on")
+        mw["told_at"] = utcnow()
         self.store.transition(t["id"], "review", "dispatcher", f"waits for the merge of {wid}: its branch carries {wid}'s commits", force=True,
                               released_sha=sha, assignee_run=None, merge_waits=mw, **{PRE_MERGE: True})
         if first:
             self.store.event("task.merge_waits", t["id"], "dispatcher", {"on": wid, "sha": sha[:12]})
-            self.store.add_observation({
-                "title": f"{t['id']} waits for the merge of {wid}: its branch carries {wid}'s commits (texts of the engine)"[:140],
-                "classification": "ux_friction", "source": "dispatcher", "run_id": f"{self.cycle_id}-merge-wait", "url": "",
-                "expected": f"{t['id']} is merged after {wid}", "actual": f"{wid} is not merged yet — merge it, or close it to let {t['id']} go",
-                "fingerprint": fingerprint(t["id"], "merge_waits", wid, "")})
+            self.tell_po_waiting(t, wid)
             log.info("%s: %s waits for the merge of %s (its branch carries %s's commits)", self.p.slug, t["id"], wid, wid)
 
+    def tell_po_waiting(self, t: dict[str, Any], wid: str) -> None:
+        """A line for the PO (an observation; a repeat of a live one counts on it): `t` waits for the merge of `wid`."""
+        self.store.add_observation({
+            "title": f"{t['id']} waits for the merge of {wid}: its branch carries {wid}'s commits (texts of the engine)"[:140],
+            "classification": "ux_friction", "source": "dispatcher", "run_id": f"{self.cycle_id}-merge-wait", "url": "",
+            "expected": f"{t['id']} is merged after {wid}", "actual": f"{wid} is not merged yet — merge it, or close it to let {t['id']} go",
+            "fingerprint": fingerprint(t["id"], "merge_waits", wid, "")})
+
     def merge_wait_holds(self, t: dict[str, Any]) -> bool:
+        """The wait goes on while its writer task is neither merged nor closed AND this task's branch still carries the
+        writer's own commits (the ninth check, С1 — not the writer's state alone)."""
         on = str((t.get("merge_waits") or {}).get("on") or "")
         if not on:
             return False
         w = self.store.task(on)
-        return bool(w) and w.get("state") not in ("rejected", "done") and not task_state.merged(w)
+        if not w or w.get("state") in ("rejected", "done") or task_state.merged(w):
+            return False
+        wcfg = writer_mod.settings(self.p) or {}
+        src = self.p.worktree_dir(t["id"]) if self.p.worktree_dir(t["id"]).exists() else self.p.repo_dir
+        head = "HEAD" if src != self.p.repo_dir else f"task/{t['id']}"
+        mine = set(gitops.git(src, "rev-list", head, f"^{self.p.repo_branch}", check=False).split())
+        return bool(self.writer_commits(src, on, wcfg) & mine)
 
     def settle_merge_waits(self) -> list[str]:
         """The writer a task waited for is merged or closed: the wait ends. A pass the task already had merges it now;
@@ -3753,12 +3793,30 @@ class Cycle:
         out = []
         for t in self.store.tasks(["review"]):
             mw = t.get("merge_waits") or {}
-            if not mw.get("on") or self.merge_wait_holds(t):
+            if not mw.get("on"):
                 continue
+            if self.merge_wait_holds(t):
+                told = parse_ts(mw.get("told_at") or mw.get("since"))
+                if told and _now() - told >= timedelta(hours=MERGE_WAIT_TELL_H):
+                    # the ninth check (С1): a long wait — the PO is told again every MERGE_WAIT_TELL_H hours
+                    t["merge_waits"] = {**mw, "told_at": utcnow()}
+                    self.store.save_task(t)
+                    self.tell_po_waiting(t, str(mw["on"]))
+                continue
+            w = self.store.task(str(mw["on"])) or {}
+            dropped = w.get("state") not in ("rejected", "done") and not task_state.merged(w)
             t["merge_waits"] = {**mw, "on": None, "ended": utcnow()}
             self.store.save_task(t)
-            self.store.event("task.merge_wait_ended", t["id"], "dispatcher", {"on": mw.get("on")})
+            self.store.event("task.merge_wait_ended", t["id"], "dispatcher", {"on": mw.get("on"), "dropped": dropped})
             out.append(t["id"])
+            if dropped:
+                # the writer's branch is gone (dropped after a conflict): what this task built from its texts is not to be merged —
+                # back to work, to rebuild from the base's texts (the PO's-fix field the role is shown)
+                self.store.transition(t["id"], "in_progress", "dispatcher", f"the writer's branch {mw['on']} it built from was dropped: rebuild",
+                                      force=True, assignee_run=None, **{PRE_MERGE: None},
+                                      po_fix=f"The branch of {mw['on']} you merged was dropped (its texts were not merged): rebuild public/ from "
+                                             f"the texts in {self.p.repo_branch}, without those of {mw['on']}.")
+                continue
             if mw.get("reviewed"):
                 self.merge_task(t, self.p.worktree_dir(t["id"]), str(t.get("role") or "developer"), f"{self.cycle_id}-wait-{t['id']}",
                                 reviewed=str(mw["reviewed"]))
@@ -4349,7 +4407,8 @@ class Cycle:
         for d in sorted(x for x in root.iterdir() if x.is_dir()):
             t = self.store.task(d.name)
             state = str((t or {}).get("state") or "gone")
-            if state in WORKTREE_LIVE_STATES or self.lanes.busy(d.name):
+            if state in WORKTREE_LIVE_STATES or self.lanes.busy(d.name) or ((t or {}).get("merge_waits") or {}).get("on"):
+                # the ninth check (В1): a task waiting for a writer's merge keeps its checkout — it is merged from it
                 continue
             if state in WORKTREE_PARKED_STATES:
                 upd = parse_ts((t or {}).get("updated"))
@@ -4432,7 +4491,8 @@ class Cycle:
                                                                          **({"inherited": merged} if inherit else {})})
         return wt, branch
 
-    def merge_conflict_back(self, t: dict[str, Any], exc: gitops.MergeConflict, role: str, run_id: str, *, rerun: bool = False) -> None:
+    def merge_conflict_back(self, t: dict[str, Any], exc: gitops.MergeConflict, role: str, run_id: str, *, rerun: bool = False,
+                            dropped: bool = False) -> None:
         """The task's branch does not merge into the base branch: another lane merged a change of the same lines first.
         Nothing was merged and the cycle goes on. The task returns to its author with the conflict text — `in_progress`
         (the next run starts with the base merged into its branch and a MERGE CONFLICT block in the prompt), or `ready`
@@ -4453,7 +4513,9 @@ class Cycle:
             # the question first: it moves the task to `blocked` and sets `blocked_by`; then the note that says why
             self.store.ask(from_="dispatcher", to="po", question=f"Task {t['id']} ({_short_text(t.get('title'), 80)}) conflicted with "
                            f"{self.p.repo_branch} {n} times in a row in {_short_text(', '.join(files), 200)}: another task keeps changing the same "
-                           f"lines. Its work is on the local branch task/{t['id']}. Order the two tasks with `depends_on`, narrow one of them, or close it.",
+                           + (f"lines. Its branch was dropped and it ran again from {self.p.repo_branch} each time (the engine's route). "
+                              if dropped else f"lines. Its work is on the local branch task/{t['id']}. ")
+                           + "Order the two tasks with `depends_on`, narrow one of them, or close it.",
                            task_id=t["id"], blocks=[t["id"]])
             self.store.transition(t["id"], "blocked", "dispatcher", f"{note}; {n} conflict(s) in a row: the PO decides", force=True,
                                   assignee_run=None, **{MERGE_CONFLICT: rec})
@@ -5454,6 +5516,8 @@ class Cycle:
         """task/<id> → the base branch, push, deploy. `reviewed` (rework slice 5): the task passed its review BEFORE the
         merge — it becomes `accepted` here (with the reviewer's words) instead of `released`. True = merged."""
         clone = self.p.repo_dir
+        if repo is None or not Path(repo).exists():
+            repo = self.branch_checkout(t) or repo        # the ninth check (В1): the guards work on the branch, checkout or not
         # merge → push → deploy is ONE critical section of the product (team/lanes.py invariant 5): two lanes that finish
         # together merge one after the other, and the host always ends on the last merged commit
         with self.repo_lock:
@@ -5476,7 +5540,7 @@ class Cycle:
                     # and it runs again on a fresh branch from the current base (nothing is written into the base)
                     gitops.drop_task_branch(clone, t["id"], repo if repo is not None and Path(repo).exists() else None)
                     self.store.event("writer.branch_dropped", t["id"], "dispatcher", {"files": exc.files[:10]})
-                    self.merge_conflict_back(t, exc, role, run_id, rerun=True)
+                    self.merge_conflict_back(t, exc, role, run_id, rerun=True, dropped=True)
                 else:
                     self.merge_conflict_back(t, exc, role, run_id)
                 return False
@@ -7422,6 +7486,13 @@ def unmet_dependencies(store: Any, t: dict[str, Any], merged_ok: Any = None) -> 
     as unmet. A rejected dependency with `replaced_by` is judged by its replacement. `merged_ok` (`merged_counts`): a
     dependency that is merged and waits for its review counts as finished, too."""
     out = []
+    if t.get("day_of") and t.get("day"):
+        # the ninth check (С3): the texts of the game days go strictly in their order — a later day's texts task does not
+        # start while an earlier day's is neither merged nor closed (each would write the other's texts again from main)
+        for x in store.tasks():
+            if (x.get("id") != t.get("id") and x.get("day_of") and str(x.get("day") or "") < str(t["day"])
+                    and x.get("state") not in ("rejected", "done") and not task_state.merged(x)):
+                out.append(str(x["id"]))
     for dep in t.get("depends_on") or []:
         for d in resolve_all(store, str(dep)):             # L-04: met only when every replacement is
             if not dependency_met(store, d, merged_ok):

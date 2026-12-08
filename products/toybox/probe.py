@@ -794,6 +794,12 @@ def evaluate(sb: Sandbox, state: dict[str, Any], scenarios: list[dict], window: 
     ids = state.get("ids") or {}
     rows = [judge(s, ids.get(s["key"], ""), tasks, events, runs, questions, state) for s in scenarios if s["key"] in ids]
     for s, row in zip([s for s in scenarios if s["key"] in ids], rows):
+        if (s.get("expect") or {}).get("main_merges_only"):     # the ninth check: the dispatcher's only commits on main are merges
+            cp = subprocess.run(["git", "rev-list", "--first-parent", "--no-merges", "main"], cwd=str(sb.origin), capture_output=True, text=True)
+            plain = [c for c in cp.stdout.split() if c][:-1]       # the root commit of the toy is the one plain commit allowed
+            if plain:
+                row["ok"] = False
+                row.setdefault("why", []).append(f"{len(plain)} plain (non-merge) commit(s) on main's first-parent line")
         want = (s.get("expect") or {}).get("main_contains")      # the eighth check: what the site's main holds at the end
         if want:
             cp = subprocess.run(["git", "show", f"main:{want['path']}"], cwd=str(sb.origin), capture_output=True, text=True)
