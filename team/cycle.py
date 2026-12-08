@@ -161,6 +161,7 @@ VERIFY_OUT_CHARS = 4000           # … the tail of its output that goes to the 
 VERIFY_ENV_KEYS = ("PATH", "LANG", "LC_ALL", "NODE_PATH")   # the only variables it sees; HOME and TMPDIR are empty folders of its own
 VERIFY_ENV_RC = (126, 127)        # «cannot execute» / «command not found»: the environment, not the work — a question to the PO
 ENGINE_MORE_DUE, ENGINE_NO_LOGIN = 10, 20   # the race package's exit codes (07.12): more texts are due / no model login (dry run)
+ENGINE_TEXT_SUFFIXES = (".md", ".json", ".txt")   # Н6-1: a writer route's merge takes its own version of these on a conflict
 ENGINE_PID_FILE = "engine.pid"                # Н6-2: products/<slug>/engine.pid — the pid (= group) of the dispatcher's engine while it runs
 BUSY_MTIME_SLACK_S = 2                       # … a busy file counts when changed at most this long before the role's run began
 ENGINE_LOCK_FILE = "engine.lock"              # С-4: products/<slug>/engine.lock — one engine of a product at a time
@@ -493,6 +494,15 @@ def engine_marked(path: Path, mark: str) -> bool:
 def mark_fields(line: str) -> dict[str, str]:
     """The `key=value` fields of the engine's mark line (`<!-- race-review stem=… kind=retro day=… -->`)."""
     return dict(re.findall(r"(\w+)=([^\s>]+)", str(line or "")))
+
+
+def _changed_since(path: Path, began: float | None) -> bool:
+    """The file exists and was changed since `began` (BUSY_MTIME_SLACK_S of slack); a file that vanishes meanwhile is not."""
+    try:
+        mtime = path.stat().st_mtime
+    except OSError:                                     # gone between the listing and the look (the seventh check)
+        return False
+    return began is None or mtime >= began - BUSY_MTIME_SLACK_S
 
 
 def _first_line(text: str) -> str:
@@ -3567,9 +3577,8 @@ class Cycle:
         # the fifth and sixth checks (П5-2, Н6-2): only an UNTRACKED busy file changed since this run began is a sign of an engine
         # the run started — not a file of the base, not one the role committed, not one it copied from another checkout
         tracked = set(gitops.git(Path(repo), "ls-files", check=False).splitlines())
-        busy = [str(f) for f in wcfg.get("engine_busy_files") or [] if (Path(repo) / str(f)).exists() and str(f) not in tracked
-                and not self._in_base(Path(repo), str(f))
-                and (began is None or (Path(repo) / str(f)).stat().st_mtime >= began - BUSY_MTIME_SLACK_S)]
+        busy = [str(f) for f in wcfg.get("engine_busy_files") or [] if str(f) not in tracked and _changed_since(Path(repo) / str(f), began)
+                and not self._in_base(Path(repo), str(f))]
         stop = str(wcfg.get("engine_stop_cmd") or "").strip()
         if not busy or not stop:
             return False
@@ -3650,27 +3659,19 @@ class Cycle:
         return cp.returncode == 0
 
     def restore_stray_texts(self, t: dict[str, Any], repo: Path | None, files: list[str]) -> list[str]:
-        """The sixth check (Н6-1): a text of the engine on a branch that is not the writer route's goes back to its rightful
-        version, never simply away — the version on another task's branch (the writer's, which this branch may have merged
-        to build pages from it: deleting it here would cut it out of the base for good once this branch is merged), else
-        the base's, else it is not brought at all. A text already in its rightful version is left as it is. Returns the
-        files changed; an observation tells the PO."""
+        """The sixth and seventh checks (Н6-1, Н7-1): a text of the engine on a branch that is not the writer route's goes back
+        to the base's version, or is not brought at all — no other branch lends it a version (a rejected writer's branch, a
+        developer's, one the role made itself, an unreviewed writer's: all four reached main that way). The writer's own text
+        reaches the base with the writer's merge (`ensure_writer_texts`), even when this branch merged it first. A text
+        already as in the base is left alone. Returns the files changed; an observation tells the PO."""
         if not files or repo is None or not Path(repo).exists():
             return []
         src = Path(repo)
-        own = f"task/{t['id']}"
-        others = [b for b in gitops.git(src, "for-each-ref", "--format=%(refname:short)", "refs/heads/task/", check=False).splitlines()
-                  if b.strip() and b.strip() != own]
         changed: list[str] = []
         for f in files:
             cur = _read_text(src / f) if (src / f).exists() else None
-            target = None
-            for b in others + [self.p.repo_branch]:
-                cp = subprocess.run(["git", "show", f"{b}:{f}"], cwd=str(src), capture_output=True, timeout=60)
-                if cp.returncode == 0:
-                    target = cp.stdout.decode("utf-8", errors="replace")
-                    if target == cur:
-                        break                                   # this branch's version is that one: rightful, nothing to do
+            cp = subprocess.run(["git", "show", f"{self.p.repo_branch}:{f}"], cwd=str(src), capture_output=True, timeout=60)
+            target = cp.stdout.decode("utf-8", errors="replace") if cp.returncode == 0 else None
             if target == cur:
                 continue
             if target is None:
@@ -3682,16 +3683,57 @@ class Cycle:
             changed.append(f)
         if changed:
             if gitops.git(src, "diff", "--cached", "--name-only", check=False).strip():
-                gitops.git(src, "commit", "-q", "-m", f"{t['id']}: the engine's texts back to their rightful version ({', '.join(changed[:4])})")
+                gitops.git(src, "commit", "-q", "-m", f"{t['id']}: the engine's texts back to the base's version ({', '.join(changed[:4])})")
             self.store.event("writer.dropped_from_branch", t["id"], "dispatcher", {"files": changed[:20], "kind": "engine texts"})
             self.store.add_observation({
                 "title": f"{t['id']}: its branch carried texts of the article engine — not merged from it ({', '.join(changed[:3])})"[:140],
                 "classification": "ux_friction", "source": "dispatcher", "run_id": f"{self.cycle_id}-stray-texts", "url": "",
-                "expected": "the texts are written by the engine on a writer task (one route)",
-                "actual": f"{t['id']} ({t.get('role')}) brought {len(changed)} text(s) of its own; they went back to their rightful version",
+                "expected": "the texts are written by the engine on a writer task (one route) and merged with it",
+                "actual": f"{t['id']} ({t.get('role')}) brought {len(changed)} text(s); they went back to the base's version",
                 "fingerprint": fingerprint(t["id"], "stray_texts", "", "")})
-            log.warning("%s: %s — engine texts on its branch went back to their rightful version: %s", self.p.slug, t["id"], ", ".join(changed[:6]))
+            log.warning("%s: %s — engine texts on its branch went back to the base's version: %s", self.p.slug, t["id"], ", ".join(changed[:6]))
         return changed
+
+    def writer_texts(self, t: dict[str, Any], repo: Path | None, wcfg: dict[str, Any]) -> dict[str, str]:
+        """The engine's texts of a writer task's branch (or its checkout), path → content, read before its merge."""
+        mark = str(wcfg.get("engine_text_mark") or "")
+        src = Path(repo) if repo is not None and Path(repo).exists() else None
+        if src is not None:
+            names = [f for f in gitops.git(src, "ls-files", check=False).splitlines() if f.strip()]
+            names += [f for f in gitops.git(src, "ls-files", "--others", "--exclude-standard").splitlines() if f.strip()]
+            out = {f: _read_text(src / f) for f in dict.fromkeys(names) if writer_mod.matches(f, wcfg.get("texts") or []) and (src / f).exists()}
+        else:
+            br = f"task/{t['id']}"
+            names = [f for f in gitops.git(self.p.repo_dir, "ls-tree", "-r", "--name-only", br, check=False).splitlines() if f.strip()]
+            out = {}
+            for f in names:
+                if writer_mod.matches(f, wcfg.get("texts") or []):
+                    cp = subprocess.run(["git", "show", f"{br}:{f}"], cwd=str(self.p.repo_dir), capture_output=True, timeout=60)
+                    if cp.returncode == 0:
+                        out[f] = cp.stdout.decode("utf-8", errors="replace")
+        return {f: c for f, c in out.items() if not mark or mark in (c.splitlines() or [""])[0]}
+
+    def ensure_writer_texts(self, t: dict[str, Any], texts: dict[str, str]) -> str | None:
+        """After a writer task's merge (Н6-1 with Н7-1): every text of its branch is in the base in the branch's version. A
+        developer's branch that had merged this one and was merged first carried its commits but not its texts, so this
+        merge found nothing to bring — the texts are written now. Returns the new head when a commit was made."""
+        clone = self.p.repo_dir
+        missing = []
+        for f, content in texts.items():
+            cp = subprocess.run(["git", "show", f"{self.p.repo_branch}:{f}"], cwd=str(clone), capture_output=True, timeout=60)
+            if cp.returncode != 0 or cp.stdout.decode("utf-8", errors="replace") != content:
+                (clone / f).parent.mkdir(parents=True, exist_ok=True)
+                (clone / f).write_text(content, encoding="utf-8")
+                gitops.git(clone, "add", "--", f)
+                missing.append(f)
+        if not missing:
+            return None
+        gitops.git(clone, "commit", "-q", "-m", f"{t['id']}: its texts reach the base ({', '.join(missing[:4])})")
+        if gitops.has_remote(clone):
+            gitops.git(clone, "push", "-q", "origin", self.p.repo_branch)
+        self.store.event("writer.texts_restored", t["id"], "dispatcher", {"files": missing[:20]})
+        log.info("%s: %s — its texts written into the base after its merge: %s", self.p.slug, t["id"], ", ".join(missing[:6]))
+        return gitops.head(clone)
 
     def stray_engine_texts(self, t: dict[str, Any], repo: Path | None, role: str, wcfg: dict[str, Any]) -> list[str]:
         """New texts with the engine's mark on the branch of a task that is not the writer route's (the fourth check)."""
@@ -5393,8 +5435,14 @@ class Cycle:
                 # engine's own files from any branch, the engine's texts from a branch that is not the writer route's
                 self.drop_from_branch(t, repo, self.never_merge_files(repo, wcfg))
                 self.restore_stray_texts(t, repo, self.stray_engine_texts(t, repo, role, wcfg))
+                engine_writer = role == "writer" and bool(str(wcfg.get("engine_cmd") or "").strip())
+                own_texts = self.writer_texts(t, repo, wcfg) if engine_writer else {}
+                if engine_writer:
+                    wins = tuple(dict.fromkeys(wins + ENGINE_TEXT_SUFFIXES))   # a text it refined over the base's deletion: its own wins
                 sha = gitops.merge_and_push(clone, t["id"], self.p.repo_branch, worktree=repo if repo is not None and Path(repo).exists() else None,
                                             branch_wins=wins)
+                if own_texts:
+                    sha = self.ensure_writer_texts(t, own_texts) or sha
             except gitops.MergeConflict as exc:
                 self.merge_conflict_back(t, exc, role, run_id)
                 return False

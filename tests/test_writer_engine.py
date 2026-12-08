@@ -449,38 +449,105 @@ def _dev(tmp_path: Path, stopped: Path | None = None):
     return st, p, tid, r
 
 
-@pytest.mark.parametrize("own_text", [False, True])
-def test_h61_the_writers_texts_survive_a_developer_who_merged_its_branch_first(tmp_path: Path, own_text: bool):
-    """Н6-1: the developer merged the writer's unmerged branch (to build pages from the texts); dropping «stray» texts by a
-    deleting commit then cut the writer's texts out of main for good — its branch merged after as already merged. A stray
-    text now goes back to its rightful version: the writer's branch's, else the base's, else it is not brought at all."""
+V2 = MARK1.replace("text of the writer", "text of the writer, refined")
+
+
+def _writer_task(p, state: str = "proposed") -> str:   # not taken by the cycle under test: its merge is the test's
+    from team.store import Store
+    s = Store(p.dir)
+    w = s.create_task(title="Тексты дня: 1", type_="content", problem="p", scope="s", acceptance=["x"], goal="G1",
+                      created_by="dispatcher", role="writer", state="ready")["id"]
+    if state != "ready":
+        s.transition(w, state, "dispatcher", state, force=True)
+    s.close()
+    return w
+
+
+def _branch(repo: Path, name: str, files: dict[str, str]) -> None:
+    from test_parallel_lanes import _commit
+    gitops.git(repo, "checkout", "-q", "-B", name, "main")
+    for f, txt in files.items():
+        _commit(repo, f, txt, f"{name}: {f}")
+    gitops.git(repo, "checkout", "-q", "main")
+
+
+def _merge_writer(st, p, r, wid: str) -> None:
+    from team.cycle import Cycle
+    from team.store import Store
+    cyc = Cycle(st, p, r, "cw")
+    assert cyc.merge_task(cyc.store.task(wid), None, "writer", "run-w")
+    cyc.store.close()
+
+
+def _show(p, f: str):
+    try:
+        return gitops.git(p.repo_dir, "show", f"main:{f}")
+    except gitops.GitError:
+        return None
+
+
+@pytest.mark.parametrize("refined", [False, True])
+def test_h61_the_writers_texts_survive_a_developer_who_merged_its_branch_first(tmp_path: Path, refined: bool):
+    """Н6-1: the developer merged the writer's unmerged branch and was merged first; its branch must not carry the writer's
+    unreviewed text into main, and the writer's later merge must bring it — in the writer's version, refined or not."""
     from team.cycle import Cycle
     from test_parallel_lanes import _commit
     st, p, tid, r = _dev(tmp_path)
     repo = p.repo_dir
-    gitops.git(repo, "checkout", "-q", "-b", "task/T-0900", "main")
-    _commit(repo, "reviews/m1.md", MARK1, "writer texts")
-    gitops.git(repo, "checkout", "-q", "main")
+    wid = _writer_task(p)
+    _branch(repo, f"task/{wid}", {"reviews/m1.md": MARK1})
 
     def dev(cwd: Path, n: int):
-        gitops.git(cwd, "merge", "-q", "--no-edit", "task/T-0900")
-        if own_text:                                      # and the role's own engine rewrote the writer's text and added one
-            _commit(cwd, "reviews/m1.md", MARK1.replace("text of the writer", "the role's own version"), "own engine")
-            _commit(cwd, "reviews/m2.md", "<!-- race-review stem=m2 kind=preview -->\nown\n", "own engine 2")
+        gitops.git(cwd, "merge", "-q", "--no-edit", f"task/{wid}")
         _commit(cwd, "public/index.html", "<p>rebuild with m1</p>\n", "rebuild")
     r.work["developer"] = dev
     cyc = Cycle(st, p, r, "c1")
     cyc.run(["execute"])
     cyc.store.close()
-    gitops.merge_and_push(repo, "T-0900", "main")
-    main = _main_files(p)
-    assert "reviews/m1.md" in main and "public/index.html" in main and "reviews/m2.md" not in main
-    assert gitops.git(repo, "show", "main:reviews/m1.md") == MARK1.strip()
-    if own_text:                                          # the PO is told the branch carried texts of the engine
-        from team.store import Store
-        s = Store(p.dir)
-        assert any(tid in str(o.get("title")) and "texts of the article engine" in str(o.get("title")) for o in s.observations())
-        s.close()
+    assert "public/index.html" in _main_files(p) and _show(p, "reviews/m1.md") is None     # not before the writer's merge
+    if refined:
+        gitops.git(repo, "checkout", "-q", f"task/{wid}")
+        _commit(repo, "reviews/m1.md", V2, "refine")
+        gitops.git(repo, "checkout", "-q", "main")
+    _merge_writer(st, p, r, wid)
+    assert _show(p, "reviews/m1.md") == (V2 if refined else MARK1).strip()
+
+
+@pytest.mark.parametrize("path", ["rejected_writer", "own_engine_same_path", "another_developers_branch", "copied_to_a_branch"])
+def test_h71_no_other_branch_lends_a_text_to_a_developers_merge(tmp_path: Path, path: str):
+    """Н7-1 (the seventh check of 08.12): the «rightful version» came from any task/* branch — a rejected writer's text, a
+    role's own text with a twin on another developer's branch or on a branch the role made itself, an unreviewed writer
+    text all reached main through a developer's branch. Now a stray text is the base's version or is not brought."""
+    from team.cycle import Cycle
+    from team.store import Store
+    from test_parallel_lanes import _commit
+    st, p, tid, r = _dev(tmp_path)
+    repo = p.repo_dir
+    stray = "<!-- race-review stem=m3 kind=preview -->\nstray\n"
+    if path == "rejected_writer":
+        wid = _writer_task(p, "rejected")
+        _branch(repo, f"task/{wid}", {"reviews/m3.md": stray})
+    elif path == "own_engine_same_path":
+        wid = _writer_task(p)
+        _branch(repo, f"task/{wid}", {"reviews/m3.md": stray})                 # the writer's, not reviewed yet
+    elif path == "another_developers_branch":
+        _branch(repo, "task/T-0800", {"reviews/m3.md": stray, "public/a.html": "a\n"})
+
+    def dev(cwd: Path, n: int):
+        if path == "rejected_writer":
+            gitops.git(cwd, "merge", "-q", "--no-edit", f"task/{wid}")
+        elif path == "another_developers_branch":
+            gitops.git(cwd, "merge", "-q", "--no-edit", "task/T-0800")
+        else:
+            _commit(cwd, "reviews/m3.md", stray, "own engine")
+            if path == "copied_to_a_branch":
+                gitops.git(cwd, "branch", "-f", "task/zz-helper", "HEAD")
+        _commit(cwd, "public/index.html", "<p>rebuild</p>\n", "rebuild")
+    r.work["developer"] = dev
+    cyc = Cycle(st, p, r, "c1")
+    cyc.run(["execute"])
+    cyc.store.close()
+    assert "public/index.html" in _main_files(p) and "reviews/m3.md" not in _main_files(p)
 
 
 @pytest.mark.parametrize("case", ["committed", "older_than_the_run", "the_dispatchers_engine"])
@@ -528,3 +595,20 @@ def test_h62_a_fresh_untracked_busy_file_still_stops_the_roles_engine(tmp_path: 
     r.work["developer"] = dev
     _run(st, p, r)
     assert stopped.exists()
+
+
+def test_h73_the_dispatcher_writes_its_engines_pid_while_it_runs_and_removes_it(tmp_path: Path):
+    """Н7-3: the test of Н6-2 put engine.pid itself — nothing showed run_engine writes it. The engine sees the file holding
+    its own pid (= its group) while it runs; after the run the file is gone."""
+    seen = tmp_path / "seen.txt"
+    pidfile = tmp_path / "w" / "products" / "fleets" / "engine.pid"
+    eng = tmp_path / "engine-pid.sh"
+    eng.write_text(f"#!/bin/bash\ncat {pidfile} > {seen} 2>/dev/null || echo none > {seen}\nps -o pgid= -p $$ | tr -d ' ' >> {seen}\nexit 0\n", encoding="utf-8")
+    eng.chmod(eng.stat().st_mode | stat.S_IEXEC)
+    texts = WRITER.replace("texts: ['content/**/*.md']", "texts: ['reviews/*.md']")
+    st, p, tid, r = _setup(tmp_path / "w", extra=texts + f"  engine_cmd: \"{eng}\"\n  editor: false\n")
+    assert p.dir / "engine.pid" == pidfile
+    _run(st, p, r)
+    lines = seen.read_text(encoding="utf-8").split()
+    assert lines[0] != "none" and lines[0] == lines[1], lines        # the pid of `bash -c` (the engine's group leader)
+    assert not pidfile.exists()
