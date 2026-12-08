@@ -7153,6 +7153,8 @@ class Cycle:
         if not self.p.gate_open("geo"):
             return
         every_h = int(self.st.cycle.get("geo_every_h", 168))
+        if every_h <= 0:
+            return                                # 0 = off, as `voice_every_h: 0` (after the race: the trial run of B, 08.12)
         last = sorted((self.p.dir / "metrics").glob("geo-*.json"))
         if last:
             prev = parse_ts(json.loads(last[-1].read_text(encoding="utf-8")).get("generated") or "")
