@@ -49,6 +49,7 @@ writer:
   # command in the task's checkout; {day} is the game day of /home/ubuntu/race-data/CURRENT_DAY.
   engine_cmd: "python -m race_pack.articles write-due --day {day} --max 2"   # the contract of the Hit the Line thread, 07.12: exit 0 done, 10 more due, 20 no login, 2 error
   day_file: /home/ubuntu/race-data/CURRENT_DAY
+  engine_text_mark: "<!-- race-review"   # Н-4 (owner 08.12 «А, без текстов»): a run that brought texts with this mark is out of the limit of 5
   engine_stop_cmd: "python -m race_pack.articles stop"   # Н-2: after the dispatcher stopped a hung engine's process group
   check_cmd: "python -m race_pack.articles check {draft}"
   texts: ["reviews/*.md"]         # the engine writes reviews/<stem>.md (+ .factcheck.json, dossiers/<stem>.txt — data, not texts)

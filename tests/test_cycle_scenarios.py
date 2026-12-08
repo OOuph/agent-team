@@ -915,3 +915,31 @@ def test_l17_a_p0_gets_the_seat_before_a_p3_that_came_back_from_its_review(tmp_p
     order = [x["id"] for x in cyc.execute_candidates()]
     cyc.store.close()
     assert order.index(urgent) < order.index(low)
+
+
+# ------------------------------------------------------------------ L-27: the queue is empty — the owner is asked
+
+@BOTH
+def test_l27_an_empty_queue_asks_the_owner_once_and_the_answer_wakes_the_po(tmp_path: Path, name: str):
+    """Owner 06.12: «уточнять вопросом, если будет нечего делать». The developer has nothing ready and the PO cut nothing:
+    one question to the owner «what next» (the deputy answers it after an hour, owner 08.12); a second triage with the
+    question open asks nothing more; the answer goes to the PO's next prompt and wakes it."""
+    st, p = _make(tmp_path, name)
+    r = LaneRunner()
+    for i in range(2):
+        cyc = Cycle(st, p, r, f"c{i}")
+        run_cycle(cyc, ["triage"])
+        cyc.store.close()
+    s = Store(p.dir)
+    qs = [q for q in s.questions() if q.get("queue_empty")]
+    assert len(qs) == 1 and qs[0]["to"] == "owner" and qs[0]["state"] == "open" and not s.tasks()
+    s.answer(qs[0]["id"], "[decided] Next: the league table page from the list of functions.", "deputy")
+    s.close()
+    n = r.calls.count("po")
+    cyc = Cycle(st, p, r, "c3")
+    run_cycle(cyc, ["triage"])
+    cyc.store.close()
+    assert r.calls.count("po") == n + 1 and "the league table page from the list of functions" in r.prompts["po"][-1]
+    s = Store(p.dir)
+    assert next(q for q in s.questions() if q["id"] == qs[0]["id"]).get("handed")
+    s.close()

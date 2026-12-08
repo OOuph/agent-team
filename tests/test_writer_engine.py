@@ -87,3 +87,33 @@ def test_a_hung_engine_leaves_no_process_behind(tmp_path: Path):
     assert stopped.exists(), "the engine's own stop command was not called"
     t = _state(p, tid)
     assert "stopped by the dispatcher" in t["results"][-1]["summary"]
+
+
+def test_n4_runs_that_bring_new_texts_are_not_counted_in_the_limit_of_five(tmp_path: Path):
+    """Н-4, owner 08.12 «А, без текстов»: a run of the engine that brought new finished texts (read by the dispatcher in
+    reviews/ — with the engine's mark — not from anyone's words) does not count in the limit of five runs of an epoch.
+    Ten runs with two new texts each: the task never goes to the PO. Then three runs without a new text: it stops."""
+    from team.cycle import Cycle
+    from test_parallel_lanes import _events
+    counter = tmp_path / "n"
+    eng = tmp_path / "engine-n4.sh"
+    eng.write_text("#!/bin/bash\nn=$(cat " + str(counter) + " 2>/dev/null || echo 0); n=$((n+1)); echo $n > " + str(counter) + "\n"
+                   "mkdir -p reviews\nif [ $n -le 10 ]; then for k in a b; do printf '<!-- race-review %s -->\\nText %s %s.\\n' $n $n $k "
+                   "> reviews/2026-12-07-$n-$k.md; done; fi\nexit 10\n", encoding="utf-8")
+    eng.chmod(eng.stat().st_mode | stat.S_IEXEC)
+    texts = WRITER.replace("texts: ['content/**/*.md']", "texts: ['reviews/*.md']")
+    st, p, tid, r = _setup(tmp_path / "w", extra=texts + f"  engine_cmd: \"{eng}\"\n  engine_text_mark: \"<!-- race-review\"\n  editor: false\n")
+    for i in range(10):
+        cyc = Cycle(st, p, r, f"c{i}")
+        cyc.run(["execute"])
+        cyc.store.close()
+    t = _state(p, tid)
+    assert len(t["results"]) == 10 and all(x.get("engine_texts") == 2 for x in t["results"])
+    assert _events(p, "task.run_limit") == [] and t["state"] not in ("blocked", "waiting_owner")
+    for i in range(10, 14):
+        cyc = Cycle(st, p, r, f"c{i}")
+        cyc.run(["execute"])
+        cyc.store.close()
+    t = _state(p, tid)
+    assert len(t["results"]) == 13, "the task ran on after three runs without a new text"
+    assert t["state"] in ("blocked", "waiting_owner")

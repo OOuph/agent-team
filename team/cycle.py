@@ -165,6 +165,8 @@ ENGINE_MORE_DUE, ENGINE_NO_LOGIN = 10, 20   # the race package's exit codes (07.
 CODE_MERGED, CODE_REVERTED, CODE_DECISION, CODE_KEPT = "merged", "reverted", "decision", "kept"
 CODE_REVERT_RE = re.compile(r"\brevert|откат|убрать|верн", re.IGNORECASE)
 CODE_KEEP_RE = re.compile(r"\bkeep|оставить|оставь|оставляем|сохранить", re.IGNORECASE)
+QUEUE_EMPTY_QUESTION = ("{name}: the developer has nothing to do and the PO found nothing certainly needed. What comes next? Name the "
+                        "work (a page, a function, a fix) — the PO cuts tasks from your answer; «nothing» is an answer too.")   # L-27
 ENGINE_STOPPED = 124                         # Н-2: the dispatcher stopped the engine's process group on `writer.engine_timeout_s`
 ENGINE_KILL_GRACE_S = 10                     # … SIGTERM, this long, then SIGKILL
 ENGINE_STOP_TIMEOUT_S = 60                   # `writer.engine_stop_cmd` (the race: `python -m race_pack.articles stop`) gets this long
@@ -259,8 +261,8 @@ REVIEW_SHOTS_PROMPT = ("\n\n# SCREENSHOTS OF THE LIVE PAGES (the dispatcher made
                        "text, overlapping elements, a broken layout at a width, or raw markup on the page (`**`, `#`, `[`…`]`, "
                        "template tags) — even if the HTML text looks right.\n")
 REPO_ONLY_REVIEW_TOOLS = ["Read", "Glob", "Grep", "Bash(team-fetch *)", "Bash(team-fetch:*)"]
-SECRET_ENV_PREFIXES = ("TELEGRAM_", "BLUESKY_", "DEVTO_", "MASTODON_", "THREADS_", "X_", "GITHUB_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN",
-                       "ANTHROPIC_API_KEY", "GSC_", "DATAFORSEO_", "BING_WEBMASTER_")
+from . import secretscan
+from .secretscan import SECRET_ENV_PREFIXES     # one list for the tests' environment, the logs and the merge guard
 REVIEW_TEST_TIMEOUT_S = 900                               # the tests before a review, one command; product.yaml `review: {tests_timeout_s: N}` overrides
 REVIEW_TEST_TIMEOUT_RANGE = (60, 7200)                    # … within these seconds
 NO_SHELL_ROLES = ("game-designer",)                # roles that never get a shell: the blocks about commands are not theirs
@@ -458,6 +460,13 @@ def _canary_snapshot(pdir: Path) -> dict[str, str]:
                     out[str(f.relative_to(pdir))] = hashlib.sha256(data).hexdigest()
     return out
 
+
+
+def _read_text(path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
 
 
 def run_group(argv: list[str], *, cwd: Path, env: dict[str, str], timeout_s: int) -> tuple[int, str]:
@@ -2753,7 +2762,9 @@ class Cycle:
         queue = self.ready_queue() if qcfg["ahead"] else {}
         low = {r: n for r, (n, seats) in queue.items() if n < int(qcfg["target_ready"])}
         queue_wake = bool(low) and not idle and self.queue_wake_due()
-        if cut_for is None and not new_obs and not qs and not idle and not dev_wake and not stuck_md and not queue_wake:
+        # L-27: an answer to «the queue is empty — what next» (the owner's, or the deputy's after an hour) wakes the PO with it
+        next_answers = [q for q in self.store.questions(["answered"]) if q.get("queue_empty") and not q.get("handed")] if cut_for is None else []
+        if cut_for is None and not new_obs and not qs and not idle and not dev_wake and not stuck_md and not queue_wake and not next_answers:
             log.info("%s: triage skipped (nothing new, team busy)", self.p.slug)
             return
         max_ready = int(qcfg["max_per_run"]) if qcfg["ahead"] else int(self.st.cycle.get("max_ready", 3))
@@ -2771,6 +2782,12 @@ class Cycle:
                 f"# JUST MERGED\nThe design task {cut_for['id']} «{_short_text(cut_for.get('title'), 100)}» was merged a moment ago"
                 + (f" ({changes})" if changes else "") + ". Its proposals are among NEW OBSERVATIONS. Cut the tasks it calls for NOW, in the "
                 "order they depend on each other: the seats are working and take them in this cycle. Decide the other observations as usual.")
+        if next_answers:
+            queue_md = ((queue_md + "\n\n") if queue_md else "") + (
+                "# WHAT NEXT — THE ANSWER TO «THE QUEUE IS EMPTY» (L-27)\nThe developer had nothing to do and you cut nothing, so the owner "
+                "was asked what comes next. The answer:\n" + "\n".join(f"- {q['id']} ({q.get('answered_by')}): {_short_text(q.get('answer'), 900)}"
+                                                                for q in next_answers)
+                + "\nCut the tasks this answer calls for now, in order, as `ready_tasks`.")
         if self.p.dependencies_cfg["in_answers"]:
             queue_md = ((queue_md + "\n\n") if queue_md else "") + (
                 "# WAIT FOR A TASK\nWhen your answer to a question is «wait until task T-… is merged or accepted», put that task's id "
@@ -2832,6 +2849,25 @@ class Cycle:
         if rr is None or not (rr.ok and rr.structured):
             return
         self.apply_po(rr.structured, new_obs)
+        for q in next_answers:
+            self.store.mark_question(q["id"], {"handed": utcnow()})
+        if cut_for is None and dev_idle:
+            self.ask_what_next()
+
+    def ask_what_next(self) -> dict[str, Any] | None:
+        """L-27 (owner 06.12: «уточнять вопросом, если будет нечего делать»): the developer had nothing and the PO cut nothing
+        for it — one question to the owner «what next» (the deputy answers it after `deputy.after_h`, owner 08.12 «заместитель
+        на все»); not a second while one is open. The answer wakes the PO in a later triage. None = nothing asked."""
+        mine = self.store.tasks(["ready", "claimed", "in_progress", "review", "released"])
+        if any(str(t.get("role") or "developer") == "developer" for t in mine):
+            return None
+        if any(q.get("queue_empty") for q in self.store.questions(["open"])):
+            return None
+        q = self.store.ask(from_="dispatcher", to="owner", blocks=[], question=QUEUE_EMPTY_QUESTION.format(name=str(self.p.raw.get("name") or self.p.slug)))
+        self.store.mark_question(q["id"], {"queue_empty": True})
+        self.store.event("queue.empty_asked", self.p.slug, "dispatcher", {"question": q["id"]})
+        log.info("%s: the developer has nothing to do and the PO cut nothing — question %s to the owner «what next»", self.p.slug, q["id"])
+        return q
 
     def apply_po(self, res: dict[str, Any], new_obs: list[dict[str, Any]]) -> None:
         """The PO's decisions → the store, in one piece: reviews of this cycle may still be running in their lanes."""
@@ -3413,7 +3449,7 @@ class Cycle:
     def hold_narrower_successors(self, created: list[dict[str, Any]]) -> list[str]:
         """L-11 (new version; audit В5): the criteria of a task do not change after `ready` — a successor of a rejected task
         that drops some of its criteria is the same work made easier, and that is the owner's to allow. It stays `proposed`
-        with a question to the owner (the deputy does not take it). Cutting a task into parts that together keep every
+        with a question to the owner (the deputy answers it after an hour: owner 08.12, «заместитель на все»). Cutting a task into parts that together keep every
         criterion is not a successor: those parts stay `ready`, nobody is asked."""
         notes: list[str] = []
         by_pred: dict[str, list[dict[str, Any]]] = {}
@@ -3437,7 +3473,8 @@ class Cycle:
                     f"Task {t['id']} ({_short_text(t.get('title'), 80)}) replaces the rejected {pid} but drops its criteria: "
                     + "; ".join(f"«{_short_text(c, 120)}»" for c in lost[:4])
                     + f". Allow the narrower task (answer «allow») or keep the criteria (answer «keep» — the PO re-cuts it)."))
-                self.store.mark_question(q["id"], {"owner_only": True, "about": t["id"]})
+                # owner 08.12 «заместитель на все»: the deputy answers it after `deputy.after_h`, by its mandate
+                self.store.mark_question(q["id"], {"about": t["id"]})
                 held = self.store.task(t["id"]) or t                   # Н-6: the hold is on the task, so the PO cannot promote it
                 held["narrower"] = {"of": pid, "question": q["id"], "waiting": True, "lost": [c[:160] for c in lost[:6]]}
                 self.store.save_task(held)
@@ -5102,6 +5139,7 @@ class Cycle:
                             wcfg.get("engine_timeout_s"), src, " ".join(sout.split())[-200:])
                 self.store.event("writer.engine_stopped", t["id"], "dispatcher", {"stop_rc": src})
         secs = time.monotonic() - t0
+        out = secretscan.redact(out, env)                # whatever the engine printed, a secret's value stays out of the task's results
         self.store.event("writer.engine", t["id"], "dispatcher", {"cmd": cmd[:200], "rc": rc, "day": day, "duration_s": round(secs)})
         tail = " ".join(out.strip().split())[-600:]
         if rc == ENGINE_NO_LOGIN:
@@ -5117,10 +5155,15 @@ class Cycle:
             gitops.git(repo, "add", "--", *changed)
             gitops.git(repo, "commit", "-q", "-m", f"{t['id']}: texts of {day or 'the day'} by the engine")
         texts = [f for f in changed if writer_mod.matches(f, wcfg["texts"])]
+        # Н-4 (owner 08.12 «А, без текстов»): new finished texts, read from the files themselves — with the engine's mark when one
+        # is set — are what keeps such a run out of the limit of runs of an epoch (team/rules.py `counted_runs`)
+        mark = str(wcfg.get("engine_text_mark") or "")
+        fresh = [f for f in texts if not mark or mark in _read_text(repo / f)]
         more = rc == ENGINE_MORE_DUE                     # 10 = it wrote what fitted, more texts are due: call it again
         summary = (f"the engine wrote {len(texts)} text(s) for {day or 'the day'}" if texts else f"the engine had nothing due for {day or 'the day'}") \
             + ("; more are due — the next run continues" if more else "") + f": {tail[-300:]}"
         structured = {"status": "partial" if more else "done", "summary": summary, "changes": changed[:40], "how_to_verify": texts[:10],
+                      "engine_texts": len(fresh),
                       "self_check": [{"criterion": c, "met": True, "evidence": f"engine exit 0; {len(texts)} text(s)"} for c in (t.get("acceptance") or [])][:6],
                       **({} if changed else {"no_change_reason": f"nothing due for {day or 'the day'}"})}
         return RunResult(True, structured, None, 0.0, 0, None, duration_s=secs)

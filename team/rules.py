@@ -133,14 +133,19 @@ def abort_streak(t: dict[str, Any]) -> tuple[str | None, int]:
     return kind, n
 
 
+def counted_runs(t: dict[str, Any]) -> list[dict[str, Any]]:
+    """The runs of the epoch the limit counts: all but the outside engine's runs that brought new finished texts (Н-4, owner
+    08.12 «А, без текстов» — `engine_texts`, counted by the dispatcher from the files). A run without a new text counts."""
+    return [r for r in epoch_results(t) if not int(r.get("engine_texts") or 0)]
+
+
 def decide(t: dict[str, Any], run_limit: int = TASK_RUN_LIMIT, threshold: int = FAIL_THRESHOLD, streak: int = ABORT_STREAK) -> str | None:
     """What the dispatcher does with the task before its next run, by the new rules:
     "run_limit" — `run_limit` runs in this epoch: the task goes to the PO;
     "aborts"    — `streak` aborts of one kind in a row: a question to the PO, the count of failures is not touched;
     "stuck"     — `threshold` runs without progress in this epoch: a replan (or the owner, after one);
     None        — the next run may start."""
-    res = epoch_results(t)
-    if len(res) >= run_limit:
+    if len(counted_runs(t)) >= run_limit:
         return "run_limit"
     kind, n = abort_streak(t)
     if kind and n >= streak:

@@ -19,6 +19,7 @@ from typing import Any
 
 import yaml
 
+from . import secretscan
 from .config import RUN_TIMEOUT_CEILING_S
 
 log = logging.getLogger("team.runner")
@@ -289,6 +290,7 @@ class Runner:
                 stderr_buf.append(ln)
 
         threading.Thread(target=_drain_err, daemon=True).start()
+        secrets_now = secretscan.values(env)
         live = run_dir / "events.jsonl" if run_dir else None
         if live:
             live.parent.mkdir(parents=True, exist_ok=True)
@@ -321,6 +323,13 @@ class Runner:
                     e = json.loads(s)
                 except json.JSONDecodeError:
                     continue
+                if secrets_now:                               # a role that printed its environment: the value never reaches a log
+                    red = secretscan.redact(s, secrets_now)
+                    if red != s:
+                        try:
+                            e = json.loads(red)
+                        except json.JSONDecodeError:
+                            pass
                 if isinstance(e, dict):
                     e[EVENT_TS_KEY] = round(last, 3)          # when the line arrived; the run profile derives call durations from it
                 events.append(e)
@@ -348,7 +357,7 @@ class Runner:
         lim = _limit_info(events)
         raw = next((e for e in reversed(events) if e.get("type") == "result"), None)
         session_id = next((e.get("session_id") for e in events if e.get("session_id")), None)
-        transcript = render_transcript(role, model, events, raw)
+        transcript = secretscan.redact(render_transcript(role, model, events, raw), secrets_now)
         if run_dir:
             (run_dir / "transcript.md").write_text(transcript, encoding="utf-8")
         if killed_reason:

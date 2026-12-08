@@ -17,7 +17,7 @@ R-6 (a dispute of two roles on one step): a persona fails on a step that a story
 role's own story built it. The order of the roles in VISION decides: the higher role wins, the dispute is written on the
 step (`role-disputes.json`), and from then on the loser's failure there is an event (`persona.lost_dispute`), never a
 story — the circle «the loser's story is done, the winner's persona fails, …» does not start. When the other role is not in
-VISION there is no order: a question to the owner marked `owner_only` (the deputy does not take it); nothing waits but
+VISION there is no order: a question to the owner (after an hour the deputy answers it: owner 08.12); nothing waits but
 that step, and the owner's answer naming a role settles it (`settle_disputes`).
 
 The functions here read and write only the store; `Cycle.run_role_personas` runs the model.
@@ -163,7 +163,7 @@ def _dispute(store: Store, role: Role, step: str, roles_: list[Role], run_id: st
         q = store.ask(from_="dispatcher", to="owner", question=(
             f"Роли «{role.name}» и «{name}» спорят о шаге «{step}»: правка для «{name}» сломала этот шаг для «{role.name}», а "
             f"порядка между ними в вижне нет («{name}» в «Роли и пути» не названа). Чья роль главнее на этом шаге? Ответьте названием роли."))
-        store.mark_question(q["id"], {"owner_only": True, "about_step": step})
+        store.mark_question(q["id"], {"about_step": step})        # owner 08.12 «заместитель на все»: the deputy may answer
         d[_key(step)] = {"step": step, "roles": [role.name, name], "waiting": True, "question": q["id"], "at": utcnow()}
         _write_disputes(store.dir, d)
         store.event("persona.dispute_asked", role.name, "dispatcher", {"step": step, "other": name, "question": q["id"], "run": run_id})
@@ -197,10 +197,9 @@ def settle_disputes(store: Store, roles_: list[Role]) -> list[str]:
             continue
         win = named[0]
         lose = next(n for n in cur["roles"] if n != win)
-        d[k] = {"step": cur.get("step"), "winner": win, "loser": lose, "by": str(q.get("answered_by") or "owner"), "at": utcnow(),
-                "question": q["id"]}
-        store.event("persona.dispute_settled", str(cur.get("step")), str(q.get("answered_by") or "owner"),
-                    {"winner": win, "loser": lose, "by": "owner", "question": q["id"]})
+        by = str(q.get("answered_by") or "owner")
+        d[k] = {"step": cur.get("step"), "winner": win, "loser": lose, "by": by, "at": utcnow(), "question": q["id"]}
+        store.event("persona.dispute_settled", str(cur.get("step")), by, {"winner": win, "loser": lose, "by": by, "question": q["id"]})
         notes.append(f"«{cur.get('step')}»: {win}")
     if notes:
         _write_disputes(store.dir, d)

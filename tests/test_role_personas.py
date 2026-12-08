@@ -214,9 +214,9 @@ def test_r6_the_order_of_vision_settles_a_dispute_and_the_loser_files_no_story(t
     assert _apply(p, ROLES[0], ["матч"], "матч") == "story"                 # the winner's failure is a story as before
 
 
-def test_r6_without_an_order_the_owner_decides_and_the_deputy_does_not(tmp_path: Path):
-    """(а) The other role of the step is not in VISION: there is no order — a question to the owner marked owner_only (the
-    deputy does not take it); no story waits, other work goes on; the owner's answer naming a role settles it."""
+def test_r6_without_an_order_the_owner_decides_or_the_deputy_after_an_hour(tmp_path: Path):
+    """(а) The other role of the step is not in VISION: there is no order — a question to the owner; owner 08.12 «заместитель
+    на все»: after an hour the deputy takes it. No story waits, other work goes on; an answer naming a role settles it."""
     from datetime import datetime, timedelta, timezone
     from team import deputy, role_personas as rp, roles_vision
     st, p = _site(tmp_path)
@@ -228,18 +228,18 @@ def test_r6_without_an_order_the_owner_decides_and_the_deputy_does_not(tmp_path:
     assert _apply(p, ROLES[0], ["матч"], "матч") == "dispute_asked"
     s = Store(p.dir)
     qs = [q for q in s.questions(["open"]) if q.get("to") == "owner" and "матч" in q["question"]]
-    assert len(qs) == 1 and qs[0].get("owner_only") is True
+    assert len(qs) == 1 and not qs[0].get("owner_only")
     st.raw.setdefault("deputy", {})["after_h"] = 0
-    assert all(x["id"] != qs[0]["id"] for x in deputy.due_questions(st, s, now=datetime.now(timezone.utc) + timedelta(days=1)))
+    assert any(x["id"] == qs[0]["id"] for x in deputy.due_questions(st, s, now=datetime.now(timezone.utc) + timedelta(days=1)))
     assert s.task(other["id"])["state"] == "ready"
     s.close()
     assert _apply(p, ROLES[0], ["матч"], "матч") == "dispute_waiting" and _stories(p) == []
     s = Store(p.dir)
-    s.answer(qs[0]["id"], f"Главнее {ROLES[0]}", "owner")
+    s.answer(qs[0]["id"], f"[decided] Главнее {ROLES[0]}: она выше по вижну и ближе к финишу", "deputy")
     rp.settle_disputes(s, roles_vision.roles(p.vision()))
     s.close()
     d = rp.disputes(p.dir)["матч"]
-    assert d["winner"] == ROLES[0] and d["by"] == "owner"
+    assert d["winner"] == ROLES[0] and d["by"] == "deputy"
     assert _apply(p, ROLES[0], ["матч"], "матч") == "story"
 
 

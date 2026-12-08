@@ -468,6 +468,10 @@ def merge_and_push(repo_dir: Path, task_id: str, base: str = "main", worktree: P
     remote = has_remote(repo_dir)
     if remote:
         git(repo_dir, "pull", "-q", "--ff-only", "origin", base)
+    from . import secretscan
+    leaked = secretscan.found_in(git(repo_dir, "diff", f"{base}...{br}", check=False))
+    if leaked:                                      # the race 08.12: a secret's value never reaches the product's repository
+        raise GitError(f"task/{task_id} carries the value of a secret ({', '.join(leaked)}) — not merged; remove it from the branch")
     before = head(repo_dir)
     # no -q: git's «CONFLICT (content): Merge conflict in <file>» lines are what the task's author is shown
     cp = subprocess.run(["git", "merge", "--no-ff", "-m", f"Merge {br}: released by the dispatcher", br], cwd=str(repo_dir),

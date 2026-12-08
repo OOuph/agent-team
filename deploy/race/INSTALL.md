@@ -10,8 +10,9 @@ task «Игровой день N». The articles, the data and the formulas come
 ## 0. What the server must have
 
 - Ubuntu, user `ubuntu`, Python 3.12, git, Node 20 with npm (the site's build and browser tests), `sqlite3`.
-- Claude Code 2.1.335 in the image (auto-update off) for `ubuntu`, logged in on the owner's subscription: `claude setup-token`
-  → the token in `CLAUDE_CODE_OAUTH_TOKEN` (step 2). The race runs every role on `claude-opus-5-5`.
+- Claude Code 2.1.335 in the image (auto-update off) for `ubuntu`. The login is a long-lived token the owner put into the
+  image, the same for the three participants: `/home/ubuntu/.config/race/claude.env`, one line `CLAUDE_CODE_OAUTH_TOKEN=…`,
+  mode 600 (step 2). No `claude setup-token` and no other secret. The race runs every role on `claude-opus-5-5`.
 - The race package: `bash /home/ubuntu/race-pack/install.sh` (Python 3.12 venv; `python -m race_pack …` works for `ubuntu`),
   `RACE_MODEL=claude-opus-5-5` in `.env` (step 2). The game days are exported by the package
   (`python -m race_pack.data export … --out /home/ubuntu/race-data/days`); the harness only switches
@@ -39,13 +40,16 @@ Check: `TEAM_PROFILE=race .venv/bin/python -m pytest tests -q -x -k "test_cycle_
 
 ## 2. The environment
 
-`/home/ubuntu/agent-team-nv/.env` (read by the dispatcher itself; never committed):
+`/home/ubuntu/agent-team-nv/.env` (read by the dispatcher itself; never committed), BEFORE the interview:
 
+```bash
+cd /home/ubuntu/agent-team-nv && printf 'TEAM_PROFILE=race\nRACE_MODEL=claude-opus-5-5\n' > .env && cat /home/ubuntu/.config/race/claude.env >> .env && chmod 600 .env
 ```
-CLAUDE_CODE_OAUTH_TOKEN=<the owner's token>
-TEAM_PROFILE=race
-RACE_MODEL=claude-opus-5-5
-```
+
+Where the token goes: the roles' processes and the article engine get it (Claude Code needs it); the dispatcher's own
+tests, the command a task names as proof and every other child do not (`SECRET_ENV_PREFIXES`); its value is replaced by
+`***` in a run's `events.jsonl` and `transcript.md` and in the engine's output; a task branch whose diff carries it is not
+merged (the task is blocked with a question to the PO).
 
 The race profile (`deploy/profiles/race.yaml`) sets in one place: every role on `claude-opus-5-5`, the limits of one run
 ($10, 3600 s for the executors), nothing going outside (no publishing, support, critic, retro), every periodic job every

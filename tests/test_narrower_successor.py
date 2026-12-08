@@ -35,7 +35,8 @@ def _new(p, title: str, crit: list[str], pred: str) -> dict:
     return t
 
 
-def test_a_successor_with_fewer_criteria_waits_for_the_owner_and_the_deputy_does_not_take_it(tmp_path: Path):
+def test_a_successor_with_fewer_criteria_waits_for_the_owner_and_the_deputy_takes_it_after_an_hour(tmp_path: Path):
+    """Owner 08.12, «заместитель на все»: the question of a narrower successor is the deputy's too once the owner is silent."""
     st = _settings(tmp_path)
     p = _product(st)
     pred = _rejected(p)
@@ -46,10 +47,22 @@ def test_a_successor_with_fewer_criteria_waits_for_the_owner_and_the_deputy_does
     assert notes and _state(p, t["id"])["state"] == "proposed"
     s = Store(p.dir)
     q = [x for x in s.questions(["open"]) if x.get("to") == "owner" and t["id"] in x["question"]]
-    assert len(q) == 1 and q[0].get("owner_only") is True
+    assert len(q) == 1 and not q[0].get("owner_only")
     st.raw.setdefault("deputy", {})["after_h"] = 0
-    assert all(x["id"] != q[0]["id"] for x in deputy.due_questions(st, s))       # not the deputy's
+    assert any(x["id"] == q[0]["id"] for x in deputy.due_questions(st, s))       # the deputy's after the hour
     s.close()
+
+
+def test_the_deputys_allow_lets_the_held_successor_go(tmp_path: Path):
+    st, p, tid, qid = _held(tmp_path)
+    s = Store(p.dir)
+    s.answer(qid, "[decided] allow: the list of functions does not suffer", "deputy")
+    s.close()
+    cyc = Cycle(st, p, LaneRunner(), "c2")
+    cyc.run(["triage"])
+    cyc.store.close()
+    t = _state(p, tid)
+    assert t["state"] == "ready" and t["narrower"]["by"] == "deputy"
 
 
 def test_a_split_that_keeps_every_criterion_stays_ready(tmp_path: Path):
