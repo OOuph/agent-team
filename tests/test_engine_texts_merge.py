@@ -129,3 +129,21 @@ def test_o6_the_preview_task_does_not_put_the_preview_back_over_the_retro(tmp_pa
     assert _show(p, "reviews/m1.md") == RETRO.strip()
     _merge(st, p, r, wp)
     assert _show(p, "reviews/m1.md") == RETRO.strip()
+
+
+def test_h61_the_other_order_the_writer_merged_first_then_the_developer(tmp_path: Path):
+    """Н6-1, the second order: the writer is merged while the developer works on a branch that merged it; the developer
+    waits for nothing and its merge keeps the writer's text."""
+    from team.cycle import Cycle
+    st, p, tid, r = _dev(tmp_path)
+    repo = p.repo_dir
+    wid = _writer_task(p)
+    _branch(repo, f"task/{wid}", {"reviews/m1.md": MARK1})
+
+    def dev(cwd: Path, n: int):
+        gitops.git(cwd, "merge", "-q", "--no-edit", f"task/{wid}")
+        assert _merge(st, p, r, wid)                         # the writer is merged meanwhile
+        _commit(cwd, "public/index.html", "<p>rebuild</p>\n", "rebuild")
+    r.work["developer"] = dev
+    cyc = Cycle(st, p, r, "c1"); cyc.run(["execute"]); cyc.store.close()
+    assert "public/index.html" in _main_files(p) and _show(p, "reviews/m1.md") == MARK1.strip()
