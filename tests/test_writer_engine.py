@@ -117,3 +117,28 @@ def test_n4_runs_that_bring_new_texts_are_not_counted_in_the_limit_of_five(tmp_p
     t = _state(p, tid)
     assert len(t["results"]) == 13, "the task ran on after three runs without a new text"
     assert t["state"] in ("blocked", "waiting_owner")
+
+
+def test_exit_11_another_engine_run_is_going_is_an_infrastructure_abort(tmp_path: Path):
+    """The race package (08.12): `write-due` exits 11 when another run of the engine is going (a role's --detach run, say).
+    That is the lock of the engine, not a failure of the task: an abort, the task waits and is tried again."""
+    texts = WRITER.replace("texts: ['content/**/*.md']", "texts: ['reviews/*.md']")
+    eng = tmp_path / "engine-11.sh"
+    eng.write_text("#!/bin/bash\necho 'another run is going: pid 4242' >&2\nexit 11\n", encoding="utf-8")
+    eng.chmod(eng.stat().st_mode | stat.S_IEXEC)
+    st, p, tid, r = _setup(tmp_path / "w", extra=texts + f"  engine_cmd: \"{eng}\"\n  editor: false\n")
+    _run(st, p, r)
+    t = _state(p, tid)
+    assert t["results"][-1].get("abort") == "lock" and t["state"] == "ready" and not t.get("attempts")
+
+
+def test_the_engines_mark_is_read_on_the_first_line_of_a_text(tmp_path: Path):
+    """The mark of the race package is the first line of every text (08.12): a text that only quotes the mark further down
+    is not one of the engine's."""
+    from team.cycle import engine_marked
+    f = tmp_path / "a.md"
+    f.write_text("<!-- race-review v1 2026-12-07 -->\n---\ntitle: x\n---\n", encoding="utf-8")
+    assert engine_marked(f, "race-review")
+    f.write_text("---\ntitle: x\n---\nquoting race-review here\n", encoding="utf-8")
+    assert not engine_marked(f, "race-review")
+    assert engine_marked(f, "")

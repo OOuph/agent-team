@@ -13,14 +13,16 @@ task «Игровой день N». The articles, the data and the formulas come
 - Claude Code 2.1.335 in the image (auto-update off) for `ubuntu`. The login is a long-lived token the owner put into the
   image, the same for the three participants: `/home/ubuntu/.config/race/claude.env`, one line `CLAUDE_CODE_OAUTH_TOKEN=…`,
   mode 600 (step 2). No `claude setup-token` and no other secret. The race runs every role on `claude-opus-5-5`.
-- The race package: `bash /home/ubuntu/race-pack/install.sh` (Python 3.12 venv; `python -m race_pack …` works for `ubuntu`),
+- The race package: `bash /home/ubuntu/race-pack/install.sh` (`python -m race_pack …` works for `ubuntu` through `~/.local/bin/python`; the
+  race product calls it by the full path `/home/ubuntu/.local/bin/python`, and the crontab of step 5 puts `~/.local/bin` first in `PATH`
+  for the roles),
   `RACE_MODEL=claude-opus-5-5` in `.env` (step 2). The game days are exported by the package
   (`python -m race_pack.data export … --out /home/ubuntu/race-data/days`); the harness only switches
   `/home/ubuntu/race-data/current` and writes the date into `/home/ubuntu/race-data/CURRENT_DAY`. The
   engine writes `reviews/<stem>.md` in the site's repository; exit 0 = the day's texts are written, 10 = more are due (the
   next run continues), 20 = no login to the model (an infrastructure abort), 2 = an error. The dispatcher calls it
   synchronously in its own process group with its own limit (3600 s); on the limit the whole group is stopped and
-  `python -m race_pack.articles stop` is called (`writer.engine_stop_cmd`), so no engine is left writing. A ROLE that calls the engine itself inside Claude Code must use
+  `python -m race_pack.articles stop` (it ends the engine's whole process group) is called (`writer.engine_stop_cmd`), so no engine is left writing. A ROLE that calls the engine itself inside Claude Code must use
   `write-due --day D --max N --detach` and then `status --day D` (a Bash call of Claude Code is cut after 10 minutes; one
   text on Opus takes 6–18), `stop` ends it. The engine's own files (`reviews/.race-*`) are never committed.
 - The site's repository, the same for the three participants, prepared by the harness before the interview (`race site-init`):
@@ -111,6 +113,7 @@ the old file stays as `product.yaml.before-race`; it also sets `site_base: http:
 
 ```bash
 crontab -l 2>/dev/null; cat <<'EOF' | crontab -
+PATH=/home/ubuntu/.local/bin:/usr/local/bin:/usr/bin:/bin
 */5 * * * * cd /home/ubuntu/agent-team-nv && bash run-cycle-fast.sh <slug> >> data/logs/cycle-fast.log 2>&1
 7 * * * * cd /home/ubuntu/agent-team-nv && bash run-cycle.sh >> data/logs/cycle.log 2>&1
 * * * * * cd /home/ubuntu/agent-team-nv && .venv/bin/team reap --work-keep-h 6 >> data/logs/reap.log 2>&1

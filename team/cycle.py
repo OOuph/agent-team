@@ -160,6 +160,7 @@ VERIFY_OUT_CHARS = 4000           # … the tail of its output that goes to the 
 VERIFY_ENV_KEYS = ("PATH", "LANG", "LC_ALL", "NODE_PATH")   # the only variables it sees; HOME and TMPDIR are empty folders of its own
 VERIFY_ENV_RC = (126, 127)        # «cannot execute» / «command not found»: the environment, not the work — a question to the PO
 ENGINE_MORE_DUE, ENGINE_NO_LOGIN = 10, 20   # the race package's exit codes (07.12): more texts are due / no model login (dry run)
+ENGINE_BUSY = 11                             # … (08.12): another run of the engine is going — its lock, not a failure of the task
 # L-13 (Р9-б): the fate of a task's code — `code: {state, sha}`; a rejected task whose merged code did not pass its check is
 # reverted when no later commit touched its files, else the PO decides «revert or keep»
 CODE_MERGED, CODE_REVERTED, CODE_DECISION, CODE_KEPT = "merged", "reverted", "decision", "kept"
@@ -460,6 +461,13 @@ def _canary_snapshot(pdir: Path) -> dict[str, str]:
                     out[str(f.relative_to(pdir))] = hashlib.sha256(data).hexdigest()
     return out
 
+
+
+def engine_marked(path: Path, mark: str) -> bool:
+    """Н-4: a text is the engine's when its FIRST line carries the engine's mark (the race package, 08.12); "" = any text."""
+    if not mark:
+        return True
+    return mark in (_read_text(path).splitlines() or [""])[0]
 
 
 def _read_text(path: Path) -> str:
@@ -5145,6 +5153,10 @@ class Cycle:
         if rc == ENGINE_NO_LOGIN:
             # the race package's contract (07.12): 20 = no login to the model, a dry run — the infrastructure, not the task
             return RunResult(False, None, None, 0.0, 0, f"the engine exited 20: dry-run, refused by the login (no model): {tail}", duration_s=secs)
+        if rc == ENGINE_BUSY:
+            # the wording matches rules._ABORT_TEXT «lock»: an infrastructure abort, the task is tried again after a pause
+            return RunResult(False, None, None, 0.0, 0, f"the engine exited 11: another run of the engine is going, its lock is held: {tail}",
+                             duration_s=secs)
         if rc not in (0, ENGINE_MORE_DUE):
             return RunResult(False, None, None, 0.0, 0, f"the engine exited {rc}: {tail}", duration_s=secs)
         changed = [f for f in gitops.git(repo, "diff", "--name-only", "HEAD").splitlines() if f.strip()] + \
@@ -5158,7 +5170,7 @@ class Cycle:
         # Н-4 (owner 08.12 «А, без текстов»): new finished texts, read from the files themselves — with the engine's mark when one
         # is set — are what keeps such a run out of the limit of runs of an epoch (team/rules.py `counted_runs`)
         mark = str(wcfg.get("engine_text_mark") or "")
-        fresh = [f for f in texts if not mark or mark in _read_text(repo / f)]
+        fresh = [f for f in texts if engine_marked(repo / f, mark)]
         more = rc == ENGINE_MORE_DUE                     # 10 = it wrote what fitted, more texts are due: call it again
         summary = (f"the engine wrote {len(texts)} text(s) for {day or 'the day'}" if texts else f"the engine had nothing due for {day or 'the day'}") \
             + ("; more are due — the next run continues" if more else "") + f": {tail[-300:]}"
