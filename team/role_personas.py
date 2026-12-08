@@ -13,6 +13,13 @@ whether it got there:
 - a failure on a step that is not built gives no story (`persona.unbuilt_step`);
 - a run stopped by time or by the infrastructure (no structured answer) is not a failure (`persona.aborted`).
 
+R-6 (a dispute of two roles on one step): a persona fails on a step that a story of ANOTHER role changed after this
+role's own story built it. The order of the roles in VISION decides: the higher role wins, the dispute is written on the
+step (`role-disputes.json`), and from then on the loser's failure there is an event (`persona.lost_dispute`), never a
+story — the circle «the loser's story is done, the winner's persona fails, …» does not start. When the other role is not in
+VISION there is no order: a question to the owner marked `owner_only` (the deputy does not take it); nothing waits but
+that step, and the owner's answer naming a role settles it (`settle_disputes`).
+
 The functions here read and write only the store; `Cycle.run_role_personas` runs the model.
 """
 from __future__ import annotations
@@ -41,6 +48,7 @@ MARK_FILE = "role-personas.json"          # products/<slug>/: {"since": iso of t
 BUILT_STATES = ("released", "accepted", "measured", "done")
 PRIORITY_BY_ORDER = {1: "P1", 2: "P2"}    # the rest P3
 OPEN_STATES_EXCLUDED = TERMINAL           # a story is open until done or rejected (a released fix that still fails is a repeat)
+DISPUTES_FILE = "role-disputes.json"      # products/<slug>/: {step key: {step, winner, loser, by: order|owner, at, question?, waiting?}}
 
 
 def settings(raw_cycle: dict[str, Any] | None) -> dict[str, Any]:
@@ -103,6 +111,102 @@ def prompt(role: Role, steps: list[str], site_base: str, sha: str, max_fetches: 
             f"At most {max_fetches} fetches.\n")
 
 
+# ------------------------------------------------------------------ R-6: disputes of two roles on one step
+
+def disputes(product_dir: Path) -> dict[str, dict[str, Any]]:
+    try:
+        return json.loads((Path(product_dir) / DISPUTES_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def _write_disputes(product_dir: Path, d: dict[str, dict[str, Any]]) -> None:
+    p = Path(product_dir) / DISPUTES_FILE
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp.replace(p)
+
+
+def rival(store: Store, role: Role, step: str) -> str | None:
+    """The other role whose released story changed the step after this role's own latest story on it, else None."""
+    own, other = "", None
+    other_at = ""
+    for t in store.tasks(list(BUILT_STATES)):
+        st = t.get("story") or {}
+        if _key(st.get("step")) != _key(step):
+            continue
+        at = str(t.get("released_at") or "")
+        if _key(st.get("role")) == _key(role.name):
+            own = max(own, at)
+        elif at > other_at:
+            other, other_at = str(st.get("role") or ""), at
+    return other if other and other_at > own else None
+
+
+def _dispute(store: Store, role: Role, step: str, roles_: list[Role], run_id: str) -> str | None:
+    """None = no dispute stands in the way of a story; else what happened (lost_dispute / dispute_asked / dispute_waiting)."""
+    d = disputes(store.dir)
+    cur = d.get(_key(step))
+    if cur and cur.get("waiting"):
+        store.event("persona.dispute_waiting", role.name, "dispatcher", {"step": step, "question": cur.get("question"), "run": run_id})
+        return "dispute_waiting"
+    if cur:
+        if _key(cur.get("loser")) == _key(role.name):
+            store.event("persona.lost_dispute", role.name, "dispatcher", {"step": step, "winner": cur.get("winner"), "run": run_id})
+            return "lost_dispute"
+        return None
+    name = rival(store, role, step)
+    if not name:
+        return None
+    other = next((r for r in roles_ if _key(r.name) == _key(name)), None)
+    if other is None:
+        q = store.ask(from_="dispatcher", to="owner", question=(
+            f"Роли «{role.name}» и «{name}» спорят о шаге «{step}»: правка для «{name}» сломала этот шаг для «{role.name}», а "
+            f"порядка между ними в вижне нет («{name}» в «Роли и пути» не названа). Чья роль главнее на этом шаге? Ответьте названием роли."))
+        store.mark_question(q["id"], {"owner_only": True, "about_step": step})
+        d[_key(step)] = {"step": step, "roles": [role.name, name], "waiting": True, "question": q["id"], "at": utcnow()}
+        _write_disputes(store.dir, d)
+        store.event("persona.dispute_asked", role.name, "dispatcher", {"step": step, "other": name, "question": q["id"], "run": run_id})
+        log.info("dispute of %s and %s on «%s»: no order in VISION — question %s to the owner", role.name, name, step, q["id"])
+        return "dispute_asked"
+    win, lose = (role, other) if role.order < other.order else (other, role)
+    d[_key(step)] = {"step": step, "winner": win.name, "loser": lose.name, "by": "order", "at": utcnow()}
+    _write_disputes(store.dir, d)
+    store.event("persona.dispute_settled", step, "dispatcher", {"winner": win.name, "loser": lose.name, "by": "order", "run": run_id})
+    log.info("dispute on «%s»: %s (order %d) over %s (order %d), by the order of VISION", step, win.name, win.order, lose.name, lose.order)
+    if lose is role:
+        store.event("persona.lost_dispute", role.name, "dispatcher", {"step": step, "winner": win.name, "run": run_id})
+        return "lost_dispute"
+    return None
+
+
+def settle_disputes(store: Store, roles_: list[Role]) -> list[str]:
+    """The owner's answer to a dispute's question names the winning role → the dispute is decided on its step."""
+    d = disputes(store.dir)
+    qs = {q["id"]: q for q in store.questions(["answered"])}
+    notes = []
+    for k, cur in d.items():
+        q = qs.get(str(cur.get("question") or "")) if cur.get("waiting") else None
+        if not q:
+            continue
+        ans = _key(q.get("answer"))
+        named = [n for n in cur.get("roles") or [] if _key(n) and _key(n) in ans]
+        if len(named) != 1:
+            log.warning("dispute on «%s»: the answer to %s names %s of the roles %s — it keeps waiting", cur.get("step"), q["id"],
+                        len(named), cur.get("roles"))
+            continue
+        win = named[0]
+        lose = next(n for n in cur["roles"] if n != win)
+        d[k] = {"step": cur.get("step"), "winner": win, "loser": lose, "by": str(q.get("answered_by") or "owner"), "at": utcnow(),
+                "question": q["id"]}
+        store.event("persona.dispute_settled", str(cur.get("step")), str(q.get("answered_by") or "owner"),
+                    {"winner": win, "loser": lose, "by": "owner", "question": q["id"]})
+        notes.append(f"«{cur.get('step')}»: {win}")
+    if notes:
+        _write_disputes(store.dir, d)
+    return notes
+
+
 # ------------------------------------------------------------------ what a failure turns into
 
 def open_stories(store: Store) -> list[dict[str, Any]]:
@@ -113,9 +217,10 @@ def first_failure(answer: dict[str, Any]) -> dict[str, Any] | None:
     return next((s for s in answer.get("steps") or [] if s.get("reached") is False), None)
 
 
-def apply(store: Store, role: Role, built: list[str], answer: dict[str, Any], cfg: dict[str, Any], run_id: str) -> str:
+def apply(store: Store, role: Role, built: list[str], answer: dict[str, Any], cfg: dict[str, Any], run_id: str,
+          roles_: list[Role] | None = None) -> str:
     """Turn one persona's answer into a story, an event or nothing. Returns what happened (for the log and the tests):
-    passed / unbuilt / story / repeat / over_limit."""
+    passed / unbuilt / story / repeat / over_limit, and with `roles_` (R-6) lost_dispute / dispute_asked / dispute_waiting."""
     fail = first_failure(answer)
     if fail is None:
         store.event("persona.passed", role.name, "dispatcher", {"steps": built, "run": run_id})
@@ -128,6 +233,10 @@ def apply(store: Store, role: Role, built: list[str], answer: dict[str, Any], cf
         log.info("persona of %s failed on «%s», a step that is not built: no story", role.name, fail.get("step"))
         return "unbuilt"
     pair = {"role": role.name, "step": step}
+    if roles_ is not None:
+        held = _dispute(store, role, step, roles_, run_id)
+        if held:
+            return held
     opened = open_stories(store)
     same = next((t for t in opened if _key(t["persona_story"].get("role")) == _key(role.name)
                  and _key(t["persona_story"].get("step")) == _key(step)), None)

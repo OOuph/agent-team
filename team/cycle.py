@@ -1351,6 +1351,9 @@ class Cycle:
         roles_ = roles_vision.roles(self.p.vision())
         if not roles_:
             return 0
+        with self.store.lock:
+            for note in rp.settle_disputes(self.store, roles_):        # R-6: the owner named the winner of a dispute
+                log.info("%s: dispute settled by the owner: %s", self.p.slug, note)
         prev = rp.mark(self.p.dir)
         released = rp.released_since(self.store, str(prev.get("since") or ""))
         named = rp.roles_of(released, roles_)
@@ -1382,7 +1385,7 @@ class Cycle:
                 log.warning("%s: persona of %s brought no answer (%s): not a failure", self.p.slug, role.name, str(why)[:160])
                 return "aborted"
             with self.store.lock:
-                return rp.apply(self.store, role, built, rr.structured, cfg, run_id)
+                return rp.apply(self.store, role, built, rr.structured, cfg, run_id, roles_)
 
         with ThreadPoolExecutor(max_workers=max(1, int(cfg["lanes"])), thread_name_prefix="role-persona") as pool:
             outcomes = list(pool.map(one, named))

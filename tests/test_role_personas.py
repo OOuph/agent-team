@@ -184,3 +184,73 @@ def test_the_release_does_not_wait_for_the_persona(tmp_path: Path):
     cyc.run(["collect"])
     cyc.store.close()
     assert r.calls.count("role-persona") == 1
+
+
+# ------------------------------------------------------------------ R-6: a dispute of two roles on one step
+
+def _apply(p, role_name: str, built: list[str], fail: str) -> str:
+    from team import role_personas as rp, roles_vision
+    s = Store(p.dir)
+    try:
+        roles_ = roles_vision.roles(p.vision())
+        role = next(r for r in roles_ if r.name == role_name)
+        return rp.apply(s, role, built, _walk(fail=fail, reached=built), rp.settings({}), "run-x", roles_)
+    finally:
+        s.close()
+
+
+def test_r6_the_order_of_vision_settles_a_dispute_and_the_loser_files_no_story(tmp_path: Path):
+    """(б) B's story built the step, then A's story changed it; B's persona fails there: A is higher in VISION, so the
+    dispute is A's — recorded on the step, B's failure there is an event, not a story (and so on every later failure)."""
+    from team import role_personas as rp
+    st, p = _site(tmp_path)
+    _released(p, ROLES[1], "матч", "B builds the match page")
+    _released(p, ROLES[0], "матч", "A changes the match page")
+    assert _apply(p, ROLES[1], ["матч"], "матч") == "lost_dispute"
+    assert _apply(p, ROLES[1], ["матч"], "матч") == "lost_dispute"
+    assert _stories(p) == [] and len(_events(p, "persona.lost_dispute")) == 2
+    d = rp.disputes(p.dir)["матч"]
+    assert d["winner"] == ROLES[0] and d["loser"] == ROLES[1] and d["by"] == "order"
+    assert _apply(p, ROLES[0], ["матч"], "матч") == "story"                 # the winner's failure is a story as before
+
+
+def test_r6_without_an_order_the_owner_decides_and_the_deputy_does_not(tmp_path: Path):
+    """(а) The other role of the step is not in VISION: there is no order — a question to the owner marked owner_only (the
+    deputy does not take it); no story waits, other work goes on; the owner's answer naming a role settles it."""
+    from datetime import datetime, timedelta, timezone
+    from team import deputy, role_personas as rp, roles_vision
+    st, p = _site(tmp_path)
+    _released(p, ROLES[0], "матч", "A builds the match page")
+    _released(p, "Букмекер", "матч", "a role outside VISION changes it")
+    s = Store(p.dir)
+    other = s.create_task(title="unrelated", type_="quality", problem="p", scope="s", acceptance=["a"], goal="G1", created_by="po", state="ready")
+    s.close()
+    assert _apply(p, ROLES[0], ["матч"], "матч") == "dispute_asked"
+    s = Store(p.dir)
+    qs = [q for q in s.questions(["open"]) if q.get("to") == "owner" and "матч" in q["question"]]
+    assert len(qs) == 1 and qs[0].get("owner_only") is True
+    st.raw.setdefault("deputy", {})["after_h"] = 0
+    assert all(x["id"] != qs[0]["id"] for x in deputy.due_questions(st, s, now=datetime.now(timezone.utc) + timedelta(days=1)))
+    assert s.task(other["id"])["state"] == "ready"
+    s.close()
+    assert _apply(p, ROLES[0], ["матч"], "матч") == "dispute_waiting" and _stories(p) == []
+    s = Store(p.dir)
+    s.answer(qs[0]["id"], f"Главнее {ROLES[0]}", "owner")
+    rp.settle_disputes(s, roles_vision.roles(p.vision()))
+    s.close()
+    d = rp.disputes(p.dir)["матч"]
+    assert d["winner"] == ROLES[0] and d["by"] == "owner"
+    assert _apply(p, ROLES[0], ["матч"], "матч") == "story"
+
+
+def test_r6_through_the_cycle_the_loser_of_a_step_files_no_story(tmp_path: Path):
+    """The same dispute through a batch of the cycle: both personas fail on the shared step; only the winner's story is filed."""
+    st, p = _site(tmp_path)
+    _released(p, ROLES[1], "матч", "B builds the match page")
+    _released(p, ROLES[0], "матч", "A changes the match page")
+    r = LaneRunner()
+    r.answers["role-persona"] = _walk(fail="матч", reached=["матч"])
+    _batch(st, p, r)
+    stories = _stories(p)
+    assert r.calls.count("role-persona") == 2
+    assert [t["persona_story"]["role"] for t in stories] == [ROLES[0]], "the loser of the dispute filed a story"
