@@ -45,6 +45,29 @@ def git(repo: Path, *args: str, check: bool = True, timeout: int = 300) -> str:
     return cp.stdout.strip()
 
 
+BLOB_SCAN_MAX = 20 * 1024 * 1024     # a blob larger than this is not read by the secret guard
+
+
+def secret_in_new_blobs(repo: Path, base: str, br: str) -> list[str]:
+    """The fifth check of 08.12: every object the branch brings that the base has not (`rev-list --objects base..br`) — the
+    content of each file version, read as bytes (UTF-16, gzip: `secretscan.found_in_bytes`)."""
+    from . import secretscan
+    if not secretscan.values():
+        return []
+    objs = [ln.split(" ", 1)[0] for ln in git(repo, "rev-list", "--objects", f"{base}..{br}", check=False).splitlines() if ln.strip()]
+    if not objs:
+        return []
+    cp = subprocess.run(["git", "cat-file", "--batch-check=%(objectname) %(objecttype) %(objectsize)"], cwd=str(repo),
+                        input="\n".join(objs) + "\n", capture_output=True, text=True, timeout=300)
+    hits: set[str] = set()
+    for ln in cp.stdout.splitlines():
+        parts = ln.split()
+        if len(parts) == 3 and parts[1] == "blob" and int(parts[2]) <= BLOB_SCAN_MAX:
+            data = subprocess.run(["git", "cat-file", "blob", parts[0]], cwd=str(repo), capture_output=True, timeout=120).stdout
+            hits.update(secretscan.found_in_bytes(data))
+    return sorted(hits)
+
+
 def git_lossy(repo: Path, *args: str, timeout: int = 300) -> str:
     """The output of a git command that may carry binary content, decoded with replacement (the secret guard reads it)."""
     cp = subprocess.run(["git", *args], cwd=str(repo), capture_output=True, timeout=timeout, env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
@@ -482,6 +505,7 @@ def merge_and_push(repo_dir: Path, task_id: str, base: str = "main", worktree: P
     leaked = secretscan.found_in(
         git_lossy(repo_dir, "log", "-p", "-m", "--text", "--no-color", "--format=%H%n%B", f"{base}..{br}")
         + "\n" + git_lossy(repo_dir, "diff", "--text", "--no-color", f"{base}...{br}"))
+    leaked = sorted(set(leaked) | set(secret_in_new_blobs(repo_dir, base, br)))     # the fifth check: .gz, UTF-16, any blob
     if leaked:                                      # the race 08.12: a secret's value never reaches the product's repository
         raise GitError(f"task/{task_id} carries the value of a secret ({', '.join(leaked)}) — not merged; remove it from the branch")
     before = head(repo_dir)

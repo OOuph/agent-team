@@ -17,8 +17,8 @@ from test_parallel_lanes import LaneRunner, _commit, _events, _main_files, _prod
 pytestmark = pytest.mark.nv
 
 
-def _merged(tmp_path: Path, rel: str = "src/counter.ts", auto: bool = True):
-    st = _settings(tmp_path, {"cycle": {"code_fate": {"auto_revert": auto}}})
+def _merged(tmp_path: Path, rel: str = "src/counter.ts", auto: bool = True, mode: str | None = None):
+    st = _settings(tmp_path, {"cycle": {"code_fate": {"mode": mode or ("auto" if auto else "ask")}}})
     p = _product(st)
     s = Store(p.dir)
     tid = s.create_task(title="the counter", type_="quality", problem="p", scope="s", acceptance=["works"], goal="G1",
@@ -122,12 +122,17 @@ def test_without_the_auto_revert_the_po_is_asked_and_main_is_untouched(tmp_path:
     assert len(qs) == 1 and qs[0].get("options") == ["revert", "keep"]
 
 
-def test_the_race_profile_has_the_auto_revert_off():
+def test_the_race_profile_never_reverts_and_the_default_asks(tmp_path: Path):
     import yaml
     from team import config as C
     root = Path(__file__).resolve().parent.parent
     raw = C._merge(C.DEFAULTS, C.apply_profile(yaml.safe_load((root / "team.yaml").read_text(encoding="utf-8")), "race"))
-    assert raw["cycle"]["code_fate"]["auto_revert"] is False
+    assert raw["cycle"]["code_fate"]["mode"] == "keep"
+    st = _settings(tmp_path)                                    # the fifth check: the default of the switch had no test
+    p = _product(st)
+    cyc = Cycle(st, p, LaneRunner(), "c0")
+    assert cyc.code_fate_cfg()["mode"] == "ask"
+    cyc.store.close()
 
 
 def test_ch1_code_nobody_checked_is_never_reverted_by_itself(tmp_path: Path):
@@ -180,3 +185,76 @@ def test_a_revert_that_fails_asks_the_po(tmp_path: Path, monkeypatch):
     _settle(st, p)
     t = _state(p, tid)
     assert t["code"]["state"] == "revert_failed" and any("failed" in q["question"] for q in _po_code_questions(p, tid))
+
+
+
+# ------------------------------------------------------------------ the fifth check of 08.12 (П5-1)
+
+def test_p51_the_race_keeps_the_code_and_tells_the_po_without_a_question(tmp_path: Path):
+    """П5-1: in the race nothing changes main — no revert at all, not even on an answer. The code stays, an event, and a line
+    for the PO «the code stayed: fix it with a task»; no question «revert or keep»."""
+    st, p, tid = _merged(tmp_path, mode="keep")
+    _reject_failed(p, tid)
+    _settle(st, p)
+    _settle(st, p)
+    assert "src/counter.ts" in _main_files(p) and _state(p, tid)["code"]["state"] == "kept"
+    assert _po_code_questions(p, tid) == [] and len(_events(p, "task.code_left")) == 1
+    s = Store(p.dir)
+    obs = [o for o in s.observations() if tid in str(o.get("title"))]
+    s.close()
+    assert len(obs) == 1 and "fix" in obs[0]["title"].lower()
+
+
+def test_p51_an_answer_revert_meets_the_same_checks_as_the_auto_revert(tmp_path: Path):
+    """П5-1: one word «revert» reverted every merge without a check — the code of a dependent task went, a rebuild's pages
+    left the site. A «revert» that a dependent or a later change forbids is refused with the reason."""
+    st, p, tid = _merged(tmp_path, auto=False)
+    s = Store(p.dir)
+    s.create_task(title="the page that imports the counter", type_="quality", problem="p", scope="s", acceptance=["a"], goal="G1",
+                  created_by="po", role="developer", state="released", depends_on=[tid])
+    s.close()
+    _reject_failed(p, tid)
+    _settle(st, p)
+    q = _po_code_questions(p, tid)[0]
+    s = Store(p.dir)
+    s.answer(q["id"], "revert", "po")
+    s.close()
+    _settle(st, p)
+    t = _state(p, tid)
+    assert "src/counter.ts" in _main_files(p) and t["code"]["state"] == "kept" and "stand on its code" in t["code"]["why"]
+    assert len(_events(p, "task.code_revert_refused")) == 1
+
+
+def test_p51_an_answer_revert_without_obstacles_reverts(tmp_path: Path):
+    st, p, tid = _merged(tmp_path, auto=False)
+    _reject_failed(p, tid)
+    _settle(st, p)
+    q = _po_code_questions(p, tid)[0]
+    s = Store(p.dir)
+    s.answer(q["id"], "revert: nothing uses it", "po")
+    s.close()
+    _settle(st, p)
+    assert "src/counter.ts" not in _main_files(p) and _state(p, tid)["code"]["state"] == "reverted"
+
+
+def test_p5_revert_merge_pulls_first_and_undoes_itself_on_a_refused_push(tmp_path: Path):
+    """The fifth check: `pull` and `reset` of revert_merge had no test. A refused push leaves no local revert behind."""
+    import subprocess
+    bare = tmp_path / "origin.git"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(bare)], check=True)
+    clone = tmp_path / "clone"
+    subprocess.run(["git", "clone", "-q", str(bare), str(clone)], check=True, capture_output=True)
+    g = lambda *a: gitops.git(clone, "-c", "user.email=t@t", "-c", "user.name=t", *a)
+    (clone / "a.txt").write_text("a\n"); g("add", "-A"); g("commit", "-qm", "a"); g("push", "-q", "origin", "HEAD:main")
+    (clone / "b.txt").write_text("b\n"); g("add", "-A"); g("commit", "-qm", "b"); g("push", "-q", "origin", "HEAD:main")
+    sha_b = gitops.head(clone)
+    other = tmp_path / "other"                                    # someone else moves origin ahead
+    subprocess.run(["git", "clone", "-q", str(bare), str(other)], check=True, capture_output=True)
+    go = lambda *a: gitops.git(other, "-c", "user.email=t@t", "-c", "user.name=t", *a)
+    (other / "c.txt").write_text("c\n"); go("add", "-A"); go("commit", "-qm", "c"); go("push", "-q", "origin", "HEAD:main")
+    hook = bare / "hooks" / "pre-receive"
+    hook.write_text("#!/bin/sh\nexit 1\n"); hook.chmod(0o755)
+    with pytest.raises(gitops.GitError):
+        gitops.revert_merge(clone, sha_b, "main")
+    assert (clone / "c.txt").exists(), "the revert did not start from what origin has"
+    assert gitops.head(clone) == gitops.git(clone, "rev-parse", "origin/main"), "the local revert outlived the refused push"

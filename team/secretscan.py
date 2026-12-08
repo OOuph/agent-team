@@ -29,3 +29,24 @@ def redact(text: str, environ: Mapping[str, str] | None = None) -> str:
 
 def found_in(text: str, environ: Mapping[str, str] | None = None) -> list[str]:
     return sorted(k for k, v in values(environ).items() if v in text)
+
+
+GZIP_MAGIC = b"\x1f\x8b"
+UNPACK_MAX = 50 * 1024 * 1024        # a compressed file is unpacked up to this many bytes
+
+
+def found_in_bytes(data: bytes, environ: Mapping[str, str] | None = None) -> list[str]:
+    """The fifth check of 08.12: the secrets a file's bytes carry — as UTF-8, UTF-16 (either order), or inside gzip."""
+    import gzip
+    import zlib
+    hits = set()
+    for k, v in values(environ).items():
+        if any(enc in data for enc in (v.encode("utf-8"), v.encode("utf-16-le"), v.encode("utf-16-be"))):
+            hits.add(k)
+    if data[:2] == GZIP_MAGIC:
+        try:
+            d = zlib.decompressobj(16 + zlib.MAX_WBITS)
+            hits.update(found_in_bytes(d.decompress(data, UNPACK_MAX), environ))
+        except (zlib.error, OSError, EOFError, gzip.BadGzipFile):
+            pass
+    return sorted(hits)

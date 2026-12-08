@@ -145,3 +145,11 @@ def test_machine_proofreading_is_a_draft_in_the_cards_that_accept_text():
         text = (roles / card).read_text(encoding="utf-8")
         assert "Machine proofreading is a draft (owner 28.11" in text, card
         assert "human" in text.split("Machine proofreading is a draft")[1][:900], card
+
+
+def test_the_po_card_keeps_its_sentences_whole():
+    """The fifth check of 08.12: a new point was put into the middle of a sentence of the PO's card."""
+    from pathlib import Path
+    text = (Path(__file__).resolve().parent.parent / "team" / "roles" / "po.md").read_text(encoding="utf-8")
+    assert "When you close a task because another\n  replaces it, say so" in text
+    assert "**Closing a task does not take its merged code out of main**" in text

@@ -170,6 +170,7 @@ ENGINE_BUSY = 11                             # … (08.12): another run of the e
 # L-13 (Р9-б): the fate of a task's code — `code: {state, sha}`; a rejected task whose merged code did not pass its check is
 # reverted when no later commit touched its files, else the PO decides «revert or keep»
 CODE_MERGED, CODE_REVERTED, CODE_DECISION, CODE_KEPT = "merged", "reverted", "decision", "kept"
+CODE_FATE_MODES = ("keep", "ask", "auto")   # `cycle.code_fate.mode`, see Cycle.code_fate_cfg
 CODE_REVERT_FAILED = "revert_failed"     # the fourth check: a failed revert is a question to the PO, never silent
 QUEUE_EMPTY_QUESTION = ("{name}, round {n} ({at} UTC): the developer has nothing to do and the PO found nothing certainly needed. What "
                         "comes next? Name the work (a page, a function, a fix) — the PO cuts tasks from your answer; «nothing» is an "
@@ -3549,16 +3550,71 @@ class Cycle:
         (`writer.engine_busy_files`) make the dispatcher call the engine's own stop there right after the run. True = stopped."""
         if not wcfg or not str(wcfg.get("engine_cmd") or "").strip():
             return False
-        busy = [f for f in wcfg.get("engine_busy_files") or [] if (Path(repo) / str(f)).exists()]
+        # the fifth check (П5-2): a file the base already holds is no sign of an engine this run started
+        busy = [f for f in wcfg.get("engine_busy_files") or [] if (Path(repo) / str(f)).exists() and not self._in_base(Path(repo), str(f))]
         stop = str(wcfg.get("engine_stop_cmd") or "").strip()
         if not busy or not stop:
             return False
+        import fcntl
+        lock = open(self.p.dir / ENGINE_LOCK_FILE, "a+")
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)      # the fifth check: never while the writer's own engine runs
+        except OSError:
+            lock.close()
+            self.store.event("writer.engine_stop_deferred", t["id"], "dispatcher", {"busy": busy})
+            log.warning("%s: %s — a role left the engine running (%s), but the writer's engine holds the lock: not stopped now; "
+                        "its texts are dropped at the merge", self.p.slug, t["id"], ", ".join(busy))
+            return False
         env = runner_mod.role_env(dict(os.environ), self.st.raw.get("claude", {}).get("role_env") or ())
-        rc, out = run_group(["bash", "-c", stop], cwd=Path(repo), env=env, timeout_s=ENGINE_STOP_TIMEOUT_S)
+        try:
+            rc, out = run_group(["bash", "-c", stop], cwd=Path(repo), env=env, timeout_s=ENGINE_STOP_TIMEOUT_S)
+        finally:
+            fcntl.flock(lock, fcntl.LOCK_UN)
+            lock.close()
         self.store.event("writer.engine_stopped_role", t["id"], "dispatcher", {"busy": busy, "stop_rc": rc})
         log.warning("%s: %s — a role left the article engine running in its checkout (%s): stopped (rc %s): %s", self.p.slug, t["id"],
                     ", ".join(busy), rc, " ".join(secretscan.redact(out, env).split())[-160:])
         return True
+
+    def _branch_files(self, src: Path) -> list[str]:
+        """Files the task's checkout adds or changes against the base, untracked ones included."""
+        out = [f for f in gitops.git(src, "diff", "--name-only", self.p.repo_branch, check=False).splitlines() if f.strip()]
+        out += [f for f in gitops.git(src, "ls-files", "--others", "--exclude-standard").splitlines() if f.strip()]
+        return list(dict.fromkeys(out))
+
+    def never_merge_files(self, repo: Path | None, wcfg: dict[str, Any]) -> list[str]:
+        """П5-2: files of `writer.never_merge` (the race: the engine's lock, run file and temp folder) the branch carries."""
+        globs = [str(g) for g in (wcfg or {}).get("never_merge") or []]
+        if not globs:
+            return []
+        src = Path(repo) if repo is not None and Path(repo).exists() else self.p.repo_dir
+        try:
+            return [f for f in self._branch_files(src) if writer_mod.matches(f, globs)]
+        except gitops.GitError:
+            return []
+
+    def drop_from_branch(self, t: dict[str, Any], repo: Path | None, files: list[str]) -> list[str]:
+        """Take `files` out of the task's checkout before its merge (a commit «dropped …»); the rest of the work is merged.
+        Only in a checkout of its own (the worktree); without one nothing is dropped and the merge goes as before."""
+        files = list(dict.fromkeys(files))
+        if not files or repo is None or not Path(repo).exists():
+            return []
+        src = Path(repo)
+        tracked = set(gitops.git(src, "ls-files", check=False).splitlines())
+        for f in files:
+            if f in tracked:
+                gitops.git(src, "rm", "-q", "-f", "--", f, check=False)
+            else:
+                (src / f).unlink(missing_ok=True)
+        if gitops.git(src, "diff", "--cached", "--name-only", check=False).strip():
+            gitops.git(src, "commit", "-q", "-m", f"{t['id']}: dropped what never goes to the base ({', '.join(files[:4])})")
+        self.store.event("writer.dropped_from_branch", t["id"], "dispatcher", {"files": files[:20]})
+        log.warning("%s: %s — dropped from its branch before the merge: %s", self.p.slug, t["id"], ", ".join(files[:6]))
+        return files
+
+    def _in_base(self, repo: Path, path: str) -> bool:
+        cp = subprocess.run(["git", "cat-file", "-e", f"{self.p.repo_branch}:{path}"], cwd=str(repo), capture_output=True, timeout=60)
+        return cp.returncode == 0
 
     def stray_engine_texts(self, t: dict[str, Any], repo: Path | None, role: str, wcfg: dict[str, Any]) -> list[str]:
         """New texts with the engine's mark on the branch of a task that is not the writer route's (the fourth check)."""
@@ -3571,6 +3627,7 @@ class Cycle:
             added += [f for f in gitops.git(src, "ls-files", "--others", "--exclude-standard").splitlines() if f.strip()]
         except gitops.GitError:
             return []
+        added = [f for f in added if (src / f).exists()]
         return [f for f in dict.fromkeys(added) if writer_mod.matches(f, wcfg["texts"]) and (not mark or engine_marked(src / f, mark))]
 
     def split_day_tasks(self) -> list[str]:
@@ -3614,12 +3671,20 @@ class Cycle:
         return made
 
     def code_fate_cfg(self) -> dict[str, Any]:
-        """`cycle.code_fate` (team.yaml, the profile, then the product): `auto_revert` — the dispatcher reverts a rejected
-        task's failed merged code by itself (Р9-б). Off by default and in the race (the fourth check of 08.12): the PO is asked."""
-        out = {"auto_revert": False}
+        """`cycle.code_fate.mode` (team.yaml, the profile, then the product) — what happens to a rejected task's merged code
+        that did not pass a check: `keep` — nothing changes main, an event and a line for the PO «fix it with a task» (the
+        race, the fifth check of 08.12); `ask` (default) — the PO is asked «revert or keep», a «revert» meets the checks of
+        the auto revert; `auto` — the dispatcher reverts by itself when the checks allow (Р9-б). The old `auto_revert: true`
+        is `auto`."""
+        out = {"mode": "ask"}
         for src in (self.st.cycle.get("code_fate"), (self.p.raw.get("cycle") or {}).get("code_fate")):
-            if isinstance(src, dict) and "auto_revert" in src:
-                out["auto_revert"] = bool(src["auto_revert"])
+            if not isinstance(src, dict):
+                continue
+            if src.get("auto_revert") is True:
+                out["mode"] = "auto"
+            if str(src.get("mode") or "") in CODE_FATE_MODES:
+                out["mode"] = str(src["mode"])
+        out["auto_revert"] = out["mode"] == "auto"
         return out
 
     def settle_code_fates(self) -> list[str]:
@@ -3632,7 +3697,8 @@ class Cycle:
         A revert that fails is a question to the PO too, never silent. The answers are read here. Returns notes."""
         notes: list[str] = []
         answered = {q["id"]: q for q in self.store.questions(["answered"])}
-        auto = self.code_fate_cfg()["auto_revert"]
+        mode = self.code_fate_cfg()["mode"]
+        auto = mode == "auto"
         for t in self.store.tasks(["rejected"]):
             code = t.get("code") or {}
             if code.get("state") == CODE_DECISION:
@@ -3646,7 +3712,18 @@ class Cycle:
                     self.store.event("task.code_kept", t["id"], str(q.get("answered_by") or "po"), {"sha": code.get("sha")})
                     notes.append(f"{t['id']}: код оставлен ({q.get('answered_by')})")
                 elif verdict == "revert":
-                    notes += self._revert_code(t, code, by=str(q.get("answered_by") or "po"))
+                    # the fifth check (П5-1): the answer meets the same checks as the auto revert — a dependent's code, a later change
+                    why = "" if mode == "keep" else self._why_not_auto(t, code)
+                    if mode == "keep":
+                        why = "nothing reverts main in this product (`cycle.code_fate.mode: keep`)"
+                    if why:
+                        t["code"] = {**code, "state": CODE_KEPT, "why": why, "by": q.get("answered_by")}
+                        self.store.save_task(t)
+                        self.store.event("task.code_revert_refused", t["id"], str(q.get("answered_by") or "po"), {"why": why[:200]})
+                        self._tell_po_code_left(t, f"the revert was refused: {why}")
+                        notes.append(f"{t['id']}: откат отклонён — {why[:80]}")
+                    else:
+                        notes += self._revert_code(t, code, by=str(q.get("answered_by") or "po"))
                 else:
                     again = self.ask_again(q)
                     t["code"] = {**code, "question": again["id"]}
@@ -3657,12 +3734,28 @@ class Cycle:
             verdict = (t.get("check") or {}).get("verdict")
             if verdict == "pass":
                 continue
+            if mode == "keep":
+                # the race (the fifth check, П5-1): no revert at all — the code stays, the PO is told, nobody is asked
+                t["code"] = {**code, "state": CODE_KEPT, "why": "cycle.code_fate.mode: keep"}
+                self.store.save_task(t)
+                self.store.event("task.code_left", t["id"], "dispatcher", {"merges": self._merges_of(code), "verdict": verdict})
+                self._tell_po_code_left(t, "its check " + ("failed" if verdict == "fail" else "never ran"))
+                notes.append(f"{t['id']}: код остался в {self.p.repo_branch}")
+                continue
             why = self._why_not_auto(t, code) if verdict == "fail" else "its code was never checked (no verdict of a review)"
             if auto and not why:
                 notes += self._revert_code(t, code, by="dispatcher")
             else:
                 notes += self._ask_code_fate(t, code, why or "the automatic revert is off (`cycle.code_fate.auto_revert`)")
         return notes
+
+    def _tell_po_code_left(self, t: dict[str, Any], why: str) -> None:
+        """A line for the PO's triage (an observation): the rejected task's code stayed in the base — fix it with a task."""
+        self.store.add_observation({
+            "title": f"{t['id']}: rejected, its merged code stayed in {self.p.repo_branch} — fix what is wrong with a new task"[:140],
+            "classification": "reproducible_defect", "source": "dispatcher", "run_id": f"{self.cycle_id}-code-fate",
+            "expected": f"the code of {t['id']} ({_short_text(t.get('title'), 80)}) passes its check or is replaced", "actual": why[:300],
+            "url": "", "fingerprint": fingerprint(t["id"], "code_left", "", "")})
 
     def _merges_of(self, code: dict[str, Any]) -> list[str]:
         return [str(x) for x in (code.get("merges") or [code.get("sha")]) if x]
@@ -5218,11 +5311,9 @@ class Cycle:
             try:
                 wcfg = writer_mod.settings(self.p) or {}
                 wins = (factcheck_mod.REPORT_SUFFIX,) if (wcfg.get("factcheck") or {}).get("report_wins") else ()
-                stray = self.stray_engine_texts(t, repo, role, wcfg)
-                if stray:
-                    # the fourth check: the texts go one route — the engine's, run by the dispatcher for a writer task
-                    raise gitops.GitError(f"the branch brings texts of the article engine ({', '.join(stray[:4])}) from a {role} task — "
-                                          "only the writer route writes them; not merged")
+                # the fifth check (П5-2, П5-3): what never belongs to the base is dropped from the branch, the rest is merged — the
+                # engine's own files from any branch, the engine's texts from a branch that is not the writer route's
+                self.drop_from_branch(t, repo, self.stray_engine_texts(t, repo, role, wcfg) + self.never_merge_files(repo, wcfg))
                 sha = gitops.merge_and_push(clone, t["id"], self.p.repo_branch, worktree=repo if repo is not None and Path(repo).exists() else None,
                                             branch_wins=wins)
             except gitops.MergeConflict as exc:

@@ -76,11 +76,12 @@ the reviewer, the analyst and task results), the latest metrics, today's spend a
   is nobody to approve an exception — do not put such a task to the owner. Two things are not a redesign and need no
   `redesign` mark: the repair of a plain break (an overlap, content outside the screen, unreadable text) — a `defect`
   — and a new function's element put into the existing layout without moving the rest.
+- **Closing a task does not take its merged code out of main** (L-13). When its check failed or never ran, the dispatcher
+  either leaves the code and tells you (the race) — fix what is wrong with a new task — or asks you «revert or keep»:
+  answer with one of the two words first; a revert the code's dependents or later changes forbid is refused.
 - **Dependencies never point at a closed task** (hittheline 26.11: three ready tasks waited 100 minutes for tasks the
   same answer had closed). In `depends_on` name an existing open task by id, or a task you create in this very answer
   by its exact title — the title of a task of the same answer becomes its id. When you close a task because another
-- Closing a task whose code is already merged (`released`, or blocked after its merge) does not take that code out of main: when
-  its check failed or never ran, the dispatcher asks you «revert or keep» (L-13) — answer with one of the two words first.
   replaces it, say so: `close_tasks` item with `replaced_by` (an id, or the exact title of the new task); tasks that
   waited for the closed one then wait for the replacement. To change only the dependencies of an open task use
   `edit_tasks` (`task_id`, the whole new `depends_on`) — do not close and re-create a task for that. A dependency on a

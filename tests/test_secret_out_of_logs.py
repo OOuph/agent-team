@@ -130,3 +130,28 @@ def test_ch4_a_secret_in_a_binary_file_is_not_merged(tmp_path: Path, monkeypatch
         gitops.git(cwd, "add", "-A"); gitops.git(cwd, "commit", "-q", "-m", "a blob")
     p, tid = _task_with(tmp_path, monkeypatch, dev)
     assert "public/blob.bin" not in _main_files(p) and _state(p, tid)["state"] == "blocked"
+
+
+@pytest.mark.parametrize("kind", ["gzip", "utf16"])
+def test_p5_a_secret_in_a_gzip_or_utf16_file_is_not_merged(tmp_path: Path, monkeypatch, kind: str):
+    """The fifth check of 08.12: a token in a .gz file or in UTF-16 text passed the guard."""
+    import gzip
+
+    def dev(cwd: Path, n: int):
+        f = cwd / "public" / ("data.json.gz" if kind == "gzip" else "notes.txt")
+        f.parent.mkdir(parents=True, exist_ok=True)
+        payload = f"token={TOKEN}\n"
+        f.write_bytes(gzip.compress(payload.encode()) if kind == "gzip" else payload.encode("utf-16"))
+        gitops.git(cwd, "add", "-A"); gitops.git(cwd, "commit", "-q", "-m", "data")
+    p, tid = _task_with(tmp_path, monkeypatch, dev)
+    assert _state(p, tid)["state"] == "blocked" and not any(f.startswith("public/") for f in _main_files(p))
+
+
+def test_p5_each_layer_of_the_guard_holds_alone(tmp_path: Path):
+    """The fifth check: the layers of Ч-4 were tested only together. Each source of the scan finds the token by itself."""
+    from team import secretscan
+    env = {"CLAUDE_CODE_OAUTH_TOKEN": TOKEN}
+    assert secretscan.found_in(f"x {TOKEN} y", env) == ["CLAUDE_CODE_OAUTH_TOKEN"]
+    assert secretscan.found_in_bytes(f"x {TOKEN}".encode("utf-16-le"), env) == ["CLAUDE_CODE_OAUTH_TOKEN"]
+    import gzip
+    assert secretscan.found_in_bytes(gzip.compress(TOKEN.encode()), env) == ["CLAUDE_CODE_OAUTH_TOKEN"]

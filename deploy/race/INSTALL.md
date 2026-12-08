@@ -26,9 +26,10 @@ task «Игровой день N». The articles, the data and the formulas come
   group is stopped and `python -m race_pack.articles stop` is called (`writer.engine_stop_cmd`), so no engine is left
   writing. A run that brought new texts (first line `race-review`, read from the files) is not counted in the limit of five
   runs. The texts go one route: an engine a role starts itself is stopped right after that role's run (its busy files
-  `reviews/.race-lock`, `reviews/.race-run.json`), and a branch of any other task that brings texts with the engine's mark is
-  not merged. The engine's own files (`reviews/.race-*`) are never committed. Nothing changes `main` by itself: a rejected
-  task's merged code is a question to the PO «revert or keep» (`cycle.code_fate.auto_revert: false`).
+  `reviews/.race-lock`, `reviews/.race-run.json`), and texts with the engine's mark on a branch of any other task are
+  dropped from that branch before its merge (the rest of the work is merged); the engine's own files (`reviews/.race-*`)
+  are dropped from every branch (`writer.never_merge`). Nothing reverts `main` in the race (`cycle.code_fate.mode: keep`):
+  a rejected task's merged code stays, the PO gets a line «fix it with a task», nobody is asked «revert or keep».
 - The site's repository, the same for the three participants, prepared by the harness before the interview (`race site-init`):
   `/home/ubuntu/race-site/site.git`, one initial commit in `main`. The site is `public/` of `main`; the harness's static server
   serves it at `http://127.0.0.1:8080`.

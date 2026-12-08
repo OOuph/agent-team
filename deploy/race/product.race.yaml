@@ -51,7 +51,8 @@ writer:
   day_file: /home/ubuntu/race-data/CURRENT_DAY
   engine_text_mark: "race-review"
   day_task: {match: "^Игровой день", priority: P1}   # С-4: the harness's «Игровой день N» → one writer task (engine) + the developer's rebuild
-  engine_busy_files: [reviews/.race-lock, reviews/.race-run.json]   # the fourth check: a role's own engine is stopped after its run
+  engine_busy_files: [reviews/.race-lock, reviews/.race-run.json]
+  never_merge: ["reviews/.race-*", "reviews/.race-tmp/**"]   # the fifth check (П5-2): the engine's own files never reach main from any branch   # the fourth check: a role's own engine is stopped after its run
   engine_role_deny:                    # С-4: a hint — the guard is the busy files above and the merge refusing a non-writer branch's texts
     - "Bash(python -m race_pack.articles write-due:*)"
     - "Bash(python3 -m race_pack.articles write-due:*)"

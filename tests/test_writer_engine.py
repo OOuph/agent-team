@@ -340,20 +340,92 @@ def test_an_engine_a_role_started_itself_is_stopped_after_its_run(tmp_path: Path
     assert stopped.exists()
 
 
-def test_a_branch_of_another_role_with_new_engine_texts_is_not_merged(tmp_path: Path):
-    """Texts go one route: a developer's branch that brings new texts with the engine's mark is not merged."""
+def test_p53_another_roles_engine_texts_are_dropped_and_the_rest_is_merged(tmp_path: Path):
+    """П5-3 (the fifth check of 08.12): a developer's rebuild that also carried a text the engine wrote for it was not merged
+    at all — the task blocked, public/ never updated. The stray text is dropped from the branch, the rest is merged."""
     texts = WRITER.replace("texts: ['content/**/*.md']", "texts: ['reviews/*.md']")
     st, p, tid, r = _setup(tmp_path / "w", extra=texts + "  engine_cmd: \"true\"\n  engine_text_mark: race-review\n  editor: false\n")
     from team.store import Store
     s = Store(p.dir)
     t = s.task(tid); t["role"] = "developer"; t["type"] = "quality"; s.save_task(t)
     s.close()
-    from test_parallel_lanes import _commit
-    r.work["developer"] = lambda cwd, n: _commit(cwd, "reviews/m9.md", "<!-- race-review stem=m9 kind=retro -->\nby hand\n", "texts")
+    from test_parallel_lanes import _commit, _events
+
+    def dev(cwd: Path, n: int):
+        _commit(cwd, "reviews/m9.md", "<!-- race-review stem=m9 kind=retro -->\nby a role's own engine\n", "texts")
+        _commit(cwd, "public/index.html", "<p>the day</p>\n", "rebuild")
+        (cwd / "reviews" / "m10.md").write_text("<!-- race-review stem=m10 kind=preview -->\nleft over\n", encoding="utf-8")
+    r.work["developer"] = dev
     _run(st, p, r)
-    assert "reviews/m9.md" not in _main_files(p) and _state(p, tid)["state"] == "blocked"
+    main = _main_files(p)
+    assert "public/index.html" in main and "reviews/m9.md" not in main and "reviews/m10.md" not in main
+    assert _state(p, tid)["state"] not in ("blocked", "waiting_owner") and _events(p, "writer.dropped_from_branch")
+
+
+def test_p52_the_engines_own_files_never_reach_main(tmp_path: Path):
+    """П5-2: a role that committed the engine's lock or run file took it to main, and from then on every run of every role
+    looked like a running engine. The engine's own files are dropped from any branch before the merge."""
+    texts = WRITER.replace("texts: ['content/**/*.md']", "texts: ['reviews/*.md']")
+    st, p, tid, r = _setup(tmp_path / "w", extra=texts + "  engine_cmd: \"true\"\n  never_merge: ['reviews/.race-*']\n  editor: false\n")
+    from team.store import Store
+    s = Store(p.dir)
+    t = s.task(tid); t["role"] = "developer"; t["type"] = "quality"; s.save_task(t)
+    s.close()
+    from test_parallel_lanes import _commit
+
+    def dev(cwd: Path, n: int):
+        _commit(cwd, "reviews/.race-lock", "4242\n", "oops")
+        _commit(cwd, "public/index.html", "<p>x</p>\n", "rebuild")
+    r.work["developer"] = dev
+    _run(st, p, r)
+    main = _main_files(p)
+    assert "public/index.html" in main and "reviews/.race-lock" not in main
 
 
 def _commit_files(cwd: Path) -> None:
     from test_parallel_lanes import _commit
     _commit(cwd, "public/index.html", "<p>day</p>\n", "rebuild")
+
+
+def test_p52_an_engine_file_already_in_the_base_is_no_sign_of_a_running_engine(tmp_path: Path):
+    """П5-2: once a lock file sat in main, `stop` ran after every run of every role (and could end the writer's own engine)."""
+    stopped = tmp_path / "stopped.txt"
+    texts = WRITER.replace("texts: ['content/**/*.md']", "texts: ['reviews/*.md']")
+    extra = texts + (f"  engine_cmd: \"true\"\n  engine_stop_cmd: \"echo stop >> {stopped}\"\n"
+                     "  engine_busy_files: ['reviews/.race-lock', 'reviews/.race-run.json']\n  editor: false\n")
+    st, p, tid, r = _setup(tmp_path / "w", extra=extra)
+    from test_parallel_lanes import _commit
+    _commit(p.repo_dir, "reviews/.race-lock", "4242\n", "a lock that reached main before the fix")
+    from team.store import Store
+    s = Store(p.dir)
+    t = s.task(tid); t["role"] = "developer"; t["type"] = "quality"; s.save_task(t)
+    s.close()
+    r.work["developer"] = lambda cwd, n: _commit_files(cwd)
+    _run(st, p, r)
+    assert not stopped.exists()
+
+
+def test_p52_a_roles_engine_is_not_stopped_while_the_writers_engine_holds_the_lock(tmp_path: Path):
+    """The fifth check: if the engine's `stop` acts beyond its folder, stopping a role's engine could end the writer's own.
+    While the product's engine lock is held, the dispatcher does not call `stop` (the stray texts are dropped at the merge)."""
+    import fcntl
+    stopped = tmp_path / "stopped.txt"
+    texts = WRITER.replace("texts: ['content/**/*.md']", "texts: ['reviews/*.md']")
+    extra = texts + (f"  engine_cmd: \"true\"\n  engine_stop_cmd: \"echo stop >> {stopped}\"\n"
+                     "  engine_busy_files: ['reviews/.race-lock']\n  editor: false\n")
+    st, p, tid, r = _setup(tmp_path / "w", extra=extra)
+    from team.store import Store
+    from test_parallel_lanes import _events
+    s = Store(p.dir)
+    t = s.task(tid); t["role"] = "developer"; t["type"] = "quality"; s.save_task(t)
+    s.close()
+
+    def dev(cwd: Path, n: int):
+        (cwd / "reviews").mkdir(exist_ok=True)
+        (cwd / "reviews" / ".race-lock").write_text("4242\n", encoding="utf-8")
+        _commit_files(cwd)
+    r.work["developer"] = dev
+    with open(p.dir / "engine.lock", "a+") as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        _run(st, p, r)
+    assert not stopped.exists() and _events(p, "writer.engine_stop_deferred")
