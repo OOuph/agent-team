@@ -10592,7 +10592,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: [accepted_at, released_at]
+    set: [accepted_at, code, released_at]
     cleared: [pre_merge]
     history: 1
     events: [review, task.transition, worktree.removed]
@@ -14805,7 +14805,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: [assignee_run, released_at, released_sha, results]
+    set: [assignee_run, code, released_at, released_sha, results]
     cleared: []
     history: 3
     events: [execute.early, run, task.transition, worktree.created, worktree.removed]
@@ -14818,7 +14818,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: [assignee_run, released_at, released_sha, results]
+    set: [assignee_run, code, released_at, released_sha, results]
     cleared: []
     history: 3
     events: [execute.early, run, task.transition, worktree.created, worktree.removed]
@@ -14831,7 +14831,7 @@ cells:
     question: []
     blocked_by: expired
     lease: false
-    set: [assignee_run, released_at, released_sha, results]
+    set: [assignee_run, code, released_at, released_sha, results]
     cleared: []
     history: 3
     events: [execute.early, run, task.transition, worktree.created, worktree.removed]
@@ -14870,7 +14870,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: [assignee_run, released_at, released_sha, results]
+    set: [assignee_run, code, released_at, released_sha, results]
     cleared: []
     history: 4
     events: [execute.early, run, task.run_orphaned, task.transition, worktree.created, worktree.removed]
@@ -14883,7 +14883,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: [assignee_run, released_at, released_sha, results]
+    set: [assignee_run, code, released_at, released_sha, results]
     cleared: [last_review]
     history: 1
     events: [execute.early, run, task.transition, worktree.created, worktree.removed]
@@ -14896,7 +14896,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: [assignee_run, released_at, released_sha, results]
+    set: [assignee_run, code, released_at, released_sha, results]
     cleared: []
     history: 1
     events: [execute.early, run, task.transition, worktree.created, worktree.removed]
@@ -15182,7 +15182,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: [accepted_at, released_at, released_sha, repo_only]
+    set: [accepted_at, code, released_at, released_sha, repo_only]
     cleared: [pre_merge]
     history: 1
     events: [review, run, task.transition, worktree.removed]

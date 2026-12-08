@@ -160,6 +160,11 @@ VERIFY_OUT_CHARS = 4000           # … the tail of its output that goes to the 
 VERIFY_ENV_KEYS = ("PATH", "LANG", "LC_ALL", "NODE_PATH")   # the only variables it sees; HOME and TMPDIR are empty folders of its own
 VERIFY_ENV_RC = (126, 127)        # «cannot execute» / «command not found»: the environment, not the work — a question to the PO
 ENGINE_MORE_DUE, ENGINE_NO_LOGIN = 10, 20   # the race package's exit codes (07.12): more texts are due / no model login (dry run)
+# L-13 (Р9-б): the fate of a task's code — `code: {state, sha}`; a rejected task whose merged code did not pass its check is
+# reverted when no later commit touched its files, else the PO decides «revert or keep»
+CODE_MERGED, CODE_REVERTED, CODE_DECISION, CODE_KEPT = "merged", "reverted", "decision", "kept"
+CODE_REVERT_RE = re.compile(r"\brevert|откат|убрать|верн", re.IGNORECASE)
+CODE_KEEP_RE = re.compile(r"\bkeep|оставить|оставь|оставляем|сохранить", re.IGNORECASE)
 ENGINE_STOPPED = 124                         # Н-2: the dispatcher stopped the engine's process group on `writer.engine_timeout_s`
 ENGINE_KILL_GRACE_S = 10                     # … SIGTERM, this long, then SIGKILL
 ENGINE_STOP_TIMEOUT_S = 60                   # `writer.engine_stop_cmd` (the race: `python -m race_pack.articles stop`) gets this long
@@ -2721,6 +2726,11 @@ class Cycle:
             self.hand_over_readouts()
             self.settle_replans()
             self.settle_narrower()
+        try:
+            self.settle_code_fates()              # L-13: the merged code of a rejected task that failed its check
+        except Exception as exc:  # noqa: BLE001 — a revert that fails must not cost the triage
+            log.exception("%s: code fates failed: %s", self.p.slug, exc)
+            self.store.event("code.error", self.p.slug, "dispatcher", str(exc)[:300])
         stuck_md = replan.prompt_block(self.store, self.replan_cfg())
         stuck_md = "\n\n".join(x for x in (stuck_md, self.blocked_block(), self.proposed_block(), self.role_persona_block()) if x)
         new_obs = self.store.observations("new")
@@ -3424,6 +3434,69 @@ class Cycle:
                 self.store.event("task.narrower_successor", t["id"], "dispatcher", {"of": pid, "lost": [c[:160] for c in lost[:6]], "question": q["id"]})
                 notes.append(f"{t['id']}: уже критериев {pid} — ждёт владельца ({q['id']})")
         return notes
+
+    def settle_code_fates(self) -> list[str]:
+        """L-13 (new version; owner's Р9-б): a task closed as `rejected` with its code merged and its check not passed. No
+        later commit on the base touched the merge's files → the merge is reverted (`gitops.revert_merge`) and pushed; else
+        one question to the PO, «revert or keep», that blocks nothing (the task is closed). The PO's answer is read here
+        too. Returns notes for the digest."""
+        notes: list[str] = []
+        answered = {q["id"]: q for q in self.store.questions(["answered"])}
+        for t in self.store.tasks(["rejected"]):
+            code = t.get("code") or {}
+            if code.get("state") == CODE_DECISION:
+                q = answered.get(str(code.get("question") or ""))
+                if not q:
+                    continue
+                ans = " ".join(str(q.get("answer") or "").lower().split())
+                if CODE_KEEP_RE.search(ans):
+                    t["code"] = {**code, "state": CODE_KEPT, "by": q.get("answered_by")}
+                    self.store.save_task(t)
+                    self.store.event("task.code_kept", t["id"], str(q.get("answered_by") or "po"), {"sha": code.get("sha")})
+                    notes.append(f"{t['id']}: код оставлен ({q.get('answered_by')})")
+                elif CODE_REVERT_RE.search(ans):
+                    notes += self._revert_code(t, code, by=str(q.get("answered_by") or "po"), force=True)
+                else:
+                    log.warning("%s: %s — the answer to %s is neither «revert» nor «keep»: %r", self.p.slug, t["id"], q["id"], ans[:120])
+                continue
+            if code.get("state") != CODE_MERGED or (t.get("check") or {}).get("verdict") == "pass" or not code.get("sha"):
+                continue
+            notes += self._revert_code(t, code, by="dispatcher")
+        return notes
+
+    def _revert_code(self, t: dict[str, Any], code: dict[str, Any], *, by: str, force: bool = False) -> list[str]:
+        sha = str(code["sha"])
+        with self.repo_lock:
+            try:
+                touched = gitops.touched_after(self.p.repo_dir, sha, self.p.repo_branch)
+                if touched and not force:
+                    q = self.store.ask(from_="dispatcher", to="po", blocks=[], question=(
+                        f"Task {t['id']} ({_short_text(t.get('title'), 80)}) is rejected, but its merged code ({sha[:10]}) did not pass "
+                        f"its check and is still in {self.p.repo_branch}. Later commits changed the same files "
+                        f"({', '.join(touched[:5])}), so it is not reverted by itself. Answer «revert» or «keep»."))
+                    t["code"] = {**code, "state": CODE_DECISION, "question": q["id"], "touched": touched[:20]}
+                    self.store.save_task(t)
+                    self.store.event("task.code_decision", t["id"], "dispatcher", {"sha": sha, "touched": touched[:10], "question": q["id"]})
+                    log.info("%s: %s — merged code %s not reverted (files touched later: %s): question %s to the PO", self.p.slug,
+                             t["id"], sha[:10], ", ".join(touched[:3]), q["id"])
+                    return [f"{t['id']}: откат кода — решает PO ({q['id']})"]
+                new = gitops.revert_merge(self.p.repo_dir, sha, self.p.repo_branch)
+            except gitops.GitError as exc:
+                gitops.git(self.p.repo_dir, "revert", "--abort", check=False)
+                t["code"] = {**code, "state": CODE_DECISION, "error": gitops.redact(str(exc))[:300]}
+                self.store.save_task(t)
+                self.store.event("task.code_revert_failed", t["id"], by, {"sha": sha, "error": gitops.redact(str(exc))[:300]})
+                log.error("%s: %s — revert of %s failed: %s", self.p.slug, t["id"], sha[:10], gitops.redact(str(exc))[:200])
+                return [f"{t['id']}: откат кода не удался"]
+            t["code"] = {"state": CODE_REVERTED, "sha": new, "merged": sha, "by": by}
+            self.store.save_task(t)
+            self.store.event("task.code_reverted", t["id"], by, {"merged": sha, "revert": new})
+            log.info("%s: %s — its failed merged code %s reverted as %s", self.p.slug, t["id"], sha[:10], new[:10])
+            try:
+                self.deploy_after_merge(t, new)
+            except Exception as exc:  # noqa: BLE001 — the revert is in the base; the deploy has its own retries
+                log.warning("%s: %s — deploy after the revert failed: %s", self.p.slug, t["id"], exc)
+        return [f"{t['id']}: код откачен ({new[:10]})"]
 
     def settle_narrower(self) -> list[str]:
         """Н-6: the answer to a held successor's question decides it — «allow» → `ready` (the answerer's decision, a new
@@ -4928,10 +5001,11 @@ class Cycle:
             clear = {MERGE_CONFLICT: None} if t.get(MERGE_CONFLICT) else {}
             if reviewed:
                 self.store.transition(t["id"], "accepted", "reviewer", f"reviewed before the merge, merged {sha[:10]}: {reviewed}"[:300], force=True,
-                                      released_at=utcnow(), released_sha=sha, accepted_at=utcnow(), last_review=None, **{PRE_MERGE: None}, **clear)
+                                      released_at=utcnow(), released_sha=sha, accepted_at=utcnow(), last_review=None, **{PRE_MERGE: None}, **clear,
+                                      code={"state": CODE_MERGED, "sha": sha})                                       # L-13
             else:
                 self.store.transition(t["id"], "released", "dispatcher", f"merged {sha[:10]}", force=True, released_at=utcnow(), released_sha=sha,
-                                      last_review=None, check=None, **clear)          # L-06: a new merge is checked anew
+                                      last_review=None, check=None, code={"state": CODE_MERGED, "sha": sha}, **clear)   # L-06: a new merge is checked anew; L-13
             self.store.event("worktree.removed", t["id"], "dispatcher", {"state": "accepted" if reviewed else "released", "path": str(repo)})
             self.note_visible_without_role(t, sha)
             self.deploy_after_merge(t, sha)

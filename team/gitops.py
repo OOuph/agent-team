@@ -515,9 +515,18 @@ def take_origin(repo_dir: Path, base: str = "main") -> str:
     return git(repo_dir, "rev-parse", f"refs/heads/{base}").strip()
 
 
+def touched_after(repo_dir: Path, sha: str, base: str = "main") -> list[str]:
+    """L-13 (Р9-б): the files the merge commit `sha` changed that a later commit on `base` changed too."""
+    mine = {f for f in git(repo_dir, "diff", "--name-only", f"{sha}^1", sha, check=False).splitlines() if f.strip()}
+    later = {f for f in git(repo_dir, "diff", "--name-only", sha, base, check=False).splitlines() if f.strip()}
+    return sorted(mine & later)
+
+
 def revert_merge(repo_dir: Path, sha: str, base: str = "main") -> str:
+    """Revert the commit `sha` on `base` (a merge by its first parent; a single commit — a fast-forward — as it is) and push."""
     git(repo_dir, "checkout", "-q", base)
-    git(repo_dir, "revert", "-q", "-m", "1", "--no-edit", sha)
+    parents = git(repo_dir, "rev-list", "--parents", "-n", "1", sha).split()[1:]
+    git(repo_dir, "revert", *(["-m", "1"] if len(parents) > 1 else []), "--no-edit", sha)   # `git revert` has no -q
     if has_remote(repo_dir):
         git(repo_dir, "push", "-q", "origin", base)
     return head(repo_dir)
