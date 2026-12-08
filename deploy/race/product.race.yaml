@@ -23,7 +23,7 @@ phase_gates:
   geo: M1
   voice: M1
   persona: M0                     # personas of the roles found by the research do run (part 4)
-budget_usd_per_day: 100000
+budget_usd_per_day: 1000           # the owner 08.12: $1000 a day for the participant as a whole, $10 a run (run_caps)
 cycle:
   every_min: 10
   standing: []                    # the PO creates the directions it needs; the harness posts «Игровой день N» every 4 h

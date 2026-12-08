@@ -72,3 +72,25 @@ def test_an_empty_mapping_of_the_race_product_replaces_the_onboardings(tmp_path:
     spec.loader.exec_module(mod)
     assert mod.merge({"channels": {"telegram": {"chat": "x"}}, "a": {"b": 1}}, {"channels": {}, "a": {"c": 2}}) == \
         {"channels": {}, "a": {"b": 1, "c": 2}}
+
+
+def test_the_race_day_is_1000_dollars_and_a_run_reserves_its_own_cap_only(tmp_path: Path):
+    """The owner's decision for the race (08.12): $1000 a day for each participant as a whole, $10 a run. A run reserves its
+    own cap ($10), never the rest of the day: N lanes starting together cannot take the whole day between them."""
+    import yaml as y
+    team = y.safe_load((ROOT / "team.yaml").read_text(encoding="utf-8"))
+    raw = C._merge(C.DEFAULTS, C.apply_profile(team, "race"))
+    race = y.safe_load((ROOT / "deploy" / "race" / "product.race.yaml").read_text(encoding="utf-8"))
+    assert raw["budget"]["max_usd_per_product_per_day"] == 1000 and race["budget_usd_per_day"] == 1000
+    assert raw["billing"]["daily_cap_usd_all"] == 1000
+    assert raw["budget"]["max_usd_per_run"] == 10.0 and all(float(v) <= 10.0 for v in raw["budget"]["run_caps"].values())
+    from team.cycle import Cycle
+    from test_parallel_lanes import LaneRunner, _product, _settings
+    st = _settings(tmp_path, {"budget": raw["budget"]})
+    p = _product(st, extra="budget_usd_per_day: 1000\n")
+    r = LaneRunner(cost=None)                                  # every run spends its whole cap
+    cyc = Cycle(st, p, r, "c1")
+    for i in range(3):
+        cyc.role_run("reviewer", "x", None, cwd=tmp_path / f"w{i}", label=f"l{i}")
+    cyc.store.close()
+    assert r.caps and max(r.caps) <= 10.0 + 1e-9, r.caps

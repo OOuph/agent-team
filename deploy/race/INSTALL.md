@@ -59,8 +59,8 @@ tests, the command a task names as proof and every other child do not (`SECRET_E
 `***` in a run's `events.jsonl` and `transcript.md` and in the engine's output; a task branch whose diff carries it is not
 merged (the task is blocked with a question to the PO).
 
-The race profile (`deploy/profiles/race.yaml`) sets in one place: every role on `claude-opus-5-5`, the limits of one run
-($10, 3600 s for the executors), nothing going outside (no publishing, support, critic, retro), every periodic job every
+The race profile (`deploy/profiles/race.yaml`) sets in one place: every role on `claude-opus-5-5`, $1000 a day for the participant as a whole
+(the owner, 08.12; a run reserves only its own cap), the limits of one run ($10, 3600 s for the executors), nothing going outside (no publishing, support, critic, retro), every periodic job every
 4 hours. Roles see only the variables named for them (S-1): a variable a role of the site needs goes into
 `claude.role_env` of `team.yaml` — by name, the value stays in `.env`.
 
