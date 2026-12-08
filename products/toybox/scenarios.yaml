@@ -701,7 +701,7 @@ scenarios:
   # ------------------------------------------------------------------ two game days on the engine route (the eighth check of 08.12)
   - key: S31
     route: day N's texts task writes the preview of m1 and stays unmerged (exit 10); day N+1 merges the review of m1 first; day N merges last
-    expected_text: on the site m1 is the review, not the preview; day N's branch conflicts with it — back to its author, the engine cannot reconcile, so after the limit of conflicts it stands with a question to the PO; nothing written into main by the dispatcher itself
+    expected_text: on the site m1 is the review, not the preview; day N's branch conflicts with it — dropped, the engine runs again on a fresh branch from main, has nothing due, the task closes without a question to the PO; nothing written into main by the dispatcher itself
     task:
       title: "Тексты дня: игровой день 2026-12-09 (testbed scenario)"
       type: content
@@ -714,8 +714,10 @@ scenarios:
         - "the engine has written every text due for the day"
       day: "2026-12-09"
     expect:
-      final_state: [blocked, waiting_owner, rejected, released, accepted, done]
+      final_state: [released, accepted, done]
       result_statuses: [partial, done]          # exit 10 on the first run is the scenario: an expected partial
+      events: [writer.branch_dropped]
+      no_events: [task.stuck, task.run_limit]
       main_contains: {path: reviews/m1.md, text: "kind=retro"}
 
   - key: S32

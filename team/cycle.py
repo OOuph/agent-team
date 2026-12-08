@@ -5471,7 +5471,14 @@ class Cycle:
                 sha = gitops.merge_and_push(clone, t["id"], self.p.repo_branch, worktree=repo if repo is not None and Path(repo).exists() else None,
                                             branch_wins=wins)
             except gitops.MergeConflict as exc:
-                self.merge_conflict_back(t, exc, role, run_id)
+                if role == "writer" and str(wcfg.get("engine_cmd") or "").strip():
+                    # the plan session's decision of 08.12: the engine cannot reconcile a conflict — its old branch is dropped
+                    # and it runs again on a fresh branch from the current base (nothing is written into the base)
+                    gitops.drop_task_branch(clone, t["id"], repo if repo is not None and Path(repo).exists() else None)
+                    self.store.event("writer.branch_dropped", t["id"], "dispatcher", {"files": exc.files[:10]})
+                    self.merge_conflict_back(t, exc, role, run_id, rerun=True)
+                else:
+                    self.merge_conflict_back(t, exc, role, run_id)
                 return False
             except gitops.GitError as exc:
                 self.store.transition(t["id"], "blocked", "dispatcher", f"merge/push failed: {gitops.redact(str(exc))[:300]}", force=True)

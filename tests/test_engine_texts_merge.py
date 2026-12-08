@@ -147,3 +147,34 @@ def test_h61_the_other_order_the_writer_merged_first_then_the_developer(tmp_path
     r.work["developer"] = dev
     cyc = Cycle(st, p, r, "c1"); cyc.run(["execute"]); cyc.store.close()
     assert "public/index.html" in _main_files(p) and _show(p, "reviews/m1.md") == MARK1.strip()
+
+
+def test_h8_a_conflicting_engine_branch_is_dropped_and_the_engine_runs_again_on_the_base(tmp_path: Path):
+    """The plan session's decision of 08.12: for the engine's route «back to its author» on a merge conflict means the old
+    branch is dropped and the engine runs again on a fresh branch from the current base — the base gets nothing from the
+    dispatcher but merges. Day N wrote the preview and stayed unmerged; day N+1's review of the same match is in main; day N
+    conflicts, runs again from main, has nothing due, and closes without a question to the PO; main keeps the review."""
+    import stat as st_
+    from team.store import Store
+    stub = Path(__file__).resolve().parent.parent / "products" / "toybox" / "stub_engine.sh"
+    texts = "writer:\n  texts: ['reviews/*.md']\n"
+    from test_writer import _setup
+    st, p, tid, r = _setup(tmp_path / "w", extra=texts + f"  engine_cmd: \"bash {stub} {{day}}\"\n  engine_text_mark: race-review\n  editor: false\n")
+    s = Store(p.dir)
+    t = s.task(tid); t["day"] = "2026-12-09"; s.save_task(t)
+    s.close()
+    run = lambda name: (lambda c: (c.run(["execute"]), c.store.close()))(Cycle(st, p, r, name))
+    run("c1")                                                           # the preview, exit 10: unmerged
+    assert "reviews/m1.md" not in _main_files(p)
+    _base_has(p.repo_dir, "reviews/m1.md", RETRO.replace("day=2026-12-09", "day=2026-12-10"), "day N+1's review merged first")
+    head_before = gitops.head(p.repo_dir)
+    for i in range(2, 6):
+        run(f"c{i}")
+    s = Store(p.dir)
+    t = s.task(tid)
+    qs = [q for q in s.questions(["open"]) if tid in (q.get("blocks") or []) or tid in str(q.get("question"))]
+    s.close()
+    assert t["state"] in ("released", "accepted", "done"), t["state"]
+    assert qs == [] and "kind=retro" in (_show(p, "reviews/m1.md") or "")
+    for c in gitops.git(p.repo_dir, "rev-list", "--first-parent", f"{head_before}..main").split():   # merges only
+        assert len(gitops.git(p.repo_dir, "rev-list", "--parents", "-n", "1", c).split()) == 3

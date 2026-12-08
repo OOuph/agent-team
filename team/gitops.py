@@ -243,6 +243,16 @@ def park_on_base(repo_dir: Path, base: str = "main") -> bool:
     return changed
 
 
+def drop_task_branch(repo_dir: Path, task_id: str, worktree: Path | None = None) -> None:
+    """Forget the task's work: its worktree and its local branch `task/<id>` (the engine's route after a merge conflict —
+    the next run starts on a fresh branch from the base). The base is not touched."""
+    if worktree is not None and Path(worktree).exists():
+        git(repo_dir, "worktree", "remove", "--force", str(worktree), check=False)
+        shutil.rmtree(worktree, ignore_errors=True)
+    git(repo_dir, "worktree", "prune", check=False)
+    git(repo_dir, "branch", "-D", f"task/{task_id}", check=False)
+
+
 def start_task_worktree(repo_dir: Path, wt_dir: Path, task_id: str, base: str = "main", start_point: str | None = None,
                         inherit: list[str] | None = None, inherited: list[str] | None = None) -> str:
     """The task's own checkout: a `git worktree` of the clone `repo_dir` at `wt_dir`, standing on `task/<id>` — a new
