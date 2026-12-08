@@ -3555,22 +3555,11 @@ class Cycle:
         stop = str(wcfg.get("engine_stop_cmd") or "").strip()
         if not busy or not stop:
             return False
-        import fcntl
-        lock = open(self.p.dir / ENGINE_LOCK_FILE, "a+")
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)      # the fifth check: never while the writer's own engine runs
-        except OSError:
-            lock.close()
-            self.store.event("writer.engine_stop_deferred", t["id"], "dispatcher", {"busy": busy})
-            log.warning("%s: %s — a role left the engine running (%s), but the writer's engine holds the lock: not stopped now; "
-                        "its texts are dropped at the merge", self.p.slug, t["id"], ", ".join(busy))
-            return False
+        # the race package (08.12, its unified thread): `stop` acts on the engine of ITS folder only (pid and group from
+        # reviews/.race-run.json, alive and a race_pack process) — the writer's engine in another checkout is never touched,
+        # and a stop with no live engine does nothing
         env = runner_mod.role_env(dict(os.environ), self.st.raw.get("claude", {}).get("role_env") or ())
-        try:
-            rc, out = run_group(["bash", "-c", stop], cwd=Path(repo), env=env, timeout_s=ENGINE_STOP_TIMEOUT_S)
-        finally:
-            fcntl.flock(lock, fcntl.LOCK_UN)
-            lock.close()
+        rc, out = run_group(["bash", "-c", stop], cwd=Path(repo), env=env, timeout_s=ENGINE_STOP_TIMEOUT_S)
         self.store.event("writer.engine_stopped_role", t["id"], "dispatcher", {"busy": busy, "stop_rc": rc})
         log.warning("%s: %s — a role left the article engine running in its checkout (%s): stopped (rc %s): %s", self.p.slug, t["id"],
                     ", ".join(busy), rc, " ".join(secretscan.redact(out, env).split())[-160:])

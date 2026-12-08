@@ -405,9 +405,9 @@ def test_p52_an_engine_file_already_in_the_base_is_no_sign_of_a_running_engine(t
     assert not stopped.exists()
 
 
-def test_p52_a_roles_engine_is_not_stopped_while_the_writers_engine_holds_the_lock(tmp_path: Path):
-    """The fifth check: if the engine's `stop` acts beyond its folder, stopping a role's engine could end the writer's own.
-    While the product's engine lock is held, the dispatcher does not call `stop` (the stray texts are dropped at the merge)."""
+def test_p52_a_roles_engine_is_stopped_even_while_the_writers_engine_runs(tmp_path: Path):
+    """The race package's `stop` acts on its own folder only (08.12): a role's engine is stopped at once, whatever the
+    writer's engine in another checkout is doing — it is not left burning the window until the writer's run ends."""
     import fcntl
     stopped = tmp_path / "stopped.txt"
     texts = WRITER.replace("texts: ['content/**/*.md']", "texts: ['reviews/*.md']")
@@ -415,7 +415,6 @@ def test_p52_a_roles_engine_is_not_stopped_while_the_writers_engine_holds_the_lo
                      "  engine_busy_files: ['reviews/.race-lock']\n  editor: false\n")
     st, p, tid, r = _setup(tmp_path / "w", extra=extra)
     from team.store import Store
-    from test_parallel_lanes import _events
     s = Store(p.dir)
     t = s.task(tid); t["role"] = "developer"; t["type"] = "quality"; s.save_task(t)
     s.close()
@@ -425,7 +424,7 @@ def test_p52_a_roles_engine_is_not_stopped_while_the_writers_engine_holds_the_lo
         (cwd / "reviews" / ".race-lock").write_text("4242\n", encoding="utf-8")
         _commit_files(cwd)
     r.work["developer"] = dev
-    with open(p.dir / "engine.lock", "a+") as fh:
+    with open(p.dir / "engine.lock", "a+") as fh:          # the writer's engine is running
         fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
         _run(st, p, r)
-    assert not stopped.exists() and _events(p, "writer.engine_stop_deferred")
+    assert stopped.exists()
