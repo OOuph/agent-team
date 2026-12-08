@@ -32,8 +32,14 @@ TASK_STATES = ("proposed", "ready", "claimed", "in_progress", "review", "accepte
 TERMINAL = ("done", "rejected")
 # L-08 (new version): an epoch of a task is the stretch between two decisions on it. A decision is a move back to `ready`
 # made by the PO, the owner or the operator (an answer to a question bound to the task, `team task move --to ready`, a
-# dropped replan, a rolled-back split); the deputy's answer is not one. Every count of failures reads the current epoch only.
+# dropped replan, a rolled-back split). Every count of failures reads the current epoch only.
 EPOCH_DECIDERS = ("po", "owner", "operator")
+# Н-1 (the second independent check of 07.12): the deputy answers questions to the owner in his place, so its answer that
+# returns a task to `ready` opens an epoch too — without it `guard_runs` saw the same runs and blocked the task again at
+# once, and the deputy answered every hour while the task never ran. It may do so this many times per task; then the
+# deputy is not asked about the task again (`team/deputy.py`) and the task waits for the owner.
+DEPUTY = "deputy"
+DEPUTY_EPOCHS_MAX = 2
 DECISIONS_FILE = "decisions.md"   # L-25: the owner's decisions of a product, one line per answer, newest last
 EPOCH_FROM = ("blocked", "waiting_owner")
 TASK_TYPES = ("feature", "defect", "quality", "research", "content", "marketing", "ops",
@@ -69,6 +75,11 @@ def is_decider(actor: Any) -> bool:
     """True for the PO, the owner and the operator (their session names start with «owner» or «operator»)."""
     a = str(actor or "").strip().lower()
     return a in EPOCH_DECIDERS or a.startswith(("owner", "operator"))
+
+
+def deputy_epochs_left(t: dict[str, Any] | None) -> int:
+    """How many more epochs the deputy's answers may open on this task (Н-1)."""
+    return max(0, DEPUTY_EPOCHS_MAX - int((t or {}).get("deputy_epochs") or 0))
 
 
 def open_epoch(t: dict[str, Any], by: str, why: str = "") -> dict[str, Any]:
@@ -415,6 +426,9 @@ class Store:
             t[k] = v
         if to == "ready" and frm in EPOCH_FROM and is_decider(actor):
             open_epoch(t, actor, note)
+        elif to == "ready" and frm in EPOCH_FROM and str(actor) == DEPUTY and deputy_epochs_left(t):
+            open_epoch(t, actor, note)
+            t["deputy_epochs"] = int(t.get("deputy_epochs") or 0) + 1
         if to in ("accepted", "measured", "done") and is_decider(actor) and (t.get("check") or {}).get("verdict") == "fail" and "check" not in fields:
             # L-06: the PO, the owner or the operator closing a task whose check failed is a decision on it — the failure is answered
             t["check"] = {"verdict": "pass", "by": str(actor), "sha": str(t.get("released_sha") or ""), "why": "closed by a decision"}

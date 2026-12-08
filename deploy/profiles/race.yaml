@@ -36,6 +36,7 @@ budget:
     voice: 10
   max_usd_per_product_per_day: 100000
   max_usd_per_run: 10.0
+  min_usd_per_run: 1.0              # as participant A
   unknown_cost_reserve_usd: 1.0
 
 billing:
@@ -57,7 +58,8 @@ framework:
   repo: ""
 
 deputy:
-  enabled: true                     # works only with DEPUTY.md (the owner's mandate) in the root — INSTALL.md, step 2
+  enabled: true                     # works only with the race mandate at mandate_path (the owner's text) — INSTALL.md, step 2
+  mandate_path: /home/ubuntu/race-deputy/DEPUTY.md   # never the live DEPUTY.md of the repository: without this file no deputy
   after_h: 1                        # the owner is not reachable after the interview: the deputy answers after an hour
 
 cycle:
@@ -73,5 +75,7 @@ cycle:
   persona_cap_usd: 3.0
   voice_cap_usd: 6.0
   dev_idle_po_every_h: 4
+  escalation:
+    owner_ping: false               # condition 9: nothing goes out — no line to the owner's channel
   guards:
     cost: false                     # a cap of 8 × the median after 20 runs, never below $1 — would cut Opus runs

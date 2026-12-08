@@ -294,6 +294,20 @@ def head(repo_dir: Path) -> str:
     return git(repo_dir, "rev-parse", "HEAD")
 
 
+def substantive_lines(repo_dir: Path, a: str, b: str) -> int:
+    """Lines added + removed between two commits, whitespace and blank lines ignored (Н-5: an empty or whitespace-only
+    commit is not progress). A binary file that changed counts as one line."""
+    out = git(repo_dir, "diff", "--numstat", "-w", "--ignore-blank-lines", a, b, check=False)
+    n = 0
+    for line in (out or "").splitlines():
+        parts = line.split("\t")
+        if len(parts) < 3:
+            continue
+        added, removed = parts[0].strip(), parts[1].strip()
+        n += 1 if added == "-" else int(added or 0) + int(removed or 0)
+    return n
+
+
 def commits_ahead(repo_dir: Path, base: str = "main") -> int:
     ref = f"origin/{base}" if has_remote(repo_dir) else base
     out = git(repo_dir, "rev-list", "--count", f"{ref}..HEAD", check=False)

@@ -75,3 +75,18 @@ def test_the_pos_prompt_names_the_roles_and_the_rule_and_an_owner_task_gets_its_
     cyc.apply_task_edits([{"task_id": tid, "story": {"role": "Болельщик перед матчем", "step": "прогноз", "text": "как болельщик…"}}])
     cyc.store.close()
     assert _state(p, tid)["story"]["role"] == "Болельщик перед матчем"
+
+
+def test_without_design_review_paths_the_sites_public_folder_is_what_visitors_see(tmp_path: Path):
+    """The second independent check of 07.12: R-3 read «visible» only from `cycle.design_review.paths`; the race's profile and
+    product leave it empty, so the line never appeared there. Without those globs the site's `repo.public_dir` is visible."""
+    st = _settings(tmp_path)
+    p = _product(st, extra="site_base: http://127.0.0.1:8080\n")
+    (p.dir / "VISION.md").write_text(VISION_ROLES, encoding="utf-8")
+    tid = _dev_task(p, "the league page")
+    r = LaneRunner()
+    r.work["developer"] = lambda cwd, n: _commit(cwd, "public/league.html", "<ul></ul>\n", "the page")
+    cyc = Cycle(st, p, r, "c1")
+    cyc.run(["execute"])
+    cyc.store.close()
+    assert [e["subject"] for e in _events(p, "task.visible_without_role")] == [tid]

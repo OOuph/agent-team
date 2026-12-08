@@ -65,3 +65,25 @@ def test_exit_10_is_a_partial_result_and_exit_20_is_an_infrastructure_abort(tmp_
         _run(st, p, r)
         t = _state(p, tid)
         assert check(t), (rc, t["state"], t["results"][-1])
+
+
+def test_a_hung_engine_leaves_no_process_behind(tmp_path: Path):
+    """Н-2 (the second independent check of 07.12): on its time limit the dispatcher killed only `bash`; the engine and its
+    `claude` went on writing into the task's checkout. The engine runs in its own process group, the whole group is stopped
+    on the limit, and `writer.engine_stop_cmd` (the race: `python -m race_pack.articles stop`) is called after it."""
+    import time
+    late = tmp_path / "late.txt"
+    stopped = tmp_path / "stopped.txt"
+    eng = tmp_path / "hang.sh"
+    eng.write_text(f"#!/bin/bash\n(sleep 3; echo late > {late}) &\nsleep 60\n", encoding="utf-8")
+    eng.chmod(eng.stat().st_mode | stat.S_IEXEC)
+    extra = WRITER + (f"  engine_cmd: \"{eng}\"\n  engine_timeout_s: 1\n  engine_stop_cmd: \"echo stop > {stopped}\"\n  editor: false\n")
+    st, p, tid, r = _setup(tmp_path / "w", extra=extra)
+    t0 = time.monotonic()
+    _run(st, p, r)
+    assert time.monotonic() - t0 < 30
+    time.sleep(4)
+    assert not late.exists(), "a child of the engine outlived the dispatcher's stop"
+    assert stopped.exists(), "the engine's own stop command was not called"
+    t = _state(p, tid)
+    assert "stopped by the dispatcher" in t["results"][-1]["summary"]

@@ -5,7 +5,8 @@ of past days, so «how many decisions would have changed» is read without runni
 dict: `results` (one per run of a role), `history` (state transitions), `epoch` (L-08, team/store.py `open_epoch`).
 
 What the dispatcher writes into a result for these rules (L-03, from 07.12): `head_before` / `head_after` — the sha of
-the task's branch before and after the run, read by the dispatcher itself; `wip` — the dispatcher saved the work with a
+the task's branch before and after the run, read by the dispatcher itself; `head_lines` — lines the run's commits changed, whitespace
+ignored (Н-5, 08.12); `wip` — the dispatcher saved the work with a
 `wip:` commit when it stopped the run (that commit is not progress); `abort` — an infrastructure abort the dispatcher
 recognised (one of ABORT_KINDS); `stopped` — "timeout" or "inactivity" when the dispatcher stopped a working run.
 Results written before 07.12 have none of these: `abort_kind` and `progress` fall back to their text.
@@ -71,7 +72,10 @@ def progress(r: dict[str, Any], prev: dict[str, Any] | None = None) -> bool | No
     before, after = r.get("head_before"), r.get("head_after")
     if before and after:
         # `head_after` is read by the dispatcher BEFORE its own `wip:` commit: a commit of the role is progress whether or
-        # not the role also left files uncommitted (found by the independent check of 07.12, Б-1)
+        # not the role also left files uncommitted (found by the independent check of 07.12, Б-1); a commit that changed no
+        # line but whitespace (`head_lines` 0, the dispatcher's own count) is not (the second check of 07.12, Н-5)
+        if before != after and r.get("head_lines") is not None and int(r.get("head_lines") or 0) == 0:
+            return False
         return before != after
     # a result written before 07.12 (the journal player): `no_new_commit` — the run left the branch where it found it;
     # a `wip_commit` hides whether the role committed anything itself; a bare `commit` — the branch moved

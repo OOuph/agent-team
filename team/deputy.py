@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from .config import Product, Settings
-from .store import Store, parse_ts
+from .store import DEPUTY_EPOCHS_MAX, Store, deputy_epochs_left, parse_ts
 
 log = logging.getLogger("team.deputy")
 
@@ -47,12 +47,18 @@ def settings(st: Settings) -> dict[str, Any]:
     return dict(st.raw.get("deputy") or {})
 
 
+def mandate_file(st: Settings) -> Path:
+    """`deputy.mandate_path` (the race: the owner's race mandate outside the repository), else DEPUTY.md in the root."""
+    raw = str(settings(st).get("mandate_path") or "").strip()
+    return Path(raw) if raw else st.root / MANDATE_FILE
+
+
 def enabled(st: Settings) -> bool:
-    return bool(settings(st).get("enabled", False)) and (st.root / MANDATE_FILE).exists()
+    return bool(settings(st).get("enabled", False)) and mandate_file(st).exists()
 
 
 def mandate(st: Settings) -> str:
-    p = st.root / MANDATE_FILE
+    p = mandate_file(st)
     return p.read_text(encoding="utf-8") if p.exists() else ""
 
 
@@ -66,6 +72,14 @@ def due_questions(st: Settings, store: Store, now: datetime | None = None) -> li
             continue                              # the owner's alone: the deputy said so, or the dispatcher marked it (L-11)
         if q.get("to") != "owner" or q.get("from") == "onboarding":
             continue                              # onboarding (accounts, goals) is the owner's alone: no deputy answer
+        spent = [tid for tid in q.get("blocks") or [] if (t := store.task(tid)) and not deputy_epochs_left(t)]
+        if spent:
+            # Н-1: the deputy already reopened this task DEPUTY_EPOCHS_MAX times and it stopped again — the owner's now
+            why = f"the deputy already returned {', '.join(spent)} to work {DEPUTY_EPOCHS_MAX} times; it waits for the owner"
+            store.mark_question(q["id"], {"deputy_left": {"why": why}})
+            store.event("deputy.epochs_spent", q["id"], "deputy", {"tasks": spent})
+            log.info("%s: %s", q["id"], why)
+            continue
         c = parse_ts(q.get("created"))
         if c and now - c >= after:
             out.append(q)
@@ -182,6 +196,8 @@ def apply(store: Store, res: dict[str, Any], questions: list[dict[str, Any]]) ->
 def run_for_product(cycle: Any) -> int:
     """Called from phase_triage. Returns the number of answers written."""
     st, store, p = cycle.st, cycle.store, cycle.p
+    if settings(st).get("enabled") and not mandate_file(st).exists():
+        log.warning("%s: the deputy is on but its mandate %s is missing — no deputy answers", p.slug, mandate_file(st))
     if not enabled(st) or getattr(cycle, "dry_run", False):
         return 0                              # dry-run (canary): no model run, and no "run failed" line to trip the canary check
     qs = due_questions(st, store)

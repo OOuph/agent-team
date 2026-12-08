@@ -42,3 +42,33 @@ def test_model_all_puts_every_role_on_one_model(tmp_path: Path):
                {"reviewer": {"description": "d", "prompt": "p", "model": "haiku"}})
     res = r.run("reviewer", "hi", {"type": "object"}, model="sonnet", max_usd=0.1, cwd=tmp_path / "w")
     assert res.ok and res.structured == {"model": "claude-opus-5-5"}
+
+
+def test_nothing_pings_the_owner_and_the_deputy_reads_the_race_mandate(tmp_path: Path):
+    """The second independent check of 07.12: `cycle.escalation.owner_ping` stayed on in the race (condition 9: nothing goes
+    out), `budget.min_usd_per_run` was not A's; and the live DEPUTY.md lies in the repository — had the `cp` of INSTALL been
+    skipped, the deputy would answer by the live mandate. The race names its mandate by path."""
+    from team import deputy
+    team = yaml.safe_load((ROOT / "team.yaml").read_text(encoding="utf-8"))
+    raw = C._merge(C.DEFAULTS, C.apply_profile(team, "race"))
+    assert raw["cycle"]["escalation"]["owner_ping"] is False
+    assert raw["budget"]["min_usd_per_run"] == 1.0
+    assert raw["deputy"]["mandate_path"] == "/home/ubuntu/race-deputy/DEPUTY.md"
+    race = tmp_path / "race-deputy" / "DEPUTY.md"
+    race.parent.mkdir()
+    race.write_text("# Мандат заместителя на время гонки\n", encoding="utf-8")
+    (tmp_path / "DEPUTY.md").write_text("# Mandate of the deputy owner — standing\n", encoding="utf-8")
+    st = C.Settings(C._merge(raw, {"deputy": {"mandate_path": str(race)}}), tmp_path, tmp_path / "products", tmp_path / "data", tmp_path / "data" / "repos")
+    assert deputy.enabled(st) and deputy.mandate(st).startswith("# Мандат заместителя на время гонки")
+    race.unlink()
+    assert not deputy.enabled(st), "without the race mandate the deputy does not fall back to the live one"
+
+
+def test_an_empty_mapping_of_the_race_product_replaces_the_onboardings(tmp_path: Path):
+    """`channels: {}` of product.race.yaml merged key by key changed nothing (harmless only because the onboarding writes {})."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("apply_product", ROOT / "deploy" / "race" / "apply_product.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    assert mod.merge({"channels": {"telegram": {"chat": "x"}}, "a": {"b": 1}}, {"channels": {}, "a": {"c": 2}}) == \
+        {"channels": {}, "a": {"b": 1, "c": 2}}

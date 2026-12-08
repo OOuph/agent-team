@@ -3,8 +3,9 @@
     .venv/bin/python deploy/race/apply_product.py <slug> [--name "<name>"]
 
 Merges deploy/race/product.race.yaml into products/<slug>/product.yaml: a key of the race file replaces the same key, a
-mapping is merged key by key; `slug`, `name`, `onboarding`, `stack` and the onboarding's `stage` stay as they are; the
-placeholders <slug>/<name> are filled. A copy of the old file is kept as product.yaml.before-race.
+mapping is merged key by key, an empty mapping replaces (`channels: {}` empties the channels); `slug`, `name`,
+`onboarding` and `stack` stay as the onboarding wrote them, `stage` is the race file's (M0); the placeholders <slug>/<name>
+are filled. A copy of the old file is kept as product.yaml.before-race.
 """
 from __future__ import annotations
 
@@ -22,7 +23,7 @@ KEEP = ("slug", "name", "onboarding", "stack")
 def merge(base: dict, over: dict) -> dict:
     out = dict(base)
     for k, v in over.items():
-        out[k] = merge(base[k], v) if isinstance(v, dict) and isinstance(base.get(k), dict) else v
+        out[k] = merge(base[k], v) if isinstance(v, dict) and v and isinstance(base.get(k), dict) else v
     return out
 
 

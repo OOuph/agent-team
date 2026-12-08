@@ -50,6 +50,7 @@ DEFAULTS: dict[str, Any] = {
     "engine_cmd": "",
     "day_file": "",               # a file holding the current (game) day, e.g. /home/ubuntu/race-data/CURRENT_DAY
     "engine_timeout_s": 3600,
+    "engine_stop_cmd": "",        # Н-2: called after the dispatcher stopped a hung engine (the race: python -m race_pack.articles stop)
 }
 LESSONS_FILE = "writer-lessons.md"
 MAX_LESSONS = 40

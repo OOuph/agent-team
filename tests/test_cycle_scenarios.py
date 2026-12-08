@@ -712,21 +712,36 @@ def test_l08_a_task_the_po_returned_after_three_failures_runs_again(tmp_path: Pa
 
 
 @BOTH
-def test_l08_the_deputys_answer_opens_no_epoch(tmp_path: Path, name: str):
-    """The default of the plan: the epoch is opened by the PO or the owner; the deputy's answer is not a decision."""
+def test_l08_the_deputys_answer_opens_an_epoch_a_bounded_number_of_times(tmp_path: Path, name: str):
+    """Н-1 (the second independent check of 07.12) replaced the plan's default «the deputy's answer is not a decision»: the
+    deputy answers in the owner's place, so its answer opens an epoch — at most `store.DEPUTY_EPOCHS_MAX` times per task."""
+    from team import store as S
     st, p = _make(tmp_path, name)
     tid = _task(p, "developer", "failed three times, the deputy answered")
     _failed_three_times(p, tid)
     s = Store(p.dir)
     q = s.ask(from_="dispatcher", to="owner", question=f"{tid} is stuck: what now?", task_id=tid)
     s.answer(q["id"], "try again", "deputy")
-    assert not s.task(tid).get("epoch")
+    assert (s.task(tid).get("epoch") or {}).get("by") == "deputy" and s.task(tid)["deputy_epochs"] == 1
     s.close()
     r = LaneRunner()
     cyc = Cycle(st, p, r, "c1")
     run_cycle(cyc, PHASES)
     cyc.store.close()
-    assert r.calls.count("developer") == 0 and [e["subject"] for e in _events(p, "task.replan_asked")] == [tid]
+    assert r.calls.count("developer") == 1 and _events(p, "task.replan_asked") == []
+    s = Store(p.dir)
+    t = s.task(tid)
+    t["deputy_epochs"] = S.DEPUTY_EPOCHS_MAX                 # the deputy has spent its epochs on this task
+    if t["state"] != "blocked":
+        s.save_task(t)
+        s.transition(tid, "blocked", "dispatcher", "stuck again", force=True)
+    else:
+        s.save_task(t)
+    n = (s.task(tid).get("epoch") or {}).get("n")
+    q = s.ask(from_="dispatcher", to="owner", question=f"{tid} is stuck again: what now?", task_id=tid)
+    s.answer(q["id"], "try again", "deputy")
+    assert (s.task(tid).get("epoch") or {}).get("n") == n, "past the bound the deputy's answer opens no epoch"
+    s.close()
 
 
 def _waits_for_owner(p, title: str, hours: float) -> str:

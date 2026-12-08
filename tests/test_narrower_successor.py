@@ -86,3 +86,48 @@ def test_through_the_pos_answer_the_narrower_successor_is_not_ready(tmp_path: Pa
     new = [t for t in s.tasks() if t["id"] != pred]
     s.close()
     assert len(new) == 1 and new[0]["state"] == "proposed" and any("narrower than" in str(h.get("note")) for h in new[0]["history"])
+
+
+# Н-6 (the second independent check of 07.12): the PO could `promote_tasks` the held successor to `ready` while the
+# question to the owner still hung; the owner's «allow» and «keep» were not read by anything.
+
+def _held(tmp_path: Path):
+    st = _settings(tmp_path)
+    p = _product(st)
+    pred = _rejected(p)
+    t = _new(p, "the league table, lighter", [A], pred)
+    s = Store(p.dir)
+    tt = s.task(t["id"]); tt["type"] = "quality"; s.save_task(tt)     # outside the hypothesis rule: only L-11 holds it
+    s.close()
+    cyc = Cycle(st, p, LaneRunner(), "c1")
+    cyc.hold_narrower_successors([t])
+    cyc.store.close()
+    s = Store(p.dir)
+    q = [x for x in s.questions(["open"]) if x.get("to") == "owner" and t["id"] in x["question"]][0]
+    s.close()
+    return st, p, t["id"], q["id"]
+
+
+def test_the_po_cannot_promote_a_held_successor(tmp_path: Path):
+    from test_parallel_lanes import PO_NOTHING
+    st, p, tid, qid = _held(tmp_path)
+    r = LaneRunner()
+    r.answers["po"] = {**PO_NOTHING, "promote_tasks": [{"task_id": tid, "hypothesis": "If we ship the lighter table, G1 grows."}]}
+    cyc = Cycle(st, p, r, "c2")
+    cyc.run(["triage"])
+    cyc.store.close()
+    assert _state(p, tid)["state"] == "proposed", "the PO promoted a successor the owner has to allow"
+
+
+@pytest.mark.parametrize("answer,state", [("allow", "ready"), ("Разрешаю", "ready"), ("keep", "rejected"), ("оставить критерии", "rejected")])
+def test_the_owners_answer_decides_the_held_successor(tmp_path: Path, answer: str, state: str):
+    st, p, tid, qid = _held(tmp_path)
+    s = Store(p.dir)
+    s.answer(qid, answer, "owner")
+    s.close()
+    cyc = Cycle(st, p, LaneRunner(), "c2")
+    cyc.run(["triage"])
+    cyc.store.close()
+    t = _state(p, tid)
+    assert t["state"] == state
+    assert not (t.get("narrower") or {}).get("waiting")

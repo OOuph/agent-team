@@ -18,7 +18,8 @@ task «Игровой день N». The articles, the data and the formulas come
   `/home/ubuntu/race-data/current` and writes the date into `/home/ubuntu/race-data/CURRENT_DAY`. The
   engine writes `reviews/<stem>.md` in the site's repository; exit 0 = the day's texts are written, 10 = more are due (the
   next run continues), 20 = no login to the model (an infrastructure abort), 2 = an error. The dispatcher calls it
-  synchronously with its own limit (3600 s); a ROLE that calls the engine itself inside Claude Code must use
+  synchronously in its own process group with its own limit (3600 s); on the limit the whole group is stopped and
+  `python -m race_pack.articles stop` is called (`writer.engine_stop_cmd`), so no engine is left writing. A ROLE that calls the engine itself inside Claude Code must use
   `write-due --day D --max N --detach` and then `status --day D` (a Bash call of Claude Code is cut after 10 minutes; one
   text on Opus takes 6–18), `stop` ends it. The engine's own files (`reviews/.race-*`) are never committed.
 - The site's repository, the same for the three participants, prepared by the harness before the interview (`race site-init`):
@@ -51,12 +52,17 @@ The race profile (`deploy/profiles/race.yaml`) sets in one place: every role on 
 4 hours. Roles see only the variables named for them (S-1): a variable a role of the site needs goes into
 `claude.role_env` of `team.yaml` — by name, the value stays in `.env`.
 
-The deputy owner answers the questions to the owner after an hour (the owner does not take part after the interview). It
-works only with the owner's mandate in the root of the clone — copy it there BEFORE the interview:
+The deputy owner answers the questions to the owner after an hour (the owner does not take part after the interview). The
+race profile reads its mandate from `/home/ubuntu/race-deputy/DEPUTY.md` (`deputy.mandate_path`); without that file there
+is no deputy (a WARNING in the cycle log), never the live mandate of the repository. Copy it into the root of the clone
+too, BEFORE the interview (the wrapper B does it; the file in the root is then the same text):
 
 ```bash
 cp /home/ubuntu/race-deputy/DEPUTY.md /home/ubuntu/agent-team-nv/DEPUTY.md
 ```
+
+Nothing goes outside (condition 9): no channels, `publish.dry_run`, `cycle.escalation.owner_ping: false`, no Search Console
+line, no address sent to search engines.
 
 ## 3. The repository of the site
 
@@ -64,12 +70,15 @@ Nothing to do: the harness has prepared `/home/ubuntu/race-site/site.git` (`race
 
 ## 4. The start: research of the roles and the interview (the owner's part — not counted)
 
+The brief is the race's common block written without changes into `/home/ubuntu/race-brief/brief.md` (the wrapper does it).
+
 ```bash
 cd /home/ubuntu/agent-team-nv
 .venv/bin/team onboard <slug> --profile site --brief /home/ubuntu/race-brief/brief.md --repo file:///home/ubuntu/race-site/site.git --host 127.0.0.1:8080
 ```
 
-The onboarding role researches the audience of the site and writes, in ONE batch, the role cards (who comes, with what,
+The onboarding role researches the audience of the site — it may read open pages (`WebSearch`, `WebFetch`, as the common
+block allows; what the brief forbids, such as the Hit the Line site, stays forbidden) — and writes, in ONE batch, the role cards (who comes, with what,
 the steps of the path, the sign of success) and its clarifying questions: `products/<slug>/onboarding/questions.md`.
 The owner answers in that file (the race: the same answers word for word as the other participants got, from the race's
 answers file) and accepts the role cards. Then:
@@ -107,8 +116,9 @@ EOF
 ## 6. What the harness does and where it reads
 
 - A game day: `team task <slug> new --type ops --ready --by owner --title "Игровой день N"` (no `--role`, the same for A and B)
-  — the task is `ready` at once and goes to the developer (checked on the branch, 07.12): it runs the engine for the day's
-  texts (`python -m race_pack.articles write-due --day <day> --max 2`, again while it exits 10) and rebuilds `public/`; the PO
+  — the task is `ready` at once and goes to the developer (checked on the branch, 07.12): it starts the engine for the day's
+  texts in the background (`python -m race_pack.articles write-due --day <day> --detach`, then `status --day <day>` until
+  nothing is left — a Bash call of Claude Code is cut after 10 minutes) and rebuilds `public/`; the PO
   sees the task and cuts more work from it (a writer task goes through the engine route) if the day needs it.
 - Is it working: a process `python -m team.cli cycle` and new folders in `/home/ubuntu/agent-team-nv/data/runs/<slug>/`.
   Roles are plain `claude -p` processes of `ubuntu`; their logs in `/home/ubuntu/.claude/projects`. `isolation.enabled`

@@ -160,6 +160,9 @@ VERIFY_OUT_CHARS = 4000           # … the tail of its output that goes to the 
 VERIFY_ENV_KEYS = ("PATH", "LANG", "LC_ALL", "NODE_PATH")   # the only variables it sees; HOME and TMPDIR are empty folders of its own
 VERIFY_ENV_RC = (126, 127)        # «cannot execute» / «command not found»: the environment, not the work — a question to the PO
 ENGINE_MORE_DUE, ENGINE_NO_LOGIN = 10, 20   # the race package's exit codes (07.12): more texts are due / no model login (dry run)
+ENGINE_STOPPED = 124                         # Н-2: the dispatcher stopped the engine's process group on `writer.engine_timeout_s`
+ENGINE_KILL_GRACE_S = 10                     # … SIGTERM, this long, then SIGKILL
+ENGINE_STOP_TIMEOUT_S = 60                   # `writer.engine_stop_cmd` (the race: `python -m race_pack.articles stop`) gets this long
 OWNER_WAIT_H = 24
 # (L-01 helpers `inconclusive_count`, `bump_inconclusive` are at the end of the module)                 # L-08: a dependency that waits for the owner longer than this is put to the PO, per dependent
 OWNER_WAIT_EVENT = "task.dependency_waits_owner"
@@ -172,6 +175,9 @@ QUEUE_ROLES = ("developer",)                # `cycle.queue.ahead`: the roles who
 TASK_MARKS = ("visible", "redesign", "new_function", "verify", "story")   # the PO's marks of a visible change (rework slice 5) and its verification commands (L-22), kept on the task
 PRE_MERGE = "pre_merge"                    # task field: in `review` with its commit on task/<id> only — not merged, not deployed
 REVIEW_BEFORE_MERGE_EVENT, REDESIGN_REFUSED_EVENT = "review.before_merge", "task.redesign_refused"
+# Н-6: how the answer to a narrower successor's question is read (L-11 asks to answer «allow» or «keep»); «keep» wins a tie
+NARROWER_ALLOW_RE = re.compile(r"\ballow|разреш|\bда\b|принять|принимаю|согласен|\bok\b", re.IGNORECASE)
+NARROWER_KEEP_RE = re.compile(r"\bkeep|оставить|оставь|оставляем|сохранить|\bнет\b|отклон", re.IGNORECASE)
 FAIL_REDESIGN = "redesign_without_function"   # `fail_reason` of a verdict: the change re-lays an existing screen and adds nothing to do
 FAIL_REDESIGN_TODO = ("Put the screen back as it was and keep only what the task's new function needs: a new element goes into the existing "
                       "layout without moving the rest. Not a redesign: the repair of a plain break (an overlap, content outside the screen, "
@@ -447,6 +453,40 @@ def _canary_snapshot(pdir: Path) -> dict[str, str]:
                     out[str(f.relative_to(pdir))] = hashlib.sha256(data).hexdigest()
     return out
 
+
+
+def run_group(argv: list[str], *, cwd: Path, env: dict[str, str], timeout_s: int) -> tuple[int, str]:
+    """Run a command in its own process group (Н-2): on `timeout_s` the whole group gets SIGTERM, then SIGKILL after
+    ENGINE_KILL_GRACE_S — a child the command left in the background does not outlive it. Returns (rc, stdout+stderr);
+    rc = ENGINE_STOPPED when the dispatcher stopped it."""
+    proc = subprocess.Popen(argv, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
+    try:
+        out, _ = proc.communicate(timeout=timeout_s)
+        return proc.returncode, out or ""
+    except subprocess.TimeoutExpired:
+        log.warning("command over its %d s, stopping its process group %d: %s", timeout_s, proc.pid, " ".join(argv)[:200])
+        return ENGINE_STOPPED, _stop_group(proc)
+    except BaseException:
+        _stop_group(proc)                                  # the dispatcher itself is stopping: the group goes with it
+        raise
+
+
+def _stop_group(proc: "subprocess.Popen[str]") -> str:
+    for sig, wait in ((signal.SIGTERM, ENGINE_KILL_GRACE_S), (signal.SIGKILL, ENGINE_KILL_GRACE_S)):
+        try:
+            os.killpg(proc.pid, sig)
+        except (ProcessLookupError, PermissionError):
+            break
+        try:
+            out, _ = proc.communicate(timeout=wait)
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)       # the leader is gone; whatever of its group is still there goes now
+            except (ProcessLookupError, PermissionError):
+                pass
+            return out or ""
+        except subprocess.TimeoutExpired:
+            continue
+    return ""
 
 class Cycle:
     def __init__(self, st: Settings, product: Product, runner: Runner | None, cycle_id: str, *, dry_run: bool = False):
@@ -1810,8 +1850,9 @@ class Cycle:
     def note_visible_without_role(self, t: dict[str, Any], sha: str) -> None:
         """R-3 (new version): a merged task that changed a file visitors see (`design_review.paths`) and names no role of
         VISION is a line of the digest (event `task.visible_without_role`) — never a block. Visible or not is read from the
-        files the commit changed, not from the task's words."""
-        paths = self.p.design_review_cfg["paths"]
+        files the commit changed, not from the task's words. Without `design_review.paths` (the race) a site's `repo.public_dir`
+        is what visitors see (the second independent check of 07.12)."""
+        paths = self.p.design_review_cfg["paths"] or ([f"{self.p.public_dir.strip('/')}/**"] if self.p.site_base else [])
         if not paths or (t.get("story") or {}).get("role"):
             return
         try:
@@ -2619,6 +2660,7 @@ class Cycle:
         with self.store.lock:                     # review lanes may be writing tasks beside the triage
             self.hand_over_readouts()
             self.settle_replans()
+            self.settle_narrower()
         stuck_md = replan.prompt_block(self.store, self.replan_cfg())
         stuck_md = "\n\n".join(x for x in (stuck_md, self.blocked_block(), self.proposed_block()) if x)
         new_obs = self.store.observations("new")
@@ -2771,6 +2813,11 @@ class Cycle:
         for pr in res.get("promote_tasks") or []:
             t = self.store.task(str(pr.get("task_id")))
             if not t or t.get("state") not in ("proposed", "ready", "deferred") or self.is_held(t):
+                continue
+            if (t.get("narrower") or {}).get("waiting"):
+                # Н-6: a successor that drops criteria of a rejected task is the owner's to allow (L-11), not the PO's
+                held.append(f"{t['id']} stays {t['state']}: narrower than {(t.get('narrower') or {}).get('of')} — the owner decides")
+                self.store.event("task.promote_refused", t["id"], "po", {"why": "narrower successor", "question": (t.get("narrower") or {}).get("question")})
                 continue
             t["hypothesis"] = pr.get("hypothesis")
             problems = self.hypothesis_problems(t)
@@ -3311,8 +3358,41 @@ class Cycle:
                     + "; ".join(f"«{_short_text(c, 120)}»" for c in lost[:4])
                     + f". Allow the narrower task (answer «allow») or keep the criteria (answer «keep» — the PO re-cuts it)."))
                 self.store.mark_question(q["id"], {"owner_only": True, "about": t["id"]})
+                held = self.store.task(t["id"]) or t                   # Н-6: the hold is on the task, so the PO cannot promote it
+                held["narrower"] = {"of": pid, "question": q["id"], "waiting": True, "lost": [c[:160] for c in lost[:6]]}
+                self.store.save_task(held)
                 self.store.event("task.narrower_successor", t["id"], "dispatcher", {"of": pid, "lost": [c[:160] for c in lost[:6]], "question": q["id"]})
                 notes.append(f"{t['id']}: уже критериев {pid} — ждёт владельца ({q['id']})")
+        return notes
+
+    def settle_narrower(self) -> list[str]:
+        """Н-6: the answer to a held successor's question decides it — «allow» → `ready` (the answerer's decision, a new
+        epoch), «keep» → `rejected` (the criteria of the rejected task stay; the PO cuts a task that keeps them). Any other
+        answer leaves it waiting and is said in the log. Returns notes for the digest."""
+        notes: list[str] = []
+        qs = {q["id"]: q for q in self.store.questions(["answered"])}
+        for t in self.store.tasks(["proposed"]):
+            nw = t.get("narrower") or {}
+            q = qs.get(str(nw.get("question") or "")) if nw.get("waiting") else None
+            if not q:
+                continue
+            ans = " ".join(str(q.get("answer") or "").lower().split())
+            by = str(q.get("answered_by") or "owner")
+            keep, allow = bool(NARROWER_KEEP_RE.search(ans)), bool(NARROWER_ALLOW_RE.search(ans))
+            verdict = "keep" if keep else "allow" if allow else None
+            if verdict is None:
+                log.warning("%s: %s — the answer to %s is neither «allow» nor «keep»: %r; it keeps waiting", self.p.slug, t["id"], q["id"], ans[:120])
+                continue
+            t["narrower"] = {**nw, "waiting": False, "verdict": verdict, "by": by}
+            self.store.save_task(t)
+            if verdict == "allow":
+                self.store.transition(t["id"], "ready", by, f"narrower successor of {nw.get('of')} allowed ({q['id']})", force=True)
+            else:
+                self.store.transition(t["id"], "rejected", by, f"the criteria of {nw.get('of')} stay ({q['id']}): cut a task that keeps them",
+                                      force=True)
+            self.store.event("task.narrower_decided", t["id"], by, {"verdict": verdict, "question": q["id"]})
+            log.info("%s: %s narrower successor of %s — %s by %s", self.p.slug, t["id"], nw.get("of"), verdict, by)
+            notes.append(f"{t['id']}: {verdict} ({by})")
         return notes
 
     def apply_task_edits(self, items: list[dict[str, Any]]) -> list[str]:
@@ -4282,6 +4362,8 @@ class Cycle:
             res["voice"] = "per draft"
         try:                                            # L-03: the head the role left, before the dispatcher's own `wip:` commit
             res["head_before"], res["head_after"] = head_before, gitops.head(repo)
+            if head_before and res["head_after"] != head_before:     # Н-5: an empty / whitespace-only commit is not progress
+                res["head_lines"] = gitops.substantive_lines(repo, head_before, res["head_after"])
         except gitops.GitError:
             pass
         if res.get("status") == "partial" and not replan.is_probe(t):
@@ -4868,11 +4950,16 @@ class Cycle:
         env = runner_mod.role_env(dict(os.environ), self.st.raw.get("claude", {}).get("role_env") or ())
         t0 = time.monotonic()
         log.info("%s: %s — the engine writes the texts: %s", self.p.slug, t["id"], cmd)
-        try:
-            cp = subprocess.run(["bash", "-c", cmd], cwd=repo, env=env, capture_output=True, text=True, timeout=int(wcfg.get("engine_timeout_s") or 3600))
-            rc, out = cp.returncode, (cp.stdout or "") + (cp.stderr or "")
-        except subprocess.TimeoutExpired:
-            rc, out = 124, f"(stopped by the dispatcher after {wcfg.get('engine_timeout_s')} s)"
+        rc, out = run_group(["bash", "-c", cmd], cwd=repo, env=env, timeout_s=int(wcfg.get("engine_timeout_s") or 3600))
+        if rc == ENGINE_STOPPED:
+            # Н-2: the whole process group is gone; the engine's own stop clears what it keeps (its lock, a detached run)
+            out = f"(stopped by the dispatcher after {wcfg.get('engine_timeout_s')} s) " + out[-400:]
+            stop = str(wcfg.get("engine_stop_cmd") or "").strip()
+            if stop:
+                src, sout = run_group(["bash", "-c", stop], cwd=repo, env=env, timeout_s=ENGINE_STOP_TIMEOUT_S)
+                log.warning("%s: %s — the engine was stopped after %s s; its stop command exited %s: %s", self.p.slug, t["id"],
+                            wcfg.get("engine_timeout_s"), src, " ".join(sout.split())[-200:])
+                self.store.event("writer.engine_stopped", t["id"], "dispatcher", {"stop_rc": src})
         secs = time.monotonic() - t0
         self.store.event("writer.engine", t["id"], "dispatcher", {"cmd": cmd[:200], "rc": rc, "day": day, "duration_s": round(secs)})
         tail = " ".join(out.strip().split())[-600:]
@@ -4930,6 +5017,11 @@ class Cycle:
                       else "the working tree was clean, nothing uncommitted to save"))
         result = {"run_id": run_id, "role": role, "status": INTERRUPTED, "killed": kind, "summary": summary, "duration_s": secs, "limit_s": limit_s,
                   "stopped": kind, "head_before": head_before, "head_after": head_role, "wip": bool(wip)}
+        if head_before and head_role and head_role != head_before:
+            try:                                                      # Н-5: what the role's own commits changed
+                result["head_lines"] = gitops.substantive_lines(repo, head_before, head_role)
+            except gitops.GitError:
+                pass
         if wip:
             result.update(wip_commit=wip["commit"], wip_files=wip["files"])
         if prof:

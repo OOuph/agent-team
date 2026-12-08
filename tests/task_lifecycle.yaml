@@ -9212,7 +9212,7 @@ cells:
     question: [po]
     blocked_by: ''
     lease: false
-    set: []
+    set: [deputy_epochs, epoch]
     cleared: [blocked_by]
     history: 1
     events: [question.answer, question.open, task.transition]
@@ -9224,7 +9224,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: []
+    set: [attempts, deputy_epochs, epoch]
     cleared: []
     history: 1
     events: [question.answer, question.open, task.transition]
@@ -9236,7 +9236,7 @@ cells:
     question: []
     blocked_by: ''
     lease: false
-    set: []
+    set: [deputy_epochs, epoch]
     cleared: [blocked_by]
     history: 1
     events: [question.answer, task.transition]

@@ -43,6 +43,13 @@ STATE_STORIES = "stories"         # R-2: the plan is written, the starting stori
 QUESTIONS_CAP_USD = 3.0
 PLAN_CAP_USD = 3.0
 MAX_TURNS = 8
+# Н-7 (the second independent check of 07.12): R-2 has the questions step research the audience before it writes the role
+# cards — so that step may read the web (`onboarding.research_tools`, [] switches it off), with more turns and a larger cap
+# for the searches; the plan step stays without tools. The brief's own limits on the web (sites it forbids) still bind.
+RESEARCH_TOOLS_DEFAULT = ("WebSearch", "WebFetch")
+RESEARCH_MAX_TURNS = 40
+RESEARCH_CAP_USD = 8.0
+RESEARCH_SEARCHES = 12                     # the prompt's advice, not a hard limit: the turns and the cap are
 ANSWER_LABEL = "Ответ:"
 DECISION_LABEL = "Решение:"
 DEFAULT_MARK = "(по умолчанию)"
@@ -145,7 +152,12 @@ def approve(st: C.Settings, slug: str, by: str = "owner") -> dict[str, Any]:
     return {"tasks": moved}
 
 
-def questions_prompt(slug: str, brief: str, raw: dict[str, Any]) -> str:
+def questions_prompt(slug: str, brief: str, raw: dict[str, Any], tools: list[str] | tuple[str, ...] = ()) -> str:
+    web = (f"HOW TO RESEARCH: you have {', '.join(tools)}. Before the cards, look at how this audience actually behaves: "
+           f"communities, competitors' pages, search habits — about {RESEARCH_SEARCHES} searches, open pages only. Everything "
+           "the brief forbids on the web stays forbidden (a site it names as off limits is not opened). Put the few sources "
+           "the cards rest on in `assumptions`, one line each.\n\n") if tools else (
+           "You have no web access in this run: build the roles from the brief and what you know, and say so in `assumptions`.\n\n")
     return (f"# ONBOARDING — step 1: QUESTIONS — product `{slug}` · profile `{_profile(raw)}`\n\n"
             "Read the owner's brief and return the onboarding-questions schema: one batch of clarifying questions (each with "
             "why, options, default) and the accounts/access the team needs with reasons. Nothing the brief already answers.\n\n"
@@ -153,7 +165,7 @@ def questions_prompt(slug: str, brief: str, raw: dict[str, Any]) -> str:
             "made of, as the market shows them — and return them in `roles`, the most important first: for each, with what the "
             "visitor comes, the goal of the visit, the steps of the path by name (2–9), and the sign of success (an event at the "
             "end of the path). As many roles as the research finds. The owner reviews these cards together with the questions — "
-            "there is no other stop for them.\n\n"
+            "there is no other stop for them.\n\n" + web +
             "## BRIEF (the owner's words)\n" + brief.strip() +
             "\n\n## WHAT THE DISPATCHER ALREADY KNOWS\n" + yaml.safe_dump({k: raw.get(k) for k in ("slug", "name", "host", "repo", "budget_usd_per_day")},
                                                                          sort_keys=False, allow_unicode=True) +
@@ -333,14 +345,21 @@ def merge_answers(questions: dict[str, Any], parsed: dict[str, dict[str, str]]) 
 
 # ------------------------------------------------------------------ the two steps
 
-def _run(st: C.Settings, p: C.Product, runner: Any, prompt: str, schema_name: str, label: str, cap: float, dry_run: bool) -> dict[str, Any] | None:
+def research_tools(st: C.Settings) -> list[str]:
+    """The tools of the questions step (Н-7): `onboarding.research_tools` of team.yaml / the profile, else the default."""
+    raw = (st.raw.get("onboarding") or {}).get("research_tools")
+    return [str(x) for x in (RESEARCH_TOOLS_DEFAULT if raw is None else raw)]
+
+
+def _run(st: C.Settings, p: C.Product, runner: Any, prompt: str, schema_name: str, label: str, cap: float, dry_run: bool,
+         tools: list[str] | None = None, turns: int = MAX_TURNS) -> dict[str, Any] | None:
     """One onboarding role run through Cycle.role_run (budget, billing, transcript as every other role); None when nothing ran."""
     if dry_run or runner is None:
         return None
     from .cycle import Cycle
     cyc = Cycle(st, p, runner, "onboard-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S"))
     try:
-        rr = cyc.role_run(ROLE, prompt, schema_name, cwd=p.work_dir / "onboarding" / label, label=label, cap=cap, allowed_tools=[], max_turns=MAX_TURNS)
+        rr = cyc.role_run(ROLE, prompt, schema_name, cwd=p.work_dir / "onboarding" / label, label=label, cap=cap, allowed_tools=list(tools or []), max_turns=turns)
     finally:
         cyc.store.close()
     if rr is None or not (rr.ok and rr.structured):
@@ -375,9 +394,12 @@ def start(st: C.Settings, slug: str, brief_path: Path, *, name: str | None = Non
     od = _dir(d)
     (od / BRIEF_FILE).write_text(brief, encoding="utf-8")
     p = C.load_product(st, d)
-    prompt = questions_prompt(slug, brief, raw)
+    tools = research_tools(st)
+    prompt = questions_prompt(slug, brief, raw, tools)
     (od / "questions-prompt.md").write_text(prompt, encoding="utf-8")
-    res = _run(st, p, runner, prompt, "onboarding-questions", "onboarding-questions", QUESTIONS_CAP_USD, dry_run)
+    log.info("%s: onboarding questions step, research tools %s", slug, tools or "none")
+    res = _run(st, p, runner, prompt, "onboarding-questions", "onboarding-questions", RESEARCH_CAP_USD if tools else QUESTIONS_CAP_USD,
+               dry_run, tools=tools, turns=RESEARCH_MAX_TURNS if tools else MAX_TURNS)
     source = "model"
     if res is None:
         res, source = fixture(_profile(raw))["questions"], "fixture (dry-run)"
