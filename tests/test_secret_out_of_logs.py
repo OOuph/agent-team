@@ -89,3 +89,44 @@ def test_a_token_on_the_clis_stderr_stays_out_of_the_runs_error(tmp_path: Path, 
     r = Runner({"binary": str(fake)}, {"developer": {"description": "d", "prompt": "p"}})
     res = r.run("developer", "hi", {"type": "object"}, max_usd=0.1, cwd=tmp_path / "w", run_dir=tmp_path / "run")
     assert not res.ok and TOKEN not in str(res.error)
+
+
+def _task_with(tmp_path: Path, monkeypatch, dev):
+    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", TOKEN)
+    st = _settings(tmp_path)
+    p = _product(st)
+    s = Store(p.dir)
+    tid = s.create_task(title="page", type_="quality", problem="p", scope="s", acceptance=["works"], goal="G1",
+                        created_by="po", role="developer", state="ready")["id"]
+    s.close()
+    r = LaneRunner()
+    r.work["developer"] = dev
+    cyc = Cycle(st, p, r, "c1")
+    cyc.run(["execute"])
+    cyc.store.close()
+    return p, tid
+
+
+def test_ch4_a_secret_inside_a_merge_commit_of_the_branch_is_not_merged(tmp_path: Path, monkeypatch):
+    """Ч-4 (the fourth check of 08.12): `git log -p` shows no content of a merge commit, and the conflict prompt tells the role
+    to merge origin/main and commit the resolution — a token put into the resolution reached main."""
+    def dev(cwd: Path, n: int):
+        gitops.git(cwd, "checkout", "-q", "-b", "side")
+        _commit(cwd, "src/side.ts", "side\n", "side")
+        gitops.git(cwd, "checkout", "-q", "-")
+        _commit(cwd, "src/main.ts", "main\n", "main part")
+        gitops.git(cwd, "merge", "--no-ff", "--no-commit", "side")
+        (cwd / "src" / "resolved.ts").write_text(f"const t = '{TOKEN}';\n", encoding="utf-8")
+        gitops.git(cwd, "add", "-A"); gitops.git(cwd, "commit", "-q", "-m", "resolve")
+    p, tid = _task_with(tmp_path, monkeypatch, dev)
+    assert "src/resolved.ts" not in _main_files(p) and _state(p, tid)["state"] == "blocked"
+
+
+def test_ch4_a_secret_in_a_binary_file_is_not_merged(tmp_path: Path, monkeypatch):
+    def dev(cwd: Path, n: int):
+        f = cwd / "public" / "blob.bin"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_bytes(b"\x00\x01binary\x00" + TOKEN.encode() + b"\x00\xff")
+        gitops.git(cwd, "add", "-A"); gitops.git(cwd, "commit", "-q", "-m", "a blob")
+    p, tid = _task_with(tmp_path, monkeypatch, dev)
+    assert "public/blob.bin" not in _main_files(p) and _state(p, tid)["state"] == "blocked"

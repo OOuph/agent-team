@@ -259,3 +259,101 @@ def test_a_retro_that_replaces_the_preview_is_a_new_text(tmp_path: Path):
         cyc.store.close()
     res = _state(p, tid)["results"]
     assert [x.get("engine_texts") for x in res] == [1, 1, 0]      # the preview, the retro replacing it, a rewrite of the retro
+
+
+@pytest.mark.parametrize("flip", ["kind", "day"])
+def test_ch5_a_mark_line_that_keeps_changing_does_not_escape_the_limit(tmp_path: Path, flip: str):
+    """Ч-5 (the fourth check of 08.12): any change of the first line counted as a new text — an engine flipping preview/retro
+    or writing a changing day into the mark ran on past the limit of five. Only a new marked file and preview → retro of
+    the same stem, once per file, count."""
+    counter = tmp_path / "n"
+    kind = 'if [ $((n % 2)) -eq 1 ]; then k=preview; else k=retro; fi; d=2026-12-07' if flip == "kind" else 'k=preview; d=2026-12-$((10+n))'
+    eng = tmp_path / "engine-flip.sh"
+    eng.write_text("#!/bin/bash\nn=$(cat " + str(counter) + " 2>/dev/null || echo 0); n=$((n+1)); echo $n > " + str(counter) + "\n"
+                   f"mkdir -p reviews\n{kind}\n"
+                   "printf '<!-- race-review stem=m1 kind=%s day=%s engine=HTL -->\\nText %s.\\n' $k $d $n > reviews/m1.md\nexit 10\n",
+                   encoding="utf-8")
+    eng.chmod(eng.stat().st_mode | stat.S_IEXEC)
+    texts = WRITER.replace("texts: ['content/**/*.md']", "texts: ['reviews/*.md']")
+    st, p, tid, r = _setup(tmp_path / "w", extra=texts + f"  engine_cmd: \"{eng}\"\n  engine_text_mark: race-review\n  editor: false\n")
+    from team.cycle import Cycle
+    for i in range(8):
+        cyc = Cycle(st, p, r, f"c{i}")
+        cyc.run(["execute"])
+        cyc.store.close()
+    t = _state(p, tid)
+    counted = [x.get("engine_texts") for x in t["results"]]
+    assert sum(counted) == (2 if flip == "kind" else 1), counted          # the first preview, and its one retro
+    assert len(t["results"]) < 8 and t["state"] in ("blocked", "waiting_owner")
+
+
+def test_ch6_the_days_texts_are_written_for_their_own_day(tmp_path: Path):
+    """Ч-6: `{day}` came from CURRENT_DAY when the task ran — a next game day posted before day N's texts ran made them the
+    texts of day N+1. The split writes the day into the writer task and the engine gets that day."""
+    from team.cycle import Cycle
+    from team.store import Store
+    day_file = tmp_path / "CURRENT_DAY"
+    day_file.write_text("2026-12-09\n", encoding="utf-8")
+    seen = tmp_path / "seen.txt"
+    eng = tmp_path / "engine-day.sh"
+    eng.write_text(f"#!/bin/bash\necho $1 >> {seen}\nexit 0\n", encoding="utf-8")
+    eng.chmod(eng.stat().st_mode | stat.S_IEXEC)
+    texts = WRITER.replace("texts: ['content/**/*.md']", "texts: ['reviews/*.md']")
+    st, p, tid0, r = _setup(tmp_path / "w", extra=texts + f"  engine_cmd: \"{eng} {{day}}\"\n  day_file: {day_file}\n  editor: false\n" + DAY)
+    s = Store(p.dir)
+    s.transition(tid0, "rejected", "po", "not this one", force=True)
+    s.create_task(title="Игровой день 3", type_="ops", problem="", scope="", acceptance=[], goal="G1", created_by="owner", state="ready")
+    s.close()
+    cyc = Cycle(st, p, r, "c1")
+    cyc.run(["triage"])
+    cyc.store.close()
+    day_file.write_text("2026-12-10\n", encoding="utf-8")         # the next game day came before the texts ran
+    cyc = Cycle(st, p, r, "c2")
+    cyc.run(["execute"])
+    cyc.store.close()
+    s = Store(p.dir)
+    w = next(t for t in s.tasks() if t.get("day_of"))
+    s.close()
+    assert w.get("day") == "2026-12-09" and seen.read_text(encoding="utf-8").split()[0] == "2026-12-09"
+
+
+def test_an_engine_a_role_started_itself_is_stopped_after_its_run(tmp_path: Path):
+    """The fourth check: the role's `write-due` was refused by the words of the command only (`python3.12 -m …`, `bash -c …`
+    pass). Whatever way a role started the engine, its busy files in the task's checkout make the dispatcher call the
+    engine's stop right after the run."""
+    stopped = tmp_path / "stopped.txt"
+    texts = WRITER.replace("texts: ['content/**/*.md']", "texts: ['reviews/*.md']")
+    extra = texts + (f"  engine_cmd: \"true\"\n  engine_stop_cmd: \"echo stop >> {stopped}\"\n"
+                     "  engine_busy_files: ['reviews/.race-lock', 'reviews/.race-run.json']\n  editor: false\n")
+    st, p, tid, r = _setup(tmp_path / "w", extra=extra)
+    from team.store import Store
+    s = Store(p.dir)
+    t = s.task(tid); t["role"] = "developer"; t["type"] = "quality"; s.save_task(t)
+    s.close()
+
+    def dev(cwd: Path, n: int):
+        (cwd / "reviews").mkdir(exist_ok=True)
+        (cwd / "reviews" / ".race-lock").write_text("4242\n", encoding="utf-8")       # «python3.12 -m race_pack.articles write-due --detach»
+        _commit_files(cwd)
+    r.work["developer"] = dev
+    _run(st, p, r)
+    assert stopped.exists()
+
+
+def test_a_branch_of_another_role_with_new_engine_texts_is_not_merged(tmp_path: Path):
+    """Texts go one route: a developer's branch that brings new texts with the engine's mark is not merged."""
+    texts = WRITER.replace("texts: ['content/**/*.md']", "texts: ['reviews/*.md']")
+    st, p, tid, r = _setup(tmp_path / "w", extra=texts + "  engine_cmd: \"true\"\n  engine_text_mark: race-review\n  editor: false\n")
+    from team.store import Store
+    s = Store(p.dir)
+    t = s.task(tid); t["role"] = "developer"; t["type"] = "quality"; s.save_task(t)
+    s.close()
+    from test_parallel_lanes import _commit
+    r.work["developer"] = lambda cwd, n: _commit(cwd, "reviews/m9.md", "<!-- race-review stem=m9 kind=retro -->\nby hand\n", "texts")
+    _run(st, p, r)
+    assert "reviews/m9.md" not in _main_files(p) and _state(p, tid)["state"] == "blocked"
+
+
+def _commit_files(cwd: Path) -> None:
+    from test_parallel_lanes import _commit
+    _commit(cwd, "public/index.html", "<p>day</p>\n", "rebuild")

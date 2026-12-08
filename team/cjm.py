@@ -54,7 +54,7 @@ TASK_TYPE = "cjm"
 AUTHOR_TITLE = "CJM: write the player journeys file from VISION"
 CHECK_TITLE = "CJM check: play every player journey on the live site"   # no date: a date in a title trips the not_before guard
 FAIL_TITLE = "CJM `{jid}` fails on the live site: {title}"
-from .task_state import SETTLED as OPEN_STATES_EXCLUDED   # L-12   # a task in one of these no longer counts as open
+from .task_state import SETTLED as OPEN_STATES_EXCLUDED, settled   # L-12   # a task in one of these no longer counts as open
 MAX_JOURNEYS = 40
 MAX_STEPS = 30
 _ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,60}$")
@@ -213,7 +213,7 @@ def write_mark(product_dir: Path, mark: dict[str, Any]) -> None:
 
 def _open(store: Any, pred: Any) -> dict[str, Any] | None:
     for t in store.tasks():
-        if t.get("state") not in OPEN_STATES_EXCLUDED and pred(t):
+        if not settled(t) and pred(t):
             return t
     return None
 

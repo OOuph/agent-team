@@ -48,8 +48,7 @@ DEFAULTS: dict[str, Any] = {
     "priority_rest": "P3",
 }
 MARK_FILE = "role-personas.json"          # products/<slug>/: {"since": iso of the last batch, "batches": n}
-from .task_state import MERGED as BUILT_STATES   # L-12
-OPEN_STATES_EXCLUDED = TERMINAL           # a story is open until done or rejected (a released fix that still fails is a repeat)
+from .task_state import MERGED as BUILT_STATES, closed, merged   # L-12: the predicates decide
 DISPUTES_FILE = "role-disputes.json"      # products/<slug>/: {step key: {step, winner, loser, by: order|owner, at, question?, waiting?}}
 
 
@@ -90,7 +89,7 @@ def write_mark(product_dir: Path, m: dict[str, Any]) -> None:
 def released_since(store: Store, since: str) -> list[dict[str, Any]]:
     """Story tasks released after `since` (ISO): the release this batch belongs to."""
     out = []
-    for t in store.tasks(list(BUILT_STATES)):
+    for t in [x for x in store.tasks(list(BUILT_STATES)) if merged(x)]:      # L-12: reverted code builds nothing
         role = (t.get("story") or {}).get("role")
         if role and str(t.get("released_at") or "") > str(since or ""):
             out.append(t)
@@ -106,7 +105,7 @@ def roles_of(tasks: list[dict[str, Any]], roles_: list[Role]) -> list[Role]:
 def built_steps(store: Store, role: Role) -> list[str]:
     """The steps of the role's path that a released story task built, in the path's order."""
     done = {_key((t.get("story") or {}).get("step")) for t in store.tasks(list(BUILT_STATES))
-            if _key((t.get("story") or {}).get("role")) == _key(role.name)}
+            if merged(t) and _key((t.get("story") or {}).get("role")) == _key(role.name)}
     return [s for s in role.steps if _key(s) in done]
 
 
@@ -139,7 +138,7 @@ def rival(store: Store, role: Role, step: str) -> str | None:
     """The other role whose released story changed the step after this role's own latest story on it, else None."""
     own, other = "", None
     other_at = ""
-    for t in store.tasks(list(BUILT_STATES)):
+    for t in [x for x in store.tasks(list(BUILT_STATES)) if merged(x)]:      # L-12: reverted code builds nothing
         st = t.get("story") or {}
         if _key(st.get("step")) != _key(step):
             continue
@@ -229,7 +228,7 @@ def settle_disputes(store: Store, roles_: list[Role]) -> list[str]:
 # ------------------------------------------------------------------ what a failure turns into
 
 def open_stories(store: Store) -> list[dict[str, Any]]:
-    return [t for t in store.tasks() if t.get("persona_story") and t.get("state") not in OPEN_STATES_EXCLUDED]
+    return [t for t in store.tasks() if t.get("persona_story") and not closed(t)]
 
 
 def first_failure(answer: dict[str, Any]) -> dict[str, Any] | None:

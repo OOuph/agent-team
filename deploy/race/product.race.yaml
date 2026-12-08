@@ -51,7 +51,8 @@ writer:
   day_file: /home/ubuntu/race-data/CURRENT_DAY
   engine_text_mark: "race-review"
   day_task: {match: "^Игровой день", priority: P1}   # С-4: the harness's «Игровой день N» → one writer task (engine) + the developer's rebuild
-  engine_role_deny:                    # С-4: one engine, the dispatcher's — a role's own write-due is refused
+  engine_busy_files: [reviews/.race-lock, reviews/.race-run.json]   # the fourth check: a role's own engine is stopped after its run
+  engine_role_deny:                    # С-4: a hint — the guard is the busy files above and the merge refusing a non-writer branch's texts
     - "Bash(python -m race_pack.articles write-due:*)"
     - "Bash(python3 -m race_pack.articles write-due:*)"
     - "Bash(/home/ubuntu/.local/bin/python -m race_pack.articles write-due:*)"   # Н-4 (owner 08.12 «А, без текстов»): a run that brought texts with this mark is out of the limit of 5

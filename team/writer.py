@@ -51,7 +51,8 @@ DEFAULTS: dict[str, Any] = {
     "day_file": "",               # a file holding the current (game) day, e.g. /home/ubuntu/race-data/CURRENT_DAY
     "engine_timeout_s": 3600,
     "day_task": {},               # С-4: {match: regex on a title} — the owner's game day is split into the day's texts and the rebuild
-    "engine_role_deny": [],       # С-4: Bash rules denied to every role while the engine is the dispatcher's (the race: write-due)
+    "engine_role_deny": [],       # (a hint only: the words of a command are easy to vary — the busy files and the merge guard hold)
+    "engine_busy_files": [],      # the fourth check: files of a running engine in a checkout (the race: reviews/.race-lock, .race-run.json)       # С-4: Bash rules denied to every role while the engine is the dispatcher's (the race: write-due)
     "engine_text_mark": "",       # Н-4: a new text counts only with this mark on its first line (the race: «race-review»); "" = every new text
     "engine_stop_cmd": "",        # Н-2: called after the dispatcher stopped a hung engine (the race: python -m race_pack.articles stop)
 }

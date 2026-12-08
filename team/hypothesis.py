@@ -26,7 +26,7 @@ REQUIRED = ("who", "pain", "evidence", "change", "expected_effect", "metric", "m
 SCORE_KEYS = ("reach", "pain", "confidence", "ease")
 REAL_OBS_CLASSES = ("feedback", "voice")
 READOUT_CLASS = "hypothesis_readout"
-from .task_state import MERGED as READ_STATES   # L-12
+from .task_state import MERGED as READ_STATES, merged   # L-12
 _OBS = re.compile(r"^OBS-\d{4}$")
 _VOICE = re.compile(r"^voice:\d{4}-\d{2}-\d{2}:[A-Za-z0-9_-]+$")
 
@@ -103,7 +103,7 @@ def readouts_due(tasks: list[dict[str, Any]], today: date) -> list[dict[str, Any
     out = []
     for t in tasks:
         h = t.get("hypothesis")
-        if t.get("state") not in READ_STATES or not isinstance(h, dict) or t.get("hypothesis_readout"):
+        if not merged(t) or not isinstance(h, dict) or t.get("hypothesis_readout"):
             continue
         try:
             if date.fromisoformat(str(h.get("read_on"))[:10]) <= today:

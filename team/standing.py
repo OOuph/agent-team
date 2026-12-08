@@ -281,7 +281,8 @@ def stands_too_long(task: dict[str, Any], every_h: float, now: datetime) -> bool
 
 
 def is_open(task: dict[str, Any]) -> bool:
-    return str(task.get("state") or "") not in CLOSED_STATES
+    from .task_state import settled
+    return not settled(task)                                   # L-12: the predicate, not a set
 
 
 def tasks_of(tasks: list[dict[str, Any]], direction_id: str) -> list[dict[str, Any]]:

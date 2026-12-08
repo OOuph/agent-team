@@ -170,6 +170,7 @@ ENGINE_BUSY = 11                             # … (08.12): another run of the e
 # L-13 (Р9-б): the fate of a task's code — `code: {state, sha}`; a rejected task whose merged code did not pass its check is
 # reverted when no later commit touched its files, else the PO decides «revert or keep»
 CODE_MERGED, CODE_REVERTED, CODE_DECISION, CODE_KEPT = "merged", "reverted", "decision", "kept"
+CODE_REVERT_FAILED = "revert_failed"     # the fourth check: a failed revert is a question to the PO, never silent
 QUEUE_EMPTY_QUESTION = ("{name}, round {n} ({at} UTC): the developer has nothing to do and the PO found nothing certainly needed. What "
                         "comes next? Name the work (a page, a function, a fix) — the PO cuts tasks from your answer; «nothing» is an "
                         "answer too.")   # L-27; the round and the time make every question its own (С-1: `Store.ask` dedupes by text)
@@ -270,7 +271,7 @@ REVIEW_SHOTS_PROMPT = ("\n\n# SCREENSHOTS OF THE LIVE PAGES (the dispatcher made
                        "text, overlapping elements, a broken layout at a width, or raw markup on the page (`**`, `#`, `[`…`]`, "
                        "template tags) — even if the HTML text looks right.\n")
 REPO_ONLY_REVIEW_TOOLS = ["Read", "Glob", "Grep", "Bash(team-fetch *)", "Bash(team-fetch:*)"]
-from . import secretscan
+from . import secretscan, task_state
 from .secretscan import SECRET_ENV_PREFIXES     # one list for the tests' environment, the logs and the merge guard
 REVIEW_TEST_TIMEOUT_S = 900                               # the tests before a review, one command; product.yaml `review: {tests_timeout_s: N}` overrides
 REVIEW_TEST_TIMEOUT_RANGE = (60, 7200)                    # … within these seconds
@@ -471,11 +472,24 @@ def _canary_snapshot(pdir: Path) -> dict[str, str]:
 
 
 
+def merged_code(t: dict[str, Any], sha: str) -> dict[str, Any]:
+    """L-13 / Ч-3: the fate of the code after a merge — the list of every merge of the task, the newest last."""
+    prev = [str(x) for x in ((t.get("code") or {}).get("merges") or []) if x]
+    if not prev and (t.get("code") or {}).get("state") == CODE_MERGED and (t.get("code") or {}).get("sha"):
+        prev = [str(t["code"]["sha"])]
+    return {"state": CODE_MERGED, "sha": sha, "merges": prev + [sha]}
+
+
 def engine_marked(path: Path, mark: str) -> bool:
     """Н-4: a text is the engine's when its FIRST line carries the engine's mark (the race package, 08.12); "" = any text."""
     if not mark:
         return True
     return mark in (_read_text(path).splitlines() or [""])[0]
+
+
+def mark_fields(line: str) -> dict[str, str]:
+    """The `key=value` fields of the engine's mark line (`<!-- race-review stem=… kind=retro day=… -->`)."""
+    return dict(re.findall(r"(\w+)=([^\s>]+)", str(line or "")))
 
 
 def _first_line(text: str) -> str:
@@ -3529,6 +3543,36 @@ class Cycle:
         log.info("%s: %s picked no option (%r) — asked again as %s", self.p.slug, q["id"], _short_text(q.get("answer"), 80), new["id"])
         return new
 
+    def stop_role_engine(self, t: dict[str, Any], repo: Path, wcfg: dict[str, Any] | None) -> bool:
+        """The fourth check of 08.12: refusing `write-due` to a role rests on the words of the command (`python3.12 -m …`,
+        `bash -c …` pass). Whatever way a role started the engine, its busy files in the task's checkout
+        (`writer.engine_busy_files`) make the dispatcher call the engine's own stop there right after the run. True = stopped."""
+        if not wcfg or not str(wcfg.get("engine_cmd") or "").strip():
+            return False
+        busy = [f for f in wcfg.get("engine_busy_files") or [] if (Path(repo) / str(f)).exists()]
+        stop = str(wcfg.get("engine_stop_cmd") or "").strip()
+        if not busy or not stop:
+            return False
+        env = runner_mod.role_env(dict(os.environ), self.st.raw.get("claude", {}).get("role_env") or ())
+        rc, out = run_group(["bash", "-c", stop], cwd=Path(repo), env=env, timeout_s=ENGINE_STOP_TIMEOUT_S)
+        self.store.event("writer.engine_stopped_role", t["id"], "dispatcher", {"busy": busy, "stop_rc": rc})
+        log.warning("%s: %s — a role left the article engine running in its checkout (%s): stopped (rc %s): %s", self.p.slug, t["id"],
+                    ", ".join(busy), rc, " ".join(secretscan.redact(out, env).split())[-160:])
+        return True
+
+    def stray_engine_texts(self, t: dict[str, Any], repo: Path | None, role: str, wcfg: dict[str, Any]) -> list[str]:
+        """New texts with the engine's mark on the branch of a task that is not the writer route's (the fourth check)."""
+        if role == "writer" or not str(wcfg.get("engine_cmd") or "").strip() or not wcfg.get("texts"):
+            return []
+        mark = str(wcfg.get("engine_text_mark") or "")
+        src = Path(repo) if repo is not None and Path(repo).exists() else self.p.repo_dir
+        try:
+            added = [f for f in gitops.git(src, "diff", "--name-only", "--diff-filter=A", self.p.repo_branch, check=False).splitlines() if f.strip()]
+            added += [f for f in gitops.git(src, "ls-files", "--others", "--exclude-standard").splitlines() if f.strip()]
+        except gitops.GitError:
+            return []
+        return [f for f in dict.fromkeys(added) if writer_mod.matches(f, wcfg["texts"]) and (not mark or engine_marked(src / f, mark))]
+
     def split_day_tasks(self) -> list[str]:
         """С-4 (the third check of 08.12): the owner's «Игровой день N» comes without a role, and what to do with it is the
         framework's. With the outside engine (`writer.engine_cmd`) and `writer.day_task.match` (a regex on the title), the
@@ -3550,6 +3594,11 @@ class Cycle:
                 created_by="dispatcher", priority=prio or str(t.get("priority") or "P2"), role="writer", state="ready", note=f"split from {t['id']}")
             w = self.store.task(w["id"]) or w
             w["day_of"] = t["id"]
+            if wcfg.get("day_file"):                      # Ч-6: the day the texts are for, fixed now — not when the task runs
+                try:
+                    w["day"] = Path(str(wcfg["day_file"])).read_text(encoding="utf-8").strip()
+                except OSError as exc:
+                    log.warning("%s: the day file cannot be read at the split of %s: %s", self.p.slug, t["id"], exc)
             self.store.save_task(w)
             t = self.store.task(t["id"]) or t
             if prio:
@@ -3564,13 +3613,26 @@ class Cycle:
             made.append(w["id"])
         return made
 
+    def code_fate_cfg(self) -> dict[str, Any]:
+        """`cycle.code_fate` (team.yaml, the profile, then the product): `auto_revert` — the dispatcher reverts a rejected
+        task's failed merged code by itself (Р9-б). Off by default and in the race (the fourth check of 08.12): the PO is asked."""
+        out = {"auto_revert": False}
+        for src in (self.st.cycle.get("code_fate"), (self.p.raw.get("cycle") or {}).get("code_fate")):
+            if isinstance(src, dict) and "auto_revert" in src:
+                out["auto_revert"] = bool(src["auto_revert"])
+        return out
+
     def settle_code_fates(self) -> list[str]:
-        """L-13 (new version; owner's Р9-б): a task closed as `rejected` with its code merged and its check not passed. No
-        later commit on the base touched the merge's files → the merge is reverted (`gitops.revert_merge`) and pushed; else
-        one question to the PO, «revert or keep», that blocks nothing (the task is closed). The PO's answer is read here
-        too. Returns notes for the digest."""
+        """L-13 (new version; owner's Р9-б; the fourth check of 08.12): a task closed as `rejected` with its code merged.
+        - its check FAILED: with `cycle.code_fate.auto_revert` on and nothing standing on the code (no later commit on the
+          base touched the files of any of its merges, no open or merged task `depends_on` it) — every merge of the task is
+          reverted, newest first; otherwise one question to the PO, «revert or keep» (options; the deputy answers after an hour);
+        - no verdict at all (the review never ran): never reverted by itself — the same question;
+        - its check passed: the code stays.
+        A revert that fails is a question to the PO too, never silent. The answers are read here. Returns notes."""
         notes: list[str] = []
         answered = {q["id"]: q for q in self.store.questions(["answered"])}
+        auto = self.code_fate_cfg()["auto_revert"]
         for t in self.store.tasks(["rejected"]):
             code = t.get("code") or {}
             if code.get("state") == CODE_DECISION:
@@ -3584,46 +3646,79 @@ class Cycle:
                     self.store.event("task.code_kept", t["id"], str(q.get("answered_by") or "po"), {"sha": code.get("sha")})
                     notes.append(f"{t['id']}: код оставлен ({q.get('answered_by')})")
                 elif verdict == "revert":
-                    notes += self._revert_code(t, code, by=str(q.get("answered_by") or "po"), force=True)
+                    notes += self._revert_code(t, code, by=str(q.get("answered_by") or "po"))
                 else:
                     again = self.ask_again(q)
                     t["code"] = {**code, "question": again["id"]}
                     self.store.save_task(t)
                 continue
-            if code.get("state") != CODE_MERGED or (t.get("check") or {}).get("verdict") == "pass" or not code.get("sha"):
+            if code.get("state") != CODE_MERGED or not code.get("sha"):
                 continue
-            notes += self._revert_code(t, code, by="dispatcher")
+            verdict = (t.get("check") or {}).get("verdict")
+            if verdict == "pass":
+                continue
+            why = self._why_not_auto(t, code) if verdict == "fail" else "its code was never checked (no verdict of a review)"
+            if auto and not why:
+                notes += self._revert_code(t, code, by="dispatcher")
+            else:
+                notes += self._ask_code_fate(t, code, why or "the automatic revert is off (`cycle.code_fate.auto_revert`)")
         return notes
 
-    def _revert_code(self, t: dict[str, Any], code: dict[str, Any], *, by: str, force: bool = False) -> list[str]:
-        sha = str(code["sha"])
+    def _merges_of(self, code: dict[str, Any]) -> list[str]:
+        return [str(x) for x in (code.get("merges") or [code.get("sha")]) if x]
+
+    def _why_not_auto(self, t: dict[str, Any], code: dict[str, Any]) -> str:
+        """Why the code may not be reverted by the dispatcher itself ("" = it may): something stands on it (Ч-2)."""
+        holders = [x["id"] for x in self.store.tasks() if t["id"] in (x.get("depends_on") or [])
+                   and x.get("state") not in ("rejected", "proposed", "deferred")]
+        if holders:
+            return f"tasks stand on its code: {', '.join(holders[:5])}"
+        try:
+            touched = sorted({f for sha in self._merges_of(code) for f in gitops.touched_after(self.p.repo_dir, sha, self.p.repo_branch)})
+        except gitops.GitError as exc:
+            return f"the history cannot be read: {gitops.redact(str(exc))[:160]}"
+        if touched:
+            return f"later commits changed the same files ({', '.join(touched[:5])})"
+        return ""
+
+    def _ask_code_fate(self, t: dict[str, Any], code: dict[str, Any], why: str) -> list[str]:
+        merges = self._merges_of(code)
+        q = self.store.ask(from_="dispatcher", to="po", blocks=[], options=list(CODE_OPTIONS), question=(
+            f"Task {t['id']} ({_short_text(t.get('title'), 80)}) is rejected, but its merged code ({', '.join(m[:10] for m in merges)}) "
+            f"is still in {self.p.repo_branch} and did not pass a check. It is not reverted by itself: {why}. Answer «revert» "
+            "(every merge of the task is reverted) or «keep»."))
+        self.store.mark_question(q["id"], {"aliases": CODE_ALIASES})
+        t["code"] = {**code, "state": CODE_DECISION, "question": q["id"], "why": why[:300]}
+        self.store.save_task(t)
+        self.store.event("task.code_decision", t["id"], "dispatcher", {"merges": merges, "why": why[:200], "question": q["id"]})
+        log.info("%s: %s — merged code not reverted (%s): question %s to the PO", self.p.slug, t["id"], why[:120], q["id"])
+        return [f"{t['id']}: откат кода — решает PO ({q['id']})"]
+
+    def _revert_code(self, t: dict[str, Any], code: dict[str, Any], *, by: str) -> list[str]:
+        """Every merge of the task, newest first (Ч-3); a failure undoes the local reverts and asks the PO."""
+        merges = self._merges_of(code)
+        done: list[str] = []
         with self.repo_lock:
             try:
-                touched = gitops.touched_after(self.p.repo_dir, sha, self.p.repo_branch)
-                if touched and not force:
-                    q = self.store.ask(from_="dispatcher", to="po", blocks=[], options=list(CODE_OPTIONS), question=(
-                        f"Task {t['id']} ({_short_text(t.get('title'), 80)}) is rejected, but its merged code ({sha[:10]}) did not pass "
-                        f"its check and is still in {self.p.repo_branch}. Later commits changed the same files "
-                        f"({', '.join(touched[:5])}), so it is not reverted by itself. Answer «revert» or «keep»."))
-                    self.store.mark_question(q["id"], {"aliases": CODE_ALIASES})
-                    t["code"] = {**code, "state": CODE_DECISION, "question": q["id"], "touched": touched[:20]}
-                    self.store.save_task(t)
-                    self.store.event("task.code_decision", t["id"], "dispatcher", {"sha": sha, "touched": touched[:10], "question": q["id"]})
-                    log.info("%s: %s — merged code %s not reverted (files touched later: %s): question %s to the PO", self.p.slug,
-                             t["id"], sha[:10], ", ".join(touched[:3]), q["id"])
-                    return [f"{t['id']}: откат кода — решает PO ({q['id']})"]
-                new = gitops.revert_merge(self.p.repo_dir, sha, self.p.repo_branch)
+                for sha in reversed(merges):
+                    done.append(gitops.revert_merge(self.p.repo_dir, sha, self.p.repo_branch))
             except gitops.GitError as exc:
+                err = gitops.redact(str(exc))[:300]
                 gitops.git(self.p.repo_dir, "revert", "--abort", check=False)
-                t["code"] = {**code, "state": CODE_DECISION, "error": gitops.redact(str(exc))[:300]}
+                q = self.store.ask(from_="dispatcher", to="po", blocks=[], question=(
+                    f"The revert of task {t['id']}'s merged code failed: {err}. Its code is still in {self.p.repo_branch}"
+                    + (f" (reverted before the failure: {', '.join(d[:10] for d in done)})" if done else "")
+                    + ". Cut a task that removes it, or say it stays."))
+                t["code"] = {**code, "state": CODE_REVERT_FAILED, "error": err, "question": q["id"], "reverted": done}
                 self.store.save_task(t)
-                self.store.event("task.code_revert_failed", t["id"], by, {"sha": sha, "error": gitops.redact(str(exc))[:300]})
-                log.error("%s: %s — revert of %s failed: %s", self.p.slug, t["id"], sha[:10], gitops.redact(str(exc))[:200])
-                return [f"{t['id']}: откат кода не удался"]
-            t["code"] = {"state": CODE_REVERTED, "sha": new, "merged": sha, "by": by}
+                self.store.event("task.code_revert_failed", t["id"], by, {"merges": merges, "error": err, "question": q["id"]})
+                log.error("%s: %s — revert failed: %s (question %s)", self.p.slug, t["id"], err[:200], q["id"])
+                return [f"{t['id']}: откат кода не удался — вопрос PO ({q['id']})"]
+            new = done[-1]
+            t["code"] = {"state": CODE_REVERTED, "sha": new, "merged": merges, "reverts": done, "by": by}
             self.store.save_task(t)
-            self.store.event("task.code_reverted", t["id"], by, {"merged": sha, "revert": new})
-            log.info("%s: %s — its failed merged code %s reverted as %s", self.p.slug, t["id"], sha[:10], new[:10])
+            self.store.event("task.code_reverted", t["id"], by, {"merged": merges, "reverts": done})
+            log.info("%s: %s — its merged code %s reverted (%s)", self.p.slug, t["id"], ", ".join(m[:10] for m in merges), ", ".join(d[:10] for d in done))
             try:
                 self.deploy_after_merge(t, new)
             except Exception as exc:  # noqa: BLE001 — the revert is in the base; the deploy has its own retries
@@ -4588,6 +4683,7 @@ class Cycle:
             rr = self.role_run(role, prompt, "task-result", cwd=repo, label=f"{'dev' if role == 'developer' else role}-{t['id']}", cap=cap,
                                allowed_tools=["Bash", "Read", "Edit", "Write", "Glob", "Grep"],
                                env_extra={RUN_PORT_ENV: str(port)} if port else None)
+            self.stop_role_engine(t, repo, writer_mod.settings(self.p))
         if rr is None:
             self.store.transition(t["id"], "ready", "dispatcher", "no run (budget or dry-run)", force=True, assignee_run=None)
             return False
@@ -5122,6 +5218,11 @@ class Cycle:
             try:
                 wcfg = writer_mod.settings(self.p) or {}
                 wins = (factcheck_mod.REPORT_SUFFIX,) if (wcfg.get("factcheck") or {}).get("report_wins") else ()
+                stray = self.stray_engine_texts(t, repo, role, wcfg)
+                if stray:
+                    # the fourth check: the texts go one route — the engine's, run by the dispatcher for a writer task
+                    raise gitops.GitError(f"the branch brings texts of the article engine ({', '.join(stray[:4])}) from a {role} task — "
+                                          "only the writer route writes them; not merged")
                 sha = gitops.merge_and_push(clone, t["id"], self.p.repo_branch, worktree=repo if repo is not None and Path(repo).exists() else None,
                                             branch_wins=wins)
             except gitops.MergeConflict as exc:
@@ -5134,10 +5235,10 @@ class Cycle:
             if reviewed:
                 self.store.transition(t["id"], "accepted", "reviewer", f"reviewed before the merge, merged {sha[:10]}: {reviewed}"[:300], force=True,
                                       released_at=utcnow(), released_sha=sha, accepted_at=utcnow(), last_review=None, **{PRE_MERGE: None}, **clear,
-                                      code={"state": CODE_MERGED, "sha": sha})                                       # L-13
+                                      code=merged_code(t, sha))                                       # L-13
             else:
                 self.store.transition(t["id"], "released", "dispatcher", f"merged {sha[:10]}", force=True, released_at=utcnow(), released_sha=sha,
-                                      last_review=None, check=None, code={"state": CODE_MERGED, "sha": sha}, **clear)   # L-06: a new merge is checked anew; L-13
+                                      last_review=None, check=None, code=merged_code(t, sha), **clear)   # L-06: a new merge is checked anew; L-13
             self.store.event("worktree.removed", t["id"], "dispatcher", {"state": "accepted" if reviewed else "released", "path": str(repo)})
             self.note_visible_without_role(t, sha)
             self.deploy_after_merge(t, sha)
@@ -5203,8 +5304,8 @@ class Cycle:
         outside engine instead of the writer role. The command (`writer.engine_cmd`, {day} = the line of `writer.day_file`)
         runs in the task's checkout with the role's environment (the engine calls Claude Code itself); what it writes is
         committed. Exit 0 with new texts = done; exit 0 with nothing new = done «nothing due»; non-zero = a failed run."""
-        day = ""
-        if wcfg.get("day_file"):
+        day = str(t.get("day") or "")              # Ч-6: a day's texts task carries its day
+        if not day and wcfg.get("day_file"):
             try:
                 day = Path(str(wcfg["day_file"])).read_text(encoding="utf-8").strip()
             except OSError as exc:
@@ -5261,16 +5362,28 @@ class Cycle:
         # Н-4 (owner 08.12 «А, без текстов»): new finished texts, read from the files themselves — with the engine's mark when one
         # is set — are what keeps such a run out of the limit of runs of an epoch (team/rules.py `counted_runs`)
         mark = str(wcfg.get("engine_text_mark") or "")
-        # a new text: a new file with the mark, or a file whose mark line changed — the race engine writes the review of a played
-        # match over its preview (kind=preview → kind=retro, 08.12); a rewrite under the same mark is not new (the third check)
+        # a new text (the fourth check, Ч-5): a new file with the mark, or the review of a played match written over its preview
+        # — `kind=preview` → `kind=retro` of the same stem, once per stem of the task (the race engine, 08.12). Any other change of
+        # the mark line (a day, a time, retro → preview) is a rewrite and counts in the limit of five runs
         new_files = set(untracked)
-        fresh = [f for f in texts if engine_marked(repo / f, mark)
-                 and (f in new_files or _first_line(_read_text(repo / f)) != was_first.get(f, ""))]
+        retros_before = {s for r in (t.get("results") or []) for s in (r.get("engine_retro_stems") or [])}
+        fresh, retro_stems = [], []
+        for f in texts:
+            if not engine_marked(repo / f, mark):
+                continue
+            if f in new_files:
+                fresh.append(f)
+                continue
+            old, cur = mark_fields(was_first.get(f, "")), mark_fields(_first_line(_read_text(repo / f)))
+            stem = cur.get("stem") or f
+            if old.get("kind") == "preview" and cur.get("kind") == "retro" and old.get("stem", stem) == stem and stem not in retros_before:
+                fresh.append(f)
+                retro_stems.append(stem)
         more = rc == ENGINE_MORE_DUE                     # 10 = it wrote what fitted, more texts are due: call it again
         summary = (f"the engine wrote {len(texts)} text(s) for {day or 'the day'}" if texts else f"the engine had nothing due for {day or 'the day'}") \
             + ("; more are due — the next run continues" if more else "") + f": {tail[-300:]}"
         structured = {"status": "partial" if more else "done", "summary": summary, "changes": changed[:40], "how_to_verify": texts[:10],
-                      "engine_texts": len(fresh),
+                      "engine_texts": len(fresh), "engine_retro_stems": retro_stems,
                       "self_check": [{"criterion": c, "met": True, "evidence": f"engine exit 0; {len(texts)} text(s)"} for c in (t.get("acceptance") or [])][:6],
                       **({} if changed else {"no_change_reason": f"nothing due for {day or 'the day'}"})}
         return RunResult(True, structured, None, 0.0, 0, None, duration_s=secs)
@@ -6981,7 +7094,7 @@ def resolve_dependency(store: Any, dep: str) -> dict[str, Any] | None:
     dead = [x for x in every if x.get("state") == "rejected"]
     if dead:
         return dead[0]
-    left = [x for x in every if x.get("state") not in DEPENDENCY_DONE]
+    left = [x for x in every if not task_state.finished(x)]                     # L-12
     return (left or every)[0]
 
 
@@ -7064,7 +7177,7 @@ def unmet_dependencies(store: Any, t: dict[str, Any], merged_ok: Any = None) -> 
     for dep in t.get("after_accepted") or []:
         # `team task <p> sched --after-accepted` (02.12, ai-battles T-1129): wait for these tasks to be accepted, whatever
         # `cycle.dependencies.at_merge` says — «merged» is not enough here
-        if any(not d or d.get("state") not in DEPENDENCY_DONE for d in resolve_all(store, str(dep))):
+        if any(not d or not task_state.finished(d) for d in resolve_all(store, str(dep))):
             out.append(f"{dep} (accepted)")
     return out
 
@@ -7076,7 +7189,7 @@ def dependency_met(store: Any, d: dict[str, Any] | None, merged_ok: Any = None, 
     if not d or (d.get("check") or {}).get("verdict") == "fail":
         return False
     res = d.get("results") or []
-    done = d.get("state") in DEPENDENCY_DONE or (merged_ok is not None and merged_ok(d))
+    done = task_state.finished(d) or (merged_ok is not None and merged_ok(d))
     if not done or not (proven(d) or (res and not is_stub_result(str(res[-1].get("summary") or "")))):
         return False
     if depth <= 0:

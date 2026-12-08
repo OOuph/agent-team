@@ -45,6 +45,12 @@ def git(repo: Path, *args: str, check: bool = True, timeout: int = 300) -> str:
     return cp.stdout.strip()
 
 
+def git_lossy(repo: Path, *args: str, timeout: int = 300) -> str:
+    """The output of a git command that may carry binary content, decoded with replacement (the secret guard reads it)."""
+    cp = subprocess.run(["git", *args], cwd=str(repo), capture_output=True, timeout=timeout, env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
+    return cp.stdout.decode("utf-8", errors="replace")
+
+
 def _auth_url(url: str) -> str:
     """https://github.com/o/r.git → with the token from GITHUB_TOKEN when set; ssh urls untouched."""
     tok = os.environ.get("GITHUB_TOKEN")
@@ -471,7 +477,11 @@ def merge_and_push(repo_dir: Path, task_id: str, base: str = "main", worktree: P
     from . import secretscan
     # С-3: every commit of the branch and its message, not only the final diff — a token added and removed again would
     # still reach main's history through the merge
-    leaked = secretscan.found_in(git(repo_dir, "log", "-p", "--no-color", "--format=%H%n%B", f"{base}..{br}", check=False))
+    # the fourth check (Ч-4): and the content of the branch's merge commits (`-m`: against each parent — a conflict's resolution),
+    # binary files read as text (`--text`), and the final diff as well
+    leaked = secretscan.found_in(
+        git_lossy(repo_dir, "log", "-p", "-m", "--text", "--no-color", "--format=%H%n%B", f"{base}..{br}")
+        + "\n" + git_lossy(repo_dir, "diff", "--text", "--no-color", f"{base}...{br}"))
     if leaked:                                      # the race 08.12: a secret's value never reaches the product's repository
         raise GitError(f"task/{task_id} carries the value of a secret ({', '.join(leaked)}) — not merged; remove it from the branch")
     before = head(repo_dir)
@@ -531,10 +541,17 @@ def touched_after(repo_dir: Path, sha: str, base: str = "main") -> list[str]:
 def revert_merge(repo_dir: Path, sha: str, base: str = "main") -> str:
     """Revert the commit `sha` on `base` (a merge by its first parent; a single commit — a fast-forward — as it is) and push."""
     git(repo_dir, "checkout", "-q", base)
+    remote = has_remote(repo_dir)
+    if remote:
+        git(repo_dir, "pull", "-q", "--ff-only", "origin", base)          # the fourth check: revert on what origin has
     parents = git(repo_dir, "rev-list", "--parents", "-n", "1", sha).split()[1:]
     git(repo_dir, "revert", *(["-m", "1"] if len(parents) > 1 else []), "--no-edit", sha)   # `git revert` has no -q
-    if has_remote(repo_dir):
-        git(repo_dir, "push", "-q", "origin", base)
+    if remote:
+        try:
+            git(repo_dir, "push", "-q", "origin", base)
+        except GitError:
+            git(repo_dir, "reset", "-q", "--hard", f"origin/{base}", check=False)   # the local revert does not outlive a refused push
+            raise
     return head(repo_dir)
 
 

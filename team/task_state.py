@@ -29,6 +29,11 @@ def _state(t: dict[str, Any] | None) -> str:
     return str((t or {}).get("state") or "")
 
 
+def closed(t: dict[str, Any] | None) -> bool:
+    """Done or rejected: the task's story is over (a released fix that still fails is not closed)."""
+    return _state(t) in ("done", "rejected")
+
+
 def merged(t: dict[str, Any] | None) -> bool:
     return _state(t) in MERGED and ((t or {}).get("code") or {}).get("state") != CODE_REVERTED
 

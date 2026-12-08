@@ -296,3 +296,35 @@ def test_only_the_roles_of_the_released_tasks_walk_even_when_others_have_built_s
     r.answers["role-persona"] = _walk(reached=["главная"])
     _batch(st, p, r, "c2")
     assert r.calls.count("role-persona") == 1 and ROLES[2] in r.prompts["role-persona"][0]
+
+
+def test_l12_a_step_on_reverted_code_is_not_built(tmp_path: Path):
+    """The fourth check: the predicates of L-12 were declared and never called. `merged()` is what builds a step now: code
+    that L-13 reverted builds nothing."""
+    from team import role_personas as rp, roles_vision
+    st, p = _site(tmp_path)
+    tid = _released(p, ROLES[0], "матч")
+    s = Store(p.dir)
+    role = roles_vision.roles(p.vision())[0]
+    assert rp.built_steps(s, role) == ["матч"]
+    t = s.task(tid); t["code"] = {"state": "reverted"}; s.save_task(t)
+    assert rp.built_steps(s, role) == []
+    s.close()
+
+
+def test_r6_an_answer_that_picks_no_role_is_asked_again(tmp_path: Path):
+    """The fourth check: the dispute's question asked again on an unclear answer had no test."""
+    from team import role_personas as rp, roles_vision
+    st, p = _site(tmp_path)
+    _released(p, ROLES[0], "матч", "A builds the match page")
+    _released(p, "Букмекер", "матч", "a role outside VISION changes it")
+    assert _apply(p, ROLES[0], ["матч"], "матч") == "dispute_asked"
+    s = Store(p.dir)
+    q = next(x for x in s.questions(["open"]) if "матч" in x["question"])
+    s.answer(q["id"], "Обе важны, решите сами", "owner")
+    rp.settle_disputes(s, roles_vision.roles(p.vision()))
+    d = rp.disputes(p.dir)["матч"]
+    again = next(x for x in s.questions(["open"]) if x["id"] == d["question"])
+    s.close()
+    assert d.get("waiting") and d["question"] != q["id"] and set(again["options"]) == {ROLES[0], "Букмекер"}
+    assert "Обе важны" in again["question"]

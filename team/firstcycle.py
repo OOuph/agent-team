@@ -70,7 +70,7 @@ SCHED_MIN_S = 30.0                            # the dispatcher's threads ran and
                                               # (29.11: an idle 20-second cycle of pokerbr was RED on 13 s of waiting)
 IDLE_TAIL_MIN_CYCLE_S = 1200.0                # a cycle shorter than this has no «idle tail» worth a word
 SIGNAL_RE = re.compile(r"exit (143|137|130|-15|-9|-2)\b")      # a run ended by SIGTERM / SIGKILL / SIGINT (as team/windowreport.py counts it)
-from .task_state import MERGED as FINISHED_STATES   # L-12  # a dependency in one of these is merged work, not a dead end
+from .task_state import MERGED as FINISHED_STATES, merged   # L-12  # a dependency in one of these is merged work, not a dead end
 
 
 def settings(team_raw: dict[str, Any] | None, product_raw: dict[str, Any] | None, slug: str = "-") -> dict[str, Any]:
@@ -234,7 +234,7 @@ def findings(cyc: Any, result: dict[str, Any], cfg: dict[str, Any]) -> list[str]
         if e["kind"] == "task.dependency_dead" and isinstance(e["detail"], dict):
             for dep in e["detail"].get("dead") or []:
                 d = store.task(str(dep))
-                if d and d.get("state") in FINISHED_STATES:
+                if d and merged(d):
                     wrong_dead.append(f"{e['subject']} ← {dep} ({d.get('state')})")
     if len(wrong_dead) > cfg["dead_finished"]:
         out.append(f"{len(wrong_dead)} task(s) were told their dependency can never be met although it is finished work "

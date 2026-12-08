@@ -17,8 +17,8 @@ from test_parallel_lanes import LaneRunner, _commit, _events, _main_files, _prod
 pytestmark = pytest.mark.nv
 
 
-def _merged(tmp_path: Path, rel: str = "src/counter.ts"):
-    st = _settings(tmp_path)
+def _merged(tmp_path: Path, rel: str = "src/counter.ts", auto: bool = True):
+    st = _settings(tmp_path, {"cycle": {"code_fate": {"auto_revert": auto}}})
     p = _product(st)
     s = Store(p.dir)
     tid = s.create_task(title="the counter", type_="quality", problem="p", scope="s", acceptance=["works"], goal="G1",
@@ -98,3 +98,85 @@ def test_a_rejected_task_whose_check_passed_keeps_its_code(tmp_path: Path):
     s.close()
     _settle(st, p)
     assert "src/counter.ts" in _main_files(p) and _state(p, tid)["code"]["state"] == "merged"
+
+
+
+# ------------------------------------------------------------------ the fourth check of 08.12 (Ч-1…Ч-3, the switch)
+
+def _po_code_questions(p, tid):
+    s = Store(p.dir)
+    try:
+        return [x for x in s.questions(["open"]) if x.get("to") == "po" and tid in x["question"]]
+    finally:
+        s.close()
+
+
+def test_without_the_auto_revert_the_po_is_asked_and_main_is_untouched(tmp_path: Path):
+    """The race: the auto revert is off — a rejected task's failed merged code becomes a question «revert or keep» to the PO
+    (the deputy answers after an hour), nothing in main changes by itself."""
+    st, p, tid = _merged(tmp_path, auto=False)
+    _reject_failed(p, tid)
+    _settle(st, p)
+    assert "src/counter.ts" in _main_files(p) and _state(p, tid)["code"]["state"] == "decision"
+    qs = _po_code_questions(p, tid)
+    assert len(qs) == 1 and qs[0].get("options") == ["revert", "keep"]
+
+
+def test_the_race_profile_has_the_auto_revert_off():
+    import yaml
+    from team import config as C
+    root = Path(__file__).resolve().parent.parent
+    raw = C._merge(C.DEFAULTS, C.apply_profile(yaml.safe_load((root / "team.yaml").read_text(encoding="utf-8")), "race"))
+    assert raw["cycle"]["code_fate"]["auto_revert"] is False
+
+
+def test_ch1_code_nobody_checked_is_never_reverted_by_itself(tmp_path: Path):
+    """Ч-1: `check: None` (the review never ran) is no failed check — the PO is asked, nothing is reverted."""
+    st, p, tid = _merged(tmp_path)
+    s = Store(p.dir)
+    s.transition(tid, "rejected", "po", "closed by PO: superseded", force=True, check=None)
+    s.close()
+    _settle(st, p)
+    assert "src/counter.ts" in _main_files(p) and len(_po_code_questions(p, tid)) == 1
+
+
+def test_ch2_a_task_that_stands_on_the_code_keeps_it_from_the_auto_revert(tmp_path: Path):
+    """Ч-2: a merged or started task that `depends_on` the rejected one stands on its code — the PO decides."""
+    st, p, tid = _merged(tmp_path)
+    s = Store(p.dir)
+    s.create_task(title="the page that imports the counter", type_="quality", problem="p", scope="s", acceptance=["a"], goal="G1",
+                  created_by="po", role="developer", state="in_progress", depends_on=[tid])
+    s.close()
+    _reject_failed(p, tid)
+    _settle(st, p)
+    assert "src/counter.ts" in _main_files(p) and len(_po_code_questions(p, tid)) == 1
+
+
+def test_ch3_every_merge_of_the_task_is_reverted(tmp_path: Path):
+    """Ч-3: merged, failed, reworked and merged again, failed and rejected — both merges go, not only the last."""
+    st, p, tid = _merged(tmp_path)
+    s = Store(p.dir)
+    s.transition(tid, "ready", "po", "rework", force=True)
+    s.close()
+    r = LaneRunner()
+    r.work["developer"] = lambda cwd, n: _commit(cwd, "src/fix.ts", "export const fix = 1;\n", "the fix")
+    cyc = Cycle(st, p, r, "c2")
+    cyc.run(["execute"])
+    cyc.store.close()
+    assert "src/fix.ts" in _main_files(p) and len(_state(p, tid)["code"]["merges"]) == 2
+    _reject_failed(p, tid)
+    _settle(st, p)
+    files = _main_files(p)
+    assert "src/counter.ts" not in files and "src/fix.ts" not in files
+
+
+def test_a_revert_that_fails_asks_the_po(tmp_path: Path, monkeypatch):
+    st, p, tid = _merged(tmp_path)
+    _reject_failed(p, tid)
+
+    def boom(*a, **k):
+        raise gitops.GitError("git push: rejected")
+    monkeypatch.setattr(gitops, "revert_merge", boom)
+    _settle(st, p)
+    t = _state(p, tid)
+    assert t["code"]["state"] == "revert_failed" and any("failed" in q["question"] for q in _po_code_questions(p, tid))
