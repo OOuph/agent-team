@@ -193,7 +193,7 @@ def violations(cyc: Any, product: C.Product, result: dict[str, Any] | None = Non
             note = str(((t.get("history") or [{}])[-1]).get("note") or "")
             if t.get("state") == "waiting_owner" and (tid not in bound or bound[tid].get("to") != "owner"):
                 bad.append(f"И7: {tid} waits for the owner and no open question to the owner is bound to it")
-            if (t.get("state") == "blocked" and product.escalation_cfg["review_exit"] and note.startswith(REVIEW_GAVE_UP) and tid not in bound):
+            if (t.get("state") == "blocked" and note.startswith(REVIEW_GAVE_UP) and tid not in bound):
                 bad.append(f"И7: {tid} is blocked after its review gave up and no open question is bound to it: nothing will move it")
         # И12: after a drain request was taken, no task is started
         seen_drain = False

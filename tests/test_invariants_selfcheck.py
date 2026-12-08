@@ -38,6 +38,10 @@ def test_i7_names_a_task_the_review_gave_up_on_without_a_bound_question(tmp_path
     cyc.store.transition(t, "blocked", "reviewer", "failed review 2×: it does not work", force=True)
     w = _task(p, "developer", "waits for the owner")
     cyc.store.transition(w, "waiting_owner", "dispatcher", "asked", force=True)
+    from team.store import _write
+    for q in cyc.store.questions(["open"]):                  # L-10 opens a question for each; the check is about data from before it
+        if q.get("auto_wait"):
+            _write(cyc.store._path("Q", q["id"]), {**q, "state": "expired"})
     cyc.store.close()
     text = _bad(cyc, p, res)
     assert f"И7: {t} is blocked after its review gave up" in text and f"И7: {w} waits for the owner" in text

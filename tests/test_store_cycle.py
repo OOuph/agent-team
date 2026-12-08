@@ -610,12 +610,17 @@ def test_blocked_task_not_leased_while_question_open(tmp_path: Path, monkeypatch
     t = s.create_task(title="x", type_="defect", problem="p", scope="s", acceptance=["a"], goal="G1", created_by="po", state="ready")
     q = s.ask(from_="developer", to="po", question="which file?", task_id=t["id"])
     assert s.task(t["id"])["state"] == "blocked"
-    s.transition(t["id"], "ready", "po", "re-opened", blocked_by=q["id"])      # PO re-opens, question unanswered
+    # L-10: a task leaves the wait only when no open question holds it. The PO's own move decides its question (closed,
+    # «decided by po»); an open question to the owner keeps the task where it is whatever the PO does
+    qo = s.ask(from_="dispatcher", to="owner", question="which design?", task_id=None, blocks=[t["id"]])
+    s.transition(t["id"], "ready", "po", "re-opened", blocked_by=q["id"])
+    assert s.task(t["id"])["state"] == "blocked"
     cy = Cycle(st, p, FakeRunner(), "c1")
     started = []
     monkeypatch.setattr(cy, "execute_task", lambda t: started.append(t["id"]) or True)
     cy.phase_execute()
     assert started == []
+    s.answer(qo["id"], "the first", "owner")
     s.answer(q["id"], "a.html", "po")
     cy.phase_execute()
     assert started == [t["id"]]
@@ -627,8 +632,10 @@ def test_repeated_block_does_not_open_second_question(tmp_path: Path):
     s = Store(p.dir)
     t = s.create_task(title="x", type_="defect", problem="p", scope="s", acceptance=["a"], goal="G1", created_by="po", state="ready")
     q1 = s.ask(from_="developer", to="po", question="which file?", task_id=t["id"])
-    s.transition(t["id"], "ready", "po", "re-opened")
+    q1b = s.ask(from_="developer", to="po", question="a differently worded question", task_id=t["id"])
+    assert q1["id"] == q1b["id"] and len(s.questions()) == 1                        # still open: the repeat links to it
+    s.transition(t["id"], "ready", "po", "re-opened")                               # L-10: the PO's move decides its question
+    assert [q["state"] for q in s.questions()] == ["expired"] and s.task(t["id"])["state"] == "ready"
     q2 = s.ask(from_="developer", to="po", question="a differently worded question", task_id=t["id"])
-    assert q1["id"] == q2["id"] and len(s.questions()) == 1
-    assert s.task(t["id"])["state"] == "blocked" and s.task(t["id"])["blocked_by"] == q1["id"]
+    assert q2["id"] != q1["id"] and s.task(t["id"])["state"] == "blocked" and s.task(t["id"])["blocked_by"] == q2["id"]
     s.close()

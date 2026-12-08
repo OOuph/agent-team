@@ -79,12 +79,29 @@ def _old_blocked(p, hours: float, **fields) -> str:
     return tid
 
 
+def _pre_l10(p, tid: str) -> None:
+    """A task blocked before L-10: its block opened no question (the general question of L-10 is taken away)."""
+    from team.store import _write
+    s = Store(p.dir)
+    for q in s.questions(["open"]):
+        if q.get("auto_wait") and tid in (q.get("blocks") or []):
+            _write(s._path("Q", q["id"]), {**q, "state": "expired", "closed_because": "before L-10"})
+    s.close()
+
+
 def test_blocked_tasks_nobody_moves_are_listed_for_the_po(tmp_path: Path):
     st = _settings(tmp_path, ON)
     p = _product(st)
     old = _old_blocked(p, 44.7)
     fresh = _old_blocked(p, 0.5)
     asked = _old_blocked(p, 9.0)
+    s = Store(p.dir)
+    assert all(any(t in (q.get("blocks") or []) for q in s.questions(["open"])) for t in (old, fresh, asked)), \
+        "L-10: every block opens a question bound to the task"
+    s.close()
+    _pre_l10(p, old)
+    _pre_l10(p, fresh)
+    _pre_l10(p, asked)
     s = Store(p.dir)
     s.ask(from_="developer", to="po", question="which of the two?", task_id=asked)      # a question is bound: its answer will move it
     s.close()
@@ -95,9 +112,7 @@ def test_blocked_tasks_nobody_moves_are_listed_for_the_po(tmp_path: Path):
     cyc.store.close()
     prompt = r.prompts["po"][0]
     assert "BLOCKED TASKS NOBODY IS MOVING" in prompt and old in prompt.split("BLOCKED TASKS NOBODY IS MOVING")[1][:900] and "return_tasks" in prompt
-    off = Cycle(_settings(tmp_path / "off"), _product(_settings(tmp_path / "off")), LaneRunner(), "c1")
-    assert off.blocked_block() == ""
-    off.store.close()
+
 
 
 @pytest.mark.parametrize("name", sorted(SETTINGS))

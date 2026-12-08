@@ -40,6 +40,14 @@ EPOCH_DECIDERS = ("po", "owner", "operator")
 # deputy is not asked about the task again (`team/deputy.py`) and the task waits for the owner.
 DEPUTY = "deputy"
 DEPUTY_EPOCHS_MAX = 2
+# L-10 (new version, audit А5): a task waits only on an open question with an addressee. `blocked` / `waiting_owner`
+# without one opens a general question to the PO (WAIT_QUESTION_TO) instead of a silent stop; the next real question of
+# the same task replaces it. A task leaves the wait only when no open question holds it; closing a task closes its questions.
+WAIT_STATES = ("blocked", "waiting_owner")
+WAIT_QUESTION_TO = "po"                   # … the owner when the task was put to `waiting_owner`
+WAIT_QUESTION_TEXT = ("Task {tid} ({title}) stopped ({to}) with no question to anyone: «{note}». Decide: retry it, re-scope it, "
+                      "give it to another role, or close it.")
+QUESTION_CLOSED = "expired"               # the state of a question closed without an answer (its task closed, or a decision)
 DECISIONS_FILE = "decisions.md"   # L-25: the owner's decisions of a product, one line per answer, newest last
 EPOCH_FROM = ("blocked", "waiting_owner")
 TASK_TYPES = ("feature", "defect", "quality", "research", "content", "marketing", "ops",
@@ -63,7 +71,7 @@ QUESTION_STATES = ("open", "answered", "expired")
 _ID = re.compile(r"^(T|Q|OBS|R)-(\d{4})")
 
 
-REASK_TO_OWNER_AFTER = 2            # `cycle.escalation.reask_blocks`: from this repeat of an answered question on, the new question goes to the owner
+REASK_TO_OWNER_AFTER = 2            # (was `cycle.escalation.reask_blocks`, always on since L-10): from this repeat of an answered question on, the new question goes to the owner
 QUESTION_DEDUPE_H = 72
 
 
@@ -226,7 +234,6 @@ class Store:
         self.fast = False
         self._parsed: dict[str, tuple[tuple[int, int, int], Any]] = {}
         self._parsed_lock = threading.Lock()
-        self.reask_blocks = False             # `cycle.escalation.reask_blocks`, set by the cycle that opens the store
         # Thread safety (parallel lanes of one cycle, team/lanes.py invariant 4): every writing method holds `lock`
         # (re-entrant: ask → transition → event), so taking an id and writing its file is one step and two lanes never
         # interleave inside a method; every thread has its own SQLite connection (`db`), so a lane may also read with
@@ -421,6 +428,13 @@ class Store:
         frm = t.get("state")
         if not force and to not in TRANSITIONS.get(frm, ()):
             raise ValueError(f"{task_id}: {frm} → {to} is not allowed")
+        if frm in WAIT_STATES and to in ("ready", "in_progress"):
+            held = self._holders(task_id)
+            if held and not self._decide_holders(task_id, held, actor, note):
+                # L-10 / F-04: an open question to someone above the actor still holds the task — it stays where it is
+                self.event("task.still_waiting", task_id, actor, {"to": to, "questions": [q["id"] for q in held], "note": note[:200]})
+                log.info("%s stays %s: %s still open (move to %s by %s refused)", task_id, frm, ", ".join(q["id"] for q in held), to, actor)
+                return t
         t["state"] = to
         for k, v in fields.items():
             t[k] = v
@@ -437,7 +451,49 @@ class Store:
         self.event("task.transition", task_id, actor, {"from": frm, "to": to, "note": note[:200]})
         if to in TERMINAL or to in ("ready", "blocked", "waiting_owner", "deferred"):
             self.release(task_id)
+        if to in TERMINAL:
+            self._close_questions_of(task_id, f"task {task_id} closed ({to}) by {actor}")        # F-09
+        elif to in WAIT_STATES and not self._holders(task_id):
+            # F-05: a wait with no question and no addressee — a general question to the PO, bound to the task
+            q = self.ask(from_=str(actor), to="owner" if to == "waiting_owner" else WAIT_QUESTION_TO, blocks=[task_id], question=WAIT_QUESTION_TEXT.format(
+                tid=task_id, title=str(t.get("title") or "")[:100], to=to, note=" ".join(note.split())[:400] or "no reason given"))
+            self.mark_question(q["id"], {"auto_wait": True, "task": task_id})
+            t = self.task(task_id) or t
         return t
+
+    # ------------------------------------------------------------ L-10: what holds a task
+
+    def _holders(self, task_id: str) -> list[dict[str, Any]]:
+        """The open questions the task waits on (it is in their `blocks`)."""
+        return [q for q in self.questions(["open"]) if task_id in (q.get("blocks") or [])]
+
+    def _decide_holders(self, task_id: str, held: list[dict[str, Any]], actor: str, note: str) -> bool:
+        """A move out of the wait while questions hold the task: the owner and the operator decide over any of them, the PO
+        over its own; a decided question is closed («decided by …»). False = a question above the actor is still open."""
+        a = str(actor or "").strip().lower()
+        top = a.startswith(("owner", "operator"))
+        mine = [q for q in held if top or (a == "po" and q.get("to") == "po") or q.get("auto_wait")]
+        if len(mine) < len(held):
+            return False
+        for q in mine:
+            self._close_question(q, f"decided by {actor}: {' '.join(note.split())[:200]}")
+        return True
+
+    def _close_question(self, q: dict[str, Any], why: str) -> None:
+        p = self._path("Q", q["id"])
+        cur = yaml.safe_load(p.read_text(encoding="utf-8"))
+        cur.update({"state": QUESTION_CLOSED, "closed_because": why[:300], "closed": utcnow()})
+        _write(p, cur)
+        self.event("question.closed", q["id"], "dispatcher", {"why": why[:200]})
+
+    def _close_questions_of(self, task_id: str, why: str) -> None:
+        """F-09: the task is closed — a question that held only it closes with it; a shared one lets it go."""
+        for q in self._holders(task_id):
+            rest = [b for b in q.get("blocks") or [] if b != task_id]
+            if rest:
+                self.mark_question(q["id"], {"blocks": rest})
+            else:
+                self._close_question(q, why)
 
     @_locked
     def add_result(self, task_id: str, result: dict[str, Any]) -> None:
@@ -522,7 +578,14 @@ class Store:
     def ask(self, *, from_: str, to: str, question: str, task_id: str | None = None, options: list[str] | None = None,
             blocks: list[str] | None = None) -> dict[str, Any]:
         norm = " ".join(question.lower().split())[:300]
-        if task_id:
+        bound = set(blocks or []) | ({task_id} if task_id else set())
+        if bound:
+            for prev in self.questions(["open"]):
+                if prev.get("auto_wait") and bound & set(prev.get("blocks") or []):
+                    # L-10: the general question of a silent stop gives way to the real question of the task; it no longer
+                    # holds the task (`task` keeps where it came from)
+                    self._close_question(prev, f"replaced by a question from {from_}")
+                    self.mark_question(prev["id"], {"blocks": []})
             # T-0091: a repeated block of the same task links to its still-open question instead of opening a second one
             for prev in self.questions(["open"]):
                 if prev.get("to") == to and task_id in (prev.get("blocks") or []):
@@ -535,13 +598,16 @@ class Store:
         for prev in self.questions(["open", "answered"]):
             if prev.get("to") == to and " ".join(str(prev.get("question", "")).lower().split())[:300] == norm \
                     and str(prev.get("created") or "") >= _iso_hours_ago(QUESTION_DEDUPE_H):
-                if prev.get("state") == "answered" and task_id and self.reask_blocks:
+                if prev.get("state") == "answered" and task_id:
                     # the lifecycle table's F-02 (28.11): the role asks again what was answered — the answer did not help.
                     # Returning the answered question left the task unblocked and it ran again every cycle, with no end
                     again = self._asked_again(task_id, prev, from_, to, question)
                     if again is not None:
                         return again
                 self.event("question.repeat", prev["id"], from_, {"to": to, "question": question[:200]})
+                if task_id and prev.get("state") == "open" and task_id not in (prev.get("blocks") or []):
+                    # F-03: the same open question asked by another task holds that task too; the answer moves both
+                    prev = self.mark_question(prev["id"], {"blocks": list(prev.get("blocks") or []) + [task_id]})
                 if task_id and prev.get("state") == "open":
                     try:
                         self.transition(task_id, "waiting_owner" if to == "owner" else "blocked", from_, f"question {prev['id']} (repeat)", blocked_by=prev["id"])
@@ -562,7 +628,7 @@ class Store:
         return q
 
     def _asked_again(self, task_id: str, prev: dict[str, Any], from_: str, to: str, question: str) -> dict[str, Any] | None:
-        """`cycle.escalation.reask_blocks`: a question the task repeats after it was answered becomes a NEW question that
+        """(L-10: always, the switch `reask_blocks` is gone) a question the task repeats after it was answered becomes a NEW question that
         blocks the task — to the same addressee the first time, to the owner from the second (REASK_TO_OWNER_AFTER)."""
         t = self.task(task_id)
         if t is None:
@@ -655,8 +721,25 @@ class Store:
                 same = [o for o in self.questions() if tid in (o.get("blocks") or [])
                         and " ".join(str(o.get("question", "")).lower().split())[:300] == norm]
                 if by != "owner" and not not_before and len(same) >= 2:
-                    # blocked twice on the same question: an automatic answer does not restart it a third time
+                    # blocked twice on the same question: an automatic answer does not restart it a third time — and the task
+                    # does not stand with an answered question either (F-14): the owner gets it, bound to the task
                     self.event("task.restart_suppressed", tid, by, {"question": qid, "times": len(same)})
+                    if not self._holders(tid):
+                        self.ask(from_="dispatcher", to="owner", blocks=[tid], question=(
+                            f"Task {tid} asked the same question {len(same)} times and the answers did not move it: "
+                            f"«{' '.join(str(q.get('question') or '').split())[:300]}». Last answer ({by}): «{answer[:300]}». "
+                            "Say what is missing, re-scope the task, or close it."))
+                        if (self.task(tid) or {}).get("state") == "blocked":
+                            self.transition(tid, "waiting_owner", "dispatcher", f"the same question {len(same)} times: the owner's", force=True)
+                    continue
+                others = [o for o in self._holders(tid) if o["id"] != qid]
+                if others:
+                    # F-04: another open question still holds the task — this answer is noted, the task waits for the rest
+                    self.event("task.still_waiting", tid, by, {"answered": qid, "questions": [o["id"] for o in others]})
+                    self.save_task({**t, "blocked_by": others[0]["id"]})
+                    want = "waiting_owner" if any(o.get("to") == "owner" for o in others) else "blocked"
+                    if t.get("state") != want:     # the wait follows whom the task still waits for
+                        self.transition(tid, want, "dispatcher", f"answered {qid}; still waits for {', '.join(o['id'] for o in others)}", force=True)
                     continue
                 fields = {"blocked_by": None}
                 if not_before:

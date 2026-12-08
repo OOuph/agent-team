@@ -25,9 +25,8 @@ from team import flow, lanes
 LEGACY: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {
     "po_prompt": (C.PO_PROMPT_DEFAULTS, dict.fromkeys(("compact_finished", "stable_first", "after_light", "after_session"), False)),
     "escalation": (C.ESCALATION_DEFAULTS, dict.fromkeys((
-        "needs_context", "review_return", "references", "budget_split", "review_exit", "owner_ping", "operator_hold", "task_checks",
-        "review_needs_merge", "reask_blocks", "continue_branch", "partial_keeps_tools",
-        "failed_asks"), False)),
+        "needs_context", "review_return", "references", "budget_split", "owner_ping", "operator_hold", "task_checks",
+        "review_needs_merge", "continue_branch", "partial_keeps_tools"), False)),
     "duplicates": (C.DUPLICATES_DEFAULTS, dict.fromkeys(("closed_list", "closed_check"), False)),
     "visible": (C.VISIBLE_DEFAULTS, dict.fromkeys(("review_before_merge", "redesign_gate"), False)),
     "queue": (C.QUEUE_DEFAULTS, {"remind_parked": False}),

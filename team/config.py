@@ -30,7 +30,9 @@ PO_PROMPT_DEFAULTS: dict[str, bool] = {"compact_finished": True, "stable_first":
                                        # `after_session` (30.11): that run continues the CLI session of the PO's earlier run of the
                                        # same cycle and gets only what changed since; the earlier prompt is read from the cache
                                        "after_session": True}   # `cycle.po_prompt`, see DEFAULTS
-ESCALATION_DEFAULTS: dict[str, bool] = {"needs_context": True, "review_return": True, "references": True, "budget_split": True, "review_exit": True,
+ESCALATION_DEFAULTS: dict[str, bool] = {"needs_context": True, "review_return": True, "references": True, "budget_split": True,
+                                        # L-10 (new version): `review_exit`, `reask_blocks` and `failed_asks` are gone — a blocked
+                                        # task always has an open question with an addressee (team/store.py)
                                         # 28.11 (pokerbr К7, К8): `owner_ping` true = every open question to the owner goes to
                                         # the owner's channel as one line, once; `operator_hold` true = a task taken with
                                         # `team task <product> take` is left alone by seats, reviews, replans and closings
@@ -41,10 +43,6 @@ ESCALATION_DEFAULTS: dict[str, bool] = {"needs_context": True, "review_return": 
                                         # `review_needs_merge` true = `team task move --to review` of a task with no merged
                                         # commit is refused without --force and a --note
                                         "task_checks": True, "review_needs_merge": True,
-                                        # the lifecycle table's F-02 (28.11): `reask_blocks` true = a question a task repeats
-                                        # after it was answered opens a new question that blocks the task (to the owner from
-                                        # the second repeat) instead of leaving it to run again every cycle
-                                        "reask_blocks": True,
                                         # (`successor_runs` and `split_own_count` are gone: L-08, the epoch of a decision)
                                         # 01.12 (ai-battles T-1176): `continue_branch` true = a new task that `continues` others
                                         # starts from the latest base with their unmerged branches merged in
@@ -53,12 +51,7 @@ ESCALATION_DEFAULTS: dict[str, bool] = {"needs_context": True, "review_return": 
                                         # scripts a task needs (scanners, replays, tables) live in the repository and are committed
                                         # before `partial` — a file in /tmp is lost to the next run, which then adds no commit and
                                         # is called stuck
-                                        "partial_keeps_tools": True,
-                                        # the lifecycle table's F-05 (03.12, hittheline T-0443/T-0444 after three runs refused at
-                                        # the login): `failed_asks` true = a task the dispatcher blocks after its runs failed (three
-                                        # executions, three reviews that did not run) gets a question to the PO that blocks it —
-                                        # retry, narrow or close; before, `blocked` with no question and nobody to answer was a dead end
-                                        "failed_asks": True}   # `cycle.escalation`, see DEFAULTS
+                                        "partial_keeps_tools": True}   # `cycle.escalation`, see DEFAULTS
 DUPLICATES_DEFAULTS: dict[str, bool] = {"closed_list": True, "closed_check": True}   # `cycle.duplicates`, see DEFAULTS
 VISIBLE_DEFAULTS: dict[str, bool] = {"review_before_merge": True, "redesign_gate": True}   # `cycle.visible`, see DEFAULTS
 # `cycle.queue` (rework slice 9): the PO cuts tasks ahead

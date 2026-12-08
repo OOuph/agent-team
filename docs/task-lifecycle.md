@@ -12,8 +12,8 @@
 
 - Пар «положение × событие»: **1345** (20 положений, 77 событий).
 - Задумано: 763. Так вышло, намерение неизвестно: 358. Не случается при нынешних вызовах, защита только у вызывающего кода: 224.
-- Находок: **11**. Высокая тяжесть: 0, средняя: 3, низкая: 8.
-- Пар, которые нарушают хотя бы один инвариант: 328.
+- Находок: **7**. Высокая тяжесть: 0, средняя: 1, низкая: 6.
+- Пар, которые нарушают хотя бы один инвариант: 238.
 
 ## Положения задачи
 
@@ -24,7 +24,7 @@
 | `proposed` | proposed | идея: ждёт, пока PO её поднимет или закроет | — | — | waits | — |
 | `ready` | ready | готова к работе, ничего её не держит | — | — | waits | — |
 | `ready.successor` | ready | замена: PO завёл её вместо застрявшей задачи, по которой владелец уже ответил; своих запусков нет | — | — | waits | — |
-| `ready.question` | ready | возвращена в ready, а её вопрос ещё открыт (`blocked_by` указывает на открытый вопрос) | po | — | waits | — |
+| `ready.question` | ready | возвращена в ready, а её вопрос ещё открыт (`blocked_by` указывает на открытый вопрос) | — | — | waits | — |
 | `claimed` | claimed | место взяло задачу, аренда жива (миг между ready и in_progress) | — | есть | waits | — |
 | `in_progress.running` | in_progress | запуск роли идёт: `assignee_run` и живая аренда | — | есть | waits | — |
 | `in_progress.orphan` | in_progress | запуск пропал: `assignee_run` остался, аренды нет | — | — | waits | — |
@@ -37,7 +37,7 @@
 | `measured` | measured | замер записан (миг перед done) | — | — | met | L3 |
 | `done` | done | закрыта после приёмки | — | — | met | — |
 | `blocked.question` | blocked | стоит, к ней привязан открытый вопрос PO | po | — | waits | — |
-| `blocked.bare` | blocked | стоит без вопроса: только запись в истории | — | — | waits | L3, L7 |
+| `blocked.bare` | blocked | стоит без вопроса: только запись в истории | po | — | waits | — |
 | `waiting_owner` | waiting_owner | ждёт владельца: к ней привязан открытый вопрос владельцу | owner | — | waits | — |
 | `rejected` | rejected | закрыта PO без результата | — | — | dead: rejected | — |
 | `deferred` | deferred | отложена (онбординг или оператор) | — | — | waits | — |
@@ -129,23 +129,23 @@ L5 и L6 проверяют отдельные тесты (пополнение 
 | Положение | `proposed` | `ready` | `claimed` | `in_progress` | `review` | `accepted` | `released` | `measured` | `done` | `blocked` | `waiting_owner` | `rejected` | `deferred` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | `proposed` | ✗ **F-01** | → ready | ✗ **F-01** | ✗ **F-01** | отказ | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | → rej | → defer |
-| `ready` | ✗ **F-01** | ✗ **F-01** | → claim ~ **F-06** | ✗ **F-01** | отказ | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | → block ~ **F-06** | → owner ~ **F-06** | → rej | → defer |
-| `ready.successor` | ✗ **F-01** | ✗ **F-01** | → claim ~ **F-06** | ✗ **F-01** | отказ | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | → block ~ **F-06** | → owner ~ **F-06** | → rej | → defer |
-| `ready.question` | ✗ **F-01** | ✗ **F-01** | → claim ~ | ✗ **F-01** | отказ | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | → block ~ | → owner ~ **F-06** | → rej **F-09** | → defer |
+| `ready` | ✗ **F-01** | ✗ **F-01** | → claim ~ **F-06** | ✗ **F-01** | отказ | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | → block ~ | → owner ~ | → rej | → defer |
+| `ready.successor` | ✗ **F-01** | ✗ **F-01** | → claim ~ **F-06** | ✗ **F-01** | отказ | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | → block ~ | → owner ~ | → rej | → defer |
+| `ready.question` | ✗ **F-01** | ✗ **F-01** | → claim ~ | ✗ **F-01** | отказ | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | → block ~ | → owner ~ | → rej | → defer |
 | `claimed` | ✗ **F-01** | → ready | ✗ **F-01** | → work ~ | отказ | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** |
-| `in_progress.running` | ✗ **F-01** | → ready | ✗ **F-01** | ✗ **F-01** | отказ | ✗ **F-01** | → rel **F-08** | ✗ **F-01** | ✗ **F-01** | → block ~ **F-06** | → owner ~ **F-06** | ✗ **F-01** | ✗ **F-01** |
-| `in_progress.orphan` | ✗ **F-01** | → ready | ✗ **F-01** | ✗ **F-01** | отказ | ✗ **F-01** | → rel | ✗ **F-01** | ✗ **F-01** | → block ~ **F-06** | → owner ~ **F-06** | ✗ **F-01** | ✗ **F-01** |
-| `in_progress.returned` | ✗ **F-01** | → ready | ✗ **F-01** | ✗ **F-01** | → rev | ✗ **F-01** | → rel | ✗ **F-01** | ✗ **F-01** | → block ~ **F-06** | → owner ~ **F-06** | ✗ **F-01** | ✗ **F-01** |
-| `in_progress.partial` | ✗ **F-01** | → ready | ✗ **F-01** | ✗ **F-01** | отказ | ✗ **F-01** | → rel | ✗ **F-01** | ✗ **F-01** | → block ~ **F-06** | → owner ~ **F-06** | ✗ **F-01** | ✗ **F-01** |
-| `review` | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | → work ~ | ✗ **F-01** | → acc | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | → block ~ **F-06** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** |
-| `review.pre_merge` | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | → work ~ | ✗ **F-01** | → acc | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | → block ~ **F-06** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** |
-| `released` | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | → work ~ | → rev | → acc | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | → block ~ **F-06** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** |
+| `in_progress.running` | ✗ **F-01** | → ready | ✗ **F-01** | ✗ **F-01** | отказ | ✗ **F-01** | → rel **F-08** | ✗ **F-01** | ✗ **F-01** | → block ~ | → owner ~ | ✗ **F-01** | ✗ **F-01** |
+| `in_progress.orphan` | ✗ **F-01** | → ready | ✗ **F-01** | ✗ **F-01** | отказ | ✗ **F-01** | → rel | ✗ **F-01** | ✗ **F-01** | → block ~ | → owner ~ | ✗ **F-01** | ✗ **F-01** |
+| `in_progress.returned` | ✗ **F-01** | → ready | ✗ **F-01** | ✗ **F-01** | → rev | ✗ **F-01** | → rel | ✗ **F-01** | ✗ **F-01** | → block ~ | → owner ~ | ✗ **F-01** | ✗ **F-01** |
+| `in_progress.partial` | ✗ **F-01** | → ready | ✗ **F-01** | ✗ **F-01** | отказ | ✗ **F-01** | → rel | ✗ **F-01** | ✗ **F-01** | → block ~ | → owner ~ | ✗ **F-01** | ✗ **F-01** |
+| `review` | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | → work ~ | ✗ **F-01** | → acc | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | → block ~ | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** |
+| `review.pre_merge` | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | → work ~ | ✗ **F-01** | → acc | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | → block ~ | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** |
+| `released` | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | → work ~ | → rev | → acc | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | → block ~ | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** |
 | `accepted` | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | → rel | → meas ~ **F-06** | → done | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** |
 | `measured` | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | → done | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** |
 | `done` | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** |
-| `blocked.question` | ✗ **F-01** | → ready | ✗ **F-01** | → work ~ **F-06** | отказ | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | → owner ~ **F-06** | → rej **F-09** | → defer |
-| `blocked.bare` | ✗ **F-01** | → ready | ✗ **F-01** | → work ~ | отказ | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | → owner ~ | → rej | → defer |
-| `waiting_owner` | ✗ **F-01** | → ready | ✗ **F-01** | → work ~ **F-06** | отказ | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | → rej **F-09** | → defer |
+| `blocked.question` | ✗ **F-01** | → ready | ✗ **F-01** | → work ~ | отказ | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | → owner ~ **F-06** | → rej | → defer |
+| `blocked.bare` | ✗ **F-01** | → ready | ✗ **F-01** | → work ~ | отказ | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | → owner ~ **F-06** | → rej | → defer |
+| `waiting_owner` | ✗ **F-01** | → ready | ✗ **F-01** | → work ~ | отказ | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | → rej | → defer |
 | `rejected` | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | отказ | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** |
 | `deferred` | ✗ **F-01** | → ready | ✗ **F-01** | ✗ **F-01** | отказ | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | ✗ **F-01** | → rej | ✗ **F-01** |
 
@@ -153,26 +153,26 @@ L5 и L6 проверяют отдельные тесты (пополнение 
 
 | Положение | `proposed` | `ready` | `claimed` | `in_progress` | `review` | `accepted` | `released` | `measured` | `done` | `blocked` | `waiting_owner` | `rejected` | `deferred` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `proposed` | · ~ | → ready | → claim ~ **F-06** | → work ~ | → rev ~ | → acc ~ | → rel ~ | → meas ~ **F-06** | → done ~ | → block ~ **F-06** | → owner ~ **F-06** | → rej | → defer ~ |
-| `ready` | → prop ~ | · | → claim ~ **F-06** | → work ~ | → rev ~ | → acc ~ | → rel ~ | → meas ~ **F-06** | → done ~ | → block ~ **F-06** | → owner ~ **F-06** | → rej | → defer ~ |
-| `ready.successor` | → prop ~ | · | → claim ~ **F-06** | → work ~ | → rev ~ | → acc ~ | → rel ~ | → meas ~ **F-06** | → done ~ | → block ~ **F-06** | → owner ~ **F-06** | → rej | → defer ~ |
-| `ready.question` | → prop ~ | · | → claim ~ | → work ~ | → rev ~ | → acc ~ | → rel ~ | → meas ~ **F-06** | → done ~ **F-09** | → block ~ | → owner ~ **F-06** | → rej **F-09** | → defer ~ |
-| `claimed` | → prop ~ **F-08** | → ready | · ~ | → work ~ | → rev ~ **F-08** | → acc ~ **F-08** | → rel ~ **F-08** | → meas ~ **F-06, F-08** | → done ~ | → block ~ **F-06** | → owner ~ **F-06** | → rej | → defer ~ |
-| `in_progress.running` | → prop ~ **F-08** | → ready | → claim ~ | · ~ | → rev ~ **F-08** | → acc ~ **F-08** | → rel ~ **F-08** | → meas ~ **F-06, F-08** | → done ~ | → block ~ **F-06** | → owner ~ **F-06** | → rej | → defer ~ |
-| `in_progress.orphan` | → prop ~ | → ready | → claim ~ | · ~ | → rev ~ | → acc ~ | → rel ~ | → meas ~ **F-06** | → done ~ | → block ~ **F-06** | → owner ~ **F-06** | → rej | → defer ~ |
-| `in_progress.returned` | → prop ~ | → ready | → claim ~ | · ~ | → rev ~ | → acc ~ | → rel ~ | → meas ~ **F-06** | → done ~ | → block ~ **F-06** | → owner ~ **F-06** | → rej | → defer ~ |
-| `in_progress.partial` | → prop ~ | → ready | → claim ~ | · ~ | → rev ~ | → acc ~ | → rel ~ | → meas ~ **F-06** | → done ~ | → block ~ **F-06** | → owner ~ **F-06** | → rej | → defer ~ |
-| `review` | → prop ~ | → ready | → claim ~ **F-06** | → work ~ | · ~ | → acc ~ | → rel ~ | → meas ~ **F-06** | → done ~ | → block ~ **F-06** | → owner ~ **F-06** | → rej | → defer ~ |
-| `review.pre_merge` | → prop ~ | → ready | → claim ~ **F-06** | → work ~ | · ~ | → acc ~ | → rel ~ | → meas ~ **F-06** | → done ~ | → block ~ **F-06** | → owner ~ **F-06** | → rej | → defer ~ |
-| `released` | → prop ~ | → ready | → claim ~ | → work ~ | → rev ~ | → acc ~ | · ~ | → meas ~ **F-06** | → done ~ | → block ~ **F-06** | → owner ~ **F-06** | → rej | → defer ~ |
-| `accepted` | → prop ~ | → ready | → claim ~ | → work ~ | → rev ~ | · ~ | → rel ~ | → meas ~ **F-06** | → done ~ | → block ~ **F-06** | → owner ~ **F-06** | → rej | → defer ~ |
-| `measured` | → prop ~ | → ready | → claim ~ | → work ~ | → rev ~ | → acc ~ | → rel ~ | · ~ | → done ~ | → block ~ **F-06** | → owner ~ | → rej | → defer ~ |
-| `done` | → prop ~ | → ready | → claim ~ | → work ~ | → rev ~ | → acc ~ | → rel ~ | → meas ~ **F-06** | · ~ | → block ~ **F-06** | → owner ~ **F-06** | → rej | → defer ~ |
-| `blocked.question` | → prop ~ | → ready | → claim ~ | → work ~ **F-06** | → rev ~ | → acc ~ | → rel ~ | → meas ~ **F-06** | → done ~ **F-09** | · ~ | → owner ~ **F-06** | → rej **F-09** | → defer ~ |
-| `blocked.bare` | → prop ~ | → ready | → claim ~ | → work ~ | → rev ~ | → acc ~ | → rel ~ | → meas ~ | → done ~ | · ~ | → owner ~ | → rej | → defer ~ |
-| `waiting_owner` | → prop ~ | → ready | → claim ~ | → work ~ **F-06** | → rev ~ | → acc ~ | → rel ~ | → meas ~ **F-06** | → done ~ **F-09** | → block ~ | · ~ | → rej **F-09** | → defer ~ |
-| `rejected` | → prop ~ | → ready | → claim ~ **F-06** | → work ~ | → rev ~ | → acc ~ | → rel ~ | → meas ~ **F-06** | → done ~ | → block ~ **F-06** | → owner ~ **F-06** | · | → defer ~ |
-| `deferred` | → prop ~ | → ready | → claim ~ **F-06** | → work ~ | → rev ~ | → acc ~ | → rel ~ | → meas ~ **F-06** | → done ~ | → block ~ **F-06** | → owner ~ **F-06** | → rej | · ~ |
+| `proposed` | · ~ | → ready | → claim ~ **F-06** | → work ~ | → rev ~ | → acc ~ | → rel ~ | → meas ~ **F-06** | → done ~ | → block ~ | → owner ~ | → rej | → defer ~ |
+| `ready` | → prop ~ | · | → claim ~ **F-06** | → work ~ | → rev ~ | → acc ~ | → rel ~ | → meas ~ **F-06** | → done ~ | → block ~ | → owner ~ | → rej | → defer ~ |
+| `ready.successor` | → prop ~ | · | → claim ~ **F-06** | → work ~ | → rev ~ | → acc ~ | → rel ~ | → meas ~ **F-06** | → done ~ | → block ~ | → owner ~ | → rej | → defer ~ |
+| `ready.question` | → prop ~ | · | → claim ~ | → work ~ | → rev ~ | → acc ~ | → rel ~ | → meas ~ **F-06** | → done ~ | → block ~ | → owner ~ | → rej | → defer ~ |
+| `claimed` | → prop ~ **F-08** | → ready | · ~ | → work ~ | → rev ~ **F-08** | → acc ~ **F-08** | → rel ~ **F-08** | → meas ~ **F-06, F-08** | → done ~ | → block ~ | → owner ~ | → rej | → defer ~ |
+| `in_progress.running` | → prop ~ **F-08** | → ready | → claim ~ | · ~ | → rev ~ **F-08** | → acc ~ **F-08** | → rel ~ **F-08** | → meas ~ **F-06, F-08** | → done ~ | → block ~ | → owner ~ | → rej | → defer ~ |
+| `in_progress.orphan` | → prop ~ | → ready | → claim ~ | · ~ | → rev ~ | → acc ~ | → rel ~ | → meas ~ **F-06** | → done ~ | → block ~ | → owner ~ | → rej | → defer ~ |
+| `in_progress.returned` | → prop ~ | → ready | → claim ~ | · ~ | → rev ~ | → acc ~ | → rel ~ | → meas ~ **F-06** | → done ~ | → block ~ | → owner ~ | → rej | → defer ~ |
+| `in_progress.partial` | → prop ~ | → ready | → claim ~ | · ~ | → rev ~ | → acc ~ | → rel ~ | → meas ~ **F-06** | → done ~ | → block ~ | → owner ~ | → rej | → defer ~ |
+| `review` | → prop ~ | → ready | → claim ~ **F-06** | → work ~ | · ~ | → acc ~ | → rel ~ | → meas ~ **F-06** | → done ~ | → block ~ | → owner ~ | → rej | → defer ~ |
+| `review.pre_merge` | → prop ~ | → ready | → claim ~ **F-06** | → work ~ | · ~ | → acc ~ | → rel ~ | → meas ~ **F-06** | → done ~ | → block ~ | → owner ~ | → rej | → defer ~ |
+| `released` | → prop ~ | → ready | → claim ~ | → work ~ | → rev ~ | → acc ~ | · ~ | → meas ~ **F-06** | → done ~ | → block ~ | → owner ~ | → rej | → defer ~ |
+| `accepted` | → prop ~ | → ready | → claim ~ | → work ~ | → rev ~ | · ~ | → rel ~ | → meas ~ **F-06** | → done ~ | → block ~ | → owner ~ | → rej | → defer ~ |
+| `measured` | → prop ~ | → ready | → claim ~ | → work ~ | → rev ~ | → acc ~ | → rel ~ | · ~ | → done ~ | → block ~ | → owner ~ | → rej | → defer ~ |
+| `done` | → prop ~ | → ready | → claim ~ | → work ~ | → rev ~ | → acc ~ | → rel ~ | → meas ~ **F-06** | · ~ | → block ~ | → owner ~ | → rej | → defer ~ |
+| `blocked.question` | → prop ~ | → ready | → claim ~ | → work ~ | → rev ~ | → acc ~ | → rel ~ | → meas ~ **F-06** | → done ~ | · ~ | → owner ~ **F-06** | → rej | → defer ~ |
+| `blocked.bare` | → prop ~ | → ready | → claim ~ | → work ~ | → rev ~ | → acc ~ | → rel ~ | → meas ~ **F-06** | → done ~ | · ~ | → owner ~ **F-06** | → rej | → defer ~ |
+| `waiting_owner` | → prop ~ | → ready | → claim ~ | → work ~ | → rev ~ | → acc ~ | → rel ~ | → meas ~ **F-06** | → done ~ | → block ~ | · ~ | → rej | → defer ~ |
+| `rejected` | → prop ~ | → ready | → claim ~ **F-06** | → work ~ | → rev ~ | → acc ~ | → rel ~ | → meas ~ **F-06** | → done ~ | → block ~ | → owner ~ | · | → defer ~ |
+| `deferred` | → prop ~ | → ready | → claim ~ **F-06** | → work ~ | → rev ~ | → acc ~ | → rel ~ | → meas ~ **F-06** | → done ~ | → block ~ | → owner ~ | → rej | · ~ |
 
 ### Оператор: остальные команды
 
@@ -204,23 +204,23 @@ L5 и L6 проверяют отдельные тесты (пополнение 
 | Положение | `ask_po` | `ask_owner` | `ask_po_again` | `ask_same_as_other` | `answer_po` | `answer_po_second_time` | `answer_po_later` | `answer_deputy` | `answer_owner` | `needs_context` |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `proposed` | · ~ | · ~ | · ~ | · ~ | · | · ~ | · | · | · | (·) |
-| `ready` | → block | → owner | · ~ | → block ~ **F-03** | · | → block ~ **F-14** | · | · | · | (→ block) |
-| `ready.successor` | → block | → owner | · ~ | → block ~ **F-03** | · | → block ~ **F-14** | · | · | · | (→ block) |
-| `ready.question` | → block | → owner | → block ~ | · ~ | · | · ~ | · | · | · | (→ block) |
+| `ready` | → block | → owner | → block ~ | · ~ | · | → owner ~ | · | · | · | (→ block) |
+| `ready.successor` | → block | → owner | → block ~ | · ~ | · | → owner ~ | · | · | · | (→ block) |
+| `ready.question` | → block | → owner | → block ~ | · ~ | · | → owner ~ | · | · | · | (→ block) |
 | `claimed` | · ~ | · ~ | · ~ | · ~ | · | · ~ | · | · | · | (·) |
-| `in_progress.running` | → block | → owner | · ~ | → block ~ **F-03** | · | → block ~ **F-14** | · | · | · | → block |
-| `in_progress.orphan` | → block | → owner | · ~ | → block ~ **F-03** | · | → block ~ **F-14** | · | · | · | → block |
-| `in_progress.returned` | → block | → owner | · ~ | → block ~ **F-03** | · | → block ~ **F-14** | · | · | · | → block |
-| `in_progress.partial` | → block | → owner | · ~ | → block ~ **F-03** | · | → block ~ **F-14** | · | · | · | → block |
-| `review` | → block | · ~ | · ~ | → block ~ **F-03** | · | → block ~ **F-14** | · | · | · | (→ block) |
-| `review.pre_merge` | → block | · ~ | · ~ | → block ~ **F-03** | · | → block ~ **F-14** | · | · | · | (→ block) |
-| `released` | → block | · ~ | · ~ | → block ~ **F-03** | · | → block ~ **F-14** | · | · | · | (→ block) |
+| `in_progress.running` | → block | → owner | → block ~ | → ready ~ | · | → owner ~ | · | · | · | → block |
+| `in_progress.orphan` | → block | → owner | → block ~ | → ready ~ | · | → owner ~ | · | · | · | → block |
+| `in_progress.returned` | → block | → owner | → block ~ | → ready ~ | · | → owner ~ | · | · | · | → block |
+| `in_progress.partial` | → block | → owner | → block ~ | → ready ~ | · | → owner ~ | · | · | · | → block |
+| `review` | → block | · ~ | → block ~ | → ready ~ | · | → owner ~ | · | · | · | (→ block) |
+| `review.pre_merge` | → block | · ~ | → block ~ | → ready ~ | · | → owner ~ | · | · | · | (→ block) |
+| `released` | → block | · ~ | → block ~ | → ready ~ | · | → owner ~ | · | · | · | (→ block) |
 | `accepted` | · ~ | · ~ | · ~ | · ~ | · | · ~ | · | · | · | (·) |
 | `measured` | · ~ | · ~ | · ~ | · ~ | · | · ~ | · | · | · | (·) |
 | `done` | · ~ | · ~ | · ~ | · ~ | · | · ~ | · | · | · | (·) |
-| `blocked.question` | · | → owner | · ~ | → ready ~ | → ready | → ready ~ | → ready | → ready ~ **F-04** | → ready ~ **F-04** | (·) |
-| `blocked.bare` | · | → owner | · ~ | · ~ | → ready ~ | · ~ | → ready ~ | → ready ~ | → ready ~ | (·) |
-| `waiting_owner` | · | · | · ~ | · ~ | → ready ~ **F-04** | · ~ | → ready ~ **F-04** | → ready | → ready | (·) |
+| `blocked.question` | · | → owner | · ~ | → ready ~ | → ready | → ready ~ | → ready | · ~ | · ~ | (·) |
+| `blocked.bare` | · | → owner | · ~ | → ready ~ | → ready ~ | → owner ~ | → ready ~ | → ready ~ | → ready ~ | (·) |
+| `waiting_owner` | · | · | · ~ | · ~ | · ~ | · ~ | · ~ | → ready | → ready | (·) |
 | `rejected` | · ~ | · ~ | · ~ | · ~ | · | · ~ | · | · | · | (·) |
 | `deferred` | · ~ | · ~ | · ~ | · ~ | · | · ~ | · | · | · | (·) |
 
@@ -243,9 +243,9 @@ L5 и L6 проверяют отдельные тесты (пополнение 
 | `accepted` | · | · | (·) | (·) | (→ block) | (→ block) | (→ work) | (→ block) | (→ block) |
 | `measured` | · | · | (·) | (·) | (→ block) | (→ block) | (→ work) | (→ block) | (→ block) |
 | `done` | · | · | (·) | (·) | (→ block **F-10**) | (→ block **F-10**) | (→ work **F-10**) | (→ block **F-10**) | (→ block **F-10**) |
-| `blocked.question` | · | · | (·) | (·) | (·) | (·) | (→ work **F-10**) | (·) | (·) |
+| `blocked.question` | · | · | (·) | (·) | (·) | (·) | (·) | (·) | (·) |
 | `blocked.bare` | · | · | (·) | (·) | (·) | (·) | (→ work) | (·) | (·) |
-| `waiting_owner` | · | · | (·) | (·) | (→ block) | (→ block) | (→ work **F-10**) | (→ block) | (→ block) |
+| `waiting_owner` | · | · | (·) | (·) | (→ block) | (→ block) | (·) | (→ block) | (→ block) |
 | `rejected` | · | · | (·) | (·) | (→ block **F-10**) | (→ block **F-10**) | (→ work **F-10**) | (→ block **F-10**) | (→ block **F-10**) |
 | `deferred` | · | · | (·) | (·) | (→ block) | (→ block) | (→ work) | (→ block) | (→ block) |
 
@@ -268,9 +268,9 @@ L5 и L6 проверяют отдельные тесты (пополнение 
 | `accepted` | (✗) | (✗) | (✗) | (→ work) | (→ block) | (→ block) | · |
 | `measured` | (✗) | (✗) | (✗) | (→ work) | (→ block) | (→ block) | · |
 | `done` | (✗) | (✗) | (✗) | (→ work **F-10**) | (→ block **F-10**) | (→ block **F-10**) | · |
-| `blocked.question` | (✗) | (→ work **F-10**) | (✗) | (→ work **F-10**) | (·) | (·) | · |
+| `blocked.question` | (✗) | (·) | (✗) | (·) | (·) | (·) | · |
 | `blocked.bare` | (✗) | (→ work) | (✗) | (→ work) | (·) | (·) | · |
-| `waiting_owner` | (✗) | (→ work **F-10**) | (✗) | (→ work **F-10**) | (→ block) | (→ block) | · |
+| `waiting_owner` | (✗) | (·) | (✗) | (·) | (→ block) | (→ block) | · |
 | `rejected` | (✗) | (✗) | (✗) | (→ work **F-10**) | (→ block **F-10**) | (→ block **F-10**) | · |
 | `deferred` | (✗) | (✗) | (✗) | (→ work) | (→ block) | (→ block) | · |
 
@@ -281,7 +281,7 @@ L5 и L6 проверяют отдельные тесты (пополнение 
 | `proposed` | → rej | → ready | · | · | · | · |
 | `ready` | → rej | · | · | · | · | · |
 | `ready.successor` | → rej | · | · | · | · | · |
-| `ready.question` | → rej **F-09** | · | · | · | · | · |
+| `ready.question` | → rej | · | · | · | · | · |
 | `claimed` | · | · | · | · | · | · |
 | `in_progress.running` | · | · | · | · | · | · |
 | `in_progress.orphan` | · | · | · | · | · | · |
@@ -293,9 +293,9 @@ L5 и L6 проверяют отдельные тесты (пополнение 
 | `accepted` | · | · | · | · | → done | → done |
 | `measured` | · | · | · | · | · | · |
 | `done` | · | · | · | · | · | · |
-| `blocked.question` | → rej **F-09** | · | → ready ~ **F-04** | → owner | · | · |
+| `blocked.question` | → rej | · | → ready ~ | → owner | · | · |
 | `blocked.bare` | → rej | · | → ready | → owner | · | · |
-| `waiting_owner` | → rej **F-09** | · | · | · | · | · |
+| `waiting_owner` | → rej | · | · | · | · | · |
 | `rejected` | · | · | · | · | · | · |
 | `deferred` | → rej | → ready | · | · | · | · |
 
@@ -306,7 +306,7 @@ L5 и L6 проверяют отдельные тесты (пополнение 
 | `proposed` | · | · |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | `ready` | → rel (1 зап.) | · | → block (2 зап.) | → block (1 зап.) | → block (1 зап.) | → work (1 зап.) | · (2 зап.) | → work (1 зап.) | · (2 зап.) | · (2 зап.) | → block (1 зап.) | · (1 зап.) ~ | → block (1 зап.) ~ | → work (1 зап.) | → block (1 зап.) |
 | `ready.successor` | → rel (1 зап.) ~ | · | → block (2 зап.) ~ | → block (1 зап.) ~ | → block (1 зап.) ~ | → work (1 зап.) ~ | · (2 зап.) ~ | → work (1 зап.) ~ | · (2 зап.) ~ | · (2 зап.) ~ | → block (1 зап.) ~ | · (1 зап.) ~ | → block (1 зап.) ~ | → work (1 зап.) ~ | → block (1 зап.) ~ |
-| `ready.question` | · | · |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| `ready.question` | → rel (1 зап.) | · |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | `claimed` | · | · |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | `in_progress.running` | · | · |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | `in_progress.orphan` | → rel (1 зап.) | → ready | → block (2 зап.) | → block (1 зап.) | → block (1 зап.) | · (1 зап.) | → ready (2 зап.) | · (1 зап.) | → ready (2 зап.) | → ready (2 зап.) | → block (1 зап.) | → ready (1 зап.) ~ | → block (1 зап.) ~ | · (1 зап.) | → block (1 зап.) |
@@ -337,27 +337,9 @@ L5 и L6 проверяют отдельные тесты (пополнение 
 - Вероятность на живой команде: Высокая: любой ручной перевод «на всякий случай».
 - Ночь 27–28.11: Да: «ready → ready is not allowed» при попытке поднять приоритет через `move` (27.11, из-за этого появился `team task prio`).
 
-### F-03. Задача встаёт на вопросе, открытом от другой задачи: её нет в `blocks`, ответ её не двигает
-
-- Тяжесть: средняя. Инварианты: L3, L7, L8. Пар в таблице: 9. Тест: `test_finding[F-03]`.
-- Шаги: Задача А спросила PO «где текст OBS-1?». Пока вопрос открыт, задача Б задаёт тот же вопрос.
-- Что происходит: Б переходит в blocked с `blocked_by` на вопрос А, но в `blocks` этого вопроса Б не попадает. Ответ PO возвращает в работу только А. Б остаётся в blocked с отвеченным вопросом; открытого вопроса к ней нет.
-- Что должно: Повтор открытого вопроса от другой задачи добавляет эту задачу в `blocks`; ответ двигает все задачи, которые ждали вопрос.
-- Вероятность на живой команде: Низкая или средняя: две задачи одной серии, которым не хватает одного и того же документа.
-- Ночь 27–28.11: В разборах ночи не найдено.
-
-### F-04. Ответ на один вопрос снимает ожидание другого, ещё открытого
-
-- Тяжесть: средняя. Инварианты: L8. Пар в таблице: 5. Тест: `test_finding[F-04]`.
-- Шаги: Задача ждёт владельца (вопрос владельцу открыт). К ней же привязан вопрос PO; PO на него отвечает. Зеркально: задача ждёт PO, заместитель или владелец отвечает на другой её вопрос. Третий вариант: PO возвращает задачу через `return_tasks`, не отвечая на её вопрос.
-- Что происходит: `store.answer` возвращает в ready каждую задачу из `blocks` вопроса и стирает `blocked_by`, не глядя, какого вопроса задача ждала. Задача уходит в работу, вопрос владельцу остаётся открытым и уже ничего не держит.
-- Что должно: Задача уходит из ожидания, когда закрыты все вопросы, которые её держат; ответ на один из них это отмечает, но задачу не запускает.
-- Вероятность на живой команде: Средняя: карточка PO прямо велит выносить вопрос владельцу отдельным вопросом с `task_id` при своём открытом вопросе.
-- Ночь 27–28.11: Прямо не найдено. Рядом: 28.11 06:58 оператор ответил на Q-0290 вместо PO, и T-0779 вернулась в ready.
-
 ### F-06. Оператор переводит задачу в положение без выхода: claimed, measured, blocked и waiting_owner без вопроса, in_progress при открытом вопросе
 
-- Тяжесть: низкая. Инварианты: L3, L7, L8. Пар в таблице: 82. Тест: `test_finding[F-06]`.
+- Тяжесть: низкая. Инварианты: L3, L7, L8. Пар в таблице: 33. Тест: `test_finding[F-06]`.
 - Шаги: `team task move --to claimed` для задачи в ready; `--to measured` для accepted; `--to blocked` или `--to waiting_owner` из ready, in_progress, released; `--to in_progress` для задачи с открытым вопросом. Все эти переходы таблица разрешает без `--force`.
 - Что происходит: claimed без аренды и номера запуска никто не освобождает; из measured нет выхода; blocked и waiting_owner получаются без вопроса; in_progress при открытом вопросе запускается без ответа. С `--force` доступно любое положение из любого.
 - Что должно: Служебные положения диспетчера (claimed, in_progress, measured) оператору недоступны; перевод в blocked или waiting_owner требует текста вопроса и открывает его.
@@ -382,18 +364,9 @@ L5 и L6 проверяют отдельные тесты (пополнение 
 - Вероятность на живой команде: Низкая: ход цикла закрыт отметкой дорожки, остаётся случай после упавшего цикла.
 - Ночь 27–28.11: Не найдено.
 
-### F-09. Закрытие задачи оставляет её вопросы открытыми
-
-- Тяжесть: низкая. Инварианты: L10. Пар в таблице: 12. Тест: `test_finding[F-09]`.
-- Шаги: PO закрывает через `close_tasks` задачу, которая ждёт ответа на вопрос (в том числе вопрос владельцу); или оператор переводит её в rejected или done.
-- Что происходит: Задача закрыта, вопрос остаётся открытым. При `owner_ping` владелец получает или продолжает видеть вопрос о закрытой задаче; ответ на него ничего не двигает.
-- Что должно: Закрытие задачи закрывает её открытые вопросы с пометкой «задача закрыта».
-- Вероятность на живой команде: Средняя: PO закрывает стоящие задачи регулярно.
-- Ночь 27–28.11: Не найдено как отдельный случай.
-
 ### F-10. Функции перехода не смотрят на исходное состояние: почти всё идёт через `force=True`
 
-- Тяжесть: низкая. Инварианты: L3, L7, L8, L9. Пар в таблице: 22. Тест: `test_finding[F-10]`.
+- Тяжесть: низкая. Инварианты: L3, L7, L8, L9. Пар в таблице: 16. Тест: `test_finding[F-10]`.
 - Шаги: Вердикт ревью, сторож застревания, конфликт слияния или предел расхода применяются к задаче не в том состоянии, которого ждёт вызывающий код (например, к закрытой).
 - Что происходит: Функции делают `transition(..., force=True)` и не смотрят на исходное состояние: закрытая задача возвращается в blocked или ready. Сейчас этого не случается, потому что состояние проверяет вызывающий код.
 - Что должно: Функция перехода сама проверяет, из каких состояний она применима, и отказывает событием в журнале.
@@ -417,15 +390,6 @@ L5 и L6 проверяют отдельные тесты (пополнение 
 - Что должно: Код возврата 2 и строка «нет такой задачи» / «нет такого вопроса», как уже делают `prio`, `take`, `give`.
 - Вероятность на живой команде: Средняя: опечатка в номере.
 - Ночь 27–28.11: Не найдено.
-
-### F-14. Ответ не-владельца на вопрос, заданный задачей второй раз, не возвращает её: задача стоит с отвеченным вопросом
-
-- Тяжесть: низкая. Инварианты: L3, L7, L8. Пар в таблице: 9. Тест: `test_finding[F-14]`.
-- Шаги: Задача спросила PO, получила ответ, поработала. Позже 72 часов она задаёт тот же вопрос; PO (или заместитель) отвечает снова.
-- Что происходит: `store.answer` видит два одинаковых вопроса этой задачи и не возвращает её (`task.restart_suppressed`). Вопрос отвечен, задача остаётся в blocked или waiting_owner без открытого вопроса.
-- Что должно: Подавленный перезапуск открывает вопрос владельцу, привязанный к задаче, или оставляет исходный вопрос открытым.
-- Вероятность на живой команде: Низкая: нужен дословный повтор через трое суток.
-- Ночь 27–28.11: Не найдено. В аудите 27.11 это З6.
 
 ## Намерение неизвестно: решить владельцу или сессии ядра
 

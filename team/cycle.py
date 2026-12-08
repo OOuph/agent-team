@@ -492,7 +492,6 @@ class Cycle:
     def __init__(self, st: Settings, product: Product, runner: Runner | None, cycle_id: str, *, dry_run: bool = False):
         self.st, self.p, self.runner, self.cycle_id, self.dry_run = st, product, runner, cycle_id, dry_run
         self.store = Store(product.dir)
-        self.store.reask_blocks = bool(product.escalation_cfg["reask_blocks"])
         self.store.fast = bool(product.flow.fast_store)
         self.run_dir = product.runs_dir / cycle_id
         self.run_dir.mkdir(parents=True, exist_ok=True)
@@ -2315,7 +2314,7 @@ class Cycle:
             fails = int(t.get("review_fails") or 0) + 1
             if fails >= int(self.st.cycle.get("max_review_fails", 2)):
                 self.store.transition(t["id"], "blocked", "reviewer", f"failed review {fails}×: {v.get('first_failure', '')[:200]}",
-                                      review_fails=fails, blocked_by="review", **({"last_review": v} if self.p.escalation_cfg["review_exit"] else {}))
+                                      review_fails=fails, blocked_by="review", last_review=v)
                 self.ask_after_review(t, f"Task {t['id']} failed review {fails} times: {v.get('first_failure', '')}. "
                                          f"Narrow the task, drop it, or re-specify?")
             else:
@@ -2350,9 +2349,6 @@ class Cycle:
         close lay there until a person took it out (ai-battles: T-0119, T-0201, T-0313 for 2–5 days; 14 cases on 26–27.11,
         seven taken out by hand). `cycle.escalation.review_exit`: the question is BOUND to the task — any answer puts it back
         to work with the answer in the role's prompt. After REVIEW_ASKS_MAX such rounds the owner is asked instead."""
-        if not self.p.escalation_cfg["review_exit"]:
-            self.store.ask(from_="reviewer", to="po", question=question, task_id=None)
-            return
         cur = self.store.task(t["id"]) or t
         asked = int(cur.get("review_asks") or 0)
         to = "owner" if asked >= REVIEW_ASKS_MAX else "po"
@@ -2397,9 +2393,7 @@ class Cycle:
                 "Leaving one here is a decision too — say so in the digest in one line.\n" + prompts._y(items))
 
     def blocked_block(self) -> str:
-        """The list above as a block of the PO's prompt ("" when the switch is off or nothing lies there)."""
-        if not self.p.escalation_cfg["review_exit"]:
-            return ""
+        """The list above as a block of the PO's prompt ("" when nothing lies there)."""
         items = self.blocked_without_question()
         if not items:
             return ""
@@ -2413,8 +2407,6 @@ class Cycle:
         its card (`po_fix`, shown to the role). A task returned REVIEW_ASKS_MAX times already is not returned again: the
         owner gets a question bound to it. Returns the notes for the log."""
         notes: list[str] = []
-        if not self.p.escalation_cfg["review_exit"]:
-            return notes
         for it in items or []:
             tid, fix = str(it.get("task_id") or ""), " ".join(str(it.get("what_to_fix") or "").split())[:PO_FIX_CHARS]
             t = self.store.task(tid)
@@ -4288,8 +4280,6 @@ class Cycle:
         """`cycle.escalation.failed_asks`, the lifecycle table's F-05: the task was just blocked because its runs failed.
         Without a question that blocks it nobody is asked and nothing brings it back (hittheline T-0443, T-0444 on 03.12
         after three runs refused at the login). One question to the PO, unless an open one already blocks the task."""
-        if not self.p.escalation_cfg["failed_asks"]:
-            return
         tid = t["id"]
         if any(tid in (q.get("blocks") or []) for q in self.store.questions(states=("open",))):
             return
@@ -4333,8 +4323,7 @@ class Cycle:
 
     def task_answers(self, t: dict[str, Any]) -> list[dict[str, Any]]:
         """Answered questions this task was stopped on, oldest first — for the role's prompt. Empty while the switch is off."""
-        if not (self.p.escalation_cfg["needs_context"] or self.p.escalation_cfg["review_exit"]):
-            return []
+        # L-10: `review_exit` is gone (always on), so the answered questions always reach the role
         qs = [q for q in self.store.questions(["answered"]) if (t["id"] in (q.get("blocks") or []) or q.get("task") == t["id"])
               and not q.get("revoked")]                  # 01.12: a split answer the owner rolled back (team/unsplit.py) is no decision
         return sorted(qs, key=lambda q: str(q.get("answered") or ""))

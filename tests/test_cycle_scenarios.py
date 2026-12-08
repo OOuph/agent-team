@@ -133,7 +133,17 @@ def test_3_a_task_that_is_ready_again_but_still_cannot_start(tmp_path: Path, nam
     res = run_cycle(cyc, PHASES)
     cyc.store.close()
     assert violations(cyc, p, res) == []
-    assert [c.name for c in r.cwds["developer"]].count(asks) == 1     # its question is open: it did not run a second time
+    # L-10: the operator's move back to `ready` is a decision — it closes the question it was waiting on, so the task may run
+    # again (in this cycle or the next, as the seats fall); it is never ready with an open question
+    assert [c.name for c in r.cwds["developer"]].count(asks) in (1, 2)
+    s = Store(p.dir)
+    t = s.task(asks)
+    moved = any("moved back" in str(h.get("note")) for h in t.get("history") or [])
+    if moved:
+        assert any(q["state"] == "expired" and "decided by operator" in str(q.get("closed_because")) for q in s.questions())
+    held = {b for q in s.questions(["open"]) for b in q.get("blocks") or []}
+    assert not (t["state"] in ("ready", "in_progress") and asks in held), "a task in work with an open question holding it"
+    s.close()
 
 
 @BOTH

@@ -140,8 +140,8 @@ def test_a_question_repeated_after_its_answer_blocks_the_task_instead_of_running
     """F-02 (28.11): the role asks again what the PO answered within 72 hours. `store.ask` returned the answered question
     and left the task unblocked: it ran again every cycle, with no end."""
     from test_parallel_lanes import _events
-    for name, on in (("on", True), ("off", False)):
-        st = _settings(tmp_path / name, {"cycle": {"escalation": {"reask_blocks": True}}} if on else {})
+    for name, on in (("on", True),):                     # L-10: `reask_blocks` is gone, always on
+        st = _settings(tmp_path / name)
         p = _product(st)
         cyc = Cycle(st, p, LaneRunner(), "c1")
         s = cyc.store

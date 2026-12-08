@@ -83,22 +83,6 @@ findings:
     severity: medium
     invariants: [L4]
     cells: [{breaks: L4, event: "cli_move:*"}]
-  F-03:
-    title: "Задача встаёт на вопросе, открытом от другой задачи: её нет в `blocks`, ответ её не двигает"
-    severity: medium
-    invariants: [L3, L7, L8]
-    cells: [{breaks: L3, event: "ask_same_as_other"}, {breaks: L7, event: "ask_same_as_other"}, {breaks: L8, event: "ask_same_as_other"}]
-  F-04:
-    title: "Ответ на один вопрос снимает ожидание другого, ещё открытого"
-    severity: medium
-    invariants: [L8]
-    cells: [{breaks: L8, event: "answer_po"}, {breaks: L8, event: "answer_po_later"}, {breaks: L8, event: "answer_deputy"},
-            {breaks: L8, event: "answer_owner"}, {breaks: L8, event: "po_return"}]
-  F-14:
-    title: "Ответ не-владельца на вопрос, заданный задачей второй раз, не возвращает её: задача стоит с отвеченным вопросом"
-    severity: low
-    invariants: [L3, L7, L8]
-    cells: [{breaks: L3, event: "answer_*"}, {breaks: L7, event: "answer_*"}, {breaks: L8, event: "answer_po_second_time"}]
   F-06:
     title: "Оператор переводит задачу в положение без выхода: claimed, measured, blocked и waiting_owner без вопроса, in_progress при открытом вопросе"
     severity: low
@@ -109,11 +93,6 @@ findings:
     severity: low
     invariants: [L2]
     cells: [{breaks: L2, event: "cli_move*"}]
-  F-09:
-    title: "Закрытие задачи оставляет её вопросы открытыми"
-    severity: low
-    invariants: [L10]
-    cells: [{breaks: L10, event: "po_close"}, {breaks: L10, event: "cli_move*"}]
 
 # Findings that are not cells of the pair table: each has its own test in tests/test_lifecycle_table.py.
 other_findings:

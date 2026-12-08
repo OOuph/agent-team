@@ -28,8 +28,8 @@ situations:
     breaks: []
   ready.question:
     state: ready
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     dependent: waits
     breaks: []
@@ -119,11 +119,11 @@ situations:
     breaks: []
   blocked.bare:
     state: blocked
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   waiting_owner:
     state: waiting_owner
     question: [owner]
@@ -185,8 +185,8 @@ cells:
   ready.question × cli_move:proposed:
     to: ready
     error: ValueError
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
@@ -341,7 +341,7 @@ cells:
   blocked.bare × cli_move:proposed:
     to: blocked
     error: ValueError
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
@@ -425,8 +425,8 @@ cells:
   ready.question × cli_move:ready:
     to: ready
     error: ValueError
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
@@ -569,13 +569,13 @@ cells:
   blocked.question × cli_move:ready:
     to: ready
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: [epoch]
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.closed, task.transition]
     dependent: waits
     breaks: []
   blocked.bare × cli_move:ready:
@@ -587,19 +587,19 @@ cells:
     set: [attempts, epoch]
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.closed, task.transition]
     dependent: waits
     breaks: []
   waiting_owner × cli_move:ready:
     to: ready
     error: ''
-    question: [owner]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: [epoch]
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.closed, task.transition]
     dependent: waits
     breaks: []
   rejected × cli_move:ready:
@@ -665,8 +665,8 @@ cells:
   ready.question × cli_move:claimed:
     to: claimed
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
@@ -821,7 +821,7 @@ cells:
   blocked.bare × cli_move:claimed:
     to: blocked
     error: ValueError
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
@@ -905,8 +905,8 @@ cells:
   ready.question × cli_move:in_progress:
     to: ready
     error: ValueError
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
@@ -1049,15 +1049,15 @@ cells:
   blocked.question × cli_move:in_progress:
     to: in_progress
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.closed, task.transition]
     dependent: waits
-    breaks: [L8]
+    breaks: []
   blocked.bare × cli_move:in_progress:
     to: in_progress
     error: ''
@@ -1067,21 +1067,21 @@ cells:
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.closed, task.transition]
     dependent: waits
     breaks: []
   waiting_owner × cli_move:in_progress:
     to: in_progress
     error: ''
-    question: [owner]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.closed, task.transition]
     dependent: waits
-    breaks: [L8]
+    breaks: []
   rejected × cli_move:in_progress:
     to: rejected
     error: ValueError
@@ -1145,8 +1145,8 @@ cells:
   ready.question × cli_move:review:
     to: ready
     error: exit 2
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
@@ -1301,7 +1301,7 @@ cells:
   blocked.bare × cli_move:review:
     to: blocked
     error: exit 2
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
@@ -1385,8 +1385,8 @@ cells:
   ready.question × cli_move:accepted:
     to: ready
     error: ValueError
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
@@ -1541,7 +1541,7 @@ cells:
   blocked.bare × cli_move:accepted:
     to: blocked
     error: ValueError
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
@@ -1625,8 +1625,8 @@ cells:
   ready.question × cli_move:released:
     to: ready
     error: ValueError
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
@@ -1781,7 +1781,7 @@ cells:
   blocked.bare × cli_move:released:
     to: blocked
     error: ValueError
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
@@ -1865,8 +1865,8 @@ cells:
   ready.question × cli_move:measured:
     to: ready
     error: ValueError
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
@@ -2021,7 +2021,7 @@ cells:
   blocked.bare × cli_move:measured:
     to: blocked
     error: ValueError
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
@@ -2105,8 +2105,8 @@ cells:
   ready.question × cli_move:done:
     to: ready
     error: ValueError
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
@@ -2261,7 +2261,7 @@ cells:
   blocked.bare × cli_move:done:
     to: blocked
     error: ValueError
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
@@ -2321,37 +2321,37 @@ cells:
   ready × cli_move:blocked:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   ready.successor × cli_move:blocked:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   ready.question × cli_move:blocked:
     to: blocked
     error: ''
     question: [po]
-    blocked_by: open
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
     breaks: []
   claimed × cli_move:blocked:
@@ -2369,87 +2369,87 @@ cells:
   in_progress.running × cli_move:blocked:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   in_progress.orphan × cli_move:blocked:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   in_progress.returned × cli_move:blocked:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   in_progress.partial × cli_move:blocked:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   review × cli_move:blocked:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   review.pre_merge × cli_move:blocked:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   released × cli_move:blocked:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   accepted × cli_move:blocked:
     to: accepted
     error: ValueError
@@ -2501,7 +2501,7 @@ cells:
   blocked.bare × cli_move:blocked:
     to: blocked
     error: ValueError
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
@@ -2561,39 +2561,39 @@ cells:
   ready × cli_move:waiting_owner:
     to: waiting_owner
     error: ''
-    question: []
+    question: [owner]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3]
+    breaks: []
   ready.successor × cli_move:waiting_owner:
     to: waiting_owner
     error: ''
-    question: []
+    question: [owner]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3]
+    breaks: []
   ready.question × cli_move:waiting_owner:
     to: waiting_owner
     error: ''
-    question: [po]
-    blocked_by: open
+    question: [owner]
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3]
+    breaks: []
   claimed × cli_move:waiting_owner:
     to: claimed
     error: ValueError
@@ -2609,51 +2609,51 @@ cells:
   in_progress.running × cli_move:waiting_owner:
     to: waiting_owner
     error: ''
-    question: []
+    question: [owner]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3]
+    breaks: []
   in_progress.orphan × cli_move:waiting_owner:
     to: waiting_owner
     error: ''
-    question: []
+    question: [owner]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3]
+    breaks: []
   in_progress.returned × cli_move:waiting_owner:
     to: waiting_owner
     error: ''
-    question: []
+    question: [owner]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3]
+    breaks: []
   in_progress.partial × cli_move:waiting_owner:
     to: waiting_owner
     error: ''
-    question: []
+    question: [owner]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3]
+    breaks: []
   review × cli_move:waiting_owner:
     to: review
     error: ValueError
@@ -2741,7 +2741,7 @@ cells:
   blocked.bare × cli_move:waiting_owner:
     to: waiting_owner
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
@@ -2749,7 +2749,7 @@ cells:
     history: 1
     events: [task.transition]
     dependent: waits
-    breaks: []
+    breaks: [L3]
   waiting_owner × cli_move:waiting_owner:
     to: waiting_owner
     error: ValueError
@@ -2825,15 +2825,15 @@ cells:
   ready.question × cli_move:rejected:
     to: rejected
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
     history: 1
     events: [task.transition]
     dependent: 'dead: rejected'
-    breaks: [L10]
+    breaks: []
   claimed × cli_move:rejected:
     to: claimed
     error: ValueError
@@ -2969,15 +2969,15 @@ cells:
   blocked.question × cli_move:rejected:
     to: rejected
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.closed, task.transition]
     dependent: 'dead: rejected'
-    breaks: [L10]
+    breaks: []
   blocked.bare × cli_move:rejected:
     to: rejected
     error: ''
@@ -2987,21 +2987,21 @@ cells:
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.closed, task.transition]
     dependent: 'dead: rejected'
     breaks: []
   waiting_owner × cli_move:rejected:
     to: rejected
     error: ''
-    question: [owner]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.closed, task.transition]
     dependent: 'dead: rejected'
-    breaks: [L10]
+    breaks: []
   rejected × cli_move:rejected:
     to: rejected
     error: ValueError
@@ -3065,8 +3065,8 @@ cells:
   ready.question × cli_move:deferred:
     to: deferred
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
@@ -3221,7 +3221,7 @@ cells:
   blocked.bare × cli_move:deferred:
     to: deferred
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
@@ -3305,8 +3305,8 @@ cells:
   ready.question × cli_move_force:proposed:
     to: proposed
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
@@ -3461,7 +3461,7 @@ cells:
   blocked.bare × cli_move_force:proposed:
     to: proposed
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
@@ -3545,8 +3545,8 @@ cells:
   ready.question × cli_move_force:ready:
     to: ready
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
@@ -3689,13 +3689,13 @@ cells:
   blocked.question × cli_move_force:ready:
     to: ready
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: [epoch]
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.closed, task.transition]
     dependent: waits
     breaks: []
   blocked.bare × cli_move_force:ready:
@@ -3707,19 +3707,19 @@ cells:
     set: [attempts, epoch]
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.closed, task.transition]
     dependent: waits
     breaks: []
   waiting_owner × cli_move_force:ready:
     to: ready
     error: ''
-    question: [owner]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: [epoch]
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.closed, task.transition]
     dependent: waits
     breaks: []
   rejected × cli_move_force:ready:
@@ -3785,8 +3785,8 @@ cells:
   ready.question × cli_move_force:claimed:
     to: claimed
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
@@ -3941,7 +3941,7 @@ cells:
   blocked.bare × cli_move_force:claimed:
     to: claimed
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
@@ -4025,8 +4025,8 @@ cells:
   ready.question × cli_move_force:in_progress:
     to: in_progress
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
@@ -4169,15 +4169,15 @@ cells:
   blocked.question × cli_move_force:in_progress:
     to: in_progress
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.closed, task.transition]
     dependent: waits
-    breaks: [L8]
+    breaks: []
   blocked.bare × cli_move_force:in_progress:
     to: in_progress
     error: ''
@@ -4187,21 +4187,21 @@ cells:
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.closed, task.transition]
     dependent: waits
     breaks: []
   waiting_owner × cli_move_force:in_progress:
     to: in_progress
     error: ''
-    question: [owner]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.closed, task.transition]
     dependent: waits
-    breaks: [L8]
+    breaks: []
   rejected × cli_move_force:in_progress:
     to: in_progress
     error: ''
@@ -4265,8 +4265,8 @@ cells:
   ready.question × cli_move_force:review:
     to: review
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
@@ -4421,7 +4421,7 @@ cells:
   blocked.bare × cli_move_force:review:
     to: review
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
@@ -4505,8 +4505,8 @@ cells:
   ready.question × cli_move_force:accepted:
     to: accepted
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
@@ -4661,7 +4661,7 @@ cells:
   blocked.bare × cli_move_force:accepted:
     to: accepted
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
@@ -4745,8 +4745,8 @@ cells:
   ready.question × cli_move_force:released:
     to: released
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
@@ -4901,7 +4901,7 @@ cells:
   blocked.bare × cli_move_force:released:
     to: released
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
@@ -4985,8 +4985,8 @@ cells:
   ready.question × cli_move_force:measured:
     to: measured
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
@@ -5141,7 +5141,7 @@ cells:
   blocked.bare × cli_move_force:measured:
     to: measured
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
@@ -5149,7 +5149,7 @@ cells:
     history: 1
     events: [task.transition]
     dependent: 'dead: measured without a usable result'
-    breaks: []
+    breaks: [L3]
   waiting_owner × cli_move_force:measured:
     to: measured
     error: ''
@@ -5225,15 +5225,15 @@ cells:
   ready.question × cli_move_force:done:
     to: done
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
     history: 1
     events: [task.transition]
     dependent: 'dead: done without a usable result'
-    breaks: [L10]
+    breaks: []
   claimed × cli_move_force:done:
     to: done
     error: ''
@@ -5369,15 +5369,15 @@ cells:
   blocked.question × cli_move_force:done:
     to: done
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.closed, task.transition]
     dependent: 'dead: done without a usable result'
-    breaks: [L10]
+    breaks: []
   blocked.bare × cli_move_force:done:
     to: done
     error: ''
@@ -5387,21 +5387,21 @@ cells:
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.closed, task.transition]
     dependent: 'dead: done without a usable result'
     breaks: []
   waiting_owner × cli_move_force:done:
     to: done
     error: ''
-    question: [owner]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.closed, task.transition]
     dependent: 'dead: done without a usable result'
-    breaks: [L10]
+    breaks: []
   rejected × cli_move_force:done:
     to: done
     error: ''
@@ -5429,183 +5429,183 @@ cells:
   proposed × cli_move_force:blocked:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   ready × cli_move_force:blocked:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   ready.successor × cli_move_force:blocked:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   ready.question × cli_move_force:blocked:
     to: blocked
     error: ''
     question: [po]
-    blocked_by: open
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
     breaks: []
   claimed × cli_move_force:blocked:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   in_progress.running × cli_move_force:blocked:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   in_progress.orphan × cli_move_force:blocked:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   in_progress.returned × cli_move_force:blocked:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   in_progress.partial × cli_move_force:blocked:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   review × cli_move_force:blocked:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   review.pre_merge × cli_move_force:blocked:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   released × cli_move_force:blocked:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   accepted × cli_move_force:blocked:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   measured × cli_move_force:blocked:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L7]
+    breaks: []
   done × cli_move_force:blocked:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   blocked.question × cli_move_force:blocked:
     to: blocked
     error: ''
@@ -5621,7 +5621,7 @@ cells:
   blocked.bare × cli_move_force:blocked:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
@@ -5645,207 +5645,207 @@ cells:
   rejected × cli_move_force:blocked:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   deferred × cli_move_force:blocked:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3, L7]
+    breaks: []
   proposed × cli_move_force:waiting_owner:
     to: waiting_owner
     error: ''
-    question: []
+    question: [owner]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3]
+    breaks: []
   ready × cli_move_force:waiting_owner:
     to: waiting_owner
     error: ''
-    question: []
+    question: [owner]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3]
+    breaks: []
   ready.successor × cli_move_force:waiting_owner:
     to: waiting_owner
     error: ''
-    question: []
+    question: [owner]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3]
+    breaks: []
   ready.question × cli_move_force:waiting_owner:
     to: waiting_owner
     error: ''
-    question: [po]
-    blocked_by: open
+    question: [owner]
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3]
+    breaks: []
   claimed × cli_move_force:waiting_owner:
     to: waiting_owner
     error: ''
-    question: []
+    question: [owner]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3]
+    breaks: []
   in_progress.running × cli_move_force:waiting_owner:
     to: waiting_owner
     error: ''
-    question: []
+    question: [owner]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3]
+    breaks: []
   in_progress.orphan × cli_move_force:waiting_owner:
     to: waiting_owner
     error: ''
-    question: []
+    question: [owner]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3]
+    breaks: []
   in_progress.returned × cli_move_force:waiting_owner:
     to: waiting_owner
     error: ''
-    question: []
+    question: [owner]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3]
+    breaks: []
   in_progress.partial × cli_move_force:waiting_owner:
     to: waiting_owner
     error: ''
-    question: []
+    question: [owner]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3]
+    breaks: []
   review × cli_move_force:waiting_owner:
     to: waiting_owner
     error: ''
-    question: []
+    question: [owner]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3]
+    breaks: []
   review.pre_merge × cli_move_force:waiting_owner:
     to: waiting_owner
     error: ''
-    question: []
+    question: [owner]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3]
+    breaks: []
   released × cli_move_force:waiting_owner:
     to: waiting_owner
     error: ''
-    question: []
+    question: [owner]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3]
+    breaks: []
   accepted × cli_move_force:waiting_owner:
     to: waiting_owner
     error: ''
-    question: []
+    question: [owner]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3]
+    breaks: []
   measured × cli_move_force:waiting_owner:
     to: waiting_owner
     error: ''
-    question: []
+    question: [owner]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
     breaks: []
   done × cli_move_force:waiting_owner:
     to: waiting_owner
     error: ''
-    question: []
+    question: [owner]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3]
+    breaks: []
   blocked.question × cli_move_force:waiting_owner:
     to: waiting_owner
     error: ''
@@ -5861,7 +5861,7 @@ cells:
   blocked.bare × cli_move_force:waiting_owner:
     to: waiting_owner
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
@@ -5869,7 +5869,7 @@ cells:
     history: 1
     events: [task.transition]
     dependent: waits
-    breaks: []
+    breaks: [L3]
   waiting_owner × cli_move_force:waiting_owner:
     to: waiting_owner
     error: ''
@@ -5885,27 +5885,27 @@ cells:
   rejected × cli_move_force:waiting_owner:
     to: waiting_owner
     error: ''
-    question: []
+    question: [owner]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3]
+    breaks: []
   deferred × cli_move_force:waiting_owner:
     to: waiting_owner
     error: ''
-    question: []
+    question: [owner]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
-    breaks: [L3]
+    breaks: []
   proposed × cli_move_force:rejected:
     to: rejected
     error: ''
@@ -5945,15 +5945,15 @@ cells:
   ready.question × cli_move_force:rejected:
     to: rejected
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
     history: 1
     events: [task.transition]
     dependent: 'dead: rejected'
-    breaks: [L10]
+    breaks: []
   claimed × cli_move_force:rejected:
     to: rejected
     error: ''
@@ -6089,15 +6089,15 @@ cells:
   blocked.question × cli_move_force:rejected:
     to: rejected
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.closed, task.transition]
     dependent: 'dead: rejected'
-    breaks: [L10]
+    breaks: []
   blocked.bare × cli_move_force:rejected:
     to: rejected
     error: ''
@@ -6107,21 +6107,21 @@ cells:
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.closed, task.transition]
     dependent: 'dead: rejected'
     breaks: []
   waiting_owner × cli_move_force:rejected:
     to: rejected
     error: ''
-    question: [owner]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.closed, task.transition]
     dependent: 'dead: rejected'
-    breaks: [L10]
+    breaks: []
   rejected × cli_move_force:rejected:
     to: rejected
     error: ''
@@ -6185,8 +6185,8 @@ cells:
   ready.question × cli_move_force:deferred:
     to: deferred
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
@@ -6341,7 +6341,7 @@ cells:
   blocked.bare × cli_move_force:deferred:
     to: deferred
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
@@ -6425,8 +6425,8 @@ cells:
   ready.question × cli_move_busy:
     to: ready
     error: exit 75
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
@@ -6581,7 +6581,7 @@ cells:
   blocked.bare × cli_move_busy:
     to: blocked
     error: exit 75
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
@@ -6665,8 +6665,8 @@ cells:
   ready.question × cli_take:
     to: ready
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: [held_at, held_by, held_note]
     cleared: []
@@ -6821,7 +6821,7 @@ cells:
   blocked.bare × cli_take:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [held_at, held_by, held_note]
@@ -6905,8 +6905,8 @@ cells:
   ready.question × cli_give:
     to: ready
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
@@ -7061,7 +7061,7 @@ cells:
   blocked.bare × cli_give:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
@@ -7145,8 +7145,8 @@ cells:
   ready.question × cli_prio:
     to: ready
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: [priority]
     cleared: []
@@ -7301,7 +7301,7 @@ cells:
   blocked.bare × cli_prio:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [priority]
@@ -7388,10 +7388,10 @@ cells:
     question: [po]
     blocked_by: open
     lease: false
-    set: []
+    set: [blocked_by]
     cleared: []
     history: 1
-    events: [question.repeat, task.transition]
+    events: [question.open, task.transition]
     dependent: waits
     breaks: []
   claimed × ask_po:
@@ -7547,7 +7547,7 @@ cells:
     set: []
     cleared: []
     history: 0
-    events: [question.open]
+    events: [question.closed, question.open]
     dependent: waits
     breaks: []
   waiting_owner × ask_po:
@@ -7625,7 +7625,7 @@ cells:
   ready.question × ask_owner:
     to: waiting_owner
     error: ''
-    question: [owner, po]
+    question: [owner]
     blocked_by: open
     lease: false
     set: [blocked_by]
@@ -7787,7 +7787,7 @@ cells:
     set: [blocked_by]
     cleared: []
     history: 1
-    events: [question.open, task.transition]
+    events: [question.closed, question.open, task.transition]
     dependent: waits
     breaks: []
   waiting_owner × ask_owner:
@@ -7829,37 +7829,37 @@ cells:
   proposed × ask_po_again:
     to: proposed
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
-    set: []
+    set: [asked_again]
     cleared: []
     history: 0
-    events: [question.answer, question.open, question.repeat]
+    events: [question.answer, question.asked_again, question.open]
     dependent: waits
     breaks: []
   ready × ask_po_again:
-    to: ready
+    to: blocked
     error: ''
-    question: []
-    blocked_by: ''
+    question: [po]
+    blocked_by: open
     lease: false
-    set: []
+    set: [asked_again, blocked_by]
     cleared: []
-    history: 0
-    events: [question.answer, question.open, question.repeat]
+    history: 1
+    events: [question.answer, question.asked_again, question.open, task.transition]
     dependent: waits
     breaks: []
   ready.successor × ask_po_again:
-    to: ready
+    to: blocked
     error: ''
-    question: []
-    blocked_by: ''
+    question: [po]
+    blocked_by: open
     lease: false
-    set: []
+    set: [asked_again, blocked_by]
     cleared: []
-    history: 0
-    events: [question.answer, question.open, question.repeat]
+    history: 1
+    events: [question.answer, question.asked_again, question.open, task.transition]
     dependent: waits
     breaks: []
   ready.question × ask_po_again:
@@ -7868,142 +7868,142 @@ cells:
     question: [po]
     blocked_by: open
     lease: false
-    set: []
+    set: [asked_again, blocked_by]
     cleared: []
     history: 1
-    events: [question.answer, question.open, question.repeat, task.transition]
+    events: [question.answer, question.asked_again, question.open, task.transition]
     dependent: waits
     breaks: []
   claimed × ask_po_again:
     to: claimed
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: true
-    set: []
+    set: [asked_again]
     cleared: []
     history: 0
-    events: [question.answer, question.open, question.repeat]
+    events: [question.answer, question.asked_again, question.open]
     dependent: waits
     breaks: []
   in_progress.running × ask_po_again:
-    to: in_progress
+    to: blocked
     error: ''
-    question: []
-    blocked_by: ''
-    lease: true
-    set: []
+    question: [po]
+    blocked_by: open
+    lease: false
+    set: [asked_again, blocked_by]
     cleared: []
-    history: 0
-    events: [question.answer, question.open, question.repeat]
+    history: 1
+    events: [question.answer, question.asked_again, question.open, task.transition]
     dependent: waits
     breaks: []
   in_progress.orphan × ask_po_again:
-    to: in_progress
+    to: blocked
     error: ''
-    question: []
-    blocked_by: ''
+    question: [po]
+    blocked_by: open
     lease: false
-    set: []
+    set: [asked_again, blocked_by]
     cleared: []
-    history: 0
-    events: [question.answer, question.open, question.repeat]
+    history: 1
+    events: [question.answer, question.asked_again, question.open, task.transition]
     dependent: waits
     breaks: []
   in_progress.returned × ask_po_again:
-    to: in_progress
+    to: blocked
     error: ''
-    question: []
-    blocked_by: ''
+    question: [po]
+    blocked_by: open
     lease: false
-    set: []
+    set: [asked_again, blocked_by]
     cleared: []
-    history: 0
-    events: [question.answer, question.open, question.repeat]
+    history: 1
+    events: [question.answer, question.asked_again, question.open, task.transition]
     dependent: waits
     breaks: []
   in_progress.partial × ask_po_again:
-    to: in_progress
+    to: blocked
     error: ''
-    question: []
-    blocked_by: ''
+    question: [po]
+    blocked_by: open
     lease: false
-    set: []
+    set: [asked_again, blocked_by]
     cleared: []
-    history: 0
-    events: [question.answer, question.open, question.repeat]
+    history: 1
+    events: [question.answer, question.asked_again, question.open, task.transition]
     dependent: waits
     breaks: []
   review × ask_po_again:
-    to: review
+    to: blocked
     error: ''
-    question: []
-    blocked_by: ''
+    question: [po]
+    blocked_by: open
     lease: false
-    set: []
+    set: [asked_again, blocked_by]
     cleared: []
-    history: 0
-    events: [question.answer, question.open, question.repeat]
+    history: 1
+    events: [question.answer, question.asked_again, question.open, task.transition]
     dependent: waits
     breaks: []
   review.pre_merge × ask_po_again:
-    to: review
+    to: blocked
     error: ''
-    question: []
-    blocked_by: ''
+    question: [po]
+    blocked_by: open
     lease: false
-    set: []
+    set: [asked_again, blocked_by]
     cleared: []
-    history: 0
-    events: [question.answer, question.open, question.repeat]
+    history: 1
+    events: [question.answer, question.asked_again, question.open, task.transition]
     dependent: waits
     breaks: []
   released × ask_po_again:
-    to: released
+    to: blocked
     error: ''
-    question: []
-    blocked_by: ''
+    question: [po]
+    blocked_by: open
     lease: false
-    set: []
+    set: [asked_again, blocked_by]
     cleared: []
-    history: 0
-    events: [question.answer, question.open, question.repeat]
-    dependent: met_at_merge
+    history: 1
+    events: [question.answer, question.asked_again, question.open, task.transition]
+    dependent: waits
     breaks: []
   accepted × ask_po_again:
     to: accepted
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
-    set: []
+    set: [asked_again]
     cleared: []
     history: 0
-    events: [question.answer, question.open, question.repeat]
+    events: [question.answer, question.asked_again, question.open]
     dependent: met
     breaks: []
   measured × ask_po_again:
     to: measured
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
-    set: []
+    set: [asked_again]
     cleared: []
     history: 0
-    events: [question.answer, question.open, question.repeat]
+    events: [question.answer, question.asked_again, question.open]
     dependent: met
     breaks: []
   done × ask_po_again:
     to: done
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
-    set: []
+    set: [asked_again]
     cleared: []
     history: 0
-    events: [question.answer, question.open, question.repeat]
+    events: [question.answer, question.asked_again, question.open]
     dependent: met
     breaks: []
   blocked.question × ask_po_again:
@@ -8021,49 +8021,49 @@ cells:
   blocked.bare × ask_po_again:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
-    set: []
+    set: [asked_again]
     cleared: []
     history: 0
-    events: [question.answer, question.open, question.repeat]
+    events: [question.answer, question.asked_again, question.closed, question.open]
     dependent: waits
     breaks: []
   waiting_owner × ask_po_again:
     to: waiting_owner
     error: ''
-    question: [owner]
+    question: [owner, po]
     blocked_by: open
     lease: false
-    set: []
+    set: [asked_again]
     cleared: []
     history: 0
-    events: [question.answer, question.open, question.repeat]
+    events: [question.answer, question.asked_again, question.open]
     dependent: waits
     breaks: []
   rejected × ask_po_again:
     to: rejected
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
-    set: []
+    set: [asked_again]
     cleared: []
     history: 0
-    events: [question.answer, question.open, question.repeat]
+    events: [question.answer, question.asked_again, question.open]
     dependent: 'dead: rejected'
     breaks: []
   deferred × ask_po_again:
     to: deferred
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
-    set: []
+    set: [asked_again]
     cleared: []
     history: 0
-    events: [question.answer, question.open, question.repeat]
+    events: [question.answer, question.asked_again, question.open]
     dependent: waits
     breaks: []
   proposed × ask_same_as_other:
@@ -8079,29 +8079,29 @@ cells:
     dependent: waits
     breaks: []
   ready × ask_same_as_other:
-    to: blocked
+    to: ready
     error: ''
     question: []
-    blocked_by: answered
+    blocked_by: ''
     lease: false
-    set: [blocked_by]
+    set: [epoch]
     cleared: []
-    history: 1
+    history: 2
     events: [question.answer, question.open, question.repeat, task.create, task.transition]
     dependent: waits
-    breaks: [L3, L7, L8]
+    breaks: []
   ready.successor × ask_same_as_other:
-    to: blocked
+    to: ready
     error: ''
     question: []
-    blocked_by: answered
+    blocked_by: ''
     lease: false
-    set: [blocked_by]
+    set: [epoch]
     cleared: []
-    history: 1
+    history: 2
     events: [question.answer, question.open, question.repeat, task.create, task.transition]
     dependent: waits
-    breaks: [L3, L7, L8]
+    breaks: []
   ready.question × ask_same_as_other:
     to: ready
     error: ''
@@ -8127,89 +8127,89 @@ cells:
     dependent: waits
     breaks: []
   in_progress.running × ask_same_as_other:
-    to: blocked
+    to: ready
     error: ''
     question: []
-    blocked_by: answered
+    blocked_by: ''
     lease: false
-    set: [blocked_by]
+    set: [epoch]
     cleared: []
-    history: 1
+    history: 2
     events: [question.answer, question.open, question.repeat, task.create, task.transition]
     dependent: waits
-    breaks: [L3, L7, L8]
+    breaks: []
   in_progress.orphan × ask_same_as_other:
-    to: blocked
+    to: ready
     error: ''
     question: []
-    blocked_by: answered
+    blocked_by: ''
     lease: false
-    set: [blocked_by]
+    set: [epoch]
     cleared: []
-    history: 1
+    history: 2
     events: [question.answer, question.open, question.repeat, task.create, task.transition]
     dependent: waits
-    breaks: [L3, L7, L8]
+    breaks: []
   in_progress.returned × ask_same_as_other:
-    to: blocked
+    to: ready
     error: ''
     question: []
-    blocked_by: answered
+    blocked_by: ''
     lease: false
-    set: [blocked_by]
+    set: [epoch]
     cleared: []
-    history: 1
+    history: 2
     events: [question.answer, question.open, question.repeat, task.create, task.transition]
     dependent: waits
-    breaks: [L3, L7, L8]
+    breaks: []
   in_progress.partial × ask_same_as_other:
-    to: blocked
+    to: ready
     error: ''
     question: []
-    blocked_by: answered
+    blocked_by: ''
     lease: false
-    set: [blocked_by]
+    set: [epoch]
     cleared: []
-    history: 1
+    history: 2
     events: [question.answer, question.open, question.repeat, task.create, task.transition]
     dependent: waits
-    breaks: [L3, L7, L8]
+    breaks: []
   review × ask_same_as_other:
-    to: blocked
+    to: ready
     error: ''
     question: []
-    blocked_by: answered
+    blocked_by: ''
     lease: false
-    set: [blocked_by]
+    set: [epoch]
     cleared: []
-    history: 1
+    history: 2
     events: [question.answer, question.open, question.repeat, task.create, task.transition]
     dependent: waits
-    breaks: [L3, L7, L8]
+    breaks: []
   review.pre_merge × ask_same_as_other:
-    to: blocked
+    to: ready
     error: ''
     question: []
-    blocked_by: answered
+    blocked_by: ''
     lease: false
-    set: [blocked_by]
+    set: [epoch]
     cleared: []
-    history: 1
+    history: 2
     events: [question.answer, question.open, question.repeat, task.create, task.transition]
     dependent: waits
-    breaks: [L3, L7, L8]
+    breaks: []
   released × ask_same_as_other:
-    to: blocked
+    to: ready
     error: ''
     question: []
-    blocked_by: answered
+    blocked_by: ''
     lease: false
-    set: [blocked_by]
+    set: [epoch]
     cleared: []
-    history: 1
+    history: 2
     events: [question.answer, question.open, question.repeat, task.create, task.transition]
     dependent: waits
-    breaks: [L3, L7, L8]
+    breaks: []
   accepted × ask_same_as_other:
     to: accepted
     error: ''
@@ -8259,15 +8259,15 @@ cells:
     dependent: waits
     breaks: []
   blocked.bare × ask_same_as_other:
-    to: blocked
+    to: ready
     error: ''
     question: []
     blocked_by: ''
     lease: false
-    set: []
+    set: [attempts, epoch]
     cleared: []
-    history: 0
-    events: [question.answer, question.open, question.repeat, task.create, task.transition]
+    history: 1
+    events: [question.answer, question.closed, question.open, question.repeat, task.create, task.transition]
     dependent: waits
     breaks: []
   waiting_owner × ask_same_as_other:
@@ -8279,7 +8279,7 @@ cells:
     set: []
     cleared: []
     history: 0
-    events: [question.answer, question.open, question.repeat, task.create, task.transition]
+    events: [question.answer, question.open, question.repeat, task.create, task.still_waiting, task.transition]
     dependent: waits
     breaks: []
   rejected × ask_same_as_other:
@@ -8346,12 +8346,12 @@ cells:
     to: ready
     error: ''
     question: []
-    blocked_by: answered
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
     history: 0
-    events: [question.answer]
+    events: [question.answer, question.open]
     dependent: waits
     breaks: []
   claimed × answer_po:
@@ -8507,21 +8507,21 @@ cells:
     set: [attempts, epoch]
     cleared: []
     history: 1
-    events: [question.answer, question.open, task.transition]
+    events: [question.answer, task.transition]
     dependent: waits
     breaks: []
   waiting_owner × answer_po:
-    to: ready
+    to: waiting_owner
     error: ''
     question: [owner]
-    blocked_by: ''
+    blocked_by: open
     lease: false
-    set: [epoch]
-    cleared: [blocked_by]
-    history: 1
-    events: [question.answer, question.open, task.transition]
+    set: []
+    cleared: []
+    history: 0
+    events: [question.answer, question.open, task.still_waiting]
     dependent: waits
-    breaks: [L8]
+    breaks: []
   rejected × answer_po:
     to: rejected
     error: ''
@@ -8559,39 +8559,39 @@ cells:
     dependent: waits
     breaks: []
   ready × answer_po_second_time:
-    to: blocked
+    to: waiting_owner
     error: ''
-    question: []
+    question: [owner]
     blocked_by: answered
     lease: false
     set: [blocked_by]
     cleared: []
-    history: 1
-    events: [question.answer, question.open, task.restart_suppressed, task.transition]
-    dependent: waits
-    breaks: [L3, L7, L8]
-  ready.successor × answer_po_second_time:
-    to: blocked
-    error: ''
-    question: []
-    blocked_by: answered
-    lease: false
-    set: [blocked_by]
-    cleared: []
-    history: 1
-    events: [question.answer, question.open, task.restart_suppressed, task.transition]
-    dependent: waits
-    breaks: [L3, L7, L8]
-  ready.question × answer_po_second_time:
-    to: ready
-    error: ''
-    question: []
-    blocked_by: ''
-    lease: false
-    set: [epoch]
-    cleared: [blocked_by]
     history: 2
-    events: [question.answer, question.open, question.repeat, task.transition]
+    events: [question.answer, question.open, task.restart_suppressed, task.transition]
+    dependent: waits
+    breaks: []
+  ready.successor × answer_po_second_time:
+    to: waiting_owner
+    error: ''
+    question: [owner]
+    blocked_by: answered
+    lease: false
+    set: [blocked_by]
+    cleared: []
+    history: 2
+    events: [question.answer, question.open, task.restart_suppressed, task.transition]
+    dependent: waits
+    breaks: []
+  ready.question × answer_po_second_time:
+    to: waiting_owner
+    error: ''
+    question: [owner]
+    blocked_by: answered
+    lease: false
+    set: [blocked_by]
+    cleared: []
+    history: 2
+    events: [question.answer, question.open, task.restart_suppressed, task.transition]
     dependent: waits
     breaks: []
   claimed × answer_po_second_time:
@@ -8607,89 +8607,89 @@ cells:
     dependent: waits
     breaks: []
   in_progress.running × answer_po_second_time:
-    to: blocked
+    to: waiting_owner
     error: ''
-    question: []
+    question: [owner]
     blocked_by: answered
     lease: false
     set: [blocked_by]
     cleared: []
-    history: 1
+    history: 2
     events: [question.answer, question.open, task.restart_suppressed, task.transition]
     dependent: waits
-    breaks: [L3, L7, L8]
+    breaks: []
   in_progress.orphan × answer_po_second_time:
-    to: blocked
+    to: waiting_owner
     error: ''
-    question: []
+    question: [owner]
     blocked_by: answered
     lease: false
     set: [blocked_by]
     cleared: []
-    history: 1
+    history: 2
     events: [question.answer, question.open, task.restart_suppressed, task.transition]
     dependent: waits
-    breaks: [L3, L7, L8]
+    breaks: []
   in_progress.returned × answer_po_second_time:
-    to: blocked
+    to: waiting_owner
     error: ''
-    question: []
+    question: [owner]
     blocked_by: answered
     lease: false
     set: [blocked_by]
     cleared: []
-    history: 1
+    history: 2
     events: [question.answer, question.open, task.restart_suppressed, task.transition]
     dependent: waits
-    breaks: [L3, L7, L8]
+    breaks: []
   in_progress.partial × answer_po_second_time:
-    to: blocked
+    to: waiting_owner
     error: ''
-    question: []
+    question: [owner]
     blocked_by: answered
     lease: false
     set: [blocked_by]
     cleared: []
-    history: 1
+    history: 2
     events: [question.answer, question.open, task.restart_suppressed, task.transition]
     dependent: waits
-    breaks: [L3, L7, L8]
+    breaks: []
   review × answer_po_second_time:
-    to: blocked
+    to: waiting_owner
     error: ''
-    question: []
+    question: [owner]
     blocked_by: answered
     lease: false
     set: [blocked_by]
     cleared: []
-    history: 1
+    history: 2
     events: [question.answer, question.open, task.restart_suppressed, task.transition]
     dependent: waits
-    breaks: [L3, L7, L8]
+    breaks: []
   review.pre_merge × answer_po_second_time:
-    to: blocked
+    to: waiting_owner
     error: ''
-    question: []
+    question: [owner]
     blocked_by: answered
     lease: false
     set: [blocked_by]
     cleared: []
-    history: 1
+    history: 2
     events: [question.answer, question.open, task.restart_suppressed, task.transition]
     dependent: waits
-    breaks: [L3, L7, L8]
+    breaks: []
   released × answer_po_second_time:
-    to: blocked
+    to: waiting_owner
     error: ''
-    question: []
+    question: [owner]
     blocked_by: answered
     lease: false
     set: [blocked_by]
     cleared: []
-    history: 1
+    history: 2
     events: [question.answer, question.open, task.restart_suppressed, task.transition]
     dependent: waits
-    breaks: [L3, L7, L8]
+    breaks: []
   accepted × answer_po_second_time:
     to: accepted
     error: ''
@@ -8739,15 +8739,15 @@ cells:
     dependent: waits
     breaks: []
   blocked.bare × answer_po_second_time:
-    to: blocked
+    to: waiting_owner
     error: ''
-    question: []
+    question: [owner]
     blocked_by: ''
     lease: false
     set: []
     cleared: []
-    history: 0
-    events: [question.answer, question.open, task.restart_suppressed]
+    history: 1
+    events: [question.answer, question.closed, question.open, task.restart_suppressed, task.transition]
     dependent: waits
     breaks: []
   waiting_owner × answer_po_second_time:
@@ -8826,12 +8826,12 @@ cells:
     to: ready
     error: ''
     question: []
-    blocked_by: answered
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
     history: 0
-    events: [question.answer]
+    events: [question.answer, question.open]
     dependent: waits
     breaks: []
   claimed × answer_po_later:
@@ -8987,21 +8987,21 @@ cells:
     set: [attempts, epoch, not_before]
     cleared: []
     history: 1
-    events: [question.answer, question.open, task.transition]
+    events: [question.answer, task.transition]
     dependent: waits
     breaks: []
   waiting_owner × answer_po_later:
-    to: ready
+    to: waiting_owner
     error: ''
     question: [owner]
-    blocked_by: ''
+    blocked_by: open
     lease: false
-    set: [epoch, not_before]
-    cleared: [blocked_by]
-    history: 1
-    events: [question.answer, question.open, task.transition]
+    set: []
+    cleared: []
+    history: 0
+    events: [question.answer, question.open, task.still_waiting]
     dependent: waits
-    breaks: [L8]
+    breaks: []
   rejected × answer_po_later:
     to: rejected
     error: ''
@@ -9065,8 +9065,8 @@ cells:
   ready.question × answer_deputy:
     to: ready
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
@@ -9207,17 +9207,17 @@ cells:
     dependent: met
     breaks: []
   blocked.question × answer_deputy:
-    to: ready
+    to: blocked
     error: ''
     question: [po]
-    blocked_by: ''
+    blocked_by: open
     lease: false
-    set: [deputy_epochs, epoch]
-    cleared: [blocked_by]
-    history: 1
-    events: [question.answer, question.open, task.transition]
+    set: []
+    cleared: []
+    history: 0
+    events: [question.answer, question.open, task.still_waiting]
     dependent: waits
-    breaks: [L8]
+    breaks: []
   blocked.bare × answer_deputy:
     to: ready
     error: ''
@@ -9227,7 +9227,7 @@ cells:
     set: [attempts, deputy_epochs, epoch]
     cleared: []
     history: 1
-    events: [question.answer, question.open, task.transition]
+    events: [question.answer, question.closed, question.open, task.transition]
     dependent: waits
     breaks: []
   waiting_owner × answer_deputy:
@@ -9305,8 +9305,8 @@ cells:
   ready.question × answer_owner:
     to: ready
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
@@ -9447,17 +9447,17 @@ cells:
     dependent: met
     breaks: []
   blocked.question × answer_owner:
-    to: ready
+    to: blocked
     error: ''
     question: [po]
-    blocked_by: ''
+    blocked_by: open
     lease: false
-    set: [epoch]
-    cleared: [blocked_by]
-    history: 1
-    events: [question.answer, question.open, task.transition]
+    set: []
+    cleared: []
+    history: 0
+    events: [question.answer, question.open, task.still_waiting]
     dependent: waits
-    breaks: [L8]
+    breaks: []
   blocked.bare × answer_owner:
     to: ready
     error: ''
@@ -9467,7 +9467,7 @@ cells:
     set: [attempts, epoch]
     cleared: []
     history: 1
-    events: [question.answer, question.open, task.transition]
+    events: [question.answer, question.closed, question.open, task.transition]
     dependent: waits
     breaks: []
   waiting_owner × answer_owner:
@@ -9545,8 +9545,8 @@ cells:
   ready.question × lease_expired:
     to: ready
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
@@ -9701,7 +9701,7 @@ cells:
   blocked.bare × lease_expired:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
@@ -9785,8 +9785,8 @@ cells:
   ready.question × orphan_sweep:
     to: ready
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
@@ -9941,7 +9941,7 @@ cells:
   blocked.bare × orphan_sweep:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
@@ -10025,8 +10025,8 @@ cells:
   ready.question × crash:
     to: ready
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
@@ -10181,7 +10181,7 @@ cells:
   blocked.bare × crash:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
@@ -10265,8 +10265,8 @@ cells:
   ready.question × crash_3rd:
     to: ready
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
@@ -10421,7 +10421,7 @@ cells:
   blocked.bare × crash_3rd:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
@@ -10505,8 +10505,8 @@ cells:
   ready.question × review_pass:
     to: ready
     error: ValueError
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
@@ -10661,7 +10661,7 @@ cells:
   blocked.bare × review_pass:
     to: blocked
     error: ValueError
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
@@ -10745,8 +10745,8 @@ cells:
   ready.question × review_fail:
     to: ready
     error: ValueError
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: [check]
     cleared: []
@@ -10887,17 +10887,17 @@ cells:
     dependent: waits
     breaks: []
   blocked.question × review_fail:
-    to: in_progress
+    to: blocked
     error: ''
     question: [po]
     blocked_by: open
     lease: false
-    set: [check, last_review, review_fails]
+    set: [check]
     cleared: []
-    history: 1
-    events: [review, task.transition]
+    history: 0
+    events: [review, task.still_waiting]
     dependent: waits
-    breaks: [L8]
+    breaks: []
   blocked.bare × review_fail:
     to: in_progress
     error: ''
@@ -10907,21 +10907,21 @@ cells:
     set: [check, last_review, review_fails]
     cleared: []
     history: 1
-    events: [review, task.transition]
+    events: [question.closed, review, task.transition]
     dependent: waits
     breaks: []
   waiting_owner × review_fail:
-    to: in_progress
+    to: waiting_owner
     error: ''
     question: [owner]
     blocked_by: open
     lease: false
-    set: [check, last_review, review_fails]
+    set: [check]
     cleared: []
-    history: 1
-    events: [review, task.transition]
+    history: 0
+    events: [review, task.still_waiting]
     dependent: waits
-    breaks: [L8]
+    breaks: []
   rejected × review_fail:
     to: rejected
     error: ValueError
@@ -10967,7 +10967,7 @@ cells:
     set: [blocked_by, check, last_review, review_asks, review_fails]
     cleared: []
     history: 1
-    events: [question.open, review, task.transition]
+    events: [question.closed, question.open, review, task.transition]
     dependent: waits
     breaks: []
   ready.successor × review_fail_2nd:
@@ -10979,7 +10979,7 @@ cells:
     set: [blocked_by, check, last_review, review_asks, review_fails]
     cleared: []
     history: 1
-    events: [question.open, review, task.transition]
+    events: [question.closed, question.open, review, task.transition]
     dependent: waits
     breaks: []
   ready.question × review_fail_2nd:
@@ -10991,7 +10991,7 @@ cells:
     set: [blocked_by, check, last_review, review_asks, review_fails]
     cleared: []
     history: 1
-    events: [question.repeat, review, task.transition]
+    events: [question.closed, question.open, review, task.transition]
     dependent: waits
     breaks: []
   claimed × review_fail_2nd:
@@ -11015,7 +11015,7 @@ cells:
     set: [blocked_by, check, last_review, review_asks, review_fails]
     cleared: []
     history: 1
-    events: [question.open, review, task.transition]
+    events: [question.closed, question.open, review, task.transition]
     dependent: waits
     breaks: []
   in_progress.orphan × review_fail_2nd:
@@ -11027,7 +11027,7 @@ cells:
     set: [blocked_by, check, last_review, review_asks, review_fails]
     cleared: []
     history: 1
-    events: [question.open, review, task.transition]
+    events: [question.closed, question.open, review, task.transition]
     dependent: waits
     breaks: []
   in_progress.returned × review_fail_2nd:
@@ -11039,7 +11039,7 @@ cells:
     set: [blocked_by, check, review_asks, review_fails, rollback_asked]
     cleared: []
     history: 1
-    events: [question.open, review, task.rollback_asked, task.transition]
+    events: [question.closed, question.open, review, task.rollback_asked, task.transition]
     dependent: waits
     breaks: []
   in_progress.partial × review_fail_2nd:
@@ -11051,7 +11051,7 @@ cells:
     set: [blocked_by, check, last_review, review_asks, review_fails]
     cleared: []
     history: 1
-    events: [question.open, review, task.transition]
+    events: [question.closed, question.open, review, task.transition]
     dependent: waits
     breaks: []
   review × review_fail_2nd:
@@ -11063,7 +11063,7 @@ cells:
     set: [blocked_by, check, last_review, review_asks, review_fails, rollback_asked]
     cleared: []
     history: 1
-    events: [question.open, review, task.rollback_asked, task.transition]
+    events: [question.closed, question.open, review, task.rollback_asked, task.transition]
     dependent: waits
     breaks: []
   review.pre_merge × review_fail_2nd:
@@ -11075,7 +11075,7 @@ cells:
     set: [blocked_by, check, last_review, review_asks, review_fails, rollback_asked]
     cleared: []
     history: 1
-    events: [question.open, review, task.rollback_asked, task.transition]
+    events: [question.closed, question.open, review, task.rollback_asked, task.transition]
     dependent: waits
     breaks: []
   released × review_fail_2nd:
@@ -11087,7 +11087,7 @@ cells:
     set: [blocked_by, check, last_review, review_asks, review_fails, rollback_asked]
     cleared: []
     history: 1
-    events: [question.open, review, task.rollback_asked, task.transition]
+    events: [question.closed, question.open, review, task.rollback_asked, task.transition]
     dependent: waits
     breaks: []
   accepted × review_fail_2nd:
@@ -11141,7 +11141,7 @@ cells:
   blocked.bare × review_fail_2nd:
     to: blocked
     error: ValueError
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [check]
@@ -11225,8 +11225,8 @@ cells:
   ready.question × review_unproven_3rd:
     to: in_progress
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: [last_inconclusive_reason, last_review, review_inconclusive, review_returns]
     cleared: [assignee_run]
@@ -11367,17 +11367,17 @@ cells:
     dependent: waits
     breaks: [L9]
   blocked.question × review_unproven_3rd:
-    to: in_progress
+    to: blocked
     error: ''
     question: [po]
     blocked_by: open
     lease: false
-    set: [last_inconclusive_reason, last_review, review_inconclusive, review_returns]
-    cleared: [assignee_run]
-    history: 1
-    events: [review, review.returned, task.transition]
+    set: [last_inconclusive_reason, review_inconclusive]
+    cleared: []
+    history: 0
+    events: [review, review.returned, task.still_waiting]
     dependent: waits
-    breaks: [L8]
+    breaks: []
   blocked.bare × review_unproven_3rd:
     to: in_progress
     error: ''
@@ -11387,21 +11387,21 @@ cells:
     set: [last_inconclusive_reason, last_review, review_inconclusive, review_returns]
     cleared: [assignee_run]
     history: 1
-    events: [review, review.returned, task.transition]
+    events: [question.closed, review, review.returned, task.transition]
     dependent: waits
     breaks: []
   waiting_owner × review_unproven_3rd:
-    to: in_progress
+    to: waiting_owner
     error: ''
     question: [owner]
     blocked_by: open
     lease: false
-    set: [last_inconclusive_reason, last_review, review_inconclusive, review_returns]
-    cleared: [assignee_run]
-    history: 1
-    events: [review, review.returned, task.transition]
+    set: [last_inconclusive_reason, review_inconclusive]
+    cleared: []
+    history: 0
+    events: [review, review.returned, task.still_waiting]
     dependent: waits
-    breaks: [L8]
+    breaks: []
   rejected × review_unproven_3rd:
     to: in_progress
     error: ''
@@ -11435,7 +11435,7 @@ cells:
     set: [blocked_by, last_inconclusive_reason, review_asks, review_inconclusive]
     cleared: []
     history: 1
-    events: [question.open, review, task.transition]
+    events: [question.closed, question.open, review, task.transition]
     dependent: waits
     breaks: []
   ready × review_unproven_last:
@@ -11447,7 +11447,7 @@ cells:
     set: [blocked_by, last_inconclusive_reason, review_asks, review_inconclusive]
     cleared: []
     history: 1
-    events: [question.open, review, task.transition]
+    events: [question.closed, question.open, review, task.transition]
     dependent: waits
     breaks: []
   ready.successor × review_unproven_last:
@@ -11459,7 +11459,7 @@ cells:
     set: [blocked_by, last_inconclusive_reason, review_asks, review_inconclusive]
     cleared: []
     history: 1
-    events: [question.open, review, task.transition]
+    events: [question.closed, question.open, review, task.transition]
     dependent: waits
     breaks: []
   ready.question × review_unproven_last:
@@ -11471,7 +11471,7 @@ cells:
     set: [blocked_by, last_inconclusive_reason, review_asks, review_inconclusive]
     cleared: []
     history: 1
-    events: [question.repeat, review, task.transition]
+    events: [question.closed, question.open, review, task.transition]
     dependent: waits
     breaks: []
   claimed × review_unproven_last:
@@ -11483,7 +11483,7 @@ cells:
     set: [blocked_by, last_inconclusive_reason, review_asks, review_inconclusive]
     cleared: []
     history: 1
-    events: [question.open, review, task.transition]
+    events: [question.closed, question.open, review, task.transition]
     dependent: waits
     breaks: []
   in_progress.running × review_unproven_last:
@@ -11495,7 +11495,7 @@ cells:
     set: [blocked_by, last_inconclusive_reason, review_asks, review_inconclusive]
     cleared: []
     history: 1
-    events: [question.open, review, task.transition]
+    events: [question.closed, question.open, review, task.transition]
     dependent: waits
     breaks: []
   in_progress.orphan × review_unproven_last:
@@ -11507,7 +11507,7 @@ cells:
     set: [blocked_by, last_inconclusive_reason, review_asks, review_inconclusive]
     cleared: []
     history: 1
-    events: [question.open, review, task.transition]
+    events: [question.closed, question.open, review, task.transition]
     dependent: waits
     breaks: []
   in_progress.returned × review_unproven_last:
@@ -11519,7 +11519,7 @@ cells:
     set: [blocked_by, last_inconclusive_reason, review_asks, review_inconclusive]
     cleared: []
     history: 1
-    events: [question.open, review, task.transition]
+    events: [question.closed, question.open, review, task.transition]
     dependent: waits
     breaks: []
   in_progress.partial × review_unproven_last:
@@ -11531,7 +11531,7 @@ cells:
     set: [blocked_by, last_inconclusive_reason, review_asks, review_inconclusive]
     cleared: []
     history: 1
-    events: [question.open, review, task.transition]
+    events: [question.closed, question.open, review, task.transition]
     dependent: waits
     breaks: []
   review × review_unproven_last:
@@ -11543,7 +11543,7 @@ cells:
     set: [blocked_by, last_inconclusive_reason, review_asks, review_inconclusive]
     cleared: []
     history: 1
-    events: [question.open, review, task.transition]
+    events: [question.closed, question.open, review, task.transition]
     dependent: waits
     breaks: []
   review.pre_merge × review_unproven_last:
@@ -11555,7 +11555,7 @@ cells:
     set: [blocked_by, last_inconclusive_reason, review_asks, review_inconclusive]
     cleared: []
     history: 1
-    events: [question.open, review, task.transition]
+    events: [question.closed, question.open, review, task.transition]
     dependent: waits
     breaks: []
   released × review_unproven_last:
@@ -11567,7 +11567,7 @@ cells:
     set: [blocked_by, last_inconclusive_reason, review_asks, review_inconclusive]
     cleared: []
     history: 1
-    events: [question.open, review, task.transition]
+    events: [question.closed, question.open, review, task.transition]
     dependent: waits
     breaks: []
   accepted × review_unproven_last:
@@ -11579,7 +11579,7 @@ cells:
     set: [blocked_by, last_inconclusive_reason, review_asks, review_inconclusive]
     cleared: []
     history: 1
-    events: [question.open, review, task.transition]
+    events: [question.closed, question.open, review, task.transition]
     dependent: waits
     breaks: []
   measured × review_unproven_last:
@@ -11591,7 +11591,7 @@ cells:
     set: [blocked_by, last_inconclusive_reason, review_asks, review_inconclusive]
     cleared: []
     history: 1
-    events: [question.open, review, task.transition]
+    events: [question.closed, question.open, review, task.transition]
     dependent: waits
     breaks: []
   done × review_unproven_last:
@@ -11603,7 +11603,7 @@ cells:
     set: [blocked_by, last_inconclusive_reason, review_asks, review_inconclusive]
     cleared: []
     history: 1
-    events: [question.open, review, task.transition]
+    events: [question.closed, question.open, review, task.transition]
     dependent: waits
     breaks: [L9]
   blocked.question × review_unproven_last:
@@ -11627,7 +11627,7 @@ cells:
     set: [blocked_by, last_inconclusive_reason, review_asks, review_inconclusive]
     cleared: []
     history: 1
-    events: [question.open, review, task.transition]
+    events: [question.closed, question.open, review, task.transition]
     dependent: waits
     breaks: []
   waiting_owner × review_unproven_last:
@@ -11651,7 +11651,7 @@ cells:
     set: [blocked_by, last_inconclusive_reason, review_asks, review_inconclusive]
     cleared: []
     history: 1
-    events: [question.open, review, task.transition]
+    events: [question.closed, question.open, review, task.transition]
     dependent: waits
     breaks: [L9]
   deferred × review_unproven_last:
@@ -11663,7 +11663,7 @@ cells:
     set: [blocked_by, last_inconclusive_reason, review_asks, review_inconclusive]
     cleared: []
     history: 1
-    events: [question.open, review, task.transition]
+    events: [question.closed, question.open, review, task.transition]
     dependent: waits
     breaks: []
   proposed × review_run_failed_3rd:
@@ -11675,7 +11675,7 @@ cells:
     set: [review_inconclusive]
     cleared: []
     history: 1
-    events: [question.open, task.failed_ask, task.transition]
+    events: [question.open, task.transition]
     dependent: waits
     breaks: []
   ready × review_run_failed_3rd:
@@ -11687,7 +11687,7 @@ cells:
     set: [review_inconclusive]
     cleared: []
     history: 1
-    events: [question.open, task.failed_ask, task.transition]
+    events: [question.open, task.transition]
     dependent: waits
     breaks: []
   ready.successor × review_run_failed_3rd:
@@ -11699,19 +11699,19 @@ cells:
     set: [review_inconclusive]
     cleared: []
     history: 1
-    events: [question.open, task.failed_ask, task.transition]
+    events: [question.open, task.transition]
     dependent: waits
     breaks: []
   ready.question × review_run_failed_3rd:
     to: blocked
     error: ''
     question: [po]
-    blocked_by: open
+    blocked_by: expired
     lease: false
     set: [review_inconclusive]
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.open, task.transition]
     dependent: waits
     breaks: []
   claimed × review_run_failed_3rd:
@@ -11723,7 +11723,7 @@ cells:
     set: [review_inconclusive]
     cleared: []
     history: 1
-    events: [question.open, task.failed_ask, task.transition]
+    events: [question.open, task.transition]
     dependent: waits
     breaks: []
   in_progress.running × review_run_failed_3rd:
@@ -11735,7 +11735,7 @@ cells:
     set: [review_inconclusive]
     cleared: []
     history: 1
-    events: [question.open, task.failed_ask, task.transition]
+    events: [question.open, task.transition]
     dependent: waits
     breaks: []
   in_progress.orphan × review_run_failed_3rd:
@@ -11747,7 +11747,7 @@ cells:
     set: [review_inconclusive]
     cleared: []
     history: 1
-    events: [question.open, task.failed_ask, task.transition]
+    events: [question.open, task.transition]
     dependent: waits
     breaks: []
   in_progress.returned × review_run_failed_3rd:
@@ -11759,7 +11759,7 @@ cells:
     set: [review_inconclusive]
     cleared: []
     history: 1
-    events: [question.open, task.failed_ask, task.transition]
+    events: [question.open, task.transition]
     dependent: waits
     breaks: []
   in_progress.partial × review_run_failed_3rd:
@@ -11771,7 +11771,7 @@ cells:
     set: [review_inconclusive]
     cleared: []
     history: 1
-    events: [question.open, task.failed_ask, task.transition]
+    events: [question.open, task.transition]
     dependent: waits
     breaks: []
   review × review_run_failed_3rd:
@@ -11783,7 +11783,7 @@ cells:
     set: [review_inconclusive]
     cleared: []
     history: 1
-    events: [question.open, task.failed_ask, task.transition]
+    events: [question.open, task.transition]
     dependent: waits
     breaks: []
   review.pre_merge × review_run_failed_3rd:
@@ -11795,7 +11795,7 @@ cells:
     set: [review_inconclusive]
     cleared: []
     history: 1
-    events: [question.open, task.failed_ask, task.transition]
+    events: [question.open, task.transition]
     dependent: waits
     breaks: []
   released × review_run_failed_3rd:
@@ -11807,7 +11807,7 @@ cells:
     set: [review_inconclusive]
     cleared: []
     history: 1
-    events: [question.open, task.failed_ask, task.transition]
+    events: [question.open, task.transition]
     dependent: waits
     breaks: []
   accepted × review_run_failed_3rd:
@@ -11819,7 +11819,7 @@ cells:
     set: [review_inconclusive]
     cleared: []
     history: 1
-    events: [question.open, task.failed_ask, task.transition]
+    events: [question.open, task.transition]
     dependent: waits
     breaks: []
   measured × review_run_failed_3rd:
@@ -11831,7 +11831,7 @@ cells:
     set: [review_inconclusive]
     cleared: []
     history: 1
-    events: [question.open, task.failed_ask, task.transition]
+    events: [question.open, task.transition]
     dependent: waits
     breaks: []
   done × review_run_failed_3rd:
@@ -11843,7 +11843,7 @@ cells:
     set: [review_inconclusive]
     cleared: []
     history: 1
-    events: [question.open, task.failed_ask, task.transition]
+    events: [question.open, task.transition]
     dependent: waits
     breaks: [L9]
   blocked.question × review_run_failed_3rd:
@@ -11867,7 +11867,7 @@ cells:
     set: [review_inconclusive]
     cleared: []
     history: 1
-    events: [question.open, task.failed_ask, task.transition]
+    events: [task.transition]
     dependent: waits
     breaks: []
   waiting_owner × review_run_failed_3rd:
@@ -11891,7 +11891,7 @@ cells:
     set: [review_inconclusive]
     cleared: []
     history: 1
-    events: [question.open, task.failed_ask, task.transition]
+    events: [question.open, task.transition]
     dependent: waits
     breaks: [L9]
   deferred × review_run_failed_3rd:
@@ -11903,7 +11903,7 @@ cells:
     set: [review_inconclusive]
     cleared: []
     history: 1
-    events: [question.open, task.failed_ask, task.transition]
+    events: [question.open, task.transition]
     dependent: waits
     breaks: []
   proposed × po_close:
@@ -11945,15 +11945,15 @@ cells:
   ready.question × po_close:
     to: rejected
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
     history: 1
     events: [task.transition]
     dependent: 'dead: rejected'
-    breaks: [L10]
+    breaks: []
   claimed × po_close:
     to: claimed
     error: ''
@@ -12089,15 +12089,15 @@ cells:
   blocked.question × po_close:
     to: rejected
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.closed, task.transition]
     dependent: 'dead: rejected'
-    breaks: [L10]
+    breaks: []
   blocked.bare × po_close:
     to: rejected
     error: ''
@@ -12107,21 +12107,21 @@ cells:
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.closed, task.transition]
     dependent: 'dead: rejected'
     breaks: []
   waiting_owner × po_close:
     to: rejected
     error: ''
-    question: [owner]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
     history: 1
-    events: [task.transition]
+    events: [question.closed, task.transition]
     dependent: 'dead: rejected'
-    breaks: [L10]
+    breaks: []
   rejected × po_close:
     to: rejected
     error: ''
@@ -12185,8 +12185,8 @@ cells:
   ready.question × po_promote:
     to: ready
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
@@ -12341,7 +12341,7 @@ cells:
   blocked.bare × po_promote:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
@@ -12425,8 +12425,8 @@ cells:
   ready.question × po_return:
     to: ready
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
@@ -12569,15 +12569,15 @@ cells:
   blocked.question × po_return:
     to: ready
     error: ''
-    question: [po]
+    question: []
     blocked_by: ''
     lease: false
     set: [epoch, po_fix, review_asks]
     cleared: [assignee_run, blocked_by]
     history: 1
-    events: [task.returned, task.transition]
+    events: [question.closed, task.returned, task.transition]
     dependent: waits
-    breaks: [L8]
+    breaks: []
   blocked.bare × po_return:
     to: ready
     error: ''
@@ -12587,7 +12587,7 @@ cells:
     set: [attempts, epoch, po_fix, review_asks]
     cleared: [assignee_run]
     history: 1
-    events: [task.returned, task.transition]
+    events: [question.closed, task.returned, task.transition]
     dependent: waits
     breaks: []
   waiting_owner × po_return:
@@ -12665,8 +12665,8 @@ cells:
   ready.question × po_return_3rd:
     to: ready
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
@@ -12827,7 +12827,7 @@ cells:
     set: [blocked_by]
     cleared: []
     history: 1
-    events: [question.open, task.transition]
+    events: [question.closed, question.open, task.transition]
     dependent: waits
     breaks: []
   waiting_owner × po_return_3rd:
@@ -12905,8 +12905,8 @@ cells:
   ready.question × measure_close:
     to: ready
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
@@ -13061,7 +13061,7 @@ cells:
   blocked.bare × measure_close:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
@@ -13145,8 +13145,8 @@ cells:
   ready.question × measure_analyst:
     to: ready
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
@@ -13301,7 +13301,7 @@ cells:
   blocked.bare × measure_analyst:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
@@ -13349,25 +13349,25 @@ cells:
   proposed × stuck_guard:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [replan]
     cleared: []
     history: 1
-    events: [task.replan_asked, task.transition]
+    events: [question.open, task.replan_asked, task.transition]
     dependent: waits
     breaks: []
   ready × stuck_guard:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [replan]
     cleared: []
     history: 1
-    events: [task.replan_asked, task.transition]
+    events: [question.open, task.replan_asked, task.transition]
     dependent: waits
     breaks: []
   ready.successor × stuck_guard:
@@ -13379,151 +13379,151 @@ cells:
     set: [blocked_by, replan]
     cleared: []
     history: 2
-    events: [question.open, task.replan_exhausted, task.transition]
+    events: [question.closed, question.open, task.replan_exhausted, task.transition]
     dependent: waits
     breaks: []
   ready.question × stuck_guard:
     to: blocked
     error: ''
     question: [po]
-    blocked_by: open
+    blocked_by: expired
     lease: false
     set: [replan]
     cleared: [assignee_run]
     history: 1
-    events: [task.replan_asked, task.transition]
+    events: [question.open, task.replan_asked, task.transition]
     dependent: waits
     breaks: []
   claimed × stuck_guard:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [replan]
     cleared: [assignee_run]
     history: 1
-    events: [task.replan_asked, task.transition]
+    events: [question.open, task.replan_asked, task.transition]
     dependent: waits
     breaks: []
   in_progress.running × stuck_guard:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [replan]
     cleared: [assignee_run]
     history: 1
-    events: [task.replan_asked, task.transition]
+    events: [question.open, task.replan_asked, task.transition]
     dependent: waits
     breaks: []
   in_progress.orphan × stuck_guard:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [replan]
     cleared: [assignee_run]
     history: 1
-    events: [task.replan_asked, task.transition]
+    events: [question.open, task.replan_asked, task.transition]
     dependent: waits
     breaks: []
   in_progress.returned × stuck_guard:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [replan]
     cleared: [assignee_run]
     history: 1
-    events: [task.replan_asked, task.transition]
+    events: [question.open, task.replan_asked, task.transition]
     dependent: waits
     breaks: []
   in_progress.partial × stuck_guard:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [replan]
     cleared: [assignee_run]
     history: 1
-    events: [task.replan_asked, task.transition]
+    events: [question.open, task.replan_asked, task.transition]
     dependent: waits
     breaks: []
   review × stuck_guard:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [replan]
     cleared: []
     history: 1
-    events: [task.replan_asked, task.transition]
+    events: [question.open, task.replan_asked, task.transition]
     dependent: waits
     breaks: []
   review.pre_merge × stuck_guard:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [replan]
     cleared: []
     history: 1
-    events: [task.replan_asked, task.transition]
+    events: [question.open, task.replan_asked, task.transition]
     dependent: waits
     breaks: []
   released × stuck_guard:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [replan]
     cleared: [assignee_run]
     history: 1
-    events: [task.replan_asked, task.transition]
+    events: [question.open, task.replan_asked, task.transition]
     dependent: waits
     breaks: []
   accepted × stuck_guard:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [replan]
     cleared: [assignee_run]
     history: 1
-    events: [task.replan_asked, task.transition]
+    events: [question.open, task.replan_asked, task.transition]
     dependent: waits
     breaks: []
   measured × stuck_guard:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [replan]
     cleared: [assignee_run]
     history: 1
-    events: [task.replan_asked, task.transition]
+    events: [question.open, task.replan_asked, task.transition]
     dependent: waits
     breaks: []
   done × stuck_guard:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [replan]
     cleared: [assignee_run]
     history: 1
-    events: [task.replan_asked, task.transition]
+    events: [question.open, task.replan_asked, task.transition]
     dependent: waits
     breaks: [L9]
   blocked.question × stuck_guard:
@@ -13541,7 +13541,7 @@ cells:
   blocked.bare × stuck_guard:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [replan]
@@ -13565,25 +13565,25 @@ cells:
   rejected × stuck_guard:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [replan]
     cleared: []
     history: 1
-    events: [task.replan_asked, task.transition]
+    events: [question.open, task.replan_asked, task.transition]
     dependent: waits
     breaks: [L9]
   deferred × stuck_guard:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: [replan]
     cleared: []
     history: 1
-    events: [task.replan_asked, task.transition]
+    events: [question.open, task.replan_asked, task.transition]
     dependent: waits
     breaks: []
   proposed × no_commit_guard:
@@ -13595,7 +13595,7 @@ cells:
     set: []
     cleared: []
     history: 1
-    events: [question.open, task.transition]
+    events: [question.closed, question.open, task.transition]
     dependent: waits
     breaks: []
   ready × no_commit_guard:
@@ -13607,7 +13607,7 @@ cells:
     set: []
     cleared: []
     history: 1
-    events: [question.open, task.transition]
+    events: [question.closed, question.open, task.transition]
     dependent: waits
     breaks: []
   ready.successor × no_commit_guard:
@@ -13619,19 +13619,19 @@ cells:
     set: []
     cleared: []
     history: 1
-    events: [question.open, task.transition]
+    events: [question.closed, question.open, task.transition]
     dependent: waits
     breaks: []
   ready.question × no_commit_guard:
     to: blocked
     error: ''
     question: [po]
-    blocked_by: open
+    blocked_by: expired
     lease: false
     set: []
     cleared: [assignee_run]
     history: 1
-    events: [question.repeat, task.transition]
+    events: [question.closed, question.open, task.transition]
     dependent: waits
     breaks: []
   claimed × no_commit_guard:
@@ -13643,7 +13643,7 @@ cells:
     set: []
     cleared: [assignee_run]
     history: 1
-    events: [question.open, task.transition]
+    events: [question.closed, question.open, task.transition]
     dependent: waits
     breaks: []
   in_progress.running × no_commit_guard:
@@ -13655,7 +13655,7 @@ cells:
     set: []
     cleared: [assignee_run]
     history: 1
-    events: [question.open, task.transition]
+    events: [question.closed, question.open, task.transition]
     dependent: waits
     breaks: []
   in_progress.orphan × no_commit_guard:
@@ -13667,7 +13667,7 @@ cells:
     set: []
     cleared: [assignee_run]
     history: 1
-    events: [question.open, task.transition]
+    events: [question.closed, question.open, task.transition]
     dependent: waits
     breaks: []
   in_progress.returned × no_commit_guard:
@@ -13679,7 +13679,7 @@ cells:
     set: []
     cleared: [assignee_run]
     history: 1
-    events: [question.open, task.transition]
+    events: [question.closed, question.open, task.transition]
     dependent: waits
     breaks: []
   in_progress.partial × no_commit_guard:
@@ -13691,7 +13691,7 @@ cells:
     set: []
     cleared: [assignee_run]
     history: 1
-    events: [question.open, task.transition]
+    events: [question.closed, question.open, task.transition]
     dependent: waits
     breaks: []
   review × no_commit_guard:
@@ -13703,7 +13703,7 @@ cells:
     set: []
     cleared: []
     history: 1
-    events: [question.open, task.transition]
+    events: [question.closed, question.open, task.transition]
     dependent: waits
     breaks: []
   review.pre_merge × no_commit_guard:
@@ -13715,7 +13715,7 @@ cells:
     set: []
     cleared: []
     history: 1
-    events: [question.open, task.transition]
+    events: [question.closed, question.open, task.transition]
     dependent: waits
     breaks: []
   released × no_commit_guard:
@@ -13727,7 +13727,7 @@ cells:
     set: []
     cleared: [assignee_run]
     history: 1
-    events: [question.open, task.transition]
+    events: [question.closed, question.open, task.transition]
     dependent: waits
     breaks: []
   accepted × no_commit_guard:
@@ -13739,7 +13739,7 @@ cells:
     set: []
     cleared: [assignee_run]
     history: 1
-    events: [question.open, task.transition]
+    events: [question.closed, question.open, task.transition]
     dependent: waits
     breaks: []
   measured × no_commit_guard:
@@ -13751,7 +13751,7 @@ cells:
     set: []
     cleared: [assignee_run]
     history: 1
-    events: [question.open, task.transition]
+    events: [question.closed, question.open, task.transition]
     dependent: waits
     breaks: []
   done × no_commit_guard:
@@ -13763,7 +13763,7 @@ cells:
     set: []
     cleared: [assignee_run]
     history: 1
-    events: [question.open, task.transition]
+    events: [question.closed, question.open, task.transition]
     dependent: waits
     breaks: [L9]
   blocked.question × no_commit_guard:
@@ -13787,7 +13787,7 @@ cells:
     set: []
     cleared: [assignee_run]
     history: 1
-    events: [question.open, task.transition]
+    events: [question.closed, question.open, task.transition]
     dependent: waits
     breaks: []
   waiting_owner × no_commit_guard:
@@ -13811,7 +13811,7 @@ cells:
     set: []
     cleared: []
     history: 1
-    events: [question.open, task.transition]
+    events: [question.closed, question.open, task.transition]
     dependent: waits
     breaks: [L9]
   deferred × no_commit_guard:
@@ -13823,7 +13823,7 @@ cells:
     set: []
     cleared: []
     history: 1
-    events: [question.open, task.transition]
+    events: [question.closed, question.open, task.transition]
     dependent: waits
     breaks: []
   proposed × merge_conflict:
@@ -13865,8 +13865,8 @@ cells:
   ready.question × merge_conflict:
     to: in_progress
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: [merge_conflict]
     cleared: [assignee_run]
@@ -14007,17 +14007,17 @@ cells:
     dependent: waits
     breaks: [L9]
   blocked.question × merge_conflict:
-    to: in_progress
+    to: blocked
     error: ''
     question: [po]
     blocked_by: open
     lease: false
-    set: [merge_conflict]
-    cleared: [assignee_run]
-    history: 1
-    events: [merge.conflict, observation.new, task.transition]
+    set: []
+    cleared: []
+    history: 0
+    events: [merge.conflict, observation.new, task.still_waiting]
     dependent: waits
-    breaks: [L8]
+    breaks: []
   blocked.bare × merge_conflict:
     to: in_progress
     error: ''
@@ -14027,21 +14027,21 @@ cells:
     set: [merge_conflict]
     cleared: [assignee_run]
     history: 1
-    events: [merge.conflict, observation.new, task.transition]
+    events: [merge.conflict, observation.new, question.closed, task.transition]
     dependent: waits
     breaks: []
   waiting_owner × merge_conflict:
-    to: in_progress
+    to: waiting_owner
     error: ''
     question: [owner]
     blocked_by: open
     lease: false
-    set: [merge_conflict]
-    cleared: [assignee_run]
-    history: 1
-    events: [merge.conflict, observation.new, task.transition]
+    set: []
+    cleared: []
+    history: 0
+    events: [merge.conflict, observation.new, task.still_waiting]
     dependent: waits
-    breaks: [L8]
+    breaks: []
   rejected × merge_conflict:
     to: in_progress
     error: ''
@@ -14108,10 +14108,10 @@ cells:
     question: [po]
     blocked_by: open
     lease: false
-    set: [merge_conflict]
+    set: [blocked_by, merge_conflict]
     cleared: [assignee_run]
     history: 2
-    events: [merge.conflict, observation.new, question.repeat, task.transition]
+    events: [merge.conflict, observation.new, question.open, task.transition]
     dependent: waits
     breaks: []
   claimed × merge_conflict_last:
@@ -14267,7 +14267,7 @@ cells:
     set: [merge_conflict]
     cleared: [assignee_run]
     history: 1
-    events: [merge.conflict, observation.new, question.open, task.transition]
+    events: [merge.conflict, observation.new, question.closed, question.open, task.transition]
     dependent: waits
     breaks: []
   waiting_owner × merge_conflict_last:
@@ -14348,10 +14348,10 @@ cells:
     question: [po]
     blocked_by: open
     lease: false
-    set: []
+    set: [blocked_by]
     cleared: []
     history: 1
-    events: [question.repeat, task.needs_context, task.transition]
+    events: [question.open, task.needs_context, task.transition]
     dependent: waits
     breaks: []
   claimed × needs_context:
@@ -14507,7 +14507,7 @@ cells:
     set: []
     cleared: []
     history: 0
-    events: [question.open, task.needs_context]
+    events: [question.closed, question.open, task.needs_context]
     dependent: waits
     breaks: []
   waiting_owner × needs_context:
@@ -14588,10 +14588,10 @@ cells:
     question: [po]
     blocked_by: open
     lease: false
-    set: [results]
+    set: [blocked_by, results]
     cleared: [assignee_run]
     history: 2
-    events: [question.repeat, task.budget_split, task.transition]
+    events: [question.open, task.budget_split, task.transition]
     dependent: waits
     breaks: []
   claimed × budget_split:
@@ -14747,7 +14747,7 @@ cells:
     set: [results]
     cleared: [assignee_run]
     history: 1
-    events: [question.open, task.budget_split, task.transition]
+    events: [question.closed, question.open, task.budget_split, task.transition]
     dependent: waits
     breaks: []
   waiting_owner × budget_split:
@@ -14826,17 +14826,17 @@ cells:
     runs: 1
     breaks: []
   ready.question × execute_done:
-    to: ready
+    to: released
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
-    set: []
+    set: [assignee_run, released_at, released_sha, results]
     cleared: []
-    history: 0
-    events: [execute.early, execute.idle, execute.left]
-    dependent: waits
-    runs: 0
+    history: 3
+    events: [execute.early, run, task.transition, worktree.created, worktree.removed]
+    dependent: met_at_merge
+    runs: 1
     breaks: []
   claimed × execute_done:
     to: claimed
@@ -14997,7 +14997,7 @@ cells:
   blocked.bare × execute_done:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
@@ -15088,8 +15088,8 @@ cells:
   ready.question × review_phase:
     to: ready
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
@@ -15257,7 +15257,7 @@ cells:
   blocked.bare × review_phase:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
@@ -15348,8 +15348,8 @@ cells:
   ready.question × seat_beside_review_lane:
     to: ready
     error: ''
-    question: [po]
-    blocked_by: open
+    question: []
+    blocked_by: expired
     lease: false
     set: []
     cleared: []
@@ -15517,7 +15517,7 @@ cells:
   blocked.bare × seat_beside_review_lane:
     to: blocked
     error: ''
-    question: []
+    question: [po]
     blocked_by: ''
     lease: false
     set: []
@@ -15575,7 +15575,7 @@ cells:
     set: [attempts, results]
     cleared: []
     history: 6
-    events: [execute.early, flow.retake, question.open, run, task.transition, worktree.created]
+    events: [execute.early, flow.retake, question.closed, question.open, run, task.transition, worktree.created]
     dependent: waits
     runs: 2
     breaks: []
@@ -15588,7 +15588,7 @@ cells:
     set: [attempts, results]
     cleared: []
     history: 6
-    events: [execute.early, flow.retake, question.open, run, task.transition, worktree.created]
+    events: [execute.early, flow.retake, question.closed, question.open, run, task.transition, worktree.created]
     dependent: waits
     runs: 2
     breaks: []
@@ -15601,7 +15601,7 @@ cells:
     set: [attempts, results]
     cleared: [assignee_run]
     history: 7
-    events: [execute.early, flow.retake, question.open, run, task.run_orphaned, task.transition, worktree.created]
+    events: [execute.early, flow.retake, question.closed, question.open, run, task.run_orphaned, task.transition, worktree.created]
     dependent: waits
     runs: 2
     breaks: []
@@ -15614,7 +15614,7 @@ cells:
     set: [attempts, results]
     cleared: [assignee_run]
     history: 4
-    events: [execute.early, flow.retake, question.open, run, task.transition, worktree.created]
+    events: [execute.early, flow.retake, question.closed, question.open, run, task.transition, worktree.created]
     dependent: waits
     runs: 2
     breaks: []
@@ -15627,7 +15627,7 @@ cells:
     set: [attempts, results]
     cleared: [assignee_run]
     history: 4
-    events: [execute.early, flow.retake, question.open, run, task.transition, worktree.created]
+    events: [execute.early, flow.retake, question.closed, question.open, run, task.transition, worktree.created]
     dependent: waits
     runs: 2
     breaks: []
@@ -16355,7 +16355,7 @@ cells:
     set: [assignee_run, attempts, results]
     cleared: []
     history: 3
-    events: [execute.early, flow.run_failed, question.open, run, task.failed_ask, task.transition, worktree.created]
+    events: [execute.early, flow.run_failed, question.open, run, task.transition, worktree.created]
     dependent: waits
     runs: 1
     breaks: []
@@ -16368,7 +16368,7 @@ cells:
     set: [assignee_run, attempts, results]
     cleared: []
     history: 3
-    events: [execute.early, flow.run_failed, question.open, run, task.failed_ask, task.transition, worktree.created]
+    events: [execute.early, flow.run_failed, question.open, run, task.transition, worktree.created]
     dependent: waits
     runs: 1
     breaks: []
@@ -16381,7 +16381,7 @@ cells:
     set: [assignee_run, attempts, results]
     cleared: []
     history: 4
-    events: [execute.early, flow.run_failed, question.open, run, task.failed_ask, task.run_orphaned, task.transition, worktree.created]
+    events: [execute.early, flow.run_failed, question.open, run, task.run_orphaned, task.transition, worktree.created]
     dependent: waits
     runs: 1
     breaks: []
@@ -16394,7 +16394,7 @@ cells:
     set: [assignee_run, attempts, results]
     cleared: []
     history: 1
-    events: [execute.early, flow.run_failed, question.open, run, task.failed_ask, task.transition, worktree.created]
+    events: [execute.early, flow.run_failed, question.open, run, task.transition, worktree.created]
     dependent: waits
     runs: 1
     breaks: []
@@ -16407,7 +16407,7 @@ cells:
     set: [assignee_run, attempts, results]
     cleared: []
     history: 1
-    events: [execute.early, flow.run_failed, question.open, run, task.failed_ask, task.transition, worktree.created]
+    events: [execute.early, flow.run_failed, question.open, run, task.transition, worktree.created]
     dependent: waits
     runs: 1
     breaks: []
