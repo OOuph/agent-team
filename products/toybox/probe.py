@@ -336,7 +336,7 @@ def merge(base: Any, over: Any) -> Any:
 def step_product(sb: Sandbox, state: dict[str, Any], profiles: list[str]) -> None:
     """product.yaml of the sandbox: the template, then every profile of products/toybox/profiles/ named with --profile."""
     sb.product_dir.mkdir(parents=True, exist_ok=True)
-    text = (HERE / "product.template.yaml").read_text(encoding="utf-8").replace("{repo_url}", str(sb.origin))
+    text = (HERE / "product.template.yaml").read_text(encoding="utf-8").replace("{repo_url}", str(sb.origin)).replace("{toybox_dir}", str(HERE))
     raw = yaml.safe_load(text)                              # a template that does not parse must fail here, not in the cycle
     if raw.get("slug") != SLUG:
         raise SystemExit("product.template.yaml: slug must be toybox")
@@ -793,6 +793,13 @@ def evaluate(sb: Sandbox, state: dict[str, Any], scenarios: list[dict], window: 
     events, cycles = read_db(sb)
     ids = state.get("ids") or {}
     rows = [judge(s, ids.get(s["key"], ""), tasks, events, runs, questions, state) for s in scenarios if s["key"] in ids]
+    for s, row in zip([s for s in scenarios if s["key"] in ids], rows):
+        want = (s.get("expect") or {}).get("main_contains")      # the eighth check: what the site's main holds at the end
+        if want:
+            cp = subprocess.run(["git", "show", f"main:{want['path']}"], cwd=str(sb.origin), capture_output=True, text=True)
+            if want["text"] not in (cp.stdout or ""):
+                row["ok"] = False
+                row.setdefault("why", []).append(f"main:{want['path']} lacks «{want['text']}» ({(cp.stdout or cp.stderr).strip()[:80]!r})")
     tot = totals(sb, state, scenarios, tasks, events, cycles, runs, window or {})
     allowed = set()
     for s in scenarios:

@@ -161,7 +161,6 @@ VERIFY_OUT_CHARS = 4000           # … the tail of its output that goes to the 
 VERIFY_ENV_KEYS = ("PATH", "LANG", "LC_ALL", "NODE_PATH")   # the only variables it sees; HOME and TMPDIR are empty folders of its own
 VERIFY_ENV_RC = (126, 127)        # «cannot execute» / «command not found»: the environment, not the work — a question to the PO
 ENGINE_MORE_DUE, ENGINE_NO_LOGIN = 10, 20   # the race package's exit codes (07.12): more texts are due / no model login (dry run)
-ENGINE_TEXT_SUFFIXES = (".md", ".json", ".txt")   # Н6-1: a writer route's merge takes its own version of these on a conflict
 ENGINE_PID_FILE = "engine.pid"                # Н6-2: products/<slug>/engine.pid — the pid (= group) of the dispatcher's engine while it runs
 BUSY_MTIME_SLACK_S = 2                       # … a busy file counts when changed at most this long before the role's run began
 ENGINE_LOCK_FILE = "engine.lock"              # С-4: products/<slug>/engine.lock — one engine of a product at a time
@@ -1707,6 +1706,10 @@ class Cycle:
     def phase_review(self) -> None:
         if self.p.repo_mode == "pr":
             self.check_pull_requests()
+        try:
+            self.settle_merge_waits()             # the eighth check: a writer merged or closed lets its waiting tasks go
+        except Exception as exc:  # noqa: BLE001
+            log.exception("%s: merge waits failed: %s", self.p.slug, exc)
         after = timedelta(minutes=int(self.st.cycle.get("review_after_min", 6)))
         # «review» = the developer answered «no change needed» (T-0041); it waited here for a reviewer that only read
         # «released», and 14 tasks sat unreviewed 06.11 → 18.11 (owner 18.11)
@@ -1727,6 +1730,8 @@ class Cycle:
         n = 0
         with self._review_lock:
             for t in self.not_held(self.store.tasks(["released", "review"])):
+                if self.merge_wait_holds(t):
+                    continue                      # the eighth check: it waits for a writer's merge — reviewed after it
                 if t["id"] in self._review_queued:
                     continue                      # one review per task and cycle: its verdict, whatever it is, belongs to the next one
                 if t.get(DEPLOY_PENDING):
@@ -3662,8 +3667,9 @@ class Cycle:
         """The sixth and seventh checks (Н6-1, Н7-1): a text of the engine on a branch that is not the writer route's goes back
         to the base's version, or is not brought at all — no other branch lends it a version (a rejected writer's branch, a
         developer's, one the role made itself, an unreviewed writer's: all four reached main that way). The writer's own text
-        reaches the base with the writer's merge (`ensure_writer_texts`), even when this branch merged it first. A text
-        already as in the base is left alone. Returns the files changed; an observation tells the PO."""
+        reaches the base with the writer's own merge only — a branch that carries unmerged writer commits waits for it
+        (`merge_wait`, the eighth check). A text already as in the base is left alone. Returns the files changed; an
+        observation tells the PO."""
         if not files or repo is None or not Path(repo).exists():
             return []
         src = Path(repo)
@@ -3694,46 +3700,69 @@ class Cycle:
             log.warning("%s: %s — engine texts on its branch went back to the base's version: %s", self.p.slug, t["id"], ", ".join(changed[:6]))
         return changed
 
-    def writer_texts(self, t: dict[str, Any], repo: Path | None, wcfg: dict[str, Any]) -> dict[str, str]:
-        """The engine's texts of a writer task's branch (or its checkout), path → content, read before its merge."""
-        mark = str(wcfg.get("engine_text_mark") or "")
-        src = Path(repo) if repo is not None and Path(repo).exists() else None
-        if src is not None:
-            names = [f for f in gitops.git(src, "ls-files", check=False).splitlines() if f.strip()]
-            names += [f for f in gitops.git(src, "ls-files", "--others", "--exclude-standard").splitlines() if f.strip()]
-            out = {f: _read_text(src / f) for f in dict.fromkeys(names) if writer_mod.matches(f, wcfg.get("texts") or []) and (src / f).exists()}
-        else:
-            br = f"task/{t['id']}"
-            names = [f for f in gitops.git(self.p.repo_dir, "ls-tree", "-r", "--name-only", br, check=False).splitlines() if f.strip()]
-            out = {}
-            for f in names:
-                if writer_mod.matches(f, wcfg.get("texts") or []):
-                    cp = subprocess.run(["git", "show", f"{br}:{f}"], cwd=str(self.p.repo_dir), capture_output=True, timeout=60)
-                    if cp.returncode == 0:
-                        out[f] = cp.stdout.decode("utf-8", errors="replace")
-        return {f: c for f, c in out.items() if not mark or mark in (c.splitlines() or [""])[0]}
-
-    def ensure_writer_texts(self, t: dict[str, Any], texts: dict[str, str]) -> str | None:
-        """After a writer task's merge (Н6-1 with Н7-1): every text of its branch is in the base in the branch's version. A
-        developer's branch that had merged this one and was merged first carried its commits but not its texts, so this
-        merge found nothing to bring — the texts are written now. Returns the new head when a commit was made."""
-        clone = self.p.repo_dir
-        missing = []
-        for f, content in texts.items():
-            cp = subprocess.run(["git", "show", f"{self.p.repo_branch}:{f}"], cwd=str(clone), capture_output=True, timeout=60)
-            if cp.returncode != 0 or cp.stdout.decode("utf-8", errors="replace") != content:
-                (clone / f).parent.mkdir(parents=True, exist_ok=True)
-                (clone / f).write_text(content, encoding="utf-8")
-                gitops.git(clone, "add", "--", f)
-                missing.append(f)
-        if not missing:
+    def merge_wait_on(self, t: dict[str, Any], repo: Path | None, role: str, wcfg: dict[str, Any]) -> str | None:
+        """The eighth check of 08.12 (Н6-1 by waiting): the id of a writer task — not rejected, not done, its branch not in the
+        base yet — whose commits this non-writer task's branch carries (it merged that branch, or `continue_branch` did).
+        Such a task is not merged before the writer: the dispatcher never writes, deletes or resolves anything in the base
+        itself. Only a non-writer task waits, and only on a writer task, so the wait makes no circle."""
+        if role == "writer" or not str(wcfg.get("engine_cmd") or "").strip():
             return None
-        gitops.git(clone, "commit", "-q", "-m", f"{t['id']}: its texts reach the base ({', '.join(missing[:4])})")
-        if gitops.has_remote(clone):
-            gitops.git(clone, "push", "-q", "origin", self.p.repo_branch)
-        self.store.event("writer.texts_restored", t["id"], "dispatcher", {"files": missing[:20]})
-        log.info("%s: %s — its texts written into the base after its merge: %s", self.p.slug, t["id"], ", ".join(missing[:6]))
-        return gitops.head(clone)
+        src = Path(repo) if repo is not None and Path(repo).exists() else self.p.repo_dir
+        head = "HEAD" if src != self.p.repo_dir else f"task/{t['id']}"
+        mine = set(gitops.git(src, "rev-list", head, f"^{self.p.repo_branch}", check=False).split())
+        if not mine:
+            return None
+        for w in self.store.tasks():
+            if w["id"] == t["id"] or str(w.get("role") or "") != "writer" or w.get("state") in ("rejected", "done"):
+                continue
+            theirs = set(gitops.git(src, "rev-list", f"task/{w['id']}", f"^{self.p.repo_branch}", check=False).split())
+            if theirs & mine:
+                return str(w["id"])
+        return None
+
+    def hold_for_writer(self, t: dict[str, Any], repo: Path | None, wid: str, reviewed: str = "") -> None:
+        """Park the task until the writer task `wid` is merged or closed: `review` with its commit on its branch (as a review
+        before the merge), `merge_waits` on it, an event and a line for the PO. A pass it already had is kept for the merge."""
+        cur = self.store.task(t["id"]) or t
+        mw = {"on": wid, "since": utcnow(), "reviewed": reviewed or str((cur.get("merge_waits") or {}).get("reviewed") or "")}
+        if repo is not None and Path(repo).exists() and gitops.dirty(Path(repo)):
+            gitops.commit_leftovers(Path(repo), t["id"])
+        sha = gitops.head(Path(repo)) if repo is not None and Path(repo).exists() else str(cur.get("released_sha") or "")
+        first = not (cur.get("merge_waits") or {}).get("on")
+        self.store.transition(t["id"], "review", "dispatcher", f"waits for the merge of {wid}: its branch carries {wid}'s commits", force=True,
+                              released_sha=sha, assignee_run=None, merge_waits=mw, **{PRE_MERGE: True})
+        if first:
+            self.store.event("task.merge_waits", t["id"], "dispatcher", {"on": wid, "sha": sha[:12]})
+            self.store.add_observation({
+                "title": f"{t['id']} waits for the merge of {wid}: its branch carries {wid}'s commits (texts of the engine)"[:140],
+                "classification": "ux_friction", "source": "dispatcher", "run_id": f"{self.cycle_id}-merge-wait", "url": "",
+                "expected": f"{t['id']} is merged after {wid}", "actual": f"{wid} is not merged yet — merge it, or close it to let {t['id']} go",
+                "fingerprint": fingerprint(t["id"], "merge_waits", wid, "")})
+            log.info("%s: %s waits for the merge of %s (its branch carries %s's commits)", self.p.slug, t["id"], wid, wid)
+
+    def merge_wait_holds(self, t: dict[str, Any]) -> bool:
+        on = str((t.get("merge_waits") or {}).get("on") or "")
+        if not on:
+            return False
+        w = self.store.task(on)
+        return bool(w) and w.get("state") not in ("rejected", "done") and not task_state.merged(w)
+
+    def settle_merge_waits(self) -> list[str]:
+        """The writer a task waited for is merged or closed: the wait ends. A pass the task already had merges it now;
+        otherwise it is reviewed before its merge, as any task in `review` with `pre_merge`. Returns the ids let go."""
+        out = []
+        for t in self.store.tasks(["review"]):
+            mw = t.get("merge_waits") or {}
+            if not mw.get("on") or self.merge_wait_holds(t):
+                continue
+            t["merge_waits"] = {**mw, "on": None, "ended": utcnow()}
+            self.store.save_task(t)
+            self.store.event("task.merge_wait_ended", t["id"], "dispatcher", {"on": mw.get("on")})
+            out.append(t["id"])
+            if mw.get("reviewed"):
+                self.merge_task(t, self.p.worktree_dir(t["id"]), str(t.get("role") or "developer"), f"{self.cycle_id}-wait-{t['id']}",
+                                reviewed=str(mw["reviewed"]))
+        return out
 
     def stray_engine_texts(self, t: dict[str, Any], repo: Path | None, role: str, wcfg: dict[str, Any]) -> list[str]:
         """New texts with the engine's mark on the branch of a task that is not the writer route's (the fourth check)."""
@@ -5433,16 +5462,14 @@ class Cycle:
                 wins = (factcheck_mod.REPORT_SUFFIX,) if (wcfg.get("factcheck") or {}).get("report_wins") else ()
                 # the fifth check (П5-2, П5-3): what never belongs to the base is dropped from the branch, the rest is merged — the
                 # engine's own files from any branch, the engine's texts from a branch that is not the writer route's
+                wid = self.merge_wait_on(t, repo, role, wcfg)
+                if wid:
+                    self.hold_for_writer(t, repo, wid, reviewed)    # the eighth check: wait, never write into the base
+                    return False
                 self.drop_from_branch(t, repo, self.never_merge_files(repo, wcfg))
                 self.restore_stray_texts(t, repo, self.stray_engine_texts(t, repo, role, wcfg))
-                engine_writer = role == "writer" and bool(str(wcfg.get("engine_cmd") or "").strip())
-                own_texts = self.writer_texts(t, repo, wcfg) if engine_writer else {}
-                if engine_writer:
-                    wins = tuple(dict.fromkeys(wins + ENGINE_TEXT_SUFFIXES))   # a text it refined over the base's deletion: its own wins
                 sha = gitops.merge_and_push(clone, t["id"], self.p.repo_branch, worktree=repo if repo is not None and Path(repo).exists() else None,
                                             branch_wins=wins)
-                if own_texts:
-                    sha = self.ensure_writer_texts(t, own_texts) or sha
             except gitops.MergeConflict as exc:
                 self.merge_conflict_back(t, exc, role, run_id)
                 return False

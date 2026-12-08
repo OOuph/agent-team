@@ -486,12 +486,20 @@ def _show(p, f: str):
         return None
 
 
-@pytest.mark.parametrize("refined", [False, True])
-def test_h61_the_writers_texts_survive_a_developer_who_merged_its_branch_first(tmp_path: Path, refined: bool):
-    """Н6-1: the developer merged the writer's unmerged branch and was merged first; its branch must not carry the writer's
-    unreviewed text into main, and the writer's later merge must bring it — in the writer's version, refined or not."""
+def _run_cycle(st, p, r, name: str, phases=("execute",)) -> None:
     from team.cycle import Cycle
-    from test_parallel_lanes import _commit
+    cyc = Cycle(st, p, r, name)
+    cyc.run(list(phases))
+    cyc.store.close()
+
+
+@pytest.mark.parametrize("refined", [False, True])
+def test_h61_a_developer_that_merged_the_writers_branch_waits_for_the_writers_merge(tmp_path: Path, refined: bool):
+    """Н6-1 by waiting (the eighth check of 08.12): a developer's branch that carries commits of a writer's task not merged
+    yet is not merged before it — `merge_waits`, an event, a line for the PO. Once the writer is merged, the developer's
+    texts are as in the base (refined or not) and its merge loses nothing. The dispatcher writes nothing into the base."""
+    from team.store import Store
+    from test_parallel_lanes import _commit, _events
     st, p, tid, r = _dev(tmp_path)
     repo = p.repo_dir
     wid = _writer_task(p)
@@ -501,16 +509,64 @@ def test_h61_the_writers_texts_survive_a_developer_who_merged_its_branch_first(t
         gitops.git(cwd, "merge", "-q", "--no-edit", f"task/{wid}")
         _commit(cwd, "public/index.html", "<p>rebuild with m1</p>\n", "rebuild")
     r.work["developer"] = dev
-    cyc = Cycle(st, p, r, "c1")
-    cyc.run(["execute"])
-    cyc.store.close()
-    assert "public/index.html" in _main_files(p) and _show(p, "reviews/m1.md") is None     # not before the writer's merge
+    _run_cycle(st, p, r, "c1")
+    t = _state(p, tid)
+    assert (t.get("merge_waits") or {}).get("on") == wid and "public/index.html" not in _main_files(p)
+    assert _events(p, "task.merge_waits")
+    s = Store(p.dir)
+    assert any(wid in str(o.get("title")) and tid in str(o.get("title")) for o in s.observations())
+    s.close()
+    _run_cycle(st, p, r, "c2", ("review",))                       # still waiting: no review, no merge
+    assert "public/index.html" not in _main_files(p) and "reviewer" not in r.calls
     if refined:
         gitops.git(repo, "checkout", "-q", f"task/{wid}")
         _commit(repo, "reviews/m1.md", V2, "refine")
         gitops.git(repo, "checkout", "-q", "main")
     _merge_writer(st, p, r, wid)
-    assert _show(p, "reviews/m1.md") == (V2 if refined else MARK1).strip()
+    _run_cycle(st, p, r, "c3", ("review",))
+    main = _main_files(p)
+    assert "public/index.html" in main and _show(p, "reviews/m1.md") == (V2 if refined else MARK1).strip()
+    assert not (_state(p, tid).get("merge_waits") or {}).get("on")
+
+
+def test_h61_a_rejected_writer_lets_the_developer_go_without_its_texts(tmp_path: Path):
+    from team.store import Store
+    from test_parallel_lanes import _commit
+    st, p, tid, r = _dev(tmp_path)
+    repo = p.repo_dir
+    wid = _writer_task(p)
+    _branch(repo, f"task/{wid}", {"reviews/m1.md": MARK1})
+
+    def dev(cwd: Path, n: int):
+        gitops.git(cwd, "merge", "-q", "--no-edit", f"task/{wid}")
+        _commit(cwd, "public/index.html", "<p>rebuild</p>\n", "rebuild")
+    r.work["developer"] = dev
+    _run_cycle(st, p, r, "c1")
+    assert "public/index.html" not in _main_files(p)
+    s = Store(p.dir)
+    s.transition(wid, "rejected", "po", "closed: wrong facts", force=True)
+    s.close()
+    _run_cycle(st, p, r, "c2", ("review",))
+    main = _main_files(p)
+    assert "public/index.html" in main and "reviews/m1.md" not in main
+
+
+def test_the_dispatcher_commits_nothing_to_the_base_but_the_merge(tmp_path: Path):
+    """The rule of the eighth check: around `merge_task` the base gets exactly one commit of the dispatcher — the merge
+    itself (first-parent history); what a stray text needs is done on the task's branch."""
+    from test_parallel_lanes import _commit
+    st, p, tid, r = _dev(tmp_path)
+    before = gitops.head(p.repo_dir)
+
+    def dev(cwd: Path, n: int):
+        _commit(cwd, "reviews/m9.md", "<!-- race-review stem=m9 kind=retro -->\nown\n", "own engine")
+        _commit(cwd, "public/index.html", "<p>x</p>\n", "rebuild")
+    r.work["developer"] = dev
+    _run_cycle(st, p, r, "c1")
+    first_parent = gitops.git(p.repo_dir, "rev-list", "--first-parent", f"{before}..main").split()
+    assert len(first_parent) == 1
+    parents = gitops.git(p.repo_dir, "rev-list", "--parents", "-n", "1", first_parent[0]).split()
+    assert len(parents) == 3, "the one commit on the base is a merge commit"
 
 
 @pytest.mark.parametrize("path", ["rejected_writer", "own_engine_same_path", "another_developers_branch", "copied_to_a_branch"])

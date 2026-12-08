@@ -57,7 +57,7 @@ def seed(req: dict) -> dict:
             deps.append(ids[dep])
         state = t.pop("state", "ready")
         owner_question = t.pop("question_to_owner", None)
-        extra = {k: t.pop(k) for k in list(t) if k in ("visible", "repo_only", "playtest", "redesign", "new_function", "story")}
+        extra = {k: t.pop(k) for k in list(t) if k in ("visible", "repo_only", "playtest", "redesign", "new_function", "story", "day")}
         created = store.create_task(
             title=t["title"], type_=t.get("type", "feature"), problem=t.get("problem", ""), scope=t.get("scope", ""),
             acceptance=list(t.get("acceptance") or []), goal=t.get("goal", "G2"), created_by=SEED_ACTOR,

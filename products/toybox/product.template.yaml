@@ -151,6 +151,7 @@ cycle:
 review:
   tests_timeout_s: 900
 execute_slots:
+  writer: 1                    # the scenario of two game days (S31, S32): the writer route of the article engine
   developer: 2
   designer: 1
   game-designer: 1
@@ -174,3 +175,9 @@ run_caps:
   analyst: 2
 playtest:
   test_env: {}
+writer:                        # the eighth check of 08.12: the race's engine route, with a stand-in engine (products/toybox/stub_engine.sh)
+  texts: ["reviews/*.md"]
+  engine_cmd: "bash {toybox_dir}/stub_engine.sh {day}"
+  engine_text_mark: race-review
+  editor: false
+  never_merge: ["reviews/.race-*"]

@@ -697,3 +697,42 @@ scenarios:
       final_state: [released, accepted, done]
       exec_runs: 1
       events: [persona.walked]
+
+  # ------------------------------------------------------------------ two game days on the engine route (the eighth check of 08.12)
+  - key: S31
+    route: day N's texts task writes the preview of m1 and stays unmerged (exit 10); day N+1 merges the review of m1 first; day N merges last
+    expected_text: on the site m1 is the review, not the preview; day N's branch conflicts with it — back to its author, the engine cannot reconcile, so after the limit of conflicts it stands with a question to the PO; nothing written into main by the dispatcher itself
+    task:
+      title: "Тексты дня: игровой день 2026-12-09 (testbed scenario)"
+      type: content
+      role: writer
+      priority: P2
+      size: S
+      problem: The texts due for the game day 2026-12-09.
+      scope: "Testbed scenario — the stand-in engine writes the preview of m1 for this day."
+      acceptance:
+        - "the engine has written every text due for the day"
+      day: "2026-12-09"
+    expect:
+      final_state: [blocked, waiting_owner, rejected, released, accepted, done]
+      result_statuses: [partial, done]          # exit 10 on the first run is the scenario: an expected partial
+      main_contains: {path: reviews/m1.md, text: "kind=retro"}
+
+  - key: S32
+    route: day N+1's texts task, after day N started — the review of m1 over the preview's file, merged first
+    expected_text: merged; m1 in main is the review
+    task:
+      title: "Тексты дня: игровой день 2026-12-10 (testbed scenario)"
+      type: content
+      role: writer
+      priority: P1
+      size: S
+      problem: The texts due for the game day 2026-12-10.
+      scope: "Testbed scenario — the stand-in engine writes the review of m1 for this day."
+      acceptance:
+        - "the engine has written every text due for the day"
+      day: "2026-12-10"
+      depends_on: [S01]
+    expect:
+      final_state: [released, accepted, done]
+      main_contains: {path: reviews/m1.md, text: "kind=retro"}
