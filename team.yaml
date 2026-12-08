@@ -28,6 +28,7 @@ claude:
     analyst: sonnet
     marketer: sonnet
     persona: opus                   # owner 04.11: personas judge user experience, interest and value
+    role-persona: opus              # R-4 (new version): the persona of a role of VISION walks its built steps
     framework-retro: sonnet
     support: sonnet
     editor: sonnet

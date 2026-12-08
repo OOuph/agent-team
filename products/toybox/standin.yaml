@@ -547,3 +547,13 @@ S29:
     - result: {status: partial, summary: "the API answers 429 rate limit, will retry", changes: []}
     - result: {status: partial, summary: "the API answers 429 rate limit, will retry", changes: []}
     - result: {status: partial, summary: "the API answers 429 rate limit, will retry", changes: []}
+
+S30:
+  attempts:
+    - ops:
+        - write: docs/race-view.md
+          content: "# The race page\n\nThe winner comes first.\n"
+        - commit: "docs/race-view.md: the winner first"
+      result: {status: done, summary: "docs/race-view.md says the winner comes first.", changes: [docs/race-view.md]}
+  review:
+    check: "grep -q 'The winner comes first.' docs/race-view.md"

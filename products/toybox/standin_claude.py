@@ -343,6 +343,16 @@ def play_analyst(run: Run, entry: dict[str, Any] | None, tid: str, schema: dict[
     return out
 
 
+def play_role_persona(prompt: str) -> dict[str, Any]:
+    """R-4: the persona of a role walks the built steps the prompt lists; the stand-in never reaches the first one, so the
+    dispatcher files one story on that pair and counts the next failures as repeats on it."""
+    part = prompt.split("# BUILT STEPS", 1)[1].split("\n# ", 1)[0] if "# BUILT STEPS" in prompt else ""
+    steps = [ln.split(". ", 1)[1].strip() for ln in part.splitlines() if ". " in ln and ln.split(". ", 1)[0].strip().isdigit()]
+    return {"steps": [{"step": s, "reached": False, "url": "http://127.0.0.1:3299/", "why": "stand-in: no link to it" if i == 0
+                       else "not tried: the step before failed"} for i, s in enumerate(steps)],
+            "summary": "The stand-in visitor found no way to the first step.", "success_seen": False}
+
+
 def main() -> int:
     args = parse_argv(sys.argv[1:])
     prompt = sys.stdin.read()
@@ -368,6 +378,8 @@ def main() -> int:
         out = play_reviewer(run, entry, tid, schema)
     elif role == "analyst":
         out = play_analyst(run, entry, tid, schema)
+    elif role == "role-persona":
+        out = play_role_persona(prompt)
     else:
         out = minimal(schema)
     run.finish(out)

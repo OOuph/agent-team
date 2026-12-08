@@ -1,0 +1,25 @@
+{
+ "title": "role-persona-result",
+ "type": "object",
+ "additionalProperties": false,
+ "required": ["steps", "summary", "success_seen"],
+ "properties": {
+  "steps": {
+   "type": "array",
+   "maxItems": 12,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["step", "reached", "url", "why"],
+    "properties": {
+     "step": {"type": "string", "maxLength": 120},
+     "reached": {"type": "boolean"},
+     "url": {"type": "string", "maxLength": 300},
+     "why": {"type": "string", "maxLength": 300}
+    }
+   }
+  },
+  "summary": {"type": "string", "maxLength": 600},
+  "success_seen": {"type": "boolean"}
+ }
+}

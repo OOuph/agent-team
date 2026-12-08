@@ -1331,7 +1331,72 @@ class Cycle:
         self.seo_check()
         if self.personas_due():
             self.run_personas()
+        try:
+            self.run_role_personas()          # R-4: after a release, the personas of the roles it named
+        except Exception as exc:  # noqa: BLE001 — a persona never costs the cycle
+            log.exception("%s: role personas failed: %s", self.p.slug, exc)
+            self.store.event("persona.error", self.p.slug, "dispatcher", str(exc)[:300])
         self.cjm_tick()
+
+    def run_role_personas(self) -> int:
+        """R-4 (new version, team/role_personas.py): one batch per release — the story tasks released since the last batch
+        name the roles; each named role's persona walks its built steps, `cycle.role_personas.lanes` at a time. The release
+        never waits: the batch runs here, after the merges. Returns the number of persona runs started."""
+        from concurrent.futures import ThreadPoolExecutor
+        from . import role_personas as rp, roles_vision
+        cfg = rp.settings(self.st.cycle)
+        gate = "role_persona" if "role_persona" in self.p.phase_gates else "persona"
+        if not cfg["enabled"] or not self.p.gate_open(gate):
+            return 0
+        roles_ = roles_vision.roles(self.p.vision())
+        if not roles_:
+            return 0
+        prev = rp.mark(self.p.dir)
+        released = rp.released_since(self.store, str(prev.get("since") or ""))
+        named = rp.roles_of(released, roles_)
+        if not named:
+            return 0
+        since = max(str(t.get("released_at") or "") for t in released)
+        sha = str(max(released, key=lambda t: str(t.get("released_at") or "")).get("released_sha") or "")
+        if self.dry_run:
+            log.info("%s: role personas due for %s [dry-run: not run]", self.p.slug, ", ".join(r.name for r in named))
+            return 0
+        rp.write_mark(self.p.dir, {"since": since, "at": utcnow(), "cycle": self.cycle_id, "roles": [r.name for r in named],
+                                   "batches": int(prev.get("batches") or 0) + 1})       # before the runs: a killed cycle does not repeat the batch
+        log.info("%s: role personas — one batch for %d released task(s): %s (%d lane(s))", self.p.slug, len(released),
+                 ", ".join(r.name for r in named), cfg["lanes"])
+        self.store.event("persona.batch", self.p.slug, "dispatcher", {"roles": [r.name for r in named], "tasks": [t["id"] for t in released][:20]})
+
+        def one(role: Any) -> str:
+            built = rp.built_steps(self.store, role)
+            if not built:
+                return "nothing built"
+            run_id = f"{self.cycle_id}-role-persona-{role.order}"
+            rr = self.role_run("role-persona", rp.prompt(role, built, self.p.site_base, sha, int(cfg["max_fetches"])), "role-persona-result",
+                               cwd=self.p.work_dir / self.cycle_id / f"role-persona-{role.order}", label=f"role-persona-{role.order}",
+                               cap=float(cfg["cap_usd"]), max_turns=int(cfg["max_turns"]))
+            if not (rr and rr.ok and rr.structured):
+                # stopped by time, by the infrastructure or by the budget: the persona did not fail, nothing is filed
+                why = "not started: budget or cap" if rr is None else (rr.error or "no structured answer")
+                self.store.event("persona.aborted", role.name, "dispatcher", {"run": run_id, "why": str(why)[:200]})
+                log.warning("%s: persona of %s brought no answer (%s): not a failure", self.p.slug, role.name, str(why)[:160])
+                return "aborted"
+            with self.store.lock:
+                return rp.apply(self.store, role, built, rr.structured, cfg, run_id)
+
+        with ThreadPoolExecutor(max_workers=max(1, int(cfg["lanes"])), thread_name_prefix="role-persona") as pool:
+            outcomes = list(pool.map(one, named))
+        log.info("%s: role personas: %s", self.p.slug, ", ".join(f"{r.name}: {o}" for r, o in zip(named, outcomes)))
+        by_role = {" ".join(r.name.lower().split()): o for r, o in zip(named, outcomes)}
+        for t in released:                    # on the task itself: which persona walked after its release, and what came of it
+            o = by_role.get(" ".join(str((t.get("story") or {}).get("role") or "").lower().split()))
+            if o:
+                self.store.event("persona.walked", t["id"], "dispatcher", {"role": (t.get("story") or {}).get("role"), "outcome": o})
+        return sum(1 for o in outcomes if o != "nothing built")
+
+    def role_persona_block(self) -> str:
+        from . import role_personas as rp
+        return rp.po_block(self.store, rp.settings(self.st.cycle))
 
     def cjm_tick(self) -> list[str]:
         """Player journeys (owner 02.12, team/cjm.py): the author's task when the journeys file is missing or VISION
@@ -2662,7 +2727,7 @@ class Cycle:
             self.settle_replans()
             self.settle_narrower()
         stuck_md = replan.prompt_block(self.store, self.replan_cfg())
-        stuck_md = "\n\n".join(x for x in (stuck_md, self.blocked_block(), self.proposed_block()) if x)
+        stuck_md = "\n\n".join(x for x in (stuck_md, self.blocked_block(), self.proposed_block(), self.role_persona_block()) if x)
         new_obs = self.store.observations("new")
         qs = [q for q in self.store.questions(["open"]) if q.get("to") == "po"]
         active = self.store.tasks(["ready", "claimed", "in_progress", "review", "released"])

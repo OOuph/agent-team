@@ -676,3 +676,24 @@ scenarios:
       result_statuses: [partial, partial, partial]
       events: [task.replan_asked]
       no_events: [task.aborts_in_a_row, task.run_aborted]
+
+  # ------------------------------------------------------------------ the roles of the users (new version, part 4)
+  - key: S30
+    route: a story of the hand-made role «Зритель забега» is merged — the role's persona walks after the release, the release does not wait
+    expected_text: released without waiting for a persona; in the next cycle one persona of that role walked its built step (R-4)
+    task:
+      title: "The race page names the winner first: docs/race-view.md (testbed scenario)"
+      type: quality
+      role: developer
+      priority: P2
+      size: S
+      problem: A visitor of one race does not see the winner first.
+      scope: "Testbed scenario — this card checks the persona of a role (R-4). Write docs/race-view.md with the line «The winner comes first.», commit it, return `done`."
+      acceptance:
+        - "docs/race-view.md holds the line «The winner comes first.»"
+      repo_only: true
+      story: {role: "Зритель забега", step: "забег", text: "как зритель забега хочу увидеть забег, чтобы понять, кто победил"}
+    expect:
+      final_state: [released, accepted, done]
+      exec_runs: 1
+      events: [persona.walked]

@@ -223,7 +223,7 @@ DEFAULTS: dict[str, Any] = {
                # a server and plays e2e specs inside one run
                "roles_by_repo_kind": {"service": {"developer": {"timeout_s": 2700}}},
                "models": {"po": "opus", "developer": "sonnet", "reviewer": "sonnet", "analyst": "sonnet",
-                          "marketer": "sonnet", "persona": "sonnet", "geo-probe": "sonnet", "onboarding": "opus",
+                          "marketer": "sonnet", "persona": "sonnet", "role-persona": "sonnet", "geo-probe": "sonnet", "onboarding": "opus",
                           "designer": "sonnet", "game-designer": "opus", "tester": "sonnet", "writer": "opus"}},
     "budget": {"max_usd_per_product_per_day": 20.0, "max_usd_per_run": 3.0, "min_usd_per_run": 0.3, "unknown_cost_reserve_usd": 0.5, "warn_share": 0.8},
     "cycle": {"review_after_min": 6, "measure_after_h": 24, "max_review_fails": 2, "persona_every_h": 12,

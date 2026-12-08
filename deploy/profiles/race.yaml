@@ -33,6 +33,7 @@ budget:
     deputy: 10
     onboarding: 10
     persona: 10
+    role-persona: 10                # R-4: the persona of a role (team/role_personas.py)
     voice: 10
   max_usd_per_product_per_day: 100000
   max_usd_per_run: 10.0

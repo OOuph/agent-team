@@ -35,6 +35,7 @@ phase_gates:                   # всё, что ходит наружу или �
   standing.balance: M3
   standing.mechanics: M3
   persona: M3
+  role_persona: M1            # R-4: the persona of a role walks the stand-in site (no model, no money); the old personas stay closed
   marketing: M3
   seo: M3
   geo: M3
