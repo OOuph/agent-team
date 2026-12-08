@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Any
 
 from .roles_vision import Role
-from .store import TERMINAL, Store, utcnow
+from .store import TERMINAL, Store, decision_of, utcnow
 
 log = logging.getLogger("team.role_personas")
 
@@ -43,10 +43,12 @@ DEFAULTS: dict[str, Any] = {
     "cap_usd": 3.0,           # one persona run (the race: run_caps.persona)
     "max_turns": 25,
     "max_fetches": 15,
+    # С-2 (the third check of 08.12): a persona's story never goes before the owner's work and the finish line — P2 at most
+    "priorities": {1: "P2"},   # role order → priority; the race: {} (every story P3)
+    "priority_rest": "P3",
 }
 MARK_FILE = "role-personas.json"          # products/<slug>/: {"since": iso of the last batch, "batches": n}
 from .task_state import MERGED as BUILT_STATES   # L-12
-PRIORITY_BY_ORDER = {1: "P1", 2: "P2"}    # the rest P3
 OPEN_STATES_EXCLUDED = TERMINAL           # a story is open until done or rejected (a released fix that still fails is a repeat)
 DISPUTES_FILE = "role-disputes.json"      # products/<slug>/: {step key: {step, winner, loser, by: order|owner, at, question?, waiting?}}
 
@@ -55,6 +57,12 @@ def settings(raw_cycle: dict[str, Any] | None) -> dict[str, Any]:
     out = dict(DEFAULTS)
     out.update({k: v for k, v in ((raw_cycle or {}).get("role_personas") or {}).items() if k in DEFAULTS})
     return out
+
+
+def priority_of(cfg: dict[str, Any], order: int) -> str:
+    """The priority of a persona's story of the role with this order (С-2); never above P2."""
+    pr = {int(k): str(v) for k, v in (cfg.get("priorities") or {}).items()}.get(int(order), str(cfg.get("priority_rest") or "P3"))
+    return pr if pr in ("P2", "P3") else "P2"
 
 
 def _key(s: str) -> str:
@@ -160,7 +168,7 @@ def _dispute(store: Store, role: Role, step: str, roles_: list[Role], run_id: st
         return None
     other = next((r for r in roles_ if _key(r.name) == _key(name)), None)
     if other is None:
-        q = store.ask(from_="dispatcher", to="owner", question=(
+        q = store.ask(from_="dispatcher", to="owner", options=[role.name, name], question=(
             f"Роли «{role.name}» и «{name}» спорят о шаге «{step}»: правка для «{name}» сломала этот шаг для «{role.name}», а "
             f"порядка между ними в вижне нет («{name}» в «Роли и пути» не названа). Чья роль главнее на этом шаге? Ответьте названием роли."))
         store.mark_question(q["id"], {"about_step": step})        # owner 08.12 «заместитель на все»: the deputy may answer
@@ -180,6 +188,19 @@ def _dispute(store: Store, role: Role, step: str, roles_: list[Role], run_id: st
     return None
 
 
+def ask_again(store: Store, q: dict[str, Any]) -> dict[str, Any]:
+    """С-5: the dispute's answer named no role (or both) — the question again with that answer quoted; after two such
+    rounds it is the owner's alone."""
+    n = int(q.get("asked_again_n") or 0) + 1
+    opts = list(q.get("options") or [])
+    new = store.ask(from_="dispatcher", to=str(q.get("to") or "owner"), options=opts, question=(
+        f"{str(q.get('question') or '')[:900]} — The answer «{str(q.get('answer') or '')[:300]}» picked none of: {', '.join(opts)}. "
+        f"Answer with exactly one role's name (round {n + 1})."))
+    store.mark_question(new["id"], {"about_step": q.get("about_step"), "asked_again_n": n, "asked_again_of": q["id"],
+                                    **({"deputy_left": {"why": f"{n} answers picked no option"}} if n >= 2 else {})})
+    return new
+
+
 def settle_disputes(store: Store, roles_: list[Role]) -> list[str]:
     """The owner's answer to a dispute's question names the winning role → the dispute is decided on its step."""
     d = disputes(store.dir)
@@ -189,13 +210,12 @@ def settle_disputes(store: Store, roles_: list[Role]) -> list[str]:
         q = qs.get(str(cur.get("question") or "")) if cur.get("waiting") else None
         if not q:
             continue
-        ans = _key(q.get("answer"))
-        named = [n for n in cur.get("roles") or [] if _key(n) and _key(n) in ans]
-        if len(named) != 1:
-            log.warning("dispute on «%s»: the answer to %s names %s of the roles %s — it keeps waiting", cur.get("step"), q["id"],
-                        len(named), cur.get("roles"))
+        win = decision_of(q)                              # С-5: the decision field, or a text that starts with a role's name
+        if not win:
+            again = ask_again(store, q)
+            d[k] = {**cur, "question": again["id"]}
+            notes.append(f"«{cur.get('step')}»: asked again ({again['id']})")
             continue
-        win = named[0]
         lose = next(n for n in cur["roles"] if n != win)
         by = str(q.get("answered_by") or "owner")
         d[k] = {"step": cur.get("step"), "winner": win, "loser": lose, "by": by, "at": utcnow(), "question": q["id"]}
@@ -262,7 +282,7 @@ def apply(store: Store, role: Role, built: list[str], answer: dict[str, Any], cf
         scope=f"Шаг «{step}» пути роли «{role.name}» ({' → '.join(role.steps)}). Где: {url}. Сделать так, чтобы посетитель этой "
               f"роли доходил до шага по ссылкам сайта.",
         acceptance=[f"персона роли «{role.name}» проходит шаг «{step}» по ссылкам сайта"], goal="G1", created_by="persona",
-        priority=PRIORITY_BY_ORDER.get(role.order, "P3"), role="developer", state="ready", note=f"persona run {run_id}")
+        priority=priority_of(cfg, role.order), role="developer", state="ready", note=f"persona run {run_id}")
     t = store.task(t["id"]) or t
     t["story"] = {**pair, "text": f"как {role.name} хочу пройти шаг «{step}», чтобы {goal}"[:400]}
     t["persona_story"] = pair

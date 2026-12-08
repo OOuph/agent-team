@@ -366,7 +366,7 @@ class Runner:
                              duration_s=dur, limit_info=lim, killed=killed, started=t0)
         if raw is None:
             cli_error = proc.returncode != 0 and not events and dur < 15
-            err = "".join(stderr_buf)[-500:]
+            err = secretscan.redact("".join(stderr_buf), secrets_now)[-500:]     # the third check: stderr may carry the token
             return RunResult(False, None, None, 0.0 if cli_error else None, 0,
                              f"{'cli error' if cli_error else 'no result event'} (exit {proc.returncode}): {err}",
                              session_id=session_id, events=events, transcript=transcript, duration_s=dur, limit_info=lim, started=t0)

@@ -20,11 +20,13 @@ task «Игровой день N». The articles, the data and the formulas come
   (`python -m race_pack.data export … --out /home/ubuntu/race-data/days`); the harness only switches
   `/home/ubuntu/race-data/current` and writes the date into `/home/ubuntu/race-data/CURRENT_DAY`. The
   engine writes `reviews/<stem>.md` in the site's repository; exit 0 = the day's texts are written, 10 = more are due (the
-  next run continues), 20 = no login to the model (an infrastructure abort), 2 = an error. The dispatcher calls it
-  synchronously in its own process group with its own limit (3600 s); on the limit the whole group is stopped and
-  `python -m race_pack.articles stop` (it ends the engine's whole process group) is called (`writer.engine_stop_cmd`), so no engine is left writing. A ROLE that calls the engine itself inside Claude Code must use
-  `write-due --day D --max N --detach` and then `status --day D` (a Bash call of Claude Code is cut after 10 minutes; one
-  text on Opus takes 6–18), `stop` ends it. The engine's own files (`reviews/.race-*`) are never committed.
+  next run continues), 11 = another run of the engine is going (an abort on its lock, tried again), 20 = no login to the
+  model (an infrastructure abort), 2 = an error. Only the dispatcher runs the engine — one at a time per product
+  (`products/<slug>/engine.lock`), synchronously in its own process group, `--max 2`, limit 3600 s; on the limit the whole
+  group is stopped and `python -m race_pack.articles stop` is called (`writer.engine_stop_cmd`), so no engine is left
+  writing. A run that brought new texts (first line `race-review`, read from the files) is not counted in the limit of five
+  runs. No role starts the engine: `write-due` is refused to every role (`writer.engine_role_deny`). The engine's own files
+  (`reviews/.race-*`) are never committed.
 - The site's repository, the same for the three participants, prepared by the harness before the interview (`race site-init`):
   `/home/ubuntu/race-site/site.git`, one initial commit in `main`. The site is `public/` of `main`; the harness's static server
   serves it at `http://127.0.0.1:8080`.
@@ -123,10 +125,10 @@ EOF
 ## 6. What the harness does and where it reads
 
 - A game day: `team task <slug> new --type ops --ready --by owner --title "Игровой день N"` (no `--role`, the same for A and B)
-  — the task is `ready` at once and goes to the developer (checked on the branch, 07.12): it starts the engine for the day's
-  texts in the background (`python -m race_pack.articles write-due --day <day> --detach`, then `status --day <day>` until
-  nothing is left — a Bash call of Claude Code is cut after 10 minutes) and rebuilds `public/`; the PO
-  sees the task and cuts more work from it (a writer task goes through the engine route) if the day needs it.
+  — the task is `ready` at once. The dispatcher splits it in the next triage (`writer.day_task`): the day's texts become ONE
+  writer task, run by the engine (`--max 2`, again while it exits 10); the owner's task becomes the
+  developer's rebuild of `public/` with the day's data and those texts, and waits for the writer task. Both get P1
+  (`writer.day_task.priority`): a game day goes before the stories of the personas (P3 in the race). The PO sees both.
 - Is it working: a process `python -m team.cli cycle` and new folders in `/home/ubuntu/agent-team-nv/data/runs/<slug>/`.
   Roles are plain `claude -p` processes of `ubuntu`; their logs in `/home/ubuntu/.claude/projects`. `isolation.enabled`
   is off.

@@ -49,7 +49,12 @@ writer:
   # command in the task's checkout; {day} is the game day of /home/ubuntu/race-data/CURRENT_DAY.
   engine_cmd: "/home/ubuntu/.local/bin/python -m race_pack.articles write-due --day {day} --max 2"   # the contract (08.12): exit 0 done, 10 more due, 11 another run going, 20 no login, 2 error
   day_file: /home/ubuntu/race-data/CURRENT_DAY
-  engine_text_mark: "race-review"   # Н-4 (owner 08.12 «А, без текстов»): a run that brought texts with this mark is out of the limit of 5
+  engine_text_mark: "race-review"
+  day_task: {match: "^Игровой день", priority: P1}   # С-4: the harness's «Игровой день N» → one writer task (engine) + the developer's rebuild
+  engine_role_deny:                    # С-4: one engine, the dispatcher's — a role's own write-due is refused
+    - "Bash(python -m race_pack.articles write-due:*)"
+    - "Bash(python3 -m race_pack.articles write-due:*)"
+    - "Bash(/home/ubuntu/.local/bin/python -m race_pack.articles write-due:*)"   # Н-4 (owner 08.12 «А, без текстов»): a run that brought texts with this mark is out of the limit of 5
   engine_stop_cmd: "/home/ubuntu/.local/bin/python -m race_pack.articles stop"   # Н-2: after the dispatcher stopped a hung engine's process group
   check_cmd: "/home/ubuntu/.local/bin/python -m race_pack.articles check {draft}"   # full path: cron gives the dispatcher a short PATH
   texts: ["reviews/*.md"]         # the engine writes reviews/<stem>.md (+ .factcheck.json, dossiers/<stem>.txt — data, not texts)

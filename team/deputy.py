@@ -140,6 +140,7 @@ def deputy_prompt(product: Product, store: Store, questions: list[dict[str, Any]
     for q in questions:
         t = store.task(str(q.get("task") or "")) if q.get("task") else None
         qs.append({"id": q["id"], "from": q.get("from"), "created": q.get("created"), "question": q.get("question"),
+                   **({"options": list(q["options"])} if q.get("options") else {}),
                    "task": ({"id": t["id"], "title": t.get("title"), "state": t.get("state"), "role": t.get("role"),
                              "problem": str(t.get("problem") or "")[:400]} if t else None)})
     return (f"# DEPUTY OWNER — product `{product.slug}` ({product.site_base})\n\n"
@@ -153,6 +154,8 @@ def deputy_prompt(product: Product, store: Store, questions: list[dict[str, Any]
               json.dumps(owner_observations(store), ensure_ascii=False, indent=1)) if owner else "") +
             "\n\n## QUESTIONS\n" + json.dumps(qs, ensure_ascii=False, indent=1) +
             "\n\n## RULES\n- One answer per question id, in the language of the question, 1–4 sentences, decisive.\n"
+            "- A question with `options`: put exactly one of them, verbatim, into `decision` — that field is what is acted on; "
+            "the answer text gives the reason.\n"
             "- `kind`: `decided` (you chose inside the mandate — say what and why in one clause), `unavailable` (secrets, money, "
             "accounts, channels, VISION goals, anything the mandate reserves — say it is not available until the owner is back "
             "and what to do meanwhile), `info` (the question only needed a fact you have).\n"
@@ -186,7 +189,7 @@ def apply(store: Store, res: dict[str, Any], questions: list[dict[str, Any]]) ->
             continue
         text = f"[{a.get('kind', 'decided')}] {str(a.get('answer') or '').strip()}"
         try:
-            store.answer(qid, text, "deputy", not_before=a.get("not_before") or None)
+            store.answer(qid, text, "deputy", not_before=a.get("not_before") or None, decision=a.get("decision") or None)
             n += 1
         except FileNotFoundError:
             continue

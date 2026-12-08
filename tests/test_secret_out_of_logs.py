@@ -55,3 +55,37 @@ def test_a_branch_carrying_a_secret_is_not_merged(tmp_path: Path, monkeypatch):
     assert TOKEN not in gitops.git(p.repo_dir, "log", "-p", "main", check=False)
     t = _state(p, tid)
     assert t["state"] == "blocked" and "secret" in t["history"][-1]["note"] and TOKEN not in str(t)
+
+
+def test_c3_a_secret_added_and_removed_in_the_branch_is_not_merged(tmp_path: Path, monkeypatch):
+    """С-3 (the third check of 08.12): the guard read only the branch's final diff — a commit that added the token and the
+    next that removed it were merged, and `merge --no-ff` carried both into main's history. Every commit is read."""
+    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", TOKEN)
+    st = _settings(tmp_path)
+    p = _product(st)
+    s = Store(p.dir)
+    tid = s.create_task(title="debug page", type_="quality", problem="p", scope="s", acceptance=["works"], goal="G1",
+                        created_by="po", role="developer", state="ready")["id"]
+    s.close()
+
+    def dev(cwd: Path, n: int):
+        _commit(cwd, "public/env.txt", f"CLAUDE_CODE_OAUTH_TOKEN={TOKEN}\n", "debug")
+        _commit(cwd, "public/env.txt", "nothing here\n", "clean it")
+    r = LaneRunner()
+    r.work["developer"] = dev
+    cyc = Cycle(st, p, r, "c1")
+    cyc.run(["execute"])
+    cyc.store.close()
+    assert TOKEN not in gitops.git(p.repo_dir, "log", "-p", "main", check=False)
+    assert _state(p, tid)["state"] == "blocked"
+
+
+def test_a_token_on_the_clis_stderr_stays_out_of_the_runs_error(tmp_path: Path, monkeypatch):
+    """The third check: a token the CLI printed on stderr reached `rr.error`, then run.json and the task's result."""
+    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", TOKEN)
+    fake = tmp_path / "fakeclaude"
+    fake.write_text("#!/usr/bin/env python3\nimport sys, os\nsys.stdin.read()\nsys.stderr.write('auth failed for ' + os.environ['CLAUDE_CODE_OAUTH_TOKEN'] + '\\n')\nsys.exit(1)\n")
+    fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
+    r = Runner({"binary": str(fake)}, {"developer": {"description": "d", "prompt": "p"}})
+    res = r.run("developer", "hi", {"type": "object"}, max_usd=0.1, cwd=tmp_path / "w", run_dir=tmp_path / "run")
+    assert not res.ok and TOKEN not in str(res.error)

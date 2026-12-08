@@ -469,7 +469,9 @@ def merge_and_push(repo_dir: Path, task_id: str, base: str = "main", worktree: P
     if remote:
         git(repo_dir, "pull", "-q", "--ff-only", "origin", base)
     from . import secretscan
-    leaked = secretscan.found_in(git(repo_dir, "diff", f"{base}...{br}", check=False))
+    # С-3: every commit of the branch and its message, not only the final diff — a token added and removed again would
+    # still reach main's history through the merge
+    leaked = secretscan.found_in(git(repo_dir, "log", "-p", "--no-color", "--format=%H%n%B", f"{base}..{br}", check=False))
     if leaked:                                      # the race 08.12: a secret's value never reaches the product's repository
         raise GitError(f"task/{task_id} carries the value of a secret ({', '.join(leaked)}) — not merged; remove it from the branch")
     before = head(repo_dir)

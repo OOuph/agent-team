@@ -109,7 +109,7 @@ def test_five_failures_on_one_step_give_one_story_and_four_events(tmp_path: Path
         _batch(st, p, r, f"c{i}")
     stories = _stories(p)
     assert len(stories) == 1 and stories[0]["persona_story"] == {"role": ROLES[0], "step": "матч"}
-    assert stories[0]["state"] == "ready" and stories[0]["priority"] == "P1"        # the first role of VISION
+    assert stories[0]["state"] == "ready" and stories[0]["priority"] == "P2"        # the first role of VISION: P2 at most (С-2)
     assert len(_events(p, "persona.repeat")) == 4
     assert len(_events(p, "persona.repeat_po")) == 1                                   # the third repeat: a line for the PO
     cyc = Cycle(st, p, LaneRunner(), "cx")
@@ -235,7 +235,7 @@ def test_r6_without_an_order_the_owner_decides_or_the_deputy_after_an_hour(tmp_p
     s.close()
     assert _apply(p, ROLES[0], ["матч"], "матч") == "dispute_waiting" and _stories(p) == []
     s = Store(p.dir)
-    s.answer(qs[0]["id"], f"[decided] Главнее {ROLES[0]}: она выше по вижну и ближе к финишу", "deputy")
+    s.answer(qs[0]["id"], f"[decided] Главнее {ROLES[0]}: она выше по вижну и ближе к финишу", "deputy", decision=ROLES[0])   # С-5
     rp.settle_disputes(s, roles_vision.roles(p.vision()))
     s.close()
     d = rp.disputes(p.dir)["матч"]
@@ -254,3 +254,45 @@ def test_r6_through_the_cycle_the_loser_of_a_step_files_no_story(tmp_path: Path)
     stories = _stories(p)
     assert r.calls.count("role-persona") == 2
     assert [t["persona_story"]["role"] for t in stories] == [ROLES[0]], "the loser of the dispute filed a story"
+
+
+def test_c2_a_persona_story_never_goes_before_the_owners_work(tmp_path: Path):
+    """С-2 (the third check of 08.12): the top role's stories were P1 and went before «Игровой день N» (P2) and the finish line
+    on the one seat of the developer. A persona story is P2 at most (the top role), the rest P3; the race makes them all P3."""
+    st, p = _site(tmp_path)
+    _released(p, ROLES[0], "матч", "A")
+    _released(p, ROLES[1], "главная", "B")
+    r = LaneRunner()
+    r.work["role-persona"] = lambda cwd, n: _walk(fail="матч" if cwd.name.endswith("-1") else "главная",
+                                                  reached=["матч"] if cwd.name.endswith("-1") else ["главная"])
+    _batch(st, p, r)
+    pr = {t["persona_story"]["role"]: t["priority"] for t in _stories(p)}
+    assert pr == {ROLES[0]: "P2", ROLES[1]: "P3"}
+
+
+def test_c2_the_race_puts_every_persona_story_after_the_owners_work():
+    import yaml
+    from team import config as C
+    root = Path(__file__).resolve().parent.parent
+    raw = C._merge(C.DEFAULTS, C.apply_profile(yaml.safe_load((root / "team.yaml").read_text(encoding="utf-8")), "race"))
+    from team import role_personas as rp
+    cfg = rp.settings(raw["cycle"])
+    assert rp.priority_of(cfg, 1) == rp.priority_of(cfg, 2) == "P3"
+    race = yaml.safe_load((root / "deploy" / "race" / "product.race.yaml").read_text(encoding="utf-8"))
+    assert race["writer"]["day_task"]["priority"] == "P1"            # the game day, split by the dispatcher, goes first
+
+
+def test_only_the_roles_of_the_released_tasks_walk_even_when_others_have_built_steps(tmp_path: Path):
+    """The third check: the test of «one role of four» had no built steps for the others, so «only the named roles» and
+    «only the roles with built steps» could not be told apart."""
+    st, p = _site(tmp_path)
+    for i, role in enumerate(ROLES):
+        _released(p, role, "главная", f"old {i}")
+    r = LaneRunner()
+    r.answers["role-persona"] = _walk(reached=["главная"])
+    _batch(st, p, r, "c1")                                    # the first batch: all four were released
+    _released(p, ROLES[2], "главная", "new")                  # the next release names one role
+    r = LaneRunner()
+    r.answers["role-persona"] = _walk(reached=["главная"])
+    _batch(st, p, r, "c2")
+    assert r.calls.count("role-persona") == 1 and ROLES[2] in r.prompts["role-persona"][0]

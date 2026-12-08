@@ -142,3 +142,99 @@ def test_the_engines_mark_is_read_on_the_first_line_of_a_text(tmp_path: Path):
     f.write_text("---\ntitle: x\n---\nquoting race-review here\n", encoding="utf-8")
     assert not engine_marked(f, "race-review")
     assert engine_marked(f, "")
+
+
+# ------------------------------------------------------------------ С-4 (the third check of 08.12): the game day
+
+DAY = ("  day_task: {match: '^Игровой день', priority: P1}\n"
+       "  engine_role_deny: ['Bash(python -m race_pack.articles write-due:*)', 'Bash(/home/ubuntu/.local/bin/python -m race_pack.articles write-due:*)']\n")
+
+
+def test_c4_the_game_day_is_split_into_the_days_texts_by_the_engine_and_the_rebuild(tmp_path: Path):
+    """The owner's «Игровой день N» (no role) is the framework's to handle: the dispatcher splits it once — the day's texts
+    are one writer task (the engine's route), the owner's task becomes the developer's rebuild of the site and waits for it."""
+    from team.cycle import Cycle
+    from team.store import Store
+    texts = WRITER.replace("texts: ['content/**/*.md']", "texts: ['reviews/*.md']")
+    st, p, tid0, r = _setup(tmp_path / "w", extra=texts + f"  engine_cmd: \"{_engine_rc(tmp_path, 0)}\"\n  editor: false\n" + DAY)
+    s = Store(p.dir)
+    s.transition(tid0, "rejected", "po", "not this one", force=True)
+    day = s.create_task(title="Игровой день 3", type_="ops", problem="", scope="", acceptance=[], goal="G1", created_by="owner",
+                        state="ready")["id"]                     # the harness's command: no role, the default priority
+    s.close()
+    for i in range(2):
+        cyc = Cycle(st, p, r, f"c{i}")
+        cyc.run(["triage"])
+        cyc.store.close()
+    s = Store(p.dir)
+    writers = [t for t in s.tasks() if t.get("day_of") == day]
+    d = s.task(day)
+    s.close()
+    assert len(writers) == 1 and writers[0]["role"] == "writer" and writers[0]["priority"] == "P1" and writers[0]["state"] == "ready"
+    assert d["role"] == "developer" and d["priority"] == "P1" and writers[0]["id"] in (d.get("depends_on") or []) and "do not run the engine" in d["scope"]
+
+
+def test_c4_one_engine_at_a_time(tmp_path: Path):
+    """A second writer task does not start a second engine beside the first: the product's engine lock is an abort, not a run."""
+    import fcntl
+    ran = tmp_path / "ran.txt"
+    eng = tmp_path / "engine-mark.sh"
+    eng.write_text(f"#!/bin/bash\necho run >> {ran}\nexit 0\n", encoding="utf-8")
+    eng.chmod(eng.stat().st_mode | stat.S_IEXEC)
+    texts = WRITER.replace("texts: ['content/**/*.md']", "texts: ['reviews/*.md']")
+    st, p, tid, r = _setup(tmp_path / "w", extra=texts + f"  engine_cmd: \"{eng}\"\n  editor: false\n")
+    with open(p.dir / "engine.lock", "a+") as fh:             # the product's engine lock, held by «another engine run»
+        fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        _run(st, p, r)
+    t = _state(p, tid)
+    assert not ran.exists() and t["results"][-1].get("abort") == "lock" and t["state"] == "ready"
+
+
+def test_c4_no_role_may_start_the_engine_itself(tmp_path: Path):
+    texts = WRITER.replace("texts: ['content/**/*.md']", "texts: ['reviews/*.md']")
+    st, p, tid, r = _setup(tmp_path / "w", extra=texts + "  engine_cmd: \"true\"\n  editor: false\n" + DAY)
+    from team.cycle import Cycle
+    cyc = Cycle(st, p, r, "c1")
+    deny = cyc.heavy_deny("developer")
+    cyc.store.close()
+    assert "Bash(/home/ubuntu/.local/bin/python -m race_pack.articles write-due:*)" in deny
+
+
+# ------------------------------------------------------------------ the third check of 08.12: gaps of the tests
+
+def test_the_engines_output_never_carries_the_token(tmp_path: Path, monkeypatch):
+    token = "sk-ant-oat01-" + "Z" * 40
+    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", token)
+    eng = tmp_path / "engine-leak.sh"
+    eng.write_text('#!/bin/bash\necho "using $CLAUDE_CODE_OAUTH_TOKEN" >&2\nexit 3\n', encoding="utf-8")
+    eng.chmod(eng.stat().st_mode | stat.S_IEXEC)
+    st, p, tid, r = _setup(tmp_path / "w", extra=WRITER + f"  engine_cmd: \"{eng}\"\n  editor: false\n")
+    _run(st, p, r)
+    t = _state(p, tid)
+    assert token not in str(t) and "***" in t["results"][-1]["summary"]
+
+
+def test_a_text_without_the_engines_mark_is_not_a_new_text_in_the_cycle(tmp_path: Path):
+    eng = tmp_path / "engine-nomark.sh"
+    eng.write_text("#!/bin/bash\nmkdir -p reviews\necho 'no mark here' > reviews/2026-12-07-x-$RANDOM.md\nexit 10\n", encoding="utf-8")
+    eng.chmod(eng.stat().st_mode | stat.S_IEXEC)
+    texts = WRITER.replace("texts: ['content/**/*.md']", "texts: ['reviews/*.md']")
+    st, p, tid, r = _setup(tmp_path / "w", extra=texts + f"  engine_cmd: \"{eng}\"\n  engine_text_mark: race-review\n  editor: false\n")
+    _run(st, p, r)
+    assert _state(p, tid)["results"][-1].get("engine_texts") == 0
+
+
+def test_a_text_the_engine_rewrote_is_not_a_new_text(tmp_path: Path):
+    """The third check: `changed` held rewritten files too — an engine rewriting one file with exit 10 never met the limit."""
+    eng = tmp_path / "engine-rewrite.sh"
+    eng.write_text("#!/bin/bash\nmkdir -p reviews\nprintf '<!-- race-review stem=a -->\\nv%s\\n' $RANDOM > reviews/a.md\nexit 10\n", encoding="utf-8")
+    eng.chmod(eng.stat().st_mode | stat.S_IEXEC)
+    texts = WRITER.replace("texts: ['content/**/*.md']", "texts: ['reviews/*.md']")
+    st, p, tid, r = _setup(tmp_path / "w", extra=texts + f"  engine_cmd: \"{eng}\"\n  engine_text_mark: race-review\n  editor: false\n")
+    from team.cycle import Cycle
+    for i in range(2):
+        cyc = Cycle(st, p, r, f"c{i}")
+        cyc.run(["execute"])
+        cyc.store.close()
+    res = _state(p, tid)["results"]
+    assert res[0].get("engine_texts") == 1 and res[1].get("engine_texts") == 0

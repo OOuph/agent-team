@@ -79,6 +79,31 @@ def _iso_hours_ago(h: int) -> str:
     return (datetime.now(timezone.utc) - timedelta(hours=h)).isoformat(timespec="seconds")
 
 
+def _norm(s: Any) -> str:
+    return " ".join(str(s or "").lower().replace("«", "").replace("»", "").replace("\"", "").split())
+
+
+def pick_option(q: dict[str, Any], value: Any) -> str | None:
+    """С-5: the option of the question `value` names exactly (case and quotes aside), else None."""
+    v = _norm(value)
+    return next((o for o in q.get("options") or [] if _norm(o) == v), None)
+
+
+def decision_of(q: dict[str, Any] | None) -> str | None:
+    """С-5 (the third check of 08.12): what an answer decided, for a question with `options`. The field `decision` (the
+    deputy fills it; `team answer --decision`) wins; else an owner's text decides only when it STARTS with an option or one
+    of its `aliases` («keep: …», «разрешаю, …»). Anything else is no decision — the caller asks again; words are never
+    searched for inside the text («Do not allow» is not «allow»)."""
+    if not q or not q.get("options"):
+        return None
+    if q.get("decision"):
+        return pick_option(q, q["decision"])
+    text = _norm(re.sub(r"^\s*\[[^\]]*\]\s*", "", str(q.get("answer") or "")))
+    aliases = {o: [o] + list((q.get("aliases") or {}).get(o) or []) for o in q["options"]}
+    hits = [o for o, names in aliases.items() for n in names if n and re.match(rf"{re.escape(_norm(n))}(?![\w-])", text)]
+    return hits[0] if len(set(hits)) == 1 else None
+
+
 def is_decider(actor: Any) -> bool:
     """True for the PO, the owner and the operator (their session names start with «owner» or «operator»)."""
     a = str(actor or "").strip().lower()
@@ -695,7 +720,7 @@ class Store:
             log.warning("decisions.md: %s not recorded: %s", q.get("id"), exc)
 
     @_locked
-    def answer(self, qid: str, answer: str, by: str, not_before: str | None = None) -> dict[str, Any]:
+    def answer(self, qid: str, answer: str, by: str, not_before: str | None = None, decision: str | None = None) -> dict[str, Any]:
         """Answer a question; blocked tasks return to ready. `not_before` (ISO UTC) keeps them from restarting before
         that moment — the fix for 'dated post → blocked → answered → restarted an hour later → blocked again'."""
         p = self._path("Q", qid)
@@ -710,6 +735,9 @@ class Store:
             log.warning("%s was already answered by %s at %s — that answer is overwritten by %s (kept in previous_answers)",
                         qid, prev["by"], prev["answered"], by)
         q.update({"state": "answered", "answer": answer[:3000], "answered_by": by, "answered": utcnow()})
+        picked = pick_option(q, decision) if decision else None
+        if picked or q.get("decision"):
+            q["decision"] = picked                        # С-5: the answer's decision, one of the question's options (or none)
         _write(p, q)
         if str(by).strip().lower() == "owner" or str(by).strip().lower().startswith("owner"):
             self.record_decision(q)

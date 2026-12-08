@@ -943,3 +943,55 @@ def test_l27_an_empty_queue_asks_the_owner_once_and_the_answer_wakes_the_po(tmp_
     s = Store(p.dir)
     assert next(q for q in s.questions() if q["id"] == qs[0]["id"]).get("handed")
     s.close()
+
+
+@BOTH
+def test_l27_every_empty_queue_after_an_answer_asks_again(tmp_path: Path, name: str):
+    """С-1 (the third check of 08.12): the question «what next» had the same text every time, and `Store.ask` returned the
+    answered one for 72 hours — one round for the whole race. Each round is a question of its own."""
+    st, p = _make(tmp_path, name)
+    r = LaneRunner()
+    asked = []
+    for rnd in range(3):
+        cyc = Cycle(st, p, r, f"c{rnd}")
+        run_cycle(cyc, ["triage"])
+        cyc.store.close()
+        s = Store(p.dir)
+        open_q = [q for q in s.questions(["open"]) if q.get("queue_empty")]
+        assert len(open_q) == 1, f"round {rnd}: no open question «what next»"
+        asked.append(open_q[0]["id"])
+        s.answer(open_q[0]["id"], f"[decided] Next: page {rnd}.", "deputy")
+        s.close()
+    assert len(set(asked)) == 3
+
+
+@BOTH
+def test_l27_while_the_question_is_open_an_idle_team_does_not_wake_the_po(tmp_path: Path, name: str):
+    """The third check: an idle team woke the PO on Opus every cycle while «what next» waited for its answer."""
+    st, p = _make(tmp_path, name)
+    r = LaneRunner()
+    for i in range(3):
+        cyc = Cycle(st, p, r, f"c{i}")
+        run_cycle(cyc, ["triage"])
+        cyc.store.close()
+    assert r.calls.count("po") == 1
+
+
+@BOTH
+def test_l27_the_answer_wakes_the_po_when_the_team_is_busy(tmp_path: Path, name: str):
+    """The third check: the test only saw an idle team, where the PO is woken anyway."""
+    st, p = _make(tmp_path, name)
+    s = Store(p.dir)
+    s.create_task(title="the designer is busy", type_="design", problem="p", scope="s", acceptance=["a"], goal="G1",
+                  created_by="po", role="designer", state="in_progress")
+    q = s.ask(from_="dispatcher", to="owner", blocks=[], question="what next? (test)")
+    s.mark_question(q["id"], {"queue_empty": True})
+    s.answer(q["id"], "[decided] Next: the cup page.", "deputy")
+    s.close()
+    r = LaneRunner()
+    import team.cycle as cyc_mod
+    cyc = Cycle(st, p, r, "c1")
+    cyc.dev_idle_due = lambda now=None: False            # the developer's idle wake is not due: only the answer may wake the PO
+    run_cycle(cyc, ["triage"])
+    cyc.store.close()
+    assert r.calls.count("po") == 1 and "the cup page" in r.prompts["po"][-1]

@@ -76,6 +76,8 @@ cycle:
   persona_cap_usd: 3.0
   voice_cap_usd: 6.0
   dev_idle_po_every_h: 4
+  role_personas:
+    priorities: {}                  # С-2: every persona story is P3 — after «Игровой день N» (P1) and the PO's finish-line tasks
   escalation:
     owner_ping: false               # condition 9: nothing goes out — no line to the owner's channel
   guards:

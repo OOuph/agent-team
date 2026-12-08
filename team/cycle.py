@@ -35,6 +35,7 @@ from . import balance, geo, gitops, hypothesis, playtest, prompts, prfacts, publ
 from .config import HYPOTHESIS_FROM_STAGE, Product, Settings, stage_index
 from .config import WORKTREES_DIRNAME
 from .runner import Runner, RunResult, front_matter
+from .store import decision_of
 from .store import Store, parse_ts, utcnow
 from . import rules                                       # L-03: decisions as functions of the history
 from . import runprofile                                  # own lines: the import lists above are edited by other branches
@@ -160,14 +161,18 @@ VERIFY_OUT_CHARS = 4000           # … the tail of its output that goes to the 
 VERIFY_ENV_KEYS = ("PATH", "LANG", "LC_ALL", "NODE_PATH")   # the only variables it sees; HOME and TMPDIR are empty folders of its own
 VERIFY_ENV_RC = (126, 127)        # «cannot execute» / «command not found»: the environment, not the work — a question to the PO
 ENGINE_MORE_DUE, ENGINE_NO_LOGIN = 10, 20   # the race package's exit codes (07.12): more texts are due / no model login (dry run)
+ENGINE_LOCK_FILE = "engine.lock"              # С-4: products/<slug>/engine.lock — one engine of a product at a time
+DAY_WRITER_TITLE = "Тексты дня: {title}"      # С-4: the writer task a game day is split into
+DAY_REBUILD_NOTE = ("\n\nTHE DAY'S TEXTS are written by {wid} through the article engine (the writer route) — do not run the engine "
+                    "yourself (the command is refused). This task waits for {wid}: then rebuild public/ with the day's data and its "
+                    "texts, and fix what the day broke.")
 ENGINE_BUSY = 11                             # … (08.12): another run of the engine is going — its lock, not a failure of the task
 # L-13 (Р9-б): the fate of a task's code — `code: {state, sha}`; a rejected task whose merged code did not pass its check is
 # reverted when no later commit touched its files, else the PO decides «revert or keep»
 CODE_MERGED, CODE_REVERTED, CODE_DECISION, CODE_KEPT = "merged", "reverted", "decision", "kept"
-CODE_REVERT_RE = re.compile(r"\brevert|откат|убрать|верн", re.IGNORECASE)
-CODE_KEEP_RE = re.compile(r"\bkeep|оставить|оставь|оставляем|сохранить", re.IGNORECASE)
-QUEUE_EMPTY_QUESTION = ("{name}: the developer has nothing to do and the PO found nothing certainly needed. What comes next? Name the "
-                        "work (a page, a function, a fix) — the PO cuts tasks from your answer; «nothing» is an answer too.")   # L-27
+QUEUE_EMPTY_QUESTION = ("{name}, round {n} ({at} UTC): the developer has nothing to do and the PO found nothing certainly needed. What "
+                        "comes next? Name the work (a page, a function, a fix) — the PO cuts tasks from your answer; «nothing» is an "
+                        "answer too.")   # L-27; the round and the time make every question its own (С-1: `Store.ask` dedupes by text)
 ENGINE_STOPPED = 124                         # Н-2: the dispatcher stopped the engine's process group on `writer.engine_timeout_s`
 ENGINE_KILL_GRACE_S = 10                     # … SIGTERM, this long, then SIGKILL
 ENGINE_STOP_TIMEOUT_S = 60                   # `writer.engine_stop_cmd` (the race: `python -m race_pack.articles stop`) gets this long
@@ -183,9 +188,12 @@ QUEUE_ROLES = ("developer",)                # `cycle.queue.ahead`: the roles who
 TASK_MARKS = ("visible", "redesign", "new_function", "verify", "story")   # the PO's marks of a visible change (rework slice 5) and its verification commands (L-22), kept on the task
 PRE_MERGE = "pre_merge"                    # task field: in `review` with its commit on task/<id> only — not merged, not deployed
 REVIEW_BEFORE_MERGE_EVENT, REDESIGN_REFUSED_EVENT = "review.before_merge", "task.redesign_refused"
-# Н-6: how the answer to a narrower successor's question is read (L-11 asks to answer «allow» or «keep»); «keep» wins a tie
-NARROWER_ALLOW_RE = re.compile(r"\ballow|разреш|\bда\b|принять|принимаю|согласен|\bok\b", re.IGNORECASE)
-NARROWER_KEEP_RE = re.compile(r"\bkeep|оставить|оставь|оставляем|сохранить|\bнет\b|отклон", re.IGNORECASE)
+# Н-6 / С-5: the options of a narrower successor's question, and the words an owner's answer may START with for each
+NARROWER_OPTIONS = ("allow", "keep")
+NARROWER_ALIASES = {"allow": ["разрешаю", "разрешить", "да"], "keep": ["оставить", "оставляем", "нет"]}
+CODE_OPTIONS = ("revert", "keep")                                                   # L-13 / С-5
+CODE_ALIASES = {"revert": ["откатить", "откат"], "keep": ["оставить", "оставляем"]}
+ASK_AGAIN_MAX = 2          # С-5: answers that picked no option before the question is the owner's alone (the deputy is not asked again)
 FAIL_REDESIGN = "redesign_without_function"   # `fail_reason` of a verdict: the change re-lays an existing screen and adds nothing to do
 FAIL_REDESIGN_TODO = ("Put the screen back as it was and keep only what the task's new function needs: a new element goes into the existing "
                       "layout without moving the rest. Not a redesign: the repair of a plain break (an overlap, content outside the screen, "
@@ -632,6 +640,10 @@ class Cycle:
         """`cycle.heavy_runs`: the permission rules this role's run is started with as denied ([] = none)."""
         cfg = self.p.heavy_runs_cfg
         kill = list(NAME_KILL_RULES) if self.p.guards_cfg["no_name_kill"] else []     # every role: any run with a shell can do it
+        wcfg = writer_mod.settings(self.p) or {}
+        if str(wcfg.get("engine_cmd") or "").strip():
+            # С-4: the outside engine is started by the dispatcher only (one engine, the writer route) — never by a role
+            kill += [str(x) for x in wcfg.get("engine_role_deny") or [] if str(x) not in kill]
         suite = self.whole_suite_rules(role)
         if not (cfg["deny"] or cfg["queue"]) or (cfg["roles"] and role not in cfg["roles"]):
             return kill + [r for r in suite if r not in kill]
@@ -2749,6 +2761,10 @@ class Cycle:
                 deputy.run_for_product(self)      # owner away: answer owner questions by mandate before the PO reads them
             except Exception as exc:  # noqa: BLE001
                 log.exception("%s: deputy failed: %s", self.p.slug, exc)
+        try:
+            self.split_day_tasks()                # С-4: the owner's game day → the day's texts (engine) + the rebuild (developer)
+        except Exception as exc:  # noqa: BLE001
+            log.exception("%s: game day split failed: %s", self.p.slug, exc)
         with self.store.lock:                     # review lanes may be writing tasks beside the triage
             self.hand_over_readouts()
             self.settle_replans()
@@ -2772,7 +2788,9 @@ class Cycle:
         queue_wake = bool(low) and not idle and self.queue_wake_due()
         # L-27: an answer to «the queue is empty — what next» (the owner's, or the deputy's after an hour) wakes the PO with it
         next_answers = [q for q in self.store.questions(["answered"]) if q.get("queue_empty") and not q.get("handed")] if cut_for is None else []
-        if cut_for is None and not new_obs and not qs and not idle and not dev_wake and not stuck_md and not queue_wake and not next_answers:
+        # the third check: while «what next» waits for its answer, an idle team does not wake the PO every cycle
+        idle_wake = idle and not any(q.get("queue_empty") for q in self.store.questions(["open"]))
+        if cut_for is None and not new_obs and not qs and not idle_wake and not dev_wake and not stuck_md and not queue_wake and not next_answers:
             log.info("%s: triage skipped (nothing new, team busy)", self.p.slug)
             return
         max_ready = int(qcfg["max_per_run"]) if qcfg["ahead"] else int(self.st.cycle.get("max_ready", 3))
@@ -2871,7 +2889,9 @@ class Cycle:
             return None
         if any(q.get("queue_empty") for q in self.store.questions(["open"])):
             return None
-        q = self.store.ask(from_="dispatcher", to="owner", blocks=[], question=QUEUE_EMPTY_QUESTION.format(name=str(self.p.raw.get("name") or self.p.slug)))
+        n = 1 + sum(1 for x in self.store.questions() if x.get("queue_empty"))
+        q = self.store.ask(from_="dispatcher", to="owner", blocks=[], question=QUEUE_EMPTY_QUESTION.format(
+            name=str(self.p.raw.get("name") or self.p.slug), n=n, at=utcnow()[:16]))
         self.store.mark_question(q["id"], {"queue_empty": True})
         self.store.event("queue.empty_asked", self.p.slug, "dispatcher", {"question": q["id"]})
         log.info("%s: the developer has nothing to do and the PO cut nothing — question %s to the owner «what next»", self.p.slug, q["id"])
@@ -3477,18 +3497,68 @@ class Cycle:
                     continue
                 self.store.transition(t["id"], "proposed", "dispatcher", f"narrower than {pid}: drops {len(lost)} criterion(s) — the owner decides",
                                       force=True)
-                q = self.store.ask(from_="dispatcher", to="owner", task_id=None, question=(
+                q = self.store.ask(from_="dispatcher", to="owner", task_id=None, options=list(NARROWER_OPTIONS), question=(
                     f"Task {t['id']} ({_short_text(t.get('title'), 80)}) replaces the rejected {pid} but drops its criteria: "
                     + "; ".join(f"«{_short_text(c, 120)}»" for c in lost[:4])
                     + f". Allow the narrower task (answer «allow») or keep the criteria (answer «keep» — the PO re-cuts it)."))
                 # owner 08.12 «заместитель на все»: the deputy answers it after `deputy.after_h`, by its mandate
-                self.store.mark_question(q["id"], {"about": t["id"]})
+                self.store.mark_question(q["id"], {"about": t["id"], "aliases": NARROWER_ALIASES})
                 held = self.store.task(t["id"]) or t                   # Н-6: the hold is on the task, so the PO cannot promote it
                 held["narrower"] = {"of": pid, "question": q["id"], "waiting": True, "lost": [c[:160] for c in lost[:6]]}
                 self.store.save_task(held)
                 self.store.event("task.narrower_successor", t["id"], "dispatcher", {"of": pid, "lost": [c[:160] for c in lost[:6]], "question": q["id"]})
                 notes.append(f"{t['id']}: уже критериев {pid} — ждёт владельца ({q['id']})")
         return notes
+
+    def ask_again(self, q: dict[str, Any]) -> dict[str, Any]:
+        """С-5: the answer to a question with options picked none of them — the same question again, with that answer quoted,
+        so nothing hangs on an unreadable answer. After ASK_AGAIN_MAX such rounds the question is the owner's alone."""
+        n = int(q.get("asked_again_n") or 0) + 1
+        opts = list(q.get("options") or [])
+        new = self.store.ask(from_="dispatcher", to=str(q.get("to") or "owner"), blocks=list(q.get("blocks") or []), options=opts, question=(
+            f"{_short_text(q.get('question'), 900)} — The answer «{_short_text(q.get('answer'), 300)}» ({q.get('answered_by')}) picked none of: "
+            f"{', '.join(opts)}. Answer with exactly one of them (round {n + 1})."))
+        extra = {k: q[k] for k in ("about", "about_step", "aliases") if q.get(k)}
+        self.store.mark_question(new["id"], {**extra, "asked_again_n": n, "asked_again_of": q["id"],
+                                             **({"deputy_left": {"why": f"{n} answers picked no option"}} if n >= ASK_AGAIN_MAX else {})})
+        self.store.event("question.asked_again_unclear", new["id"], "dispatcher", {"of": q["id"], "round": n})
+        log.info("%s: %s picked no option (%r) — asked again as %s", self.p.slug, q["id"], _short_text(q.get("answer"), 80), new["id"])
+        return new
+
+    def split_day_tasks(self) -> list[str]:
+        """С-4 (the third check of 08.12): the owner's «Игровой день N» comes without a role, and what to do with it is the
+        framework's. With the outside engine (`writer.engine_cmd`) and `writer.day_task.match` (a regex on the title), the
+        dispatcher splits such a task once: the day's texts become ONE writer task (the engine's route, its priority), and
+        the owner's task becomes the developer's rebuild of the site, waiting for it. Returns the ids of the writer tasks."""
+        wcfg = writer_mod.settings(self.p) or {}
+        rx = str((wcfg.get("day_task") or {}).get("match") or "")
+        prio = str((wcfg.get("day_task") or {}).get("priority") or "")       # the race: P1 — before the personas' stories (С-2)
+        if not rx or not str(wcfg.get("engine_cmd") or "").strip() or self.dry_run:
+            return []
+        made: list[str] = []
+        for t in self.store.tasks(["proposed", "ready"]):
+            if t.get("day_split") or t.get("day_of") or not re.search(rx, str(t.get("title") or "")):
+                continue
+            w = self.store.create_task(
+                title=DAY_WRITER_TITLE.format(title=_short_text(t.get("title"), 100)), type_="content",
+                problem=f"The texts due for the game day of {t['id']}.", scope="Every text the article engine has due for the current game day.",
+                acceptance=["the engine has written every text due for the day (nothing remaining)"], goal=str(t.get("goal") or "G1"),
+                created_by="dispatcher", priority=prio or str(t.get("priority") or "P2"), role="writer", state="ready", note=f"split from {t['id']}")
+            w = self.store.task(w["id"]) or w
+            w["day_of"] = t["id"]
+            self.store.save_task(w)
+            t = self.store.task(t["id"]) or t
+            if prio:
+                t["priority"] = prio
+            t.update(role="developer", day_split=w["id"], depends_on=list(dict.fromkeys(list(t.get("depends_on") or []) + [w["id"]])),
+                     scope=(str(t.get("scope") or "") + DAY_REBUILD_NOTE.format(wid=w["id"])).strip())
+            if not t.get("acceptance"):
+                t["acceptance"] = [f"public/ is rebuilt with the day's data and the texts of {w['id']}"]
+            self.store.save_task(t)
+            self.store.event("day.split", t["id"], "dispatcher", {"writer": w["id"]})
+            log.info("%s: game day %s split: the day's texts %s (engine), the rebuild stays %s (developer)", self.p.slug, t["id"], w["id"], t["id"])
+            made.append(w["id"])
+        return made
 
     def settle_code_fates(self) -> list[str]:
         """L-13 (new version; owner's Р9-б): a task closed as `rejected` with its code merged and its check not passed. No
@@ -3503,16 +3573,18 @@ class Cycle:
                 q = answered.get(str(code.get("question") or ""))
                 if not q:
                     continue
-                ans = " ".join(str(q.get("answer") or "").lower().split())
-                if CODE_KEEP_RE.search(ans):
+                verdict = decision_of(q)                     # С-5
+                if verdict == "keep":
                     t["code"] = {**code, "state": CODE_KEPT, "by": q.get("answered_by")}
                     self.store.save_task(t)
                     self.store.event("task.code_kept", t["id"], str(q.get("answered_by") or "po"), {"sha": code.get("sha")})
                     notes.append(f"{t['id']}: код оставлен ({q.get('answered_by')})")
-                elif CODE_REVERT_RE.search(ans):
+                elif verdict == "revert":
                     notes += self._revert_code(t, code, by=str(q.get("answered_by") or "po"), force=True)
                 else:
-                    log.warning("%s: %s — the answer to %s is neither «revert» nor «keep»: %r", self.p.slug, t["id"], q["id"], ans[:120])
+                    again = self.ask_again(q)
+                    t["code"] = {**code, "question": again["id"]}
+                    self.store.save_task(t)
                 continue
             if code.get("state") != CODE_MERGED or (t.get("check") or {}).get("verdict") == "pass" or not code.get("sha"):
                 continue
@@ -3525,10 +3597,11 @@ class Cycle:
             try:
                 touched = gitops.touched_after(self.p.repo_dir, sha, self.p.repo_branch)
                 if touched and not force:
-                    q = self.store.ask(from_="dispatcher", to="po", blocks=[], question=(
+                    q = self.store.ask(from_="dispatcher", to="po", blocks=[], options=list(CODE_OPTIONS), question=(
                         f"Task {t['id']} ({_short_text(t.get('title'), 80)}) is rejected, but its merged code ({sha[:10]}) did not pass "
                         f"its check and is still in {self.p.repo_branch}. Later commits changed the same files "
                         f"({', '.join(touched[:5])}), so it is not reverted by itself. Answer «revert» or «keep»."))
+                    self.store.mark_question(q["id"], {"aliases": CODE_ALIASES})
                     t["code"] = {**code, "state": CODE_DECISION, "question": q["id"], "touched": touched[:20]}
                     self.store.save_task(t)
                     self.store.event("task.code_decision", t["id"], "dispatcher", {"sha": sha, "touched": touched[:10], "question": q["id"]})
@@ -3564,12 +3637,12 @@ class Cycle:
             q = qs.get(str(nw.get("question") or "")) if nw.get("waiting") else None
             if not q:
                 continue
-            ans = " ".join(str(q.get("answer") or "").lower().split())
             by = str(q.get("answered_by") or "owner")
-            keep, allow = bool(NARROWER_KEEP_RE.search(ans)), bool(NARROWER_ALLOW_RE.search(ans))
-            verdict = "keep" if keep else "allow" if allow else None
+            verdict = decision_of(q)                         # С-5: the decision field, or a text that starts with an option
             if verdict is None:
-                log.warning("%s: %s — the answer to %s is neither «allow» nor «keep»: %r; it keeps waiting", self.p.slug, t["id"], q["id"], ans[:120])
+                again = self.ask_again(q)
+                t["narrower"] = {**nw, "question": again["id"]}
+                self.store.save_task(t)
                 continue
             t["narrower"] = {**nw, "waiting": False, "verdict": verdict, "by": by}
             self.store.save_task(t)
@@ -5136,7 +5209,20 @@ class Cycle:
         env = runner_mod.role_env(dict(os.environ), self.st.raw.get("claude", {}).get("role_env") or ())
         t0 = time.monotonic()
         log.info("%s: %s — the engine writes the texts: %s", self.p.slug, t["id"], cmd)
-        rc, out = run_group(["bash", "-c", cmd], cwd=repo, env=env, timeout_s=int(wcfg.get("engine_timeout_s") or 3600))
+        import fcntl
+        lock = open(self.p.dir / ENGINE_LOCK_FILE, "a+")           # С-4: one engine of a product at a time, whatever the lanes
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            lock.close()
+            log.info("%s: %s — another engine run of this product is going: not started", self.p.slug, t["id"])
+            return RunResult(False, None, None, 0.0, 0, "the engine was not started: another run of the engine is going, its lock is held",
+                             duration_s=0.0)
+        try:
+            rc, out = run_group(["bash", "-c", cmd], cwd=repo, env=env, timeout_s=int(wcfg.get("engine_timeout_s") or 3600))
+        finally:
+            fcntl.flock(lock, fcntl.LOCK_UN)
+            lock.close()
         if rc == ENGINE_STOPPED:
             # Н-2: the whole process group is gone; the engine's own stop clears what it keeps (its lock, a detached run)
             out = f"(stopped by the dispatcher after {wcfg.get('engine_timeout_s')} s) " + out[-400:]
@@ -5144,7 +5230,7 @@ class Cycle:
             if stop:
                 src, sout = run_group(["bash", "-c", stop], cwd=repo, env=env, timeout_s=ENGINE_STOP_TIMEOUT_S)
                 log.warning("%s: %s — the engine was stopped after %s s; its stop command exited %s: %s", self.p.slug, t["id"],
-                            wcfg.get("engine_timeout_s"), src, " ".join(sout.split())[-200:])
+                            wcfg.get("engine_timeout_s"), src, " ".join(secretscan.redact(sout, env).split())[-200:])
                 self.store.event("writer.engine_stopped", t["id"], "dispatcher", {"stop_rc": src})
         secs = time.monotonic() - t0
         out = secretscan.redact(out, env)                # whatever the engine printed, a secret's value stays out of the task's results
@@ -5159,8 +5245,8 @@ class Cycle:
                              duration_s=secs)
         if rc not in (0, ENGINE_MORE_DUE):
             return RunResult(False, None, None, 0.0, 0, f"the engine exited {rc}: {tail}", duration_s=secs)
-        changed = [f for f in gitops.git(repo, "diff", "--name-only", "HEAD").splitlines() if f.strip()] + \
-                  [f for f in gitops.git(repo, "ls-files", "--others", "--exclude-standard").splitlines() if f.strip()]
+        untracked = [f for f in gitops.git(repo, "ls-files", "--others", "--exclude-standard").splitlines() if f.strip()]
+        changed = [f for f in gitops.git(repo, "diff", "--name-only", "HEAD").splitlines() if f.strip()] + untracked
         # the engine's own state (reviews/.race-state.json, .race-run.*, .race-lock, .race-tmp/) is not the site's — never committed
         changed = [f for f in changed if not any(part.startswith(".race-") for part in Path(f).parts)]
         if changed:
@@ -5170,7 +5256,8 @@ class Cycle:
         # Н-4 (owner 08.12 «А, без текстов»): new finished texts, read from the files themselves — with the engine's mark when one
         # is set — are what keeps such a run out of the limit of runs of an epoch (team/rules.py `counted_runs`)
         mark = str(wcfg.get("engine_text_mark") or "")
-        fresh = [f for f in texts if engine_marked(repo / f, mark)]
+        new_files = set(untracked)              # the third check: a text the engine rewrote is not a new one
+        fresh = [f for f in texts if f in new_files and engine_marked(repo / f, mark)]
         more = rc == ENGINE_MORE_DUE                     # 10 = it wrote what fitted, more texts are due: call it again
         summary = (f"the engine wrote {len(texts)} text(s) for {day or 'the day'}" if texts else f"the engine had nothing due for {day or 'the day'}") \
             + ("; more are due — the next run continues" if more else "") + f": {tail[-300:]}"
