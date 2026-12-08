@@ -39,9 +39,26 @@ task «Игровой день N». The articles, the data and the formulas come
 
 ## 1. The code
 
+The race server has no access to GitHub: the code comes as a git bundle made on the Mac from the race's commit (the plan
+session names it) and copied to the server:
+
 ```bash
-git clone -b claude/new-version-1f572e https://github.com/OOuph/agent-team.git /home/ubuntu/agent-team-nv
+# on the Mac
+git -C /Users/Shared/files/info/agent-team bundle create /tmp/agent-team-nv.bundle claude/new-version-1f572e
+# copy /tmp/agent-team-nv.bundle to /home/ubuntu/agent-team-nv.bundle on the race server, then there:
+git clone -b claude/new-version-1f572e /home/ubuntu/agent-team-nv.bundle /home/ubuntu/agent-team-nv
+git -C /home/ubuntu/agent-team-nv checkout -q <the race's commit>
 cd /home/ubuntu/agent-team-nv && python3.12 -m venv .venv && .venv/bin/pip install -e . pytest
+```
+
+(With GitHub at hand: `git clone -b claude/new-version-1f572e https://github.com/OOuph/agent-team.git /home/ubuntu/agent-team-nv`.)
+
+The clone carries other products of the team in `products/` (the live ones' settings). None of them may run on the race
+server — stop every product but the race's one as soon as the onboarding has created it (step 4), and the schedule of
+step 5 names the race's product only:
+
+```bash
+cd /home/ubuntu/agent-team-nv && for d in products/*/; do [ "$(basename "$d")" = "<slug>" ] || touch "$d/STOP"; done
 ```
 
 Check: `TEAM_PROFILE=race .venv/bin/python -m pytest tests -q -x -k "test_cycle_scenarios"` is green.
@@ -117,11 +134,13 @@ the old file stays as `product.yaml.before-race`; it also sets `site_base: http:
 
 ## 5. The schedule
 
+Only the race's product (`run-cycle.sh` would run every product of `products/`: it is not used here).
+
 ```bash
 crontab -l 2>/dev/null; cat <<'EOF' | crontab -
 PATH=/home/ubuntu/.local/bin:/usr/local/bin:/usr/bin:/bin
 */5 * * * * cd /home/ubuntu/agent-team-nv && bash run-cycle-fast.sh <slug> >> data/logs/cycle-fast.log 2>&1
-7 * * * * cd /home/ubuntu/agent-team-nv && bash run-cycle.sh >> data/logs/cycle.log 2>&1
+7 * * * * cd /home/ubuntu/agent-team-nv && .venv/bin/team cycle --product <slug> >> data/logs/cycle.log 2>&1
 * * * * * cd /home/ubuntu/agent-team-nv && .venv/bin/team reap --work-keep-h 6 >> data/logs/reap.log 2>&1
 EOF
 ```
