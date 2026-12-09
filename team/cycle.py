@@ -3588,7 +3588,7 @@ class Cycle:
                 q = self.store.ask(from_="dispatcher", to="owner", task_id=None, options=list(NARROWER_OPTIONS), question=(
                     f"Task {t['id']} ({_short_text(t.get('title'), 80)}) replaces the rejected {pid} but drops its criteria: "
                     + "; ".join(f"«{_short_text(c, 120)}»" for c in lost[:4])
-                    + f". Allow the narrower task (answer «allow») or keep the criteria (answer «keep» — the PO re-cuts it)."))
+                    + f". Allow the narrower task (answer «allow») or keep the criteria (answer «keep» — they go back into {t['id']}, word for word)."))
                 # owner 08.12 «заместитель на все»: the deputy answers it after `deputy.after_h`, by its mandate
                 self.store.mark_question(q["id"], {"about": t["id"], "aliases": NARROWER_ALIASES})
                 held = self.store.task(t["id"]) or t                   # Н-6: the hold is on the task, so the PO cannot promote it
@@ -3597,6 +3597,40 @@ class Cycle:
                 self.store.event("task.narrower_successor", t["id"], "dispatcher", {"of": pid, "lost": [c[:160] for c in lost[:6]], "question": q["id"]})
                 notes.append(f"{t['id']}: уже критериев {pid} — ждёт владельца ({q['id']})")
         return notes
+
+    def _keep_criteria(self, t: dict[str, Any], nw: dict[str, Any], q: dict[str, Any], by: str) -> str:
+        """«keep» means «the criteria stay» (the plan session 09.12, after the second trial run of B: the successor was rejected
+        and the developer's whole chain hung on it until the PO re-cut it, another round for nothing). The dispatcher returns the
+        lost criteria into the successor word for word and lets it go `ready`, with an event and a line for the PO. When a
+        returned criterion contradicts one of the successor's own (the same words, one negated, or other numbers), the
+        successor stays `proposed` and goes back to the PO with the pair named. Returns the verdict recorded."""
+        pid = str(nw.get("of") or "")
+        pred = self.store.task(pid) or {}
+        cur = self.store.task(t["id"]) or t
+        own = list(cur.get("acceptance") or [])
+        lost = [c for c in pred.get("acceptance") or [] if not criterion_kept(c, own)] or list(nw.get("lost") or [])
+        clash = [(c, x) for c in lost for x in own if criteria_conflict(c, x)]
+        if clash:
+            c, x = clash[0]
+            cur["narrower"] = {**(cur.get("narrower") or {}), "verdict": "keep_conflict"}
+            self.store.save_task(cur)
+            self.store.ask(from_="dispatcher", to="po", task_id=None, blocks=[], question=(
+                f"«keep» on {t['id']} ({q['id']}): the criteria of {pid} stay, but one of them contradicts the task's own — "
+                f"«{_short_text(c, 140)}» against «{_short_text(x, 140)}». Re-cut {t['id']} so its criteria agree (`close_tasks` and a new "
+                f"task), or say which one holds."))
+            self.store.event("task.narrower_keep_conflict", t["id"], "dispatcher", {"of": pid, "returned": c[:160], "own": x[:160]})
+            return "keep_conflict"
+        cur["acceptance"] = own + lost
+        cur["narrower_carried"] = {"of": pid, "criteria": [c[:160] for c in lost[:6]], "via": q["id"]}
+        self.store.save_task(cur)
+        self.store.transition(t["id"], "ready", by, f"the criteria of {pid} stay ({q['id']}): returned into the task, word for word", force=True)
+        self.store.event("task.narrower_carried", t["id"], "dispatcher", {"of": pid, "via": q["id"], "criteria": [c[:160] for c in lost[:6]]})
+        self.store.add_observation({
+            "title": f"{t['id']}: «keep» — the criteria of {pid} were returned into it, word for word"[:140],
+            "classification": "need_hypothesis", "source": "dispatcher", "run_id": f"{self.cycle_id}-narrower",
+            "expected": f"{t['id']} keeps every criterion of {pid}", "actual": "; ".join(f"«{_short_text(c, 100)}»" for c in lost[:4])[:300],
+            "url": "", "fingerprint": fingerprint(t["id"], "keep_carried", pid, "")})
+        return "keep"
 
     def ask_again(self, q: dict[str, Any]) -> dict[str, Any]:
         """С-5: the answer to a question with options picked none of them — the same question again, with that answer quoted,
@@ -4159,7 +4193,8 @@ class Cycle:
 
     def settle_narrower(self) -> list[str]:
         """Н-6: the answer to a held successor's question decides it — «allow» → `ready` (the answerer's decision, a new
-        epoch), «keep» → `rejected` (the criteria of the rejected task stay; the PO cuts a task that keeps them). Any other
+        epoch), «keep» → the criteria of the rejected task go back into the successor and it is `ready` (09.12; a contradiction
+        between them → it stays `proposed`, back to the PO). Any other
         answer leaves it waiting and is said in the log. Returns notes for the digest."""
         notes: list[str] = []
         qs = {q["id"]: q for q in self.store.questions(["answered"])}
@@ -4180,8 +4215,7 @@ class Cycle:
             if verdict == "allow":
                 self.store.transition(t["id"], "ready", by, f"narrower successor of {nw.get('of')} allowed ({q['id']})", force=True)
             else:
-                self.store.transition(t["id"], "rejected", by, f"the criteria of {nw.get('of')} stay ({q['id']}): cut a task that keeps them",
-                                      force=True)
+                verdict = self._keep_criteria(t, nw, q, by)
             self.store.event("task.narrower_decided", t["id"], by, {"verdict": verdict, "question": q["id"]})
             log.info("%s: %s narrower successor of %s — %s by %s", self.p.slug, t["id"], nw.get("of"), verdict, by)
             notes.append(f"{t['id']}: {verdict} ({by})")
@@ -7994,6 +8028,24 @@ def bump_inconclusive(t: dict[str, Any]) -> int:
 
 def _words(text: Any) -> set[str]:
     return {w for w in re.findall(r"[\w-]{3,}", str(text or "").lower())}
+
+
+NEGATIONS = {"not", "no", "never", "without", "none", "не", "нет", "без", "никогда", "ни"}
+
+
+def criteria_conflict(a: str, b: str, share: float = 0.6) -> bool:
+    """Two criteria about the same thing that cannot both hold: they share most of their words, and one is negated where the
+    other is not, or they name other numbers («under 1 s» / «under 3 s»)."""
+    def parts(x: str) -> tuple[set[str], bool, set[str]]:
+        toks = re.findall(r"[\w-]+", str(x or "").lower())
+        nums = set(re.findall(r"\d+(?:[.,]\d+)?", str(x or "")))
+        core = {w for w in toks if len(w) >= 3 and w not in NEGATIONS and not re.fullmatch(r"[\d.,]+", w)}
+        return core, any(w in NEGATIONS for w in toks), nums
+    ca, na, xa = parts(a)
+    cb, nb, xb = parts(b)
+    if not ca or not cb or len(ca & cb) < share * min(len(ca), len(cb)):
+        return False
+    return na != nb or bool(xa and xb and xa != xb)
 
 
 def criterion_kept(criterion: str, among: list[str], share: float = 0.6) -> bool:

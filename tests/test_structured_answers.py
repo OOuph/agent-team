@@ -66,7 +66,7 @@ def test_an_owners_text_that_starts_with_an_option_decides(tmp_path: Path):
     s.answer(qid, "keep: the table must show every league", "owner")
     s.close()
     _triage(st, p)
-    assert _state(p, tid)["state"] == "rejected"
+    assert _state(p, tid)["state"] == "ready" and _state(p, tid).get("narrower_carried")   # 09.12: «keep» returns the criteria
 
 
 def test_a_dispute_answer_naming_both_roles_is_settled_by_the_decision(tmp_path: Path):

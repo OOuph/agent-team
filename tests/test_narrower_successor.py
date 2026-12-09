@@ -132,7 +132,7 @@ def test_the_po_cannot_promote_a_held_successor(tmp_path: Path):
     assert _state(p, tid)["state"] == "proposed", "the PO promoted a successor the owner has to allow"
 
 
-@pytest.mark.parametrize("answer,state", [("allow", "ready"), ("Разрешаю", "ready"), ("keep", "rejected"), ("оставить критерии", "rejected")])
+@pytest.mark.parametrize("answer,state", [("allow", "ready"), ("Разрешаю", "ready"), ("keep", "ready"), ("оставить критерии", "ready")])
 def test_the_owners_answer_decides_the_held_successor(tmp_path: Path, answer: str, state: str):
     st, p, tid, qid = _held(tmp_path)
     s = Store(p.dir)
@@ -144,3 +144,71 @@ def test_the_owners_answer_decides_the_held_successor(tmp_path: Path, answer: st
     t = _state(p, tid)
     assert t["state"] == state
     assert not (t.get("narrower") or {}).get("waiting")
+
+
+# the plan session 09.12 (after the second trial run of B: «keep» rejected the successor and the developer's chain hung on it
+# until the PO re-cut it): «keep» means «the criteria stay» — they go back into the successor, which goes on
+
+
+def test_keep_returns_the_criteria_into_the_successor_and_its_dependents_wait_for_it_not_for_the_po(tmp_path: Path):
+    st, p, tid, qid = _held(tmp_path)
+    s = Store(p.dir)
+    dep = s.create_task(title="the next step", type_="quality", problem="p", scope="s", acceptance=["works"], goal="G1", created_by="po",
+                        role="developer", state="ready", depends_on=[tid])["id"]
+    s.answer(qid, "[decided] keep: the criterion stays", "deputy")
+    s.close()
+    cyc = Cycle(st, p, LaneRunner(), "c2")
+    cyc.run(["triage"])
+    cyc.store.close()
+    t = _state(p, tid)
+    s = Store(p.dir)
+    kinds = [e["kind"] for e in s.events()]
+    po_qs = [q for q in s.questions(["open"]) if q.get("to") == "po"]
+    obs = [o for o in s.observations() if tid in str(o.get("title"))]
+    s.close()
+    assert t["state"] == "ready" and B in t["acceptance"] and A in t["acceptance"]
+    assert "task.narrower_carried" in kinds and obs and not po_qs
+    from team.cycle import unmet_dependencies
+    s = Store(p.dir)
+    held_by = unmet_dependencies(s, s.task(dep))
+    s.close()
+    assert held_by == [tid], "the dependent waits for the successor at work, not for a dead dependency"
+
+
+def test_keep_with_a_contradiction_goes_back_to_the_po(tmp_path: Path):
+    st = _settings(tmp_path)
+    p = _product(st)
+    fast = "the table loads in under 1 second on a phone over mobile networks in Spain"
+    s = Store(p.dir)
+    pred = s.create_task(title="the league table", type_="quality", problem="p", scope="s", acceptance=[A, fast], goal="G1", created_by="po",
+                         role="developer", state="ready")["id"]
+    s.transition(pred, "rejected", "po", "closed by PO: too big", force=True)
+    s.close()
+    t = _new(p, "the league table, lighter", [A, "the table loads in under 3 seconds"], pred)
+    s = Store(p.dir)
+    tt = s.task(t["id"]); tt["type"] = "quality"; s.save_task(tt)
+    s.close()
+    cyc = Cycle(st, p, LaneRunner(), "c1")
+    cyc.hold_narrower_successors([tt])
+    cyc.store.close()
+    s = Store(p.dir)
+    q = [x for x in s.questions(["open"]) if x.get("to") == "owner" and t["id"] in x["question"]]
+    assert q, "«under 1 second» was lost — the owner is asked"
+    s.answer(q[0]["id"], "keep", "owner")
+    s.close()
+    cyc = Cycle(st, p, LaneRunner(), "c2")
+    cyc.run(["triage"])
+    cyc.store.close()
+    cur = _state(p, t["id"])
+    s = Store(p.dir)
+    po_qs = [x for x in s.questions(["open"]) if x.get("to") == "po" and t["id"] in x["question"]]
+    s.close()
+    assert cur["state"] == "proposed" and po_qs and fast not in cur["acceptance"]
+
+
+def test_criteria_conflict():
+    from team.cycle import criteria_conflict
+    assert criteria_conflict("the table loads in under 1 second on a phone", "the table loads in under 3 seconds on a phone")
+    assert criteria_conflict("the page shows the odds", "the page does not show the odds")
+    assert not criteria_conflict("the page shows the odds", "the table loads in under 1 second")
+
