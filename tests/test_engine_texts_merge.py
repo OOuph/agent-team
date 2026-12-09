@@ -13,6 +13,8 @@ from team.cycle import Cycle
 from test_parallel_lanes import _commit, _main_files, _state, _with_remote
 from test_writer_engine import MARK1, V2, _branch, _dev, _show, _writer_task
 
+from test_writer import _engine_after  # noqa: E402 — 09.12: the engine's pass after a cycle's execute
+
 pytestmark = pytest.mark.nv
 
 M2 = "<!-- race-review stem=m2 kind=preview day=2026-12-10 -->\nm2 text\n"
@@ -122,7 +124,7 @@ def test_o6_the_preview_task_does_not_put_the_preview_back_over_the_retro(tmp_pa
         gitops.git(cwd, "merge", "-q", "--no-edit", f"task/{wp}")
         _commit(cwd, "public/index.html", "<p>rebuild</p>\n", "rebuild")
     r.work["developer"] = dev
-    cyc = Cycle(st, p, r, "c1"); cyc.run(["execute"]); cyc.store.close()
+    cyc = Cycle(st, p, r, "c1"); cyc.run(["execute"]); cyc.store.close(); _engine_after(cyc)
     wr = _writer_task(p)
     _branch(repo, f"task/{wr}", {"reviews/m1.md": RETRO})
     assert _merge(st, p, r, wr)
@@ -145,7 +147,7 @@ def test_h61_the_other_order_the_writer_merged_first_then_the_developer(tmp_path
         assert _merge(st, p, r, wid)                         # the writer is merged meanwhile
         _commit(cwd, "public/index.html", "<p>rebuild</p>\n", "rebuild")
     r.work["developer"] = dev
-    cyc = Cycle(st, p, r, "c1"); cyc.run(["execute"]); cyc.store.close()
+    cyc = Cycle(st, p, r, "c1"); cyc.run(["execute"]); cyc.store.close(); _engine_after(cyc)
     assert "public/index.html" in _main_files(p) and _show(p, "reviews/m1.md") == MARK1.strip()
 
 
@@ -158,12 +160,12 @@ def test_h8_a_conflicting_engine_branch_is_dropped_and_the_engine_runs_again_on_
     from team.store import Store
     stub = Path(__file__).resolve().parent.parent / "products" / "toybox" / "stub_engine.sh"
     texts = "writer:\n  texts: ['reviews/*.md']\n"
-    from test_writer import _setup
+    from test_writer import _engine_after, _setup
     st, p, tid, r = _setup(tmp_path / "w", extra=texts + f"  engine_cmd: \"bash {stub} {{day}}\"\n  engine_text_mark: race-review\n  editor: false\n")
     s = Store(p.dir)
     t = s.task(tid); t["day"] = "2026-12-09"; s.save_task(t)
     s.close()
-    run = lambda name: (lambda c: (c.run(["execute"]), c.store.close()))(Cycle(st, p, r, name))
+    run = lambda name: (lambda c: (c.run(["execute"]), c.store.close(), _engine_after(c)))(Cycle(st, p, r, name))
     run("c1")                                                           # the preview, exit 10: unmerged
     assert "reviews/m1.md" not in _main_files(p)
     _base_has(p.repo_dir, "reviews/m1.md", RETRO.replace("day=2026-12-09", "day=2026-12-10"), "day N+1's review merged first")
@@ -174,7 +176,7 @@ def test_h8_a_conflicting_engine_branch_is_dropped_and_the_engine_runs_again_on_
     t = s.task(tid)
     qs = [q for q in s.questions(["open"]) if tid in (q.get("blocks") or []) or tid in str(q.get("question"))]
     s.close()
-    assert t["state"] in ("released", "accepted", "done"), t["state"]
+    assert t["state"] in ("review", "released", "accepted", "done"), t["state"]     # 09.12: the engine's pass leaves the review to the cycle
     assert qs == [] and "kind=retro" in (_show(p, "reviews/m1.md") or "")
     for c in gitops.git(p.repo_dir, "rev-list", "--first-parent", f"{head_before}..main").split():   # merges only
         assert len(gitops.git(p.repo_dir, "rev-list", "--parents", "-n", "1", c).split()) == 3
@@ -189,6 +191,8 @@ def _run_cycle(st, p, r, name, phases=("execute",)):
     cyc = Cycle(st, p, r, name)
     cyc.run(list(phases))
     cyc.store.close()
+    if "execute" in phases:
+        _engine_after(cyc)
 
 
 def _waiting_dev_with_own_text(tmp_path: Path):
@@ -437,7 +441,7 @@ def test_x2_a_day_standing_with_a_question_holds_no_later_day(tmp_path: Path):
     ran = seen.read_text(encoding="utf-8").split()
     assert "2026-12-10" in ran and "2026-12-11" in ran and "2026-12-09" not in ran
     for wid in ids[1:3]:
-        assert _state(p, wid)["state"] in ("released", "accepted", "done")
+        assert _state(p, wid)["state"] in ("review", "released", "accepted", "done")   # 09.12: the review is the cycle's
 
 
 def test_x3_a_waiting_task_does_not_keep_the_po_from_an_idle_team(tmp_path: Path):

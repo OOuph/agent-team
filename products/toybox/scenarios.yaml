@@ -736,6 +736,7 @@ scenarios:
         - "the engine has written every text due for the day"
       day: "2026-12-10"
       depends_on: [S01]
+      not_before: "+2m"                        # 09.12: after day N's first run — the engine's pass takes the first startable task
     expect:
       final_state: [released, accepted, done]
       main_contains: {path: reviews/m1.md, text: "kind=retro"}
@@ -743,8 +744,10 @@ scenarios:
   # ------------------------------------------------------------------ the build's texts (the second trial run of B, 09.12)
   - key: S33
     route: the build before the first game day — nobody posts its texts; the dispatcher cuts ONE writer task for the current day after the approval; the PO's own writer task for that day is a duplicate
-    expected_text: the dispatcher's writer task carries the current game day (2026-12-11, after S31's and S32's days); the engine writes the build's text b1; it reaches main with the writer task's own merge; no second writer task for the day
+    expected_text: the dispatcher's writer task carries the current game day (2026-12-11, after S31's and S32's days); the engine's own pass writes b1–b3 in three runs, one of them on a fast tick; it reaches main with the writer task's own merge; no second writer task for the day
     judge_title: "Тексты дня 2026-12-11: всё, что движку положено на этот день"
+    external:                                   # 09.12: the fast tick of cron (`team cycle --due`) beside every cycle from the third
+      - {cycle: 3, repeat: true, after_s: 2, team: [cycle, --due, --product, toybox]}
     po_cut:
       title: "Тексты стройки: разборы и превью дня 0 (testbed scenario)"
       type: content
@@ -759,8 +762,11 @@ scenarios:
     expect:
       final_state: [released, accepted, done]
       fields: {day: "2026-12-11", created_by: dispatcher, build_texts: true}
+      result_statuses: [partial, partial, done]   # exit 10, 10, 0 — expected partials
       events: [writer.build_task, writer.engine]
+      event_detail:
+        - {kind: writer.engine_pass, detail: {after_cycle: false}}     # a run on a fast tick, not in the product's next cycle
       no_events: [task.stuck, task.run_limit]
       main_merges_only: true
-      main_contains: {path: reviews/b1.md, text: "day=2026-12-11"}
+      main_contains: {path: reviews/b3.md, text: "day=2026-12-11"}
       no_task_titled: "Тексты стройки: разборы и превью дня 0 (testbed scenario)"

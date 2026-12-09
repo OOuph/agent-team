@@ -398,12 +398,16 @@ def external_actions(scenarios: list[dict[str, Any]], state: dict[str, Any], n: 
     operator would type beside a running cycle (`team task … prio`, `… move`, `team answer`)."""
     ids = state.get("ids") or {}
     done = {(x["key"], x["i"]) for x in state.get("external") or []}
+    done_now = {(x["key"], x["i"]) for x in state.get("external") or [] if x.get("cycle") == n}
     out = []
     for sc in scenarios:
         for i, ex in enumerate(sc.get("external") or []):
-            if int(ex.get("cycle", 1)) != n or sc["key"] not in ids or (sc["key"], i) in done:
+            own = sc["key"] in ids or bool(sc.get("judge_title") or sc.get("po_cut"))      # 09.12: a scenario of a task the cycle cuts
+            # `repeat: true` (09.12): the step runs in every cycle from `cycle` on — the fast tick of cron beside each cycle
+            when = n >= int(ex.get("cycle", 1)) if ex.get("repeat") else int(ex.get("cycle", 1)) == n
+            if not when or not own or (sc["key"], i) in (done_now if ex.get("repeat") else done):
                 continue
-            args = [str(x).replace("{task}", ids[sc["key"]]).replace("{question}", ids.get(f"{sc['key']}:question", "")) for x in ex["team"]]
+            args = [str(x).replace("{task}", ids.get(sc["key"], "")).replace("{question}", ids.get(f"{sc['key']}:question", "")) for x in ex["team"]]
             out.append({"key": sc["key"], "i": i, "after_s": float(ex.get("after_s", EXTERNAL_AFTER_S)), "args": args})
     return sorted(out, key=lambda x: x["after_s"])
 
@@ -624,6 +628,10 @@ def judge(sc: dict[str, Any], tid: str, tasks: dict[str, dict], events: list[dic
     for k in exp.get("no_events") or []:
         if k in kinds:
             why.append(f"event {k} ({kinds.count(k)}×)")
+    for item in exp.get("event_detail") or []:              # 09.12: an event of the task with this detail must be there
+        if not any(e["kind"] == item["kind"] and isinstance(e["detail"], dict) and all(e["detail"].get(k) == v for k, v in item["detail"].items())
+                   for e in mine):
+            why.append(f"no event {item['kind']} with {item['detail']}")
     for item in exp.get("no_event_detail") or []:
         for e in mine:
             if e["kind"] == item["kind"] and isinstance(e["detail"], dict) and all(e["detail"].get(k) == v for k, v in item["detail"].items()):
@@ -647,8 +655,8 @@ def judge(sc: dict[str, Any], tid: str, tasks: dict[str, dict], events: list[dic
             why.append(f"{k} is {t.get(k)!r} (expected {v!r})")
     steps = sc.get("external") or []
     ran = [x for x in state.get("external") or [] if x["key"] == sc["key"]]
-    if steps and len(ran) < len(steps):
-        why.append(f"{len(ran)} of {len(steps)} external step(s) ran")
+    if steps and len({x["i"] for x in ran}) < len(steps):            # a `repeat` step counts once it ran at all
+        why.append(f"{len({x['i'] for x in ran})} of {len(steps)} external step(s) ran")
     for x in ran:
         if x["rc"] != 0:
             why.append(f"external `team {' '.join(x['args'][:4])}` ended with exit {x['rc']}")
@@ -674,6 +682,10 @@ def totals(sb: Sandbox, state: dict[str, Any], scenarios: list[dict], tasks: dic
     by_id = {v: k for k, v in (state.get("ids") or {}).items()}
     expects_partial = {state["ids"][s["key"]] for s in scenarios if "partial" in ((s.get("expect") or {}).get("result_statuses") or [])
                        and s["key"] in state.get("ids", {})}
+    for s in scenarios:                                     # 09.12: a task the cycle cuts itself, found by its title
+        title = s.get("judge_title") or (s.get("po_cut") or {}).get("title")
+        if title and "partial" in ((s.get("expect") or {}).get("result_statuses") or []):
+            expects_partial |= {tid for tid, t in tasks.items() if t.get("title") == title}
     eruns = [r for r in runs if r["_label"].startswith(EXEC_LABELS)]
     results = [(tid, r) for tid, t in tasks.items() for r in (t.get("results") or [])]
     partial = [(tid, r) for tid, r in results if r.get("status") == "partial"]

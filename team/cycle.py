@@ -164,6 +164,8 @@ ENGINE_MORE_DUE, ENGINE_NO_LOGIN = 10, 20   # the race package's exit codes (07.
 MERGE_WAIT_TELL_H = 4                        # the ninth check (С1): a task waiting for a writer's merge is named to the PO again this often
 ENGINE_PID_FILE = "engine.pid"                # Н6-2: products/<slug>/engine.pid — the pid (= group) of the dispatcher's engine while it runs
 BUSY_MTIME_SLACK_S = 2                       # … a busy file counts when changed at most this long before the role's run began
+REPO_LOCK_FILE = "repo.lock"                  # 09.12: products/<slug>/repo.lock — the clone's lock across processes (the engine's pass)
+ENGINE_PASS_LOCK_FILE = "engine-pass.lock"    # 09.12: products/<slug>/engine-pass.lock — one pass of the engine at a time
 ENGINE_LOCK_FILE = "engine.lock"              # С-4: products/<slug>/engine.lock — one engine of a product at a time
 DAY_WRITER_TITLE = "Тексты дня: {title}"      # С-4: the writer task a game day is split into
 BUILD_WRITER_TITLE = "Тексты дня {day}: всё, что движку положено на этот день"   # 09.12: the build's writer task, cut by the dispatcher
@@ -563,7 +565,9 @@ def _stop_group(proc: "subprocess.Popen[str]") -> str:
     return ""
 
 class Cycle:
-    def __init__(self, st: Settings, product: Product, runner: Runner | None, cycle_id: str, *, dry_run: bool = False):
+    def __init__(self, st: Settings, product: Product, runner: Runner | None, cycle_id: str, *, dry_run: bool = False,
+                 engine_pass: bool = False):
+        self.engine_pass = engine_pass                         # 09.12: the engine's own pass takes only the writer tasks of the engine
         self.st, self.p, self.runner, self.cycle_id, self.dry_run = st, product, runner, cycle_id, dry_run
         self.store = Store(product.dir)
         self.store.fast = bool(product.flow.fast_store)
@@ -574,7 +578,8 @@ class Cycle:
         # parallel lanes (team/lanes.py): the executor, the repository lock, the live-host lock; what the lanes share in
         # this object is guarded here — the budget (cap reservations, `n_runs`) and the seats of the execute phase
         self.par = product.parallel
-        self.lanes = lanes_mod.Lanes(self.par, product.slug, on_lane_exit=self.store.close_thread, on_working=self._task_mark)
+        self.lanes = lanes_mod.Lanes(self.par, product.slug, on_lane_exit=self.store.close_thread, on_working=self._task_mark,
+                                     repo_lock_path=product.dir / REPO_LOCK_FILE)
         self.repo_lock = self.lanes.repo_lock                 # the product's clone: fetch, worktrees, merge, push, deploy
         self._budget_lock = threading.Lock()
         self._reserved: dict[str, float] = {}                 # run id -> the cap reserved for a run in flight
@@ -3166,6 +3171,8 @@ class Cycle:
         """Why a task that is `ready` at the end of the execute phase was not carried through — always some words."""
         if self.is_held(t):
             return f"the operator holds it ({t.get('held_by')}); `team task {self.p.slug} give --id {t['id']}` returns it"
+        if self.is_engine_task(t) and not self.engine_pass:
+            return "a writer task of the engine: it runs in the engine's own pass, beside the cycles"
         role = str(t.get("role") or "developer")
         key = self.seat_key(role, slots)
         if key is None:
@@ -3469,8 +3476,70 @@ class Cycle:
 
     def execute_candidates(self) -> list[dict[str, Any]]:
         """Tasks the execute phase looks at, in its order: in_progress (a failed review or a partial result) before
-        new ones, then by priority, then by age. A task the operator holds is not among them."""
-        return sorted(self.not_held(self.store.tasks(["in_progress", "ready"])), key=lambda x: (PRIO.get(x.get("priority"), 9), x["state"] != "in_progress", x.get("created", "")))   # L-17: the priority first
+        new ones, then by priority, then by age. A task the operator holds is not among them. The writer's tasks of the
+        outside engine are not a cycle's (09.12): they run in the engine's own pass (`run_engine_pass`), which takes
+        only them — a cycle never waits for the engine."""
+        tasks = [t for t in self.not_held(self.store.tasks(["in_progress", "ready"])) if self.is_engine_task(t) == self.engine_pass]
+        return sorted(tasks, key=lambda x: (PRIO.get(x.get("priority"), 9), x["state"] != "in_progress", x.get("created", "")))   # L-17: the priority first
+
+    def is_engine_task(self, t: dict[str, Any]) -> bool:
+        """A writer task run by the outside engine (`writer.engine_cmd`)."""
+        if str(t.get("role") or "") != "writer":
+            return False
+        if not hasattr(self, "_engine_on"):
+            self._engine_on = writer_mod.engine_on(writer_mod.settings(self.p))
+        return bool(self._engine_on)
+
+    def engine_relaunch_due(self, t: dict[str, Any]) -> bool:
+        """The plan session's decision of 09.12 (the second trial run of B: two texts a cycle, half the time the engine stood):
+        a run of the engine that ended with exit 10 (more due) and brought new texts is followed at once — the next fast tick —
+        by the next run. A fresh task too. A run with no new texts, a failed one, an infrastructure abort wait for the
+        product's next cycle, as before."""
+        if t.get("state") == "ready":
+            return True
+        last = (t.get("results") or [{}])[-1]
+        return t.get("state") == "in_progress" and last.get("status") == "partial" and int(last.get("engine_texts") or 0) > 0
+
+    def run_engine_pass(self, after_cycle: bool) -> str | None:
+        """The engine's own pass (09.12): one writer task of the engine — the first in the order of the days that may start —
+        run beside the cycles, never inside one, so the other roles never wait for the engine. Called by `team cycle` after
+        the product's cycle (`after_cycle`: any startable engine task) and on every fast tick (only a task whose last run
+        brought texts and wants more, or a fresh one). Not when the product stops, the day's budget is spent, the writer
+        has no seat, or another pass is running. Returns the task id that ran, or None."""
+        if self.dry_run or self.stopped() or not writer_mod.engine_on(writer_mod.settings(self.p)):
+            return None
+        slots = self.execute_slots()
+        if self.seat_key("writer", slots) is None:
+            self.check_writer_seat()
+            return None
+        if self.store.spent_today() >= self.p.daily_cap:
+            log.info("%s: the engine's pass: the day's budget is spent ($%.2f of $%.0f) — nothing started", self.p.slug,
+                     self.store.spent_today(), self.p.daily_cap)
+            return None
+        import fcntl
+        fh = open(self.p.dir / ENGINE_PASS_LOCK_FILE, "a+")
+        try:
+            try:
+                fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError:
+                log.info("%s: the engine's pass: another pass is running — nothing started", self.p.slug)
+                return None
+            self._exec_slots = slots
+            for t in self.execute_candidates():
+                if not after_cycle and not self.engine_relaunch_due(t):
+                    continue
+                if not self.startable(t):
+                    continue
+                self.store.event("writer.engine_pass", t["id"], "dispatcher", {"after_cycle": after_cycle, "state": t.get("state")})
+                log.info("%s: the engine's pass: %s (%s)", self.p.slug, t["id"], "after the cycle" if after_cycle else "fast tick")
+                self.execute_task(t)
+                return str(t["id"])
+            return None
+        finally:
+            try:
+                fcntl.flock(fh, fcntl.LOCK_UN)
+            finally:
+                fh.close()
 
     @staticmethod
     def seat_key(role: str, slots: dict[str, int]) -> str | None:
