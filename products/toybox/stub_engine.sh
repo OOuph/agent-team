@@ -7,6 +7,13 @@
 # a review.
 day="$1"
 mkdir -p reviews
+if [ "$day" = "2026-12-11" ]; then
+  # the build's day of the toybox (S33, the second trial run of B, 09.12): its writer task writes the text b1; a day after
+  # S31's and S32's, so the order of the days holds the build's task behind theirs and their route stays as it was
+  if [ -f reviews/b1.md ]; then echo "nothing due for $day: b1 is written"; exit 0; fi
+  printf '<!-- race-review stem=b1 kind=preview day=2026-12-11 engine=stub -->\nThe preview of match b1 (the build).\n' > reviews/b1.md
+  echo "written: b1 (preview)"; exit 0
+fi
 if [ -f reviews/m1.md ] && grep -q 'kind=retro' reviews/m1.md; then
   echo "nothing due for $day: m1 has its review"; exit 0
 fi

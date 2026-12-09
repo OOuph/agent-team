@@ -163,3 +163,30 @@ def test_the_race_product_lets_team_fetch_read_its_site(tmp_path: Path, monkeypa
     finally:
         httpd.shutdown()
     assert fetch.main(["http://evil.example/"]) == 3
+
+
+def test_apply_product_runs_twice_and_keeps_the_onboardings_own_file(tmp_path: Path, monkeypatch):
+    """09.12: INSTALL runs apply_product before the plan step (the plan must know the article engine) and after the
+    approval; the second run keeps the onboarding's own product.yaml as the backup, and the plan's stage is set back to M0."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("apply_product", ROOT / "deploy" / "race" / "apply_product.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    clone = tmp_path / "clone"
+    (clone / "deploy" / "race").mkdir(parents=True)
+    (clone / "deploy" / "race" / "product.race.yaml").write_text((ROOT / "deploy" / "race" / "product.race.yaml").read_text(encoding="utf-8"),
+                                                               encoding="utf-8")
+    d = clone / "products" / "laliga"
+    d.mkdir(parents=True)
+    own = "slug: laliga\nname: laliga\nhost: 127.0.0.1:8080\nonboarding: {state: questions}\n"
+    (d / "product.yaml").write_text(own, encoding="utf-8")
+    monkeypatch.setattr(mod, "ROOT", clone)
+    assert mod.main(["laliga"]) == 0
+    raw = yaml.safe_load((d / "product.yaml").read_text(encoding="utf-8"))
+    assert str(raw["writer"]["engine_cmd"]).strip() and raw["onboarding"] == {"state": "questions"}   # the plan step sees the engine
+    raw.update(stage="M2", onboarding={"state": "done"})                                              # what the plan step writes
+    (d / "product.yaml").write_text(yaml.safe_dump(raw, allow_unicode=True), encoding="utf-8")
+    assert mod.main(["laliga"]) == 0
+    assert (d / "product.yaml.before-race").read_text(encoding="utf-8") == own
+    raw = yaml.safe_load((d / "product.yaml").read_text(encoding="utf-8"))
+    assert raw["stage"] == "M0" and raw["onboarding"] == {"state": "done"}

@@ -739,3 +739,28 @@ scenarios:
     expect:
       final_state: [released, accepted, done]
       main_contains: {path: reviews/m1.md, text: "kind=retro"}
+
+  # ------------------------------------------------------------------ the build's texts (the second trial run of B, 09.12)
+  - key: S33
+    route: the build before the first game day — nobody posts its texts; the dispatcher cuts ONE writer task for the current day after the approval; the PO's own writer task for that day is a duplicate
+    expected_text: the dispatcher's writer task carries the current game day (2026-12-11, after S31's and S32's days); the engine writes the build's text b1; it reaches main with the writer task's own merge; no second writer task for the day
+    judge_title: "Тексты дня 2026-12-11: всё, что движку положено на этот день"
+    po_cut:
+      title: "Тексты стройки: разборы и превью дня 0 (testbed scenario)"
+      type: content
+      role: writer
+      priority: P1
+      size: S
+      goal: G2
+      problem: The build's texts are due and no task has them.
+      scope: "Every text the article engine has due for the current game day (the build)."
+      acceptance:
+        - "the engine has written every text due for the day"
+    expect:
+      final_state: [released, accepted, done]
+      fields: {day: "2026-12-11", created_by: dispatcher, build_texts: true}
+      events: [writer.build_task, writer.engine]
+      no_events: [task.stuck, task.run_limit]
+      main_merges_only: true
+      main_contains: {path: reviews/b1.md, text: "day=2026-12-11"}
+      no_task_titled: "Тексты стройки: разборы и превью дня 0 (testbed scenario)"

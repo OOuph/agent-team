@@ -240,15 +240,52 @@ def unapprove(text: str) -> str:
     return "---\n" + "\n".join(keep) + "\n---\n" + text[m.end():]
 
 
-def po_block(product: Product) -> str:
-    """With voices, the PO must name the text's file in a writer task: the voice is picked by that name."""
-    cfg = settings(product)
-    if not cfg or not cfg["voices"]:
+def engine_on(cfg: dict[str, Any] | None) -> bool:
+    """The writer's tasks are run by the outside engine (`writer.engine_cmd`), not by the writer role."""
+    return bool(cfg) and bool(str(cfg.get("engine_cmd") or "").strip())
+
+
+def engine_day(cfg: dict[str, Any], slug: str = "") -> str:
+    """The current game day (the line of `writer.day_file`), or "" — what a writer task is fixed to when it is cut (Ч-6)."""
+    if not cfg.get("day_file"):
         return ""
-    return ("# WRITER TASKS\nA task for the writer names the file of its text in `scope` — a path that matches "
-            f"{', '.join(cfg['texts'])} (for a match review: the draft path with its stem, e.g. `docs/reviews/drafts/<stem>.md`). "
-            f"The dispatcher picks the text's voice ({', '.join(voice_name(v) for v in cfg['voices'])}) from that name; "
-            "without it the voice follows the task id and the product's own scripts will not agree.")
+    try:
+        return Path(str(cfg["day_file"])).read_text(encoding="utf-8").strip()
+    except OSError as exc:
+        log.warning("%s: the day file %s cannot be read: %s", slug, cfg["day_file"], exc)
+        return ""
+
+
+def allow_writer(schema: dict[str, Any], key: str) -> dict[str, Any]:
+    """The second trial run of B (09.12): with the engine the role `writer` is one the PO (`ready_tasks`) and the onboarding
+    (`backlog`) may give a task to — the schemas leave it out, so without the engine nothing changes. In place; returns it."""
+    enum = (((schema.get("properties") or {}).get(key) or {}).get("items") or {}).get("properties", {}).get("role", {}).get("enum")
+    if isinstance(enum, list) and "writer" not in enum:
+        enum.append("writer")
+    return schema
+
+
+def po_block(product: Product) -> str:
+    """With the engine, how the product's texts get written (nobody else cuts a writer task: the build's texts were never
+    written in the second trial run of B, 09.12); with voices, the PO must name the text's file in a writer task."""
+    cfg = settings(product)
+    if not cfg:
+        return ""
+    parts = []
+    if engine_on(cfg):
+        parts.append("# WRITER TASKS — THE ARTICLE ENGINE\nThe product's texts (" + ", ".join(cfg["texts"]) + ") are written ONLY by a "
+                     "writer task (`role: writer`): the dispatcher itself runs the article engine for the current game day on that task's "
+                     "branch and merges what it writes. The dispatcher cuts the writer task of the build (the texts due before the first "
+                     "game day) by itself after the approval, and splits every «Игровой день N» into the day's writer task and the "
+                     "developer's rebuild. Never give a developer a task to start or run the engine, and never let it write those texts: "
+                     "a developer's task builds the merged texts into the pages and names the writer task in `depends_on`. Cut ONE writer "
+                     "task for the current day yourself only when texts are due and no writer task of that day is open.")
+    if cfg["voices"]:
+        parts.append("# WRITER TASKS\nA task for the writer names the file of its text in `scope` — a path that matches "
+                     f"{', '.join(cfg['texts'])} (for a match review: the draft path with its stem, e.g. `docs/reviews/drafts/<stem>.md`). "
+                     f"The dispatcher picks the text's voice ({', '.join(voice_name(v) for v in cfg['voices'])}) from that name; "
+                     "without it the voice follows the task id and the product's own scripts will not agree.")
+    return "\n\n".join(parts)
 
 
 def prompt_block(product: Product, repo: Path, cfg: dict[str, Any], editor_issues: list[str] | None = None, voice: str = "",

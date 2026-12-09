@@ -326,6 +326,17 @@ def play_po(run: Run, plan: dict[str, Any], schema: dict[str, Any] | None) -> di
         out["answers"].append({"question_id": m.group(1), "answer": answer[:1500]})
     if closes:
         out["close_tasks"] = closes
+    # the second trial run of B (09.12): the scenario's writer task the PO cuts itself — only when its prompt says how the texts
+    # get written with the engine and its schema lets it give a task to the writer (as a real PO could), once
+    roles = ((((schema or {}).get("properties") or {}).get("ready_tasks") or {}).get("items") or {}).get("properties", {}).get("role", {}).get("enum") or []
+    for cut in plan.get("po_cuts") or []:
+        mark = STATE_DIR / f"po-cut-{cut['key']}"
+        if "THE ARTICLE ENGINE" in run.prompt and str(cut["task"].get("role")) in roles and not mark.exists():
+            STATE_DIR.mkdir(parents=True, exist_ok=True)
+            mark.write_text(cut["key"], encoding="utf-8")
+            out["ready_tasks"].append({k: cut["task"][k] for k in ("title", "type", "problem", "scope", "acceptance", "goal", "priority", "size", "role")})
+            out["no_new_tasks"] = False
+            log(f"po: cut the writer task of {cut['key']}")
     return out
 
 
@@ -364,6 +375,12 @@ def main() -> int:
     run = Run(args, prompt, cwd)
     tid = task_id(prompt, tasks, cwd) if role != "po" else ""
     entry = tasks.get(tid)
+    if not tid and role != "po":
+        # a task the stand-in PO cut (`po_cuts`): known by its title, its id is the first one the prompt names
+        cut = next((c for c in plan.get("po_cuts") or [] if c["task"]["title"] in prompt or str(c.get("find") or "\0") in prompt), None)
+        m = re.search(r"T-\d{4}", "\n".join(prompt.splitlines()[:6]) + str(cwd) + prompt) if cut else None
+        if m:
+            tid, entry = m.group(0), {"key": cut["key"], "acceptance": cut["task"].get("acceptance") or [], "standin": {}}
     props = set(((schema or {}).get("properties") or {}).keys())
     log(f"role={role} task={tid or '-'} scenario={(entry or {}).get('key', '-')} cwd={cwd}")
     if role == "po":
