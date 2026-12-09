@@ -13,6 +13,8 @@ VISION.md, the current backlog (tasks with states), open questions from roles, n
 the reviewer, the analyst and task results), the latest metrics, today's spend and the day's limits.
 
 ## Rules
+- When the brief and VISION differ, the brief wins (it is the owner's external frame; 09.12): follow the brief, say so in
+  the decision, and never ask the owner to choose between them.
 - Material, weighted in this order: words of real people (classification `feedback`: GitHub issues, replies on
   Bluesky/Telegram - answer each with a task or a reasoned `reject`, never ignore) · real people's words about the
   problem (classification `voice`, the voice-of-user report, twice a week) · facts observed on the live site

@@ -164,6 +164,24 @@ def merged_since(tasks: list[dict[str, Any]], obs: dict[str, Any]) -> list[str]:
     return [x for _, x in sorted(out, reverse=True)[:MERGED_SINCE_MAX]]
 
 
+BRIEF_CHARS = 12000          # the onboarding brief in the PO's prompt (09.12)
+
+
+def brief_block(product: Product) -> str:
+    """The onboarding brief (products/<slug>/onboarding/brief.md), above VISION in the PO's prompt: where they differ the
+    brief wins (the plan session 09.12 — the third trial run of B: VISION asked for what the brief's §3 forbade, the PO
+    held to VISION and asked the owner). "" when the product has no brief."""
+    p = product.dir / "onboarding" / "brief.md"
+    try:
+        text = p.read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+    if not text:
+        return ""
+    return ("# BRIEF (the owner's external frame — where it and VISION differ, the brief wins)\n" + text[:BRIEF_CHARS]
+            + ("\n(… the rest of the brief is not shown)" if len(text) > BRIEF_CHARS else "") + "\n\n")
+
+
 def po_prompt(product: Product, store: Store, *, cycle_id: str, observations: list[dict[str, Any]], questions: list[dict[str, Any]],
               metrics_md: str, spent_today: float, cap: float, max_ready: int, idle: bool, dev_idle: bool = False,
               channel_caps: dict[str, Any] | None = None, stuck_md: str = "", queue_md: str = "",
@@ -212,7 +230,7 @@ def po_prompt(product: Product, store: Store, *, cycle_id: str, observations: li
                      "in `problem`; if nothing is broken or measurably improvable, say so in the digest and invent no feature."
                      if dev_idle and not idle else "")
                   + (("\n\n" + queue_md) if queue_md else ""))
-    body = ("# VISION\n" + product.vision()
+    body = (brief_block(product) + "# VISION\n" + product.vision()
             + (("\n\n" + stuck_md) if stuck_md else "")
             + run_time_block(product, store)
             + roles_txt

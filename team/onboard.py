@@ -195,6 +195,8 @@ def plan_prompt(slug: str, brief: str, qa: dict[str, Any], raw: dict[str, Any], 
             "Read the brief and the owner's answers (empty answer = the default you proposed; say so in `decisions`) and return "
             "the onboarding-plan schema: " + what + "a task that needs an account the owner declined or postponed is "
             "`deferred` with `return_condition`), decisions and a Russian summary for the owner.\n\n"
+            "THE BRIEF IS ABOVE VISION: where they differ, the brief wins — VISION never promises what the brief forbids "
+            "(the second and third trial runs of B, 09.12: a VISION that asked for what the brief's §3 forbade).\n\n"
             "WHO GETS WHAT: a task that reads or writes files of the product — code, pages, data, texts, a list kept in a file — is the "
             "developer's (screens and states: the designer's). The analyst has no shell and no files: it gets only a report from the "
             "numbers the dispatcher hands it (never «list», «inventory» or «write down» something in the repository).\n\n"
