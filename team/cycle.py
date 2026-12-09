@@ -3565,6 +3565,21 @@ class Cycle:
             lost = [c for c in pred["acceptance"] if not criterion_kept(c, union)]
             if not lost:
                 continue                          # every criterion is kept: a re-creation or a split, nothing to ask
+            prole = str(pred.get("role") or "developer")
+            if len(parts) == 1 and str((self.store.task(parts[0]["id"]) or parts[0]).get("role") or "developer") != prole:
+                # the second trial run of B (09.12, T-0001 → T-0009): the PO gave a task rejected for its ROLE to another role in
+                # its own words, one criterion short — the developer's chain waited an hour for the deputy. A change of role is the
+                # same work, not an easier one: the lost criteria go into the new task word for word (the answer «keep» of L-11,
+                # given at once — nothing is narrowed, so nobody is asked); the PO sees a line
+                t = self.store.task(parts[0]["id"]) or parts[0]
+                t["acceptance"] = list(t.get("acceptance") or []) + list(lost)
+                t["narrower_carried"] = {"of": pid, "criteria": [c[:160] for c in lost[:6]], "from_role": prole}
+                self.store.save_task(t)
+                self.store.event("task.narrower_carried", t["id"], "dispatcher", {"of": pid, "from_role": prole, "to_role": t.get("role"),
+                                                                                 "criteria": [c[:160] for c in lost[:6]]})
+                notes.append(f"{t['id']}: другая роль вместо {pid} — его критерии перенесены дословно: "
+                             + "; ".join(f"«{_short_text(c, 80)}»" for c in lost[:3]))
+                continue
             for t in parts:
                 if (self.store.task(t["id"]) or {}).get("state") != "ready":
                     continue

@@ -23,6 +23,7 @@ from typing import Any
 import yaml
 
 from . import config as C
+from . import taskcheck
 from .store import Store, utcnow
 
 log = logging.getLogger("team.onboard")
@@ -194,6 +195,9 @@ def plan_prompt(slug: str, brief: str, qa: dict[str, Any], raw: dict[str, Any], 
             "Read the brief and the owner's answers (empty answer = the default you proposed; say so in `decisions`) and return "
             "the onboarding-plan schema: " + what + "a task that needs an account the owner declined or postponed is "
             "`deferred` with `return_condition`), decisions and a Russian summary for the owner.\n\n"
+            "WHO GETS WHAT: a task that reads or writes files of the product — code, pages, data, texts, a list kept in a file — is the "
+            "developer's (screens and states: the designer's). The analyst has no shell and no files: it gets only a report from the "
+            "numbers the dispatcher hands it (never «list», «inventory» or «write down» something in the repository).\n\n"
             + (standing_note() if game else "") +
             "## BRIEF\n" + brief.strip() +
             "\n\n## QUESTIONS AND ANSWERS\n" + yaml.safe_dump(qa, sort_keys=False, allow_unicode=True, width=110) +
@@ -510,6 +514,14 @@ def apply_plan(d: Path, raw: dict[str, Any], plan: dict[str, Any], qa: dict[str,
     tasks: list[str] = []
     try:
         for bt in plan.get("backlog") or []:
+            bt = dict(bt)
+            fixed = ""
+            if str(bt.get("role") or "") in taskcheck.TOOLLESS_ROLES and taskcheck.needs_files(bt):
+                # the second trial run of B (09.12, T-0001): an analyst's starting task with files was rejected by the PO and
+                # re-cut for the developer one criterion short — the whole chain waited an hour for the deputy. The developer's from the start
+                fixed, bt["role"] = str(bt["role"]), "developer"
+                log.warning("%s: the onboarding gave «%s» to the %s, which has no shell and no files: it is the developer's", d.name,
+                            str(bt.get("title"))[:80], fixed)
             planned = str(bt.get("state") or "ready")
             state = "proposed" if stories and planned == "ready" else planned
             t = store.create_task(title=bt["title"], type_=bt["type"], problem=bt["problem"], scope=bt.get("scope") or "",
@@ -518,6 +530,8 @@ def apply_plan(d: Path, raw: dict[str, Any], plan: dict[str, Any], qa: dict[str,
                                   size=bt.get("size", "S"), role=bt.get("role", "developer"), state=state,
                                   depends_on=[ids[x] for x in (bt.get("depends_on") or []) if x in ids], note="created by onboarding")
             changed = False
+            if fixed:
+                t["role_fixed"] = {"from": fixed, "why": "the task works with files: the analyst has no shell and no files (onboarding, 09.12)"}; changed = True
             if bt.get("repo_only"):
                 t["repo_only"] = True; changed = True
             if isinstance(bt.get("story"), dict) and bt["story"].get("role"):
