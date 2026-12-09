@@ -20,6 +20,8 @@ from team.store import Store
 
 from test_parallel_lanes import LaneRunner
 
+from test_writer import _engine_after
+
 pytestmark = pytest.mark.nv
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -89,6 +91,7 @@ def test_in_the_race_configuration_the_writer_task_takes_a_seat_and_reaches_the_
     cyc = Cycle(st, p, r, "c2")
     cyc.run(["execute"])
     cyc.store.close()
+    _engine_after(cyc)
     assert seen.exists() and seen.read_text(encoding="utf-8").split()[0] == "2026-12-01", "the writer task took a seat and ran the engine"
 
 

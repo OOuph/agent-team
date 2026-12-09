@@ -142,6 +142,7 @@ def cmd_cycle(st: C.Settings, a: argparse.Namespace) -> int:
     phases = [p.strip() for p in a.phase.split(",")] if a.phase else None
     if phases and any(p not in PHASES for p in phases):
         sys.exit(f"phases: {PHASES}")
+    every = list(products)                                      # 09.12: the engine's pass looks at every selected product
     if a.due:
         # Fast entry (run-cycle-fast.sh, cron every 5 min): only the products on a cadence that are due now. The look is
         # read-only and needs no lock. The framework's own hourly work (rollback check, friction, retro, critic) stays with `all`.
@@ -149,7 +150,7 @@ def cmd_cycle(st: C.Settings, a: argparse.Namespace) -> int:
         products = cadence.due_products(st, products)
         log.log(logging.INFO if products else logging.DEBUG, "cycle --due: %d of %d product(s) due: %s", len(products), n_all,
                 ", ".join(p.slug for p in products) or "none")
-        if not products:
+        if not products and not any(_engine_work(p) for p in every):
             return 0
     full = a.product == "all" and not phases and not a.due      # the hourly pass over every product
     again: list[str] = []                                       # products whose next cycle follows at once (`cycle.flow.chain`)
@@ -160,10 +161,53 @@ def cmd_cycle(st: C.Settings, a: argparse.Namespace) -> int:
         if full and not held.enter_context(locks.hourly_pass(st)):
             log.warning("cycle: nothing started — another hourly pass is running (%s)", locks.hourly_pass_path(st))
             return locks.EX_TEMPFAIL
-        rc = _run_cycles(st, a, products, phases, full, again=again if a.due and not phases and not a.cycle else None)
+        ran: list[str] = []
+        rc = _run_cycles(st, a, products, phases, full, again=again if a.due and not phases and not a.cycle else None, ran_out=ran) if products else 0
+        if not phases and not a.dry_run:
+            _engine_passes(st, a, every, set(ran))
     if again:
         _chain(st, a, again)
     return rc
+
+
+def _engine_work(p: C.Product) -> bool:
+    """A product of the outside engine (`writer.engine_cmd`) with a writer task ready or in progress — a cheap look."""
+    from . import writer as writer_mod
+    if not writer_mod.engine_on(writer_mod.settings(p)):
+        return False
+    s = Store(p.dir)
+    try:
+        return any(str(t.get("role") or "") == "writer" for t in s.tasks(["ready", "in_progress"]))
+    finally:
+        s.close()
+
+
+def _engine_passes(st: C.Settings, a: argparse.Namespace, products: list[C.Product], after: set[str], runner: Any = None) -> None:
+    """The engine's own pass of every product with engine work (09.12, the plan session: the texts' pace must not hold the other
+    roles): after the product's cycle in this process (`after`: any startable engine task) or on a fast tick (a run that wants
+    more, or a fresh task). Not under the product's cycle lock: a cycle never waits for the engine; the clone's lock is
+    shared across processes (`repo.lock`) and the pass has its own (`engine-pass.lock`)."""
+    from . import cadence
+    if runner is None:
+        roles = load_roles(ROLES_DIR)
+        runner = Runner(st.claude, roles) if roles else None
+    for p in products:
+        try:
+            if cadence.stop_reason(st, p) or not _engine_work(p):
+                continue
+            p = C.load_product(st, p.slug)
+            cycle_id = (a.cycle or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M")) + "-engine"
+            cyc = Cycle(st, p, runner, cycle_id, engine_pass=True)
+            try:
+                tid = cyc.run_engine_pass(after_cycle=p.slug in after)
+            finally:
+                cyc.store.close()
+                if not any(cyc.run_dir.iterdir()):
+                    cyc.run_dir.rmdir()                     # a pass that started nothing leaves no folder behind
+            if tid:
+                print(f"{p.slug}: engine pass {tid}")
+        except Exception as exc:  # noqa: BLE001 — one product's pass must not cost the others theirs
+            log.exception("engine pass %s failed: %s", p.slug, exc)
 
 
 def _chain_sleep(seconds: float) -> None:
@@ -226,7 +270,7 @@ def _chain(st: C.Settings, a: argparse.Namespace, slugs: list[str]) -> None:
 
 
 def _run_cycles(st: C.Settings, a: argparse.Namespace, products: list[C.Product], phases: list[str] | None, full: bool,
-                again: list[str] | None = None, chained: bool = False) -> int:
+                again: list[str] | None = None, chained: bool = False, ran_out: list[str] | None = None) -> int:
     """The body of `team cycle`, with the code lock held shared (and the hourly-pass lock for the full pass). `again`
     (only `--due`): filled with the products whose next cycle should follow at once (`Cycle.chain_reason`); `chained`:
     this call is such a follow-up — the pause of `cycle.every_min` is not asked for, and the product lock is waited for
@@ -294,6 +338,8 @@ def _run_cycles(st: C.Settings, a: argparse.Namespace, products: list[C.Product]
                 logging.getLogger().removeHandler(fh)
                 fh.close()
     log.log(logging.INFO if skipped else logging.DEBUG, "cycle %s: ran %s; skipped %s", cycle_id, ", ".join(ran) or "none", ", ".join(skipped) or "none")
+    if ran_out is not None:
+        ran_out.extend(ran)
     if full:
         from . import friction, retro
         try:

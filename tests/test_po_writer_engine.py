@@ -16,7 +16,7 @@ from team import onboard
 from team.cycle import Cycle, unmet_dependencies
 from team.store import Store
 
-from test_writer import WRITER, _setup
+from test_writer import _engine_after, WRITER, _setup
 from test_writer_engine import DAY
 
 pytestmark = pytest.mark.nv
@@ -99,6 +99,7 @@ def test_a_po_writer_task_goes_to_the_engine_with_the_day_it_was_cut_on(tmp_path
     cyc = Cycle(st, p, r, "c1")
     cyc.run(["execute"])
     cyc.store.close()
+    _engine_after(cyc)
     assert "writer" not in r.calls, "the writer role is not run: the engine writes"
     assert seen.read_text(encoding="utf-8").split()[0] == "2026-12-01"
 
@@ -231,6 +232,7 @@ def test_a_developer_refused_the_engine_waits_for_the_writer_task_not_for_the_po
     cyc = Cycle(st, p, r, "c1")
     cyc.run(["execute"])
     cyc.store.close()
+    _engine_after(cyc)
     s = Store(p.dir)
     assert s.task(dev)["state"] == "blocked" and any(q.get("state") == "open" for q in s.questions())
     s.close()

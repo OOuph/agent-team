@@ -9,7 +9,7 @@ import pytest
 from team import gitops
 
 from test_parallel_lanes import _main_files, _state
-from test_writer import WRITER, _run, _setup
+from test_writer import _engine_after, WRITER, _run, _setup
 
 pytestmark = pytest.mark.nv
 
@@ -107,6 +107,7 @@ def test_n4_runs_that_bring_new_texts_are_not_counted_in_the_limit_of_five(tmp_p
         cyc = Cycle(st, p, r, f"c{i}")
         cyc.run(["execute"])
         cyc.store.close()
+        _engine_after(cyc)
     t = _state(p, tid)
     assert len(t["results"]) == 10 and all(x.get("engine_texts") == 2 for x in t["results"])
     assert _events(p, "task.run_limit") == [] and t["state"] not in ("blocked", "waiting_owner")
@@ -114,6 +115,7 @@ def test_n4_runs_that_bring_new_texts_are_not_counted_in_the_limit_of_five(tmp_p
         cyc = Cycle(st, p, r, f"c{i}")
         cyc.run(["execute"])
         cyc.store.close()
+        _engine_after(cyc)
     t = _state(p, tid)
     assert len(t["results"]) == 13, "the task ran on after three runs without a new text"
     assert t["state"] in ("blocked", "waiting_owner")
@@ -236,6 +238,7 @@ def test_a_text_the_engine_rewrote_is_not_a_new_text(tmp_path: Path):
         cyc = Cycle(st, p, r, f"c{i}")
         cyc.run(["execute"])
         cyc.store.close()
+        _engine_after(cyc)
     res = _state(p, tid)["results"]
     assert res[0].get("engine_texts") == 1 and res[1].get("engine_texts") == 0
 
@@ -257,6 +260,7 @@ def test_a_retro_that_replaces_the_preview_is_a_new_text(tmp_path: Path):
         cyc = Cycle(st, p, r, f"c{i}")
         cyc.run(["execute"])
         cyc.store.close()
+        _engine_after(cyc)
     res = _state(p, tid)["results"]
     assert [x.get("engine_texts") for x in res] == [1, 1, 0]      # the preview, the retro replacing it, a rewrite of the retro
 
@@ -281,6 +285,7 @@ def test_ch5_a_mark_line_that_keeps_changing_does_not_escape_the_limit(tmp_path:
         cyc = Cycle(st, p, r, f"c{i}")
         cyc.run(["execute"])
         cyc.store.close()
+        _engine_after(cyc)
     t = _state(p, tid)
     counted = [x.get("engine_texts") for x in t["results"]]
     assert sum(counted) == (2 if flip == "kind" else 1), counted          # the first preview, and its one retro
@@ -311,6 +316,7 @@ def test_ch6_the_days_texts_are_written_for_their_own_day(tmp_path: Path):
     cyc = Cycle(st, p, r, "c2")
     cyc.run(["execute"])
     cyc.store.close()
+    _engine_after(cyc)
     s = Store(p.dir)
     w = next(t for t in s.tasks() if t.get("day_of"))
     s.close()
@@ -491,6 +497,8 @@ def _run_cycle(st, p, r, name: str, phases=("execute",)) -> None:
     cyc = Cycle(st, p, r, name)
     cyc.run(list(phases))
     cyc.store.close()
+    if "execute" in phases:
+        _engine_after(cyc)
 
 
 @pytest.mark.parametrize("refined", [False, True])
@@ -603,6 +611,7 @@ def test_h71_no_other_branch_lends_a_text_to_a_developers_merge(tmp_path: Path, 
     cyc = Cycle(st, p, r, "c1")
     cyc.run(["execute"])
     cyc.store.close()
+    _engine_after(cyc)
     assert "public/index.html" in _main_files(p) and "reviews/m3.md" not in _main_files(p)
 
 

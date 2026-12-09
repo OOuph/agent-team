@@ -38,10 +38,20 @@ def _review(verdict: str, issues=(), lessons=()) -> dict:
                                             "scores": {"hook": 4, "clarity": 4, "specificity": 4, "tone": 4, "honesty": 5}}]}
 
 
+def _engine_after(cyc) -> None:
+    """09.12: the writer tasks of the outside engine run in the engine's own pass after the cycle, as `team cycle` does."""
+    eng = Cycle(cyc.st, cyc.p, cyc.runner, cyc.cycle_id + "-engine", engine_pass=True)
+    try:
+        eng.run_engine_pass(after_cycle=True)
+    finally:
+        eng.store.close()
+
+
 def _run(st, p, r):
     cyc = Cycle(st, p, r, "c1")
     cyc.run(["execute"])
     cyc.store.close()
+    _engine_after(cyc)
 
 
 def test_writer_is_a_role_the_po_can_give_tasks_to_and_opus_by_default(tmp_path: Path):

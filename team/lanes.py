@@ -352,11 +352,58 @@ class _Lane:
     future: Future = field(repr=False)
 
 
+class ProcessRLock:
+    """`repo_lock` across processes (the second trial run of B, 09.12): the engine's own pass runs beside a cycle in another
+    process and touches the same clone (its worktree, its merge). A thread lock as before, and on its first entry by a thread
+    an flock on `path`; re-entrant like threading.RLock. Without a path it is the thread lock alone."""
+
+    def __init__(self, path: Any = None):
+        self._rl = threading.RLock()
+        self._depth = 0
+        self._path = path
+        self._fh: Any = None
+
+    def acquire(self, blocking: bool = True, timeout: float = -1) -> bool:
+        if not self._rl.acquire(blocking, timeout):
+            return False
+        if self._depth == 0 and self._path is not None:
+            import fcntl
+            try:
+                self._fh = open(self._path, "a+")
+                fcntl.flock(self._fh, fcntl.LOCK_EX)
+            except OSError:
+                if self._fh is not None:
+                    self._fh.close()
+                self._fh = None
+                self._rl.release()
+                raise
+        self._depth += 1
+        return True
+
+    def release(self) -> None:
+        self._depth -= 1
+        if self._depth == 0 and self._fh is not None:
+            import fcntl
+            try:
+                fcntl.flock(self._fh, fcntl.LOCK_UN)
+            finally:
+                self._fh.close()
+                self._fh = None
+        self._rl.release()
+
+    def __enter__(self) -> "ProcessRLock":
+        self.acquire()
+        return self
+
+    def __exit__(self, *exc: Any) -> None:
+        self.release()
+
+
 class Lanes:
     """The lanes of one cycle: `submit` a piece of work, `join` them. See the module text for the invariants."""
 
     def __init__(self, cfg: Config, slug: str = "-", on_lane_exit: Callable[[], Any] | None = None,
-                 on_working: Callable[[str, str | None], Any] | None = None):
+                 on_working: Callable[[str, str | None], Any] | None = None, repo_lock_path: Any = None):
         self.cfg, self.slug = cfg, slug
         self.parallel = bool(cfg.enabled)
         self.main_outside = bool(cfg.main_outside)
@@ -364,7 +411,7 @@ class Lanes:
         if cfg.review_reserve > 0:                 # the execute lanes leave this many slots to the reviews
             limits[LANE_EXECUTE] = max(1, cfg.max_runs - cfg.review_reserve)
         self.gate = RunGate(cfg.max_runs, limits)
-        self.repo_lock = threading.RLock()         # invariant 5
+        self.repo_lock = ProcessRLock(repo_lock_path)   # invariant 5 (across processes too: the engine's pass, 09.12)
         self.host = HostLock()                     # invariant 6
         self._on_lane_exit = on_lane_exit          # e.g. close the thread's SQLite connection
         self._on_working = on_working              # (task id, lane label | None): invariant 2 told to the store, for other processes
