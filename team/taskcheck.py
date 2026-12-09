@@ -27,6 +27,10 @@ NETWORK_WORDS = (r"https?://", r"\bfetch\b", r"\bdownload", r"\bscrape", r"\bcra
 REPO_WORDS = (r"\brepositor", r"\bin the repo\b", r"\bsource files?\b", r"\bin the code\b", r"\bgit (log|diff|blame)\b", r"\bsrc/", r"\btests?/",
               r"в репозитории", r"по файлам", r"в коде")
 TOOLLESS_ROLES = ("analyst",)             # roles whose card has `tools: []` and whose answer is a report, not files of the repository
+# … and the files a task names: a path with a folder, a file with an extension, the word itself (the second trial run of B,
+# 09.12: the onboarding gave the analyst «the inventory of the package … the hard limits of brief/ listed apart»)
+FILE_WORDS = (r"(?<![\w:/])[\w.-]+/(?=[\s\w.*,;)»]|$)", r"\b[\w-]+\.(md|json|ya?ml|csv|html?|js|ts|py|txt|toml|sh)\b", r"\bfiles?\b",
+              r"\bфайл", r"\bкаталог", r"\bпапк")
 CRITERION_CHARS = 160
 
 
@@ -58,6 +62,12 @@ def toolless_warning(role: str, task: dict[str, Any]) -> str:
         return (f"the role `{role}` has no shell and no checkout of the repository, and the task's text asks to read or count its files: "
                 "it will answer «I cannot see them». Give the task to a developer, or put the numbers it needs into the task.")
     return ""
+
+
+def needs_files(task: dict[str, Any]) -> bool:
+    """The task's text works with files of the product (a path, a file name, the repository, «файл»): not a toolless role's."""
+    text = " ".join(str(task.get(k) or "") for k in ("title", "problem", "scope")) + " " + " ".join(str(a) for a in task.get("acceptance") or [])
+    return _hit(FILE_WORDS, text) or _hit(REPO_WORDS, text)
 
 
 def developer_note(criteria: list[str]) -> str:
