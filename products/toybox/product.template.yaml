@@ -178,6 +178,7 @@ playtest:
 writer:                        # the eighth check of 08.12: the race's engine route, with a stand-in engine (products/toybox/stub_engine.sh)
   texts: ["reviews/*.md"]
   engine_cmd: "bash {toybox_dir}/stub_engine.sh {day}"
+  day_file: "{toybox_dir}/CURRENT_DAY"   # the build's day (S33): the dispatcher's writer task of the build is cut for it
   engine_text_mark: race-review
   editor: false
   never_merge: ["reviews/.race-*"]

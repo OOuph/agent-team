@@ -5,8 +5,10 @@
 Merges deploy/race/product.race.yaml into products/<slug>/product.yaml: a key of the race file replaces the same key, a
 mapping is merged key by key, an empty mapping replaces (`channels: {}` empties the channels); `slug`, `name`,
 `onboarding` and `stack` stay as the onboarding wrote them, `stage` is the race file's (M0); the placeholders <slug>/<name>
-are filled. A copy of the old file is kept as product.yaml.before-race. Every other folder of products/ gets a STOP file:
-the race server runs the race's product only.
+are filled. A copy of the old file is kept as product.yaml.before-race (the first run's; a second run keeps it). Every other
+folder of products/ gets a STOP file: the race server runs the race's product only. INSTALL.md runs it twice: before the
+plan step of the onboarding (so the plan knows the article engine: no developer task «run the engine», 09.12) and after the
+approval (the plan step rewrites stage, repo, deploy and the gates).
 """
 from __future__ import annotations
 
@@ -41,7 +43,9 @@ def main(argv: list[str] | None = None) -> int:
     text = text.replace("<slug>", a.slug).replace("<name>", a.name or str(cur.get("name") or a.slug))
     race = yaml.safe_load(text) or {}
     out = merge(cur, {k: v for k, v in race.items() if k not in KEEP})
-    shutil.copy2(path, path.with_name("product.yaml.before-race"))
+    backup = path.with_name("product.yaml.before-race")
+    if not backup.exists():                 # 09.12: run twice (before the plan step and after the approval) — the onboarding's own file stays
+        shutil.copy2(path, backup)
     path.write_text(yaml.safe_dump(out, sort_keys=False, allow_unicode=True), encoding="utf-8")
     print(f"{path}: race settings applied (old file: product.yaml.before-race)")
     # the trial run of B (08.12): the clone carries the team's other products — none of them runs on the race server

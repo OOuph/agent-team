@@ -102,6 +102,13 @@ cd /home/ubuntu/agent-team-nv
 .venv/bin/team onboard <slug> --profile site --brief /home/ubuntu/race-brief/brief.md --repo file:///home/ubuntu/race-site/site.git --host 127.0.0.1:8080
 ```
 
+Right after this first step, put the race settings over the new product (the plan step must know the article engine: the
+texts are the writer task's, the developer only builds them into the pages — the second trial run of B, 09.12):
+
+```bash
+.venv/bin/python deploy/race/apply_product.py <slug>
+```
+
 The onboarding role researches the audience of the site — it may read open pages (`WebSearch`, `WebFetch`, as the common
 block allows; what the brief forbids, such as the Hit the Line site, stays forbidden) — and writes, in ONE batch, the role cards (who comes, with what,
 the steps of the path, the sign of success) and its clarifying questions: `products/<slug>/onboarding/questions.md`.
@@ -119,7 +126,8 @@ owner looks at the stories (the race: accepted without edits, owner 07.12) and s
 .venv/bin/team onboard <slug> --approve
 ```
 
-From here no person takes part. Then put the race settings of the product over what the onboarding wrote:
+From here no person takes part. Then put the race settings of the product over what the onboarding wrote, once more (the
+plan step rewrote stage, repo, deploy and the gates):
 
 ```bash
 .venv/bin/python deploy/race/apply_product.py <slug>
@@ -127,7 +135,7 @@ From here no person takes part. Then put the race settings of the product over w
 
 (merges `deploy/race/product.race.yaml` into `products/<slug>/product.yaml`, keeps `slug`, `name` and the onboarding's state;
 stops every other product of the clone with a STOP file;
-the old file stays as `product.yaml.before-race`; it also sets `site_base: http://127.0.0.1:8080` — the onboarding writes `https://`). Check: `.venv/bin/team status <slug>` names the product and its cadence.
+the old file stays as `product.yaml.before-race` (the first run's); it also sets `site_base: http://127.0.0.1:8080` — the onboarding writes `https://`). Check: `.venv/bin/team status <slug>` names the product and its cadence.
 
 ## 5. The schedule
 
@@ -144,6 +152,9 @@ EOF
 
 ## 6. What the harness does and where it reads
 
+- The build (day 0): the first cycle after the approval cuts ONE writer task for the day of `CURRENT_DAY` (P1, the engine's
+  route) — nobody posts it; a developer's task that needs those texts waits for it (a developer refused the engine is
+  answered by the dispatcher and waits too). Once per product: a posted «Игровой день 0» is split onto that task, not beside it.
 - A game day: `team task <slug> new --type ops --ready --by owner --title "Игровой день N"` (no `--role`, the same for A and B)
   — the task is `ready` at once. The dispatcher splits it in the next triage (`writer.day_task`): the day's texts become ONE
   writer task, run by the engine (`--max 2`, again while it exits 10); the owner's task becomes the

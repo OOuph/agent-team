@@ -542,6 +542,7 @@ S28:
       result: {status: done, summary: "The glossary index links the three parts.", changes: [docs/glossary.md]}
 
 S29:
+  po_close: "the source answers 429 every time: closed after the replan question (testbed)"   # 09.12: the PO's answer must not restart it
   attempts:
     - result: {status: partial, summary: "the API answers 429 rate limit, will retry", changes: []}
     - result: {status: partial, summary: "the API answers 429 rate limit, will retry", changes: []}

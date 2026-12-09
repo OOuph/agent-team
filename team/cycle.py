@@ -166,6 +166,11 @@ ENGINE_PID_FILE = "engine.pid"                # Н6-2: products/<slug>/engine.pi
 BUSY_MTIME_SLACK_S = 2                       # … a busy file counts when changed at most this long before the role's run began
 ENGINE_LOCK_FILE = "engine.lock"              # С-4: products/<slug>/engine.lock — one engine of a product at a time
 DAY_WRITER_TITLE = "Тексты дня: {title}"      # С-4: the writer task a game day is split into
+BUILD_WRITER_TITLE = "Тексты дня {day}: всё, что движку положено на этот день"   # 09.12: the build's writer task, cut by the dispatcher
+ENGINE_ANSWER = ("The article engine is not yours to start: the texts are written by {wid} — the writer task, the dispatcher runs the "
+                 "engine for the day on its branch and merges what it writes. This task now waits for {wid}; then build the merged "
+                 "texts into the pages from main (answered by the dispatcher, 09.12).")
+ENGINE_QUESTION_WORDS = ("article engine", "движок")   # a question about starting the engine, besides the words of engine_cmd
 DAY_REBUILD_NOTE = ("\n\nTHE DAY'S TEXTS are written by {wid} through the article engine (the writer route) — do not run the engine "
                     "yourself (the command is refused). This task waits for {wid}: then rebuild public/ with the day's data and its "
                     "texts, and fix what the day broke.")
@@ -2814,6 +2819,12 @@ class Cycle:
             self.split_day_tasks()                # С-4: the owner's game day → the day's texts (engine) + the rebuild (developer)
         except Exception as exc:  # noqa: BLE001
             log.exception("%s: game day split failed: %s", self.p.slug, exc)
+        try:
+            self.check_writer_seat()              # 09.12: the engine with no seat for the writer is a configuration error, said aloud
+            self.cut_build_texts()                # 09.12: the build's writer task, once per product
+            self.answer_engine_questions()        # 09.12: «I may not start the engine» → wait for the writer task, not for the PO
+        except Exception as exc:  # noqa: BLE001
+            log.exception("%s: the build's texts failed: %s", self.p.slug, exc)
         with self.store.lock:                     # review lanes may be writing tasks beside the triage
             self.hand_over_readouts()
             self.settle_replans()
@@ -2888,6 +2899,8 @@ class Cycle:
             self.mark_dev_idle()
         work = self.p.work_dir / self.cycle_id / "po"
         po_schema = schema("po-decision")
+        if writer_mod.engine_on(writer_mod.settings(self.p)):
+            writer_mod.allow_writer(po_schema, "ready_tasks")    # the second trial run of B (09.12): the build's texts need a writer task
         if max_ready > int(po_schema["properties"]["ready_tasks"].get("maxItems") or 0):
             po_schema["properties"]["ready_tasks"]["maxItems"] = max_ready      # the schema's own limit is the default of three
         label = "po" if cut_for is None else f"po-after-{cut_for['id']}"
@@ -3040,6 +3053,9 @@ class Cycle:
                 log.info("%s: PO task %r not created: a redesign of an existing screen without a new function", self.p.slug, str(rt.get("title"))[:60])
                 continue
             dup = duplicate_task(self.store.tasks(OPEN_TASK_STATES), rt)
+            if not dup and str(rt.get("role") or "") == "writer" and writer_mod.engine_on(writer_mod.settings(self.p)):
+                # 09.12: the current day has its writer task of the engine already (the build's, the split's; open or finished): one per day
+                dup = self.day_texts_task(writer_mod.engine_day(writer_mod.settings(self.p) or {}, self.p.slug))
             sid = str(rt.get("standing") or "")
             if sid and not standing.known_id(self.p, sid):
                 log.warning("%s: PO task %r names an unknown standing direction %r — field dropped", self.p.slug, rt["title"][:60], sid)
@@ -3058,6 +3074,14 @@ class Cycle:
                                    not_before=rt.get("not_before"), plan=bool(rt.get("plan")) and rt["role"] == "marketer",
                                    depends_on=[str(x) for x in (rt.get("depends_on") or [])])
             created_now.append((new, [str(x) for x in (rt.get("depends_on") or [])]))
+            wcfg_new = writer_mod.settings(self.p) if new.get("role") == "writer" else None
+            if writer_mod.engine_on(wcfg_new):
+                # the second trial run of B (09.12): the PO's writer task is the engine's — fixed to the current game day now, as
+                # a day's texts task of the split (Ч-6), and in the order of the days (`unmet_dependencies`)
+                new["day"] = writer_mod.engine_day(wcfg_new, self.p.slug)
+                new["day_of"] = new["id"]
+                self.store.save_task(new)
+                self.store.event("writer.day_task_by_po", new["id"], "po", {"day": new["day"]})
             marks = {k: rt[k] for k in TASK_MARKS if rt.get(k) not in (None, "", False)}
             if marks:                                 # rework slice 5: the PO's marks of a visible change stay on the task
                 new.update(marks)
@@ -3849,21 +3873,26 @@ class Cycle:
             return []
         made: list[str] = []
         for t in self.store.tasks(["proposed", "ready"]):
-            if t.get("day_split") or t.get("day_of") or not re.search(rx, str(t.get("title") or "")):
+            if t.get("day_split") or t.get("day_of") or str(t.get("role") or "") == "writer" or not re.search(rx, str(t.get("title") or "")):
+                # a writer task named after the game day (the PO's, 09.12) is already the day's texts: not split again
                 continue
-            w = self.store.create_task(
-                title=DAY_WRITER_TITLE.format(title=_short_text(t.get("title"), 100)), type_="content",
-                problem=f"The texts due for the game day of {t['id']}.", scope="Every text the article engine has due for the current game day.",
-                acceptance=["the engine has written every text due for the day (nothing remaining)"], goal=str(t.get("goal") or "G1"),
-                created_by="dispatcher", priority=prio or str(t.get("priority") or "P2"), role="writer", state="ready", note=f"split from {t['id']}")
-            w = self.store.task(w["id"]) or w
-            w["day_of"] = t["id"]
-            if wcfg.get("day_file"):                      # Ч-6: the day the texts are for, fixed now — not when the task runs
-                try:
-                    w["day"] = Path(str(wcfg["day_file"])).read_text(encoding="utf-8").strip()
-                except OSError as exc:
-                    log.warning("%s: the day file cannot be read at the split of %s: %s", self.p.slug, t["id"], exc)
-            self.store.save_task(w)
+            day = writer_mod.engine_day(wcfg, self.p.slug)      # Ч-6: the day the texts are for, fixed now — not when the task runs
+            w = self.day_texts_task(day)
+            if w is not None:
+                # 09.12: the day already has its writer task (the build's, cut after the approval, or the PO's) — one, not two
+                self.store.event("day.split_reused", t["id"], "dispatcher", {"writer": w["id"], "day": day})
+            else:
+                w = self.store.create_task(
+                    title=DAY_WRITER_TITLE.format(title=_short_text(t.get("title"), 100)), type_="content",
+                    problem=f"The texts due for the game day of {t['id']}.", scope="Every text the article engine has due for the current game day.",
+                    acceptance=["the engine has written every text due for the day (nothing remaining)"], goal=str(t.get("goal") or "G1"),
+                    created_by="dispatcher", priority=prio or str(t.get("priority") or "P2"), role="writer", state="ready", note=f"split from {t['id']}")
+                w = self.store.task(w["id"]) or w
+                w["day_of"] = t["id"]
+                if wcfg.get("day_file"):
+                    w["day"] = day
+                self.store.save_task(w)
+                made.append(w["id"])
             t = self.store.task(t["id"]) or t
             if prio:
                 t["priority"] = prio
@@ -3874,8 +3903,96 @@ class Cycle:
             self.store.save_task(t)
             self.store.event("day.split", t["id"], "dispatcher", {"writer": w["id"]})
             log.info("%s: game day %s split: the day's texts %s (engine), the rebuild stays %s (developer)", self.p.slug, t["id"], w["id"], t["id"])
-            made.append(w["id"])
         return made
+
+    def day_texts_task(self, day: str) -> dict[str, Any] | None:
+        """The writer task of the engine for `day` that is not rejected (any other state, closed ones too), or None."""
+        if not day:
+            return None
+        return next((x for x in self.store.tasks() if _day_texts(x) and str(x.get("day")) == day and x.get("state") != "rejected"), None)
+
+    def check_writer_seat(self) -> bool:
+        """The second trial run of B (09.12): with `writer.engine_cmd` the writer's tasks run on a seat like any task — the race
+        had none (team.yaml's seats, no `writer`), the day's texts never started and nothing said why but the PO's question
+        to the owner. A configuration error: an ERROR in the log, an event every cycle and one observation for the PO.
+        True = the seat is there (or there is no engine)."""
+        if not writer_mod.engine_on(writer_mod.settings(self.p)):
+            return True
+        slots = self.execute_slots()
+        if self.seat_key("writer", slots) is not None:
+            return True
+        log.error("%s: the article engine is set (writer.engine_cmd) but the writer has no seat in cycle.execute_slots (%s): "
+                  "no writer task will ever start — give it one seat", self.p.slug, ", ".join(sorted(slots)))
+        if not self.dry_run:
+            self.store.event("config.writer_no_seat", self.p.slug, "dispatcher", {"seats": sorted(slots)})
+            self.store.add_observation({"title": "The article engine is set, but the writer has no seat: no text will ever be written",
+                                        "classification": "environment_error", "source": "dispatcher", "url": self.p.site_base,
+                                        "actual": f"cycle.execute_slots has {', '.join(sorted(slots))} — no `writer`. Configuration: one seat "
+                                                  "for the writer (the race: deploy/profiles/race.yaml). Not a task for a role.",
+                                        "fingerprint": "config-writer-no-seat", "run_id": f"{self.cycle_id}-triage"})
+        return False
+
+    def cut_build_texts(self) -> str | None:
+        """The second trial run of B (09.12): with the engine nobody cut the writer task of the build (day 0: 20 reviews and 30
+        previews) — the harness posts only «Игровой день 1…7», and the PO may be late or never do it. With `writer.engine_cmd`
+        and a readable `writer.day_file` the dispatcher cuts ONE writer task for the current day in the first triage after the
+        approval — once per product: never again when it was cut once, or a writer task of the engine for this day exists
+        in any state (a posted «Игровой день 0» is split onto it, not beside it). P1 (`writer.day_task.priority`), in the order of the days."""
+        wcfg = writer_mod.settings(self.p) or {}
+        if not writer_mod.engine_on(wcfg) or self.dry_run:
+            return None
+        day = writer_mod.engine_day(wcfg, self.p.slug)
+        if not day:
+            return None
+        if any(x.get("build_texts") or (_day_texts(x) and str(x["day"]) == day) for x in self.store.tasks()):
+            return None                           # cut once; or the current day has its writer task already, in any state
+        prio = str((wcfg.get("day_task") or {}).get("priority") or "P1")
+        w = self.store.create_task(
+            title=BUILD_WRITER_TITLE.format(day=day), type_="content",
+            problem=f"The texts the article engine has due for {day} — before the first game day, the build's texts — and no task has them.",
+            scope="Every text the article engine has due for the current game day.",
+            acceptance=["the engine has written every text due for the day (nothing remaining)"], goal="G1",
+            created_by="dispatcher", priority=prio, role="writer", state="ready", note="the build's texts: cut by the dispatcher (09.12)")
+        w = self.store.task(w["id"]) or w
+        w.update(day=day, build_texts=True, day_of=w["id"])       # in the order of the days (`unmet_dependencies`)
+        self.store.save_task(w)
+        self.store.event("writer.build_task", w["id"], "dispatcher", {"day": day})
+        log.info("%s: the writer task of the engine for %s cut: %s", self.p.slug, day, w["id"])
+        return str(w["id"])
+
+    def engine_words(self, wcfg: dict[str, Any]) -> list[str]:
+        """The words of `writer.engine_cmd` a question about starting the engine names (the module, the subcommand)."""
+        words = [w for w in str(wcfg.get("engine_cmd") or "").split() if len(w) >= 6 and "/" not in w and "{" not in w and not w.startswith("-")]
+        return words + list(ENGINE_QUESTION_WORDS)
+
+    def answer_engine_questions(self) -> list[str]:
+        """The second trial run of B (09.12, Q-0003): a developer refused the engine opened a question to the PO and stood
+        blocked — nobody answered for an hour. When the writer task of the current day exists, the dispatcher answers such a
+        question itself: the asking task depends on the writer task and goes back to ready (it waits for the texts and then
+        builds them into the pages). Returns the ids of the answered questions."""
+        wcfg = writer_mod.settings(self.p) or {}
+        if not writer_mod.engine_on(wcfg) or self.dry_run:
+            return []
+        w = self.day_texts_task(writer_mod.engine_day(wcfg, self.p.slug))
+        if w is None:
+            return []
+        words = [x.lower() for x in self.engine_words(wcfg)]
+        done: list[str] = []
+        for q in self.store.questions(["open"]):
+            text = str(q.get("question") or "").lower()
+            asking = [self.store.task(tid) for tid in (q.get("blocks") or ([q["task_id"]] if q.get("task_id") else []))]
+            asking = [t for t in asking if t and t["id"] != w["id"] and str(t.get("role") or "developer") != "writer"]
+            if q.get("to") not in ("po", "owner") or not asking or not any(x in text for x in words):
+                continue
+            for t in asking:
+                t["depends_on"] = list(dict.fromkeys(list(t.get("depends_on") or []) + [w["id"]]))
+                self.store.save_task(t)
+            self.store.answer(q["id"], ENGINE_ANSWER.format(wid=w["id"]), by="dispatcher")
+            self.store.event("writer.engine_question_answered", q["id"], "dispatcher", {"writer": w["id"], "tasks": [t["id"] for t in asking]})
+            log.info("%s: %s (the engine for %s) answered by the dispatcher: it waits for %s", self.p.slug, q["id"],
+                     ", ".join(t["id"] for t in asking), w["id"])
+            done.append(str(q["id"]))
+        return done
 
     def code_fate_cfg(self) -> dict[str, Any]:
         """`cycle.code_fate.mode` (team.yaml, the profile, then the product) — what happens to a rejected task's merged code
@@ -7484,19 +7601,25 @@ def merged_counts(cfg: dict[str, Any] | None) -> Any:
     return lambda d: d.get("state") == DEPENDENCY_MERGED and (not roles or str(d.get("role") or "developer") in roles)
 
 
+def _day_texts(t: dict[str, Any]) -> bool:
+    """A day's texts task: `day_of` (the split's: the owner's day task; the build's and the PO's writer task of the engine,
+    09.12: its own id) and its game day."""
+    return bool(str(t.get("day") or "")) and bool(t.get("day_of"))
+
+
 def unmet_dependencies(store: Any, t: dict[str, Any], merged_ok: Any = None) -> list[str]:
     """Ids from `depends_on` that are not finished (accepted/measured/done) with a non-stub last result; unknown ids count
     as unmet. A rejected dependency with `replaced_by` is judged by its replacement. `merged_ok` (`merged_counts`): a
     dependency that is merged and waits for its review counts as finished, too."""
     out = []
-    if t.get("day_of") and t.get("day"):
+    if _day_texts(t):
         # the ninth check (С3): the texts of the game days go in their order — a later day's texts task does not start while
         # an earlier day's is IN WORK (each would write the other's texts again from main). The tenth check: only a day in
         # work holds — `ready`, or `in_progress` with no open question; a day standing with a question, deferred or proposed
         # holds nobody (one stuck day stopped every later one), and a day's task with no date holds nobody either
         held = {b for q in store.questions(["open"]) for b in q.get("blocks") or []}
         for x in store.tasks(["ready", "in_progress"]):
-            if (x.get("id") != t.get("id") and x.get("day_of") and str(x.get("day") or "") and str(x["day"]) < str(t["day"])
+            if (x.get("id") != t.get("id") and _day_texts(x) and str(x["day"]) < str(t["day"])
                     and x["id"] not in held):
                 out.append(str(x["id"]))
     for dep in t.get("depends_on") or []:

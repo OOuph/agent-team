@@ -183,7 +183,10 @@ def write_plan(sb: Sandbox, state: dict[str, Any], scenarios: list[dict[str, Any
     tasks = {state["ids"][s["key"]]: {"key": s["key"], "acceptance": s["task"].get("acceptance") or [],
                                       "standin": s.get("standin") or scripts.get(s["key"]) or {}}
              for s in scenarios if s["key"] in state["ids"]}
-    sb.plan_file.write_text(json.dumps({"tasks": tasks}, indent=1, ensure_ascii=False), encoding="utf-8")
+    # the second trial run of B (09.12): a scenario whose task the PO cuts itself (`po_cut`) — the stand-in PO cuts it when
+    # its prompt and schema allow; the stand-in reviewer knows it by its title
+    po_cuts = [{"key": s["key"], "task": s["po_cut"], "find": s.get("judge_title") or s["po_cut"]["title"]} for s in scenarios if s.get("po_cut")]
+    sb.plan_file.write_text(json.dumps({"tasks": tasks, "po_cuts": po_cuts}, indent=1, ensure_ascii=False), encoding="utf-8")
 
 
 # ------------------------------------------------------------------ scenarios
@@ -249,7 +252,7 @@ def load_scenarios(only: list[str] | None, set_name: str = "") -> list[dict[str,
         grew = False
         for s in scs:
             if s["key"] in want:
-                for dep in s["task"].get("depends_on") or []:
+                for dep in (s.get("task") or {}).get("depends_on") or []:
                     if dep not in want:
                         want.add(dep)
                         grew = True
@@ -377,7 +380,7 @@ def pid_alive(pid: int) -> bool:
 
 
 def step_seed(sb: Sandbox, state: dict[str, Any], scenarios: list[dict[str, Any]], code: Path, python: str, env: dict[str, str]) -> None:
-    req = {"slug": SLUG, "scenarios": scenarios, "have": state.get("ids") or {}}
+    req = {"slug": SLUG, "scenarios": [s for s in scenarios if s.get("task")], "have": state.get("ids") or {}}   # a `po_cut` is the PO's
     cp = subprocess.run([python, str(HERE / "in_code.py"), "seed"], input=json.dumps(req), capture_output=True, text=True, env=env, cwd=str(code))
     for ln in cp.stderr.splitlines():
         log.debug("seed| %s", ln)
@@ -791,7 +794,11 @@ def measure_window(sb: Sandbox, state: dict[str, Any], code: Path, python: str, 
 def evaluate(sb: Sandbox, state: dict[str, Any], scenarios: list[dict], window: dict[str, Any] | None = None) -> tuple[list[dict], dict, list[str]]:
     tasks, questions, runs = read_tasks(sb), read_questions(sb), read_runs(sb)
     events, cycles = read_db(sb)
-    ids = state.get("ids") or {}
+    ids = dict(state.get("ids") or {})
+    for s in scenarios:
+        if s.get("po_cut") or s.get("judge_title"):   # a task the cycle cuts itself: found by its title ("" while nobody has cut it)
+            title = s.get("judge_title") or s["po_cut"]["title"]
+            ids[s["key"]] = next((tid for tid, t in sorted(tasks.items()) if t.get("title") == title), "")
     rows = [judge(s, ids.get(s["key"], ""), tasks, events, runs, questions, state) for s in scenarios if s["key"] in ids]
     for s, row in zip([s for s in scenarios if s["key"] in ids], rows):
         if (s.get("expect") or {}).get("main_merges_only"):     # the ninth check: the dispatcher's only commits on main are merges
@@ -800,6 +807,10 @@ def evaluate(sb: Sandbox, state: dict[str, Any], scenarios: list[dict], window: 
             if plain:
                 row["ok"] = False
                 row.setdefault("why", []).append(f"{len(plain)} plain (non-merge) commit(s) on main's first-parent line")
+        gone = (s.get("expect") or {}).get("no_task_titled")      # 09.12: a duplicate the cycle must not create
+        if gone and any(t.get("title") == gone for t in tasks.values()):
+            row["ok"] = False
+            row.setdefault("why", []).append(f"a task «{gone[:60]}» exists (expected none)")
         want = (s.get("expect") or {}).get("main_contains")      # the eighth check: what the site's main holds at the end
         if want:
             cp = subprocess.run(["git", "show", f"main:{want['path']}"], cwd=str(sb.origin), capture_output=True, text=True)

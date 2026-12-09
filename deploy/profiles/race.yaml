@@ -64,6 +64,10 @@ deputy:
   after_h: 1                        # the owner is not reachable after the interview: the deputy answers after an hour
 
 cycle:
+  execute_slots:                    # merged key by key over team.yaml's seats (developer, marketer, analyst, designer, game-designer)
+    writer: 1                       # the second trial run of B (09.12): the engine's writer task had no seat and never started — one
+                                    # seat, one engine per product
+    tester: 1                       # the PO's schema gives the tester tasks too; a site product had no seat for them
   review_after_min: 0               # the stand serves main right away: no droplet to wait for
   digest_hours_utc: [0, 4, 8, 12, 16, 20]
   measure_every_h: 4

@@ -352,14 +352,15 @@ def research_tools(st: C.Settings) -> list[str]:
 
 
 def _run(st: C.Settings, p: C.Product, runner: Any, prompt: str, schema_name: str, label: str, cap: float, dry_run: bool,
-         tools: list[str] | None = None, turns: int = MAX_TURNS) -> dict[str, Any] | None:
+         tools: list[str] | None = None, turns: int = MAX_TURNS, schema_obj: dict[str, Any] | None = None) -> dict[str, Any] | None:
     """One onboarding role run through Cycle.role_run (budget, billing, transcript as every other role); None when nothing ran."""
     if dry_run or runner is None:
         return None
     from .cycle import Cycle
     cyc = Cycle(st, p, runner, "onboard-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S"))
     try:
-        rr = cyc.role_run(ROLE, prompt, schema_name, cwd=p.work_dir / "onboarding" / label, label=label, cap=cap, allowed_tools=list(tools or []), max_turns=turns)
+        rr = cyc.role_run(ROLE, prompt, schema_name, cwd=p.work_dir / "onboarding" / label, label=label, cap=cap, allowed_tools=list(tools or []),
+                          max_turns=turns, schema_obj=schema_obj)
     finally:
         cyc.store.close()
     if rr is None or not (rr.ok and rr.structured):
@@ -444,8 +445,15 @@ def apply_answers(st: C.Settings, slug: str, answers_path: Path | None = None, *
     brief = (od / BRIEF_FILE).read_text(encoding="utf-8")
     p = C.load_product(st, d)
     prompt = plan_prompt(slug, brief, qa, raw, notes)
+    plan_schema = None
+    from . import writer as writer_mod
+    if writer_mod.engine_on(writer_mod.settings(p)):
+        # the second trial run of B (09.12): with the article engine the starting set may hold the writer task of the build's texts
+        from .cycle import schema
+        plan_schema = writer_mod.allow_writer(schema("onboarding-plan"), "backlog")
+        prompt += "\n\n" + writer_mod.po_block(p)
     (od / "plan-prompt.md").write_text(prompt, encoding="utf-8")
-    plan = _run(st, p, runner, prompt, "onboarding-plan", "onboarding-plan", PLAN_CAP_USD, dry_run)
+    plan = _run(st, p, runner, prompt, "onboarding-plan", "onboarding-plan", PLAN_CAP_USD, dry_run, schema_obj=plan_schema)
     source = "model"
     if plan is None:
         plan, source = fixture(_profile(raw))["plan"], "fixture (dry-run)"
