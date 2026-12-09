@@ -53,6 +53,13 @@ def mandate_file(st: Settings) -> Path:
     return Path(raw) if raw else st.root / MANDATE_FILE
 
 
+def owner_away(st: Settings) -> bool:
+    """`deputy.owner_away: true` (after the race, the plan session 09.12; the race profile): the owner does not answer at
+    all — the deputy answers everything. A question is never left to the owner by the dispatcher (Н-1, С-5 send it back to
+    the deputy with «choose yourself»), and a question the deputy still leaves him holds no task (it goes on, the PO is told)."""
+    return settings(st).get("owner_away") is True
+
+
 def enabled(st: Settings) -> bool:
     return bool(settings(st).get("enabled", False)) and mandate_file(st).exists()
 
@@ -73,6 +80,15 @@ def due_questions(st: Settings, store: Store, now: datetime | None = None) -> li
         if q.get("to") != "owner" or q.get("from") == "onboarding":
             continue                              # onboarding (accounts, goals) is the owner's alone: no deputy answer
         spent = [tid for tid in q.get("blocks") or [] if (t := store.task(tid)) and not deputy_epochs_left(t)]
+        if spent and owner_away(st):
+            # 09.12: nobody else will answer — the deputy again, told that its answers did not move the task
+            if not q.get("choose_yourself"):
+                why = (f"your earlier answers returned {', '.join(spent)} to work {DEPUTY_EPOCHS_MAX} times and it stopped again: "
+                       "choose a different way yourself — close it, narrow it or decide what it needs; the owner does not answer")
+                store.mark_question(q["id"], {"choose_yourself": why})
+                q = {**q, "choose_yourself": why}
+                store.event("deputy.choose_yourself", q["id"], "dispatcher", {"why": "epochs", "tasks": spent})
+            spent = []
         if spent:
             # Н-1: the deputy already reopened this task DEPUTY_EPOCHS_MAX times and it stopped again — the owner's now
             why = f"the deputy already returned {', '.join(spent)} to work {DEPUTY_EPOCHS_MAX} times; it waits for the owner"
@@ -141,6 +157,7 @@ def deputy_prompt(product: Product, store: Store, questions: list[dict[str, Any]
         t = store.task(str(q.get("task") or "")) if q.get("task") else None
         qs.append({"id": q["id"], "from": q.get("from"), "created": q.get("created"), "question": q.get("question"),
                    **({"options": list(q["options"])} if q.get("options") else {}),
+                   **({"choose_yourself": str(q["choose_yourself"])} if q.get("choose_yourself") else {}),
                    "task": ({"id": t["id"], "title": t.get("title"), "state": t.get("state"), "role": t.get("role"),
                              "problem": str(t.get("problem") or "")[:400]} if t else None)})
     return (f"# DEPUTY OWNER — product `{product.slug}` ({product.site_base})\n\n"
@@ -162,7 +179,8 @@ def deputy_prompt(product: Product, store: Store, questions: list[dict[str, Any]
             "- Prefer the conservative option: the one that changes nothing public, costs nothing new and can be undone.\n"
             "- Never invent facts about accounts, repositories, tokens or data you cannot see; if unsure whether something "
             "exists, answer `unavailable` and tell the role to proceed as if it does not.\n"
-            "- `not_before` only when the answer is 'wait until <moment>'.\n" +
+            "- `not_before` only when the answer is 'wait until <moment>'.\n"
+            "- A question with `choose_yourself`: nobody else will answer it — decide it now, in the way that line names.\n" +
             ("- `owner_only`: the question asks to CHANGE, RANK or INTERPRET the owner's own recorded words — a VISION section "
              "that is his, a line of decisions.md, one of his observations — or two of them against each other. You do not "
              "choose between the owner's words and you do not replace one of them «for now». Answer `owner_only` with one "
@@ -171,12 +189,27 @@ def deputy_prompt(product: Product, store: Store, questions: list[dict[str, Any]
              "wrong even when it is the conservative option.\n" if owner else ""))
 
 
-def apply(store: Store, res: dict[str, Any], questions: list[dict[str, Any]]) -> int:
+def apply(store: Store, res: dict[str, Any], questions: list[dict[str, Any]], owner_only: bool = True, away: bool = False) -> int:
+    """`owner_only`: the prompt offered it (`deputy.owner_words`); not offered, such an answer is no answer — the question is
+    asked again (С-5), told that leaving it to the owner is not available. `away` (`deputy.owner_away`): a question left to
+    the owner holds no task — its tasks go on and the PO is told (09.12)."""
     ids = {q["id"] for q in questions}
     n = 0
     for a in res.get("answers") or []:
         qid = str(a.get("question_id") or "")
         if qid not in ids:
+            continue
+        if str(a.get("kind")) == KIND_OWNER_ONLY and not owner_only:
+            # 09.12 (the third trial run of B, Q-0003): the card and the schema let the deputy leave a question to the owner
+            # although the prompt did not offer it — with no owner words in the prompt it is not an answer: asked again
+            why = ("leaving it to the owner is not available (the owner does not answer and his recorded words are not in your "
+                   "prompt): decide it yourself, the conservative way, inside the mandate")
+            try:
+                store.mark_question(qid, {"choose_yourself": why, "owner_only_refused": str(a.get("answer") or "")[:300]})
+            except FileNotFoundError:
+                continue
+            store.event("deputy.owner_only_refused", qid, "dispatcher", {"answer": str(a.get("answer") or "")[:200]})
+            log.info("deputy: %s — owner_only not offered: asked again", qid)
             continue
         if str(a.get("kind")) == KIND_OWNER_ONLY:
             # not an answer: the question stays open and its task keeps waiting for the owner; the deputy is not asked again
@@ -186,6 +219,8 @@ def apply(store: Store, res: dict[str, Any], questions: list[dict[str, Any]]) ->
                 continue
             store.event("deputy.left_to_owner", qid, "deputy", {"why": str(a.get("answer") or "")[:200]})
             log.info("deputy left %s to the owner: %s", qid, str(a.get("answer") or "")[:160])
+            if away:
+                release_left(store, qid)
             continue
         text = f"[{a.get('kind', 'decided')}] {str(a.get('answer') or '').strip()}"
         try:
@@ -194,6 +229,26 @@ def apply(store: Store, res: dict[str, Any], questions: list[dict[str, Any]]) ->
         except FileNotFoundError:
             continue
     return n
+
+
+def release_left(store: Store, qid: str) -> list[str]:
+    """`deputy.owner_away` (09.12): the question left to the owner stays open for the record, but holds no task — its tasks
+    go back to work, the PO gets one line to give them an interim decision if they need one. Returns the released ids."""
+    q = next((x for x in store.questions(["open"]) if x["id"] == qid), None)
+    if not q:
+        return []
+    held = [tid for tid in q.get("blocks") or [] if (store.task(tid) or {}).get("state") in ("blocked", "waiting_owner")]
+    store.mark_question(qid, {"blocks": [], "released": list(q.get("blocks") or [])})
+    for tid in held:
+        store.transition(tid, "ready", "dispatcher", f"{qid} stays for the owner, who does not answer: the task goes on (PO: an interim "
+                         "decision if it needs one)", force=True)
+    if q.get("blocks"):
+        store.add_observation({"title": f"{qid} stays for the owner, who does not answer — {', '.join(q['blocks'])} go on"[:140],
+                               "classification": "need_hypothesis", "source": "dispatcher", "url": "",
+                               "actual": f"«{str(q.get('question') or '')[:240]}» — give the task(s) an interim decision if they need one.",
+                               "fingerprint": f"left-released-{qid}"})
+        store.event("deputy.left_released", qid, "dispatcher", {"tasks": held})
+    return held
 
 
 def run_for_product(cycle: Any) -> int:
@@ -208,12 +263,19 @@ def run_for_product(cycle: Any) -> int:
         return 0
     from .cycle import schema
     work = p.work_dir / cycle.cycle_id / "deputy"
-    prompt = deputy_prompt(p, store, qs, mandate(st), owner=owner_words(st, p))
-    rr = cycle.role_run("deputy", prompt, "deputy-answers", cwd=work, label="deputy", cap=RUN_CAP_USD, allowed_tools=[], max_turns=MAX_TURNS)
+    words = owner_words(st, p)
+    prompt = deputy_prompt(p, store, qs, mandate(st), owner=words)
+    sch = schema("deputy-answers")
+    if not words:
+        # 09.12: `owner_only` is offered only with the owner's words in the prompt — the schema says so too
+        kind = sch["properties"]["answers"]["items"]["properties"]["kind"]
+        kind["enum"] = [k for k in kind.get("enum") or [] if k != KIND_OWNER_ONLY]
+    rr = cycle.role_run("deputy", prompt, "deputy-answers", cwd=work, label="deputy", cap=RUN_CAP_USD, allowed_tools=[], max_turns=MAX_TURNS,
+                        schema_obj=sch)
     if rr is None or not (rr.ok and rr.structured):
         log.warning("%s: deputy run failed: %s", p.slug, rr.error if rr else "no run")
         return 0
-    n = apply(store, rr.structured, qs)
+    n = apply(store, rr.structured, qs, owner_only=words, away=owner_away(st))
     store.event("deputy.answered", p.slug, "deputy", {"questions": [q["id"] for q in qs], "answered": n})
     log.info("%s: deputy answered %d of %d owner questions", p.slug, n, len(qs))
     return n

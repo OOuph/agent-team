@@ -62,6 +62,7 @@ deputy:
   enabled: true                     # works only with the race mandate at mandate_path (the owner's text) — INSTALL.md, step 2
   mandate_path: /home/ubuntu/race-deputy/DEPUTY.md   # never the live DEPUTY.md of the repository: without this file no deputy
   after_h: 1                        # the owner is not reachable after the interview: the deputy answers after an hour
+  owner_away: true                  # after the race (09.12): the owner never answers — nothing is left to him (deputy.owner_away)
 
 cycle:
   execute_slots:                    # merged key by key over team.yaml's seats (developer, marketer, analyst, designer, game-designer)

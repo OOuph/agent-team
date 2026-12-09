@@ -187,20 +187,21 @@ def _dispute(store: Store, role: Role, step: str, roles_: list[Role], run_id: st
     return None
 
 
-def ask_again(store: Store, q: dict[str, Any]) -> dict[str, Any]:
+def ask_again(store: Store, q: dict[str, Any], away: bool = False) -> dict[str, Any]:
     """С-5: the dispute's answer named no role (or both) — the question again with that answer quoted; after two such
-    rounds it is the owner's alone."""
+    rounds it is the owner's alone — or, `away` (`deputy.owner_away`, 09.12), the deputy's again with «choose yourself»."""
     n = int(q.get("asked_again_n") or 0) + 1
     opts = list(q.get("options") or [])
     new = store.ask(from_="dispatcher", to=str(q.get("to") or "owner"), options=opts, question=(
         f"{str(q.get('question') or '')[:900]} — The answer «{str(q.get('answer') or '')[:300]}» picked none of: {', '.join(opts)}. "
         f"Answer with exactly one role's name (round {n + 1})."))
     store.mark_question(new["id"], {"about_step": q.get("about_step"), "asked_again_n": n, "asked_again_of": q["id"],
-                                    **({"deputy_left": {"why": f"{n} answers picked no option"}} if n >= 2 else {})})
+                                    **(({"choose_yourself": f"{n} answers picked no role: put exactly one role's name into `decision` — nobody else will answer"}
+                                        if away else {"deputy_left": {"why": f"{n} answers picked no option"}}) if n >= 2 else {})})
     return new
 
 
-def settle_disputes(store: Store, roles_: list[Role]) -> list[str]:
+def settle_disputes(store: Store, roles_: list[Role], away: bool = False) -> list[str]:
     """The owner's answer to a dispute's question names the winning role → the dispute is decided on its step."""
     d = disputes(store.dir)
     qs = {q["id"]: q for q in store.questions(["answered"])}
@@ -211,7 +212,7 @@ def settle_disputes(store: Store, roles_: list[Role]) -> list[str]:
             continue
         win = decision_of(q)                              # С-5: the decision field, or a text that starts with a role's name
         if not win:
-            again = ask_again(store, q)
+            again = ask_again(store, q, away)
             d[k] = {**cur, "question": again["id"]}
             notes.append(f"«{cur.get('step')}»: asked again ({again['id']})")
             continue

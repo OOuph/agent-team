@@ -1434,7 +1434,8 @@ class Cycle:
         if not roles_:
             return 0
         with self.store.lock:
-            for note in rp.settle_disputes(self.store, roles_):        # R-6: the owner named the winner of a dispute
+            from . import deputy as _dep
+            for note in rp.settle_disputes(self.store, roles_, away=_dep.owner_away(self.st)):        # R-6: the owner named the winner of a dispute
                 log.info("%s: dispute settled by the owner: %s", self.p.slug, note)
         prev = rp.mark(self.p.dir)
         released = rp.released_since(self.store, str(prev.get("since") or ""))
@@ -3704,6 +3705,7 @@ class Cycle:
     def ask_again(self, q: dict[str, Any]) -> dict[str, Any]:
         """С-5: the answer to a question with options picked none of them — the same question again, with that answer quoted,
         so nothing hangs on an unreadable answer. After ASK_AGAIN_MAX such rounds the question is the owner's alone."""
+        from . import deputy
         n = int(q.get("asked_again_n") or 0) + 1
         opts = list(q.get("options") or [])
         new = self.store.ask(from_="dispatcher", to=str(q.get("to") or "owner"), blocks=list(q.get("blocks") or []), options=opts, question=(
@@ -3711,7 +3713,9 @@ class Cycle:
             f"{', '.join(opts)}. Answer with exactly one of them (round {n + 1})."))
         extra = {k: q[k] for k in ("about", "about_step", "aliases") if q.get(k)}
         self.store.mark_question(new["id"], {**extra, "asked_again_n": n, "asked_again_of": q["id"],
-                                             **({"deputy_left": {"why": f"{n} answers picked no option"}} if n >= ASK_AGAIN_MAX else {})})
+                                             **(({"choose_yourself": f"{n} answers picked no option: put exactly one of them into `decision` — nobody else will answer"}
+                                                 if deputy.owner_away(self.st) else {"deputy_left": {"why": f"{n} answers picked no option"}})
+                                                if n >= ASK_AGAIN_MAX else {})})
         self.store.event("question.asked_again_unclear", new["id"], "dispatcher", {"of": q["id"], "round": n})
         log.info("%s: %s picked no option (%r) — asked again as %s", self.p.slug, q["id"], _short_text(q.get("answer"), 80), new["id"])
         return new
