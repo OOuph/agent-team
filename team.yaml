@@ -9,6 +9,8 @@ paths:
 claude:
   binary: claude                  # overridden on the server by CLAUDE_BINARY in .env (…/node_modules/.bin/claude)
   auth: oauth_token               # oauth_token = CLAUDE_CODE_OAUTH_TOKEN (owner's plan, `claude setup-token`); api_key = ANTHROPIC_API_KEY
+  token_switch_at: 0.95           # with CLAUDE_CODE_OAUTH_TOKEN_2 in .env: runs move to the spare at this share of the weekly window (team/tokens.py)
+  token_retry_s: 3600             # a token refused (auth, usage limit) is tried again after this long
   timeout_s: 1500                 # hard cap of one role run — the default for every role (per role and per product: `roles` below)
   inactivity_s: 300               # no stream-json line for this long → the run is killed (watchdog, Paperclip #18586 lesson)
   max_turns: 60

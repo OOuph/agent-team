@@ -18,6 +18,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+from . import tokens
 from .config import Settings
 
 log = logging.getLogger("team.billing")
@@ -128,7 +129,8 @@ def paused(st: Settings, now: float | None = None) -> str | None:
     now = now if now is not None else _now()
     s = load(st)
     until = s.get("paused_until")
-    if until and float(until) > now:
+    # a spare subscription token that is up (team/tokens.py) takes over: the exhausted one no longer stops the team
+    if until and float(until) > now and not tokens.other_up(st.data_dir, s.get("paused_slot"), now=now):
         return f"plan limit and credits exhausted until {_ts(until)}"
     spent = float((s.get("credit_spend") or {}).get(_day(now), 0.0))
     if spent >= daily_cap(st):
@@ -179,14 +181,16 @@ def _observe(st: Settings, info: dict[str, Any] | None, run_id: str, notify: Cal
     status = str(info.get("status") or "")
     s.update({"updated": datetime.fromtimestamp(now, tz=timezone.utc).isoformat(timespec="seconds"), "run_id": run_id,
               "window": info.get("rateLimitType"), "window_resets": _ts(info.get("resetsAt")), "utilization": util,
-              "overage_status": ovs, "overage_reason": info.get("overageDisabledReason"), "using_credits": using, "status": status})
+              "overage_status": ovs, "overage_reason": info.get("overageDisabledReason"), "using_credits": using, "status": status,
+              "token_slot": info.get("_token_slot")})
     if model:
         # the same facts per model of the run (30.11): a dearer model has a weekly window of its own
         # (`seven_day_overage_included` is reported only to its runs), and the fields above are whatever the LAST run of
         # any model left. `flow.allowed` with `cycle.flow.limit_by_model` reads this record instead of them
         by = s.setdefault("by_model", {})
         by[str(model)] = {"updated": s["updated"], "run_id": run_id, "window": info.get("rateLimitType"), "utilization": util,
-                          "using_credits": using, "status": status, "resets": _num_or_none(info.get("resetsAt"))}
+                          "using_credits": using, "status": status, "resets": _num_or_none(info.get("resetsAt")),
+                          "token_slot": info.get("_token_slot")}
         for m in [m for m, rec in by.items() if (rec.get("resets") or now + 1) <= now - BY_MODEL_KEEP_S]:
             by.pop(m, None)
         log.debug("billing: model %s: window %s at %s, credits %s (run %s)", model, info.get("rateLimitType"), util, using, run_id)
@@ -207,7 +211,8 @@ def _observe(st: Settings, info: dict[str, Any] | None, run_id: str, notify: Cal
         once("overage_started", f"Подписка Claude: недельный лимит исчерпан, команда работает на купленных кредитах "
                                 f"(сброс лимита {_ts(info.get('resetsAt'))}). Кредиты — реальные деньги; на них действует общий лимит "
                                 f"команды ${daily_cap(st):.0f} в сутки.")
-    if ovs and ovs != "allowed" and isinstance(util, (int, float)) and util >= 0.9:
+    if (ovs and ovs != "allowed" and isinstance(util, (int, float)) and util >= 0.9
+            and not tokens.other_up(st.data_dir, info.get("_token_slot"), now=now)):
         once("credits_unavailable", f"Подписка Claude: использовано {round(util * 100)} % недельного лимита, а кредиты "
                                     f"недоступны ({info.get('overageDisabledReason') or ovs}). После 100 % команда встанет "
                                     f"до {_ts(info.get('resetsAt'))}.")
@@ -215,8 +220,13 @@ def _observe(st: Settings, info: dict[str, Any] | None, run_id: str, notify: Cal
         until = info.get("overageResetsAt") if ovs == "rejected" and info.get("overageResetsAt") else info.get("resetsAt")
         if until:
             s["paused_until"] = float(until)
-        once("exhausted", f"Подписка Claude и кредиты исчерпаны: новые прогоны ролей остановлены до {_ts(until)}. "
-                          f"Сайты продолжают работать.")
+            s["paused_slot"] = info.get("_token_slot")
+        if tokens.other_up(st.data_dir, info.get("_token_slot"), now=now):
+            once("token_switched", f"Подписка Claude на токене {info.get('_token_slot')} исчерпана до {_ts(until)}: "
+                                   f"прогоны ролей идут на запасном токене.")
+        else:
+            once("exhausted", f"Подписка Claude и кредиты исчерпаны: новые прогоны ролей остановлены до {_ts(until)}. "
+                              f"Сайты продолжают работать.")
     _save(st, s)
     return out
 
@@ -231,8 +241,11 @@ def status_line(st: Settings) -> str:
                                                             else f"кредиты недоступны ({s.get('overage_reason') or s.get('overage_status')})")
     now = _now()
     cred = float((s.get("credit_spend") or {}).get(_day(now), 0.0))
-    return (f"Подписка Claude: неделя {pct}, сброс {s.get('window_resets')}; {credits}. Кредитами сегодня ${cred:.2f} "
+    line = (f"Подписка Claude: неделя {pct}, сброс {s.get('window_resets')}; {credits}. Кредитами сегодня ${cred:.2f} "
             f"из лимита ${daily_cap(st):.0f} в сутки")
+    if len(tokens.slots()) > 1:
+        line += f". {tokens.status_line(st.data_dir, now=now)}"
+    return line
 
 
 def owner_notify(dry_run: bool = False) -> Callable[[str], Any]:

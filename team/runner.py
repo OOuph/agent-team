@@ -17,6 +17,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from . import tokens
+
 import yaml
 
 from .config import RUN_TIMEOUT_CEILING_S
@@ -168,11 +170,30 @@ def end_process_group(pgid: int, wait_s: float = GROUP_TERM_WAIT_S) -> int:
 
 
 class Runner:
-    def __init__(self, claude_cfg: dict[str, Any], roles: dict[str, dict[str, Any]]):
+    def __init__(self, claude_cfg: dict[str, Any], roles: dict[str, dict[str, Any]], data_dir: Path | None = None):
         self.cfg, self.roles = claude_cfg, roles
         self.binary = str(claude_cfg.get("binary") or "claude")
+        self.data_dir = data_dir                          # data/claude-tokens.json lives here (team/tokens.py); None = no spare tokens
 
-    def run(self, role: str, prompt: str, schema: dict[str, Any] | None, *, model: str | None = None, max_usd: float,
+    def run(self, role: str, prompt: str, schema: dict[str, Any] | None, **kw: Any) -> RunResult:
+        """One role run on the subscription token `team/tokens.py` picks; after it, the token is marked down when its
+        weekly window is (nearly) used up or the CLI refused it, so the next run goes to the spare."""
+        auth = str(self.cfg.get("auth", "oauth_token"))
+        slot = tokens.pick(self.data_dir) if auth == "oauth_token" and len(tokens.slots()) > 1 else None
+        if slot is not None:
+            kw["env_extra"] = {**(kw.get("env_extra") or {}), tokens.BASE_ENV: os.environ[tokens.env_name(slot)]}
+            log.info("run %s: subscription token slot %d", kw.get("run_id", ""), slot)
+        rr = self._run_once(role, prompt, schema, **kw)
+        if slot is not None:
+            if rr.limit_info is not None:
+                rr.limit_info = {**rr.limit_info, "_token_slot": slot}
+            try:
+                tokens.judge(self.data_dir, slot, rr.limit_info, rr.error, self.cfg)
+            except Exception as exc:                      # the bookkeeping of the spare must never fail a run
+                log.warning("run %s: token bookkeeping failed: %s", kw.get("run_id", ""), exc)
+        return rr
+
+    def _run_once(self, role: str, prompt: str, schema: dict[str, Any] | None, *, model: str | None = None, max_usd: float,
             max_turns: int | None = None, cwd: Path, allowed_tools: list[str] | None = None, env_extra: dict[str, str] | None = None,
             timeout_s: int | None = None, inactivity_s: int | None = None, disallowed_tools: list[str] | None = None,
             add_dirs: list[Path] | None = None, run_dir: Path | None = None, run_id: str = "", loop_repeats: int = 0,
@@ -216,6 +237,8 @@ class Runner:
         # owner 28.11: the keyword-data credentials are the dispatcher's alone (team/keywords.py); no role process gets them
         env = {k: v for k, v in os.environ.items() if k not in ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT") and not k.startswith(ROLE_ENV_DENY_PREFIXES)}
         env.update(env_extra or {})
+        for n in range(2, tokens.MAX_SLOTS + 1):          # spares reach a run only as CLAUDE_CODE_OAUTH_TOKEN, never by their own names
+            env.pop(tokens.env_name(n), None)
         auth = str(self.cfg.get("auth", "oauth_token"))
         if auth == "oauth_token":
             env.pop("ANTHROPIC_API_KEY", None)            # the OAuth token (owner's plan) wins; the key stays for api_key mode

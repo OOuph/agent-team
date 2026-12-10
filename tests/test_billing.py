@@ -64,5 +64,5 @@ def test_runner_passes_limit_info_on_success(tmp_path: Path) -> None:
     """Regression 04.11: the success path of Runner.run dropped limit_info, so the plan and credit state was never recorded."""
     import inspect
     from team import runner
-    src = inspect.getsource(runner.Runner.run)
+    src = inspect.getsource(runner.Runner._run_once)   # Runner.run picks the token and calls it
     assert src.count("limit_info=lim") >= 3
