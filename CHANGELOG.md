@@ -5,6 +5,10 @@ request that changes behaviour (roles, phases, states, tools, policies) updates 
 PR, citing the friction records (F-xxxx) or the owner decision behind it. The retro role proposes, the developer writes
 the PR, a human merges.
 
+## 2026-12-10
+
+- Spare subscription tokens (owner 10.12: «если токен не работает, всё уходит на второй»; team/tokens.py): `.env` may hold `CLAUDE_CODE_OAUTH_TOKEN_2` (`_3`…) next to the main token. Each role run takes the first token that is not down; a token goes down until its window resets when the weekly window says `rejected` or reaches `claude.token_switch_at` (0.95), and for `claude.token_retry_s` (1 h) after an authentication or usage-limit failure. The main token is taken back when it is up again. `billing.paused` and `flow.allowed` ignore the limit of a token that is down while a spare is up; the owner gets «прогоны ролей идут на запасном токене» instead of «команда встанет». State: data/claude-tokens.json (slots, times, reasons; no values). One token in `.env` = no change.
+
 ## 2026-12-04
 
 - team.yaml: the server's 11 hand-added `cycle.guards` lines and `billing.daily_cap_usd_all: 100000` brought into git (plan 0-3); CONTRIBUTING.md: two deploy windows a day (04:00, 13:00 UTC), one long gate try, the release-day rule, product.yaml edits through the queue (plan 0-9).

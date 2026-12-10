@@ -202,7 +202,10 @@ def role_models(st: Any, raw: dict[str, Any] | None, roles: Iterable[str]) -> li
     return out
 
 
-def _over(s: dict[str, Any], cfg: Config, who: str = "") -> str | None:
+def _over(s: dict[str, Any], cfg: Config, who: str = "", data_dir: Any = None) -> str | None:
+    from . import tokens
+    if data_dir is not None and tokens.other_up(data_dir, s.get("token_slot")):
+        return None                                   # that token is down and a spare is up: its limit is not the team's now
     if s.get("using_credits") and not cfg.on_credits:
         return f"the team runs on bought credits{who} (cycle.flow.on_credits is false)"
     util = s.get("utilization")
@@ -223,11 +226,11 @@ def allowed(st: Any, cfg: Config, models: Iterable[str] | None = None) -> str | 
     if cfg.limit_by_model and models:
         for m in models:
             rec = billing.model_limits(st, m)
-            why = _over(rec, cfg, f" on the model {m}") if rec else None
+            why = _over(rec, cfg, f" on the model {m}", getattr(st, "data_dir", None)) if rec else None
             if why:
                 return why
         return None
-    return _over(billing.load(st), cfg)
+    return _over(billing.load(st), cfg, data_dir=getattr(st, "data_dir", None))
 
 
 def code_version(root: Path) -> str:
