@@ -139,3 +139,31 @@ def test_the_clones_lock_holds_across_processes(tmp_path: Path):
             held = subprocess.run([sys.executable, "-c", probe, str(path)], capture_output=True, text=True).stdout.strip()
     free = subprocess.run([sys.executable, "-c", probe, str(path)], capture_output=True, text=True).stdout.strip()
     assert held == "held" and free == "free"
+
+
+def test_a_pass_whose_folder_went_away_ends_clean_and_two_passes_never_share_a_folder(tmp_path: Path, monkeypatch, caplog):
+    """B's production of 10.12 (357a631): two processes in the same minute named their passes alike — the one that found
+    the pass lock busy removed the «empty» shared folder of the other, which failed in its own clean-up with an ERROR."""
+    import logging
+    import shutil
+    from team.cli import _engine_passes
+    st, p, tid, r, count = _product(tmp_path, [10])
+    seen: list[Path] = []
+    real = Cycle.run_engine_pass
+
+    def pass_and_lose_the_folder(self, after_cycle):
+        seen.append(self.run_dir)
+        out = real(self, after_cycle)
+        shutil.rmtree(self.run_dir, ignore_errors=True)            # what the other process did
+        return out
+
+    monkeypatch.setattr(Cycle, "run_engine_pass", pass_and_lose_the_folder)
+    import team.cli as cli_mod
+    import itertools
+    pids = itertools.count(4101)                                    # each call another process, as on the server
+    monkeypatch.setattr(cli_mod.os, "getpid", lambda: next(pids))
+    with caplog.at_level(logging.ERROR):
+        _engine_passes(st, argparse.Namespace(cycle=None), [p], {p.slug}, runner=r)
+        _engine_passes(st, argparse.Namespace(cycle=None), [p], {p.slug}, runner=r)
+    assert not [x for x in caplog.records if "engine pass" in x.getMessage() and "failed" in x.getMessage()]
+    assert len(seen) == 2 and seen[0] != seen[1], "each pass has a folder of its own, even in the same minute"

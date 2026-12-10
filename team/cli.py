@@ -196,14 +196,19 @@ def _engine_passes(st: C.Settings, a: argparse.Namespace, products: list[C.Produ
             if cadence.stop_reason(st, p) or not _engine_work(p):
                 continue
             p = C.load_product(st, p.slug)
-            cycle_id = (a.cycle or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M")) + "-engine"
+            # B's production of 10.12: two processes in one minute named their passes alike, and the one that found the
+            # pass lock busy removed the other's folder — each pass has a name of its own (the process id)
+            cycle_id = (a.cycle or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M")) + f"-engine-{os.getpid()}"
             cyc = Cycle(st, p, runner, cycle_id, engine_pass=True)
             try:
                 tid = cyc.run_engine_pass(after_cycle=p.slug in after)
             finally:
                 cyc.store.close()
-                if not any(cyc.run_dir.iterdir()):
-                    cyc.run_dir.rmdir()                     # a pass that started nothing leaves no folder behind
+                try:
+                    if not any(cyc.run_dir.iterdir()):
+                        cyc.run_dir.rmdir()                 # a pass that started nothing leaves no folder behind
+                except OSError:
+                    pass                                    # the folder is gone already, or not empty: nothing to clean
             if tid:
                 print(f"{p.slug}: engine pass {tid}")
         except Exception as exc:  # noqa: BLE001 — one product's pass must not cost the others theirs
