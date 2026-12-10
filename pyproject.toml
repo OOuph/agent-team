@@ -24,6 +24,10 @@ include = ["team*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]          # never collect the product repos cloned under data/ and builds/ on the server
+# Delete every temp dir at the end of a run. test_lifecycle_table makes ~1000 dirs per worker per run (~150-370 MB);
+# kept runs failed to clean up as garbage-* and filled 34 GB of the Mac's disk by 10.12.2026.
+tmp_path_retention_policy = "none"
+tmp_path_retention_count = 0
 
 [tool.setuptools.package-data]
 team = ["roles/*.md", "schemas/*.json", "templates/*", "templates/service-repo/*", "templates/service-repo/tests/e2e/*"]

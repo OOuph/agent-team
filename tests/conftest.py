@@ -25,6 +25,23 @@ def _no_network_side_effects(monkeypatch):
     yield
 
 
+@pytest.hookimpl(tryfirst=True)
+def pytest_sessionfinish(session):
+    """Give the owner write access back on the whole temp dir before pytest removes it. Tests of readonly_checkout
+    leave 0o555 folders; pytest could not delete them, renamed each run to garbage-* and kept it: 34 GB on 10.12.2026."""
+    basetemp = getattr(getattr(session.config, "_tmp_path_factory", None), "_basetemp", None)
+    if basetemp is None or not basetemp.is_dir():
+        return
+    for root, dirs, _files in os.walk(basetemp):
+        for d in dirs:
+            p = os.path.join(root, d)
+            try:
+                if not os.path.islink(p):
+                    os.chmod(p, os.stat(p).st_mode | 0o700)
+            except OSError:
+                pass
+
+
 class TestTimeout(Exception):
     """A test ran longer than TEST_TIMEOUT_S (or its `@pytest.mark.timeout_s(n)`)."""
 
