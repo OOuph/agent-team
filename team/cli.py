@@ -23,6 +23,7 @@
 from __future__ import annotations
 
 import argparse
+from typing import Any
 import json
 import logging
 import os
@@ -50,6 +51,15 @@ LOG_FORMAT = "%(asctime)s %(levelname)s [%(process)d%(lane)s] %(name)s: %(messag
 CYCLE_LOG_FORMAT = "%(asctime)s %(levelname)s%(lane_tag)s %(name)s: %(message)s"   # data/runs/<slug>/<cycle>/cycle.log: `INFO [review-T-0042] team.cycle: …`
 lanes.install_log_lane()                   # the formats above need `lane` / `lane_tag` on every record, whoever configures logging
 
+
+def _runner(st: Any, roles: dict[str, Any]) -> Any:
+    """A Runner that keeps its spare-token state (team/tokens.py) in this dispatcher's data dir."""
+    r = Runner(st.claude, roles)
+    try:
+        r.data_dir = st.data_dir
+    except AttributeError:                                # a stand-in without attributes (tests)
+        pass
+    return r
 
 def _products(st: C.Settings, which: str | None) -> list[C.Product]:
     ps = C.load_products(st)
@@ -88,7 +98,7 @@ def cmd_onboard(st: C.Settings, a: argparse.Namespace) -> int:
         print(onboard.status(st, a.slug))
         return 0
     roles = load_roles(ROLES_DIR)
-    runner = Runner(st.claude, roles, st.data_dir) if roles and not a.dry_run else None
+    runner = _runner(st, roles) if roles and not a.dry_run else None
     try:
         if a.brief:
             res = onboard.start(st, a.slug, Path(a.brief), name=a.name, host=a.host or "", repo=a.repo or "", budget=a.budget,
@@ -230,7 +240,7 @@ def _run_cycles(st: C.Settings, a: argparse.Namespace, products: list[C.Product]
     `chain_lock_wait_s` (an operator script may have taken it in the window between the two cycles)."""
     from . import cadence, drain, locks
     roles = load_roles(ROLES_DIR)
-    runner = Runner(st.claude, roles, st.data_dir) if roles else None
+    runner = _runner(st, roles) if roles else None
     cycle_id = a.cycle or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M")
     if full and not a.dry_run:
         from . import friction as _fr
@@ -897,7 +907,7 @@ def cmd_retro(st: C.Settings, a: argparse.Namespace) -> int:
     from . import friction, retro
     friction.collect_all(st, _products(st, "all"))
     roles = load_roles(ROLES_DIR)
-    res = retro.run_retro(st, Runner(st.claude, roles, st.data_dir) if roles and not a.dry_run else None, dry_run=a.dry_run)
+    res = retro.run_retro(st, _runner(st, roles) if roles and not a.dry_run else None, dry_run=a.dry_run)
     print(res or "retro: nothing done (dry-run, empty register, or run failed)")
     return 0
 
@@ -906,7 +916,7 @@ def cmd_report(st: C.Settings, a: argparse.Namespace) -> int:
     """12-hour role report: ledger from the stores → one reporter run → Telegram ops chat (owner 03.11)."""
     from . import report
     roles = load_roles(ROLES_DIR)
-    runner = Runner(st.claude, roles, st.data_dir) if roles and not a.no_llm else None
+    runner = _runner(st, roles) if roles and not a.no_llm else None
     res = report.run_report(st, _products(st, a.product), a.hours, runner=runner, send=a.send, dry_run=a.dry_run,
                             out=Path(a.out) if a.out else None, style=a.style)
     print(res["text"])
