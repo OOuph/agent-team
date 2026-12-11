@@ -35,7 +35,7 @@ variant_markers:
   - {re: "pen[aá]ltis?|penalty", use: "penal (corpus 11.12: penal 47, penalti 20 — minor)", severity: minor}
   - {re: "coger|cogió|cogen", use: "tomar / agarrar (en México «coger» es vulgar)", severity: critical}
   - {re: "vosotros|vuestr[oa]s?|os (?=[a-z]+[aá]is\\b)", use: "ustedes", severity: major}
-  - {re: "[a-zñ]+(áis|éis)", use: "forma de vosotros: usar ustedes", severity: major}
+  - {re: "(?!(?:diec|veint)iséis)(?!monsiv)[a-zñ]+(áis|éis)", use: "forma de vosotros: usar ustedes (no: dieciséis, Monsiváis)", severity: major}
   - {re: "chavales?|chaval", use: "jóvenes / chavos", severity: major}
   - {re: "ordenador|móvil", use: "computadora / celular", severity: major}
   - {re: "aficionados culés|culés?|merengues?", use: "nombres de afición de España: evitar en sitio de Liga MX", severity: minor}

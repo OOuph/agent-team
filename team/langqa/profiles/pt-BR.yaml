@@ -39,7 +39,7 @@ variant_markers:
   - {re: "guarda-redes", use: "goleiro", severity: major}
   - {re: "relvado", use: "gramado", severity: major}
   - {re: "pontap[ée]s? de canto", use: "escanteio", severity: major}
-  - {re: "cantos?", use: "escanteio(s) — «canto» só no sentido de «cobrança pelo canto»", severity: major}
+  - {re: "\\d+(?:,\\d+)? cantos?|cantos? (?:a favor|contra|por jogo|cobrados?)|m[eé]dia de cantos", use: "escanteio(s) (controle 11.12: «canto» solto é «canto do gol» no Brasil, só contagens são pt-PT)", severity: major}
   - {re: "fora de jogo", use: "impedimento", severity: major}
   - {re: "pen[aá]ltis?", use: "pênalti", severity: major}
   - {re: "grande penalidade", use: "pênalti", severity: minor}
@@ -50,7 +50,6 @@ variant_markers:
   - {re: "plantel", use: "elenco", severity: minor}
   - {re: "avançados?", use: "atacante", severity: major}
   - {re: "defesas? centra(l|is)", use: "zagueiro", severity: major}
-  - {re: "marcador(?! de gols)", use: "placar (no sentido de resultado); «marcador» no Brasil é quem marca", severity: minor}
   - {re: "treinador principal|equipa técnica", use: "técnico / comissão técnica", severity: minor}
   - {re: "registos?", use: "registro", severity: major}
   - {re: "factos?", use: "fato", severity: major}

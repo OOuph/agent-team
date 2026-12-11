@@ -29,7 +29,7 @@ def kinds(text, prof, facts=None):
 @pytest.mark.parametrize("text,expect", [
     ("Equipas com mais escanteios", ("variant", "equipas")),
     ("Média de 10.6 escanteios", ("decimal", "10.6")),
-    ("10,5 cantos por jogo", ("variant", "cantos")),
+    ("10,5 cantos por jogo", ("variant", "10,5 cantos")),
     ("Teve 1 cartões no jogo", ("agreement", "1 cartões")),
     ("Um palpite para a rodada", ("forbidden", "palpite")),
     ("Melhor aposta do dia", ("forbidden", "aposta")),
@@ -313,3 +313,11 @@ def test_lt_files_share_language(tmp_path):
     ids = [r.get("id") for r in ET.parse(gram[0]).getroot().iter("rule")]
     assert any("VARIANT_MARKERS_esMX" in i for i in ids) and not any("VARIANT_MARKERS_esES" in i for i in ids)
     assert len(ids) == len(set(ids))
+
+
+def test_control_false_positives():
+    pt, es = engine.load_profile("pt-BR"), engine.load_profile("es-MX")
+    assert not [f for f in checks.run_all("Chutou no canto do gol; o marcador do Flamengo", pt) if f["check"] == "variant"]
+    assert ("variant", "10 cantos") in kinds("Teve 10 cantos no jogo", pt)
+    assert not [f for f in checks.run_all("Los dieciséis equipos; gol de Monsiváis", es) if f["check"] == "variant"]
+    assert ("variant", "queréis") in kinds("¿Queréis ver el partido?", es)

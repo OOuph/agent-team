@@ -32,7 +32,6 @@ variant_markers:
   - {re: "PKs?", use: "penalty", severity: major}
   - {re: "overtime", use: "extra time", severity: major}
   - {re: "goalie", use: "goalkeeper / keeper", severity: minor}
-  - {re: "head coach", use: "manager (corpus: manager/boss 70 %)", severity: minor}
   - {re: "locker room", use: "dressing room", severity: minor}
   - {re: "matchups?", use: "match / fixture", severity: minor}
   - {re: "halftime", use: "half-time (corpus 41 / 0)", severity: minor}

@@ -1,0 +1,2949 @@
+{
+ "locale": "pt-PT",
+ "built": "2026-12-11",
+ "sources": {
+  "www.abola.pt": 13,
+  "www.dn.pt": 13,
+  "maisfutebol.iol.pt": 11,
+  "observador.pt": 13,
+  "www.ojogo.pt": 13,
+  "www.publico.pt": 13,
+  "www.record.pt": 13,
+  "www.rtp.pt": 13,
+  "sapo.pt": 13,
+  "www.zerozero.pt": 13
+ },
+ "articles": 128,
+ "words": 61430,
+ "concepts": [
+  {
+   "concept": "team",
+   "variants": [
+    {
+     "term": "equipa(s)",
+     "marker": "pt-PT",
+     "count": 352,
+     "docs": 111,
+     "sources": {
+      "www.abola.pt": 14,
+      "www.dn.pt": 46,
+      "maisfutebol.iol.pt": 34,
+      "observador.pt": 48,
+      "www.ojogo.pt": 28,
+      "www.publico.pt": 47,
+      "www.record.pt": 55,
+      "www.rtp.pt": 20,
+      "sapo.pt": 30,
+      "www.zerozero.pt": 30
+     },
+     "examples": [
+      "da segunda parte» a sua equipa é que devia ter sido",
+      "presença no play-off. Todas as equipas com 13 pontos ou mais",
+      "Marcou o terceiro golo da equipa pouco depois de ter informado"
+     ]
+    },
+    {
+     "term": "time(s)",
+     "marker": "pt-BR",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "equipe(s)",
+     "marker": "pt-BR",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "sapo.pt": 1
+     },
+     "examples": [
+      "competição da Liga Europa, a equipe merece registrar uma vitória. É"
+     ]
+    },
+    {
+     "term": "clube(s)",
+     "marker": "",
+     "count": 121,
+     "docs": 61,
+     "sources": {
+      "www.abola.pt": 4,
+      "www.dn.pt": 23,
+      "maisfutebol.iol.pt": 18,
+      "observador.pt": 18,
+      "www.ojogo.pt": 6,
+      "www.publico.pt": 10,
+      "www.record.pt": 11,
+      "www.rtp.pt": 22,
+      "sapo.pt": 6,
+      "www.zerozero.pt": 3
+     },
+     "examples": [
+      "por uma antiga figura do clube. Javier de Pedro, que assinou",
+      "Já há, no entanto, 18 clubes com bilhete para o play-off",
+      "os nórdicos a encostar o clube português às cordas ."
+     ]
+    },
+    {
+     "term": "onze (team sense)",
+     "marker": "",
+     "count": 14,
+     "docs": 10,
+     "sources": {
+      "www.dn.pt": 1,
+      "maisfutebol.iol.pt": 1,
+      "observador.pt": 1,
+      "www.ojogo.pt": 1,
+      "www.record.pt": 7,
+      "www.zerozero.pt": 3
+     },
+     "examples": [
+      "Quem vai estar no onze inicial é Issa Doumbia, que também",
+      "Funchal. Tomás Araújo também integra o onze, depois de uma exibição em",
+      "ex-FC Porto Yacine Brahimi no onze inicial, com o camaronês Frank Magri"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "squad",
+   "variants": [
+    {
+     "term": "plantel / plantéis",
+     "marker": "pt-PT",
+     "count": 10,
+     "docs": 6,
+     "sources": {
+      "www.dn.pt": 1,
+      "www.record.pt": 1,
+      "www.rtp.pt": 1,
+      "sapo.pt": 4,
+      "www.zerozero.pt": 3
+     },
+     "examples": [
+      "jogadores importantes que enfraqueceram o plantel. Arthur Cabral , antigo avançado",
+      "jogadores muito bons no nosso plantel. Estou feliz por jogar com",
+      "manifestou confiança na qualidade do plantel, assumindo como prioridades o aumento"
+     ]
+    },
+    {
+     "term": "elenco(s)",
+     "marker": "pt-BR",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "goal",
+   "variants": [
+    {
+     "term": "golo(s)",
+     "marker": "pt-PT",
+     "count": 327,
+     "docs": 96,
+     "sources": {
+      "www.abola.pt": 38,
+      "www.dn.pt": 28,
+      "maisfutebol.iol.pt": 29,
+      "observador.pt": 37,
+      "www.ojogo.pt": 25,
+      "www.publico.pt": 30,
+      "www.record.pt": 39,
+      "www.rtp.pt": 21,
+      "sapo.pt": 40,
+      "www.zerozero.pt": 40
+     },
+     "examples": [
+      "de 31 anos encaixou 32 golos em 15 jogos disputados pela",
+      "águias, chegou a fazer o golo do empate e, a abrir",
+      "Pavlidis, esteve envolvido no segundo golo ao receber a bola do"
+     ]
+    },
+    {
+     "term": "gol / gols",
+     "marker": "pt-BR",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "tento(s)",
+     "marker": "",
+     "count": 11,
+     "docs": 10,
+     "sources": {
+      "www.abola.pt": 1,
+      "www.dn.pt": 1,
+      "www.ojogo.pt": 1,
+      "www.record.pt": 3,
+      "www.rtp.pt": 1,
+      "sapo.pt": 2,
+      "www.zerozero.pt": 2
+     },
+     "examples": [
+      "de dois golos com dois tentos de rajada da autoria de",
+      "para continuar a crescer e tento adaptar-me. Em relação à posição,",
+      "o meu ídolo por isso. Tento fazer o que ele fazia,"
+     ]
+    },
+    {
+     "term": "golaço(s)",
+     "marker": "",
+     "count": 4,
+     "docs": 3,
+     "sources": {
+      "www.abola.pt": 1,
+      "maisfutebol.iol.pt": 2,
+      "observador.pt": 1
+     },
+     "examples": [
+      "Echeverri (7) — Que golaço: desmarca-se para receber a bola",
+      "Liga VÍDEO: golaço de Trincão fecha grande primeira",
+      "AC Milan derrota Sunderland com golaço de Gonçalo Ramos"
+     ]
+    },
+    {
+     "term": "marcar (verb forms)",
+     "marker": "umbrella",
+     "count": 127,
+     "docs": 65,
+     "sources": {
+      "www.abola.pt": 14,
+      "www.dn.pt": 18,
+      "maisfutebol.iol.pt": 13,
+      "observador.pt": 15,
+      "www.ojogo.pt": 10,
+      "www.publico.pt": 13,
+      "www.record.pt": 14,
+      "www.rtp.pt": 5,
+      "sapo.pt": 11,
+      "www.zerozero.pt": 14
+     },
+     "examples": [
+      "área e mais vontade de marcar. Foi isso que nos faltou.",
+      "e Vicens surpreendidos, Afonso Moreira marca",
+      "a remate de Banjaqui e marcar o quarto golo."
+     ]
+    },
+    {
+     "term": "apontar (golo)",
+     "marker": "",
+     "count": 15,
+     "docs": 13,
+     "sources": {
+      "www.abola.pt": 1,
+      "www.ojogo.pt": 1,
+      "www.record.pt": 3,
+      "www.rtp.pt": 2,
+      "sapo.pt": 1,
+      "www.zerozero.pt": 7
+     },
+     "examples": [
+      "competentes como deveríamos ter sido», apontou Franclim Carvalho, no final.",
+      "O jovem dianteiro apontou o 16º golo da sua",
+      "estágios e não é fácil\", apontou o jogador, tendo depois vincado"
+     ]
+    },
+    {
+     "term": "faturar",
+     "marker": "",
+     "count": 5,
+     "docs": 4,
+     "sources": {
+      "www.abola.pt": 1,
+      "www.record.pt": 3,
+      "www.zerozero.pt": 1
+     },
+     "examples": [
+      "pela direita… Não tendo conseguido faturar, a armada do Minho provou",
+      "sendo, o avançado grego, que faturou pela primeira vez diante de",
+      "Pavlidis volta a faturar e... elogia trio de ataque:"
+     ]
+    },
+    {
+     "term": "bisar / bis",
+     "marker": "",
+     "count": 7,
+     "docs": 6,
+     "sources": {
+      "www.abola.pt": 3,
+      "www.record.pt": 1,
+      "sapo.pt": 1,
+      "www.zerozero.pt": 2
+     },
+     "examples": [
+      "ao intervalo, mas Kabongo, que bisou e assistiu frente às águias,",
+      "A triplicar. O internacional japonês bisou em apenas dois minutos (73'",
+      "de uma desvantagem de 0-2 (bis de Gonçalo Paciência) para um"
+     ]
+    },
+    {
+     "term": "hat-trick",
+     "marker": "",
+     "count": 6,
+     "docs": 5,
+     "sources": {
+      "www.dn.pt": 2,
+      "maisfutebol.iol.pt": 1,
+      "observador.pt": 1,
+      "www.record.pt": 2
+     },
+     "examples": [
+      "esteve perto de completar o hat-trick nos descontos, mas falhou a",
+      "goleou por 4-0, com um hat-trick de Everton Cebolinha ainda na",
+      "O avançado grego assinou um hat-trick na goleada do Benfica por"
+     ]
+    },
+    {
+     "term": "abrir/inaugurar o marcador",
+     "marker": "pt-PT",
+     "count": 14,
+     "docs": 14,
+     "sources": {
+      "www.abola.pt": 1,
+      "www.dn.pt": 1,
+      "observador.pt": 4,
+      "www.ojogo.pt": 2,
+      "www.publico.pt": 1,
+      "www.rtp.pt": 2,
+      "sapo.pt": 2,
+      "www.zerozero.pt": 1
+     },
+     "examples": [
+      "precisamente o português quem abriu o marcador, Kofane aumentou a vantagem",
+      "Francisco Silva abriu o marcador aos 14 minutos e",
+      "com Kylian Mbappé a abrir o marcador (2′) e Yan Diomande"
+     ]
+    },
+    {
+     "term": "balançar as redes",
+     "marker": "pt-BR",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "score",
+   "variants": [
+    {
+     "term": "marcador (scoreline)",
+     "marker": "umbrella",
+     "count": 43,
+     "docs": 28,
+     "sources": {
+      "www.abola.pt": 1,
+      "www.dn.pt": 7,
+      "maisfutebol.iol.pt": 8,
+      "observador.pt": 5,
+      "www.ojogo.pt": 7,
+      "www.publico.pt": 1,
+      "www.rtp.pt": 6,
+      "sapo.pt": 4,
+      "www.zerozero.pt": 4
+     },
+     "examples": [
+      "o português quem abriu o marcador, Kofane aumentou a vantagem e",
+      "orientada por Pedro Martins. O marcador só se alterou depois do",
+      "se traduziu em vantagem no marcador , e essa falta de"
+     ]
+    },
+    {
+     "term": "resultado(s)",
+     "marker": "",
+     "count": 84,
+     "docs": 58,
+     "sources": {
+      "www.abola.pt": 8,
+      "www.dn.pt": 11,
+      "maisfutebol.iol.pt": 8,
+      "observador.pt": 9,
+      "www.ojogo.pt": 11,
+      "www.publico.pt": 2,
+      "www.record.pt": 6,
+      "www.rtp.pt": 3,
+      "sapo.pt": 12,
+      "www.zerozero.pt": 14
+     },
+     "examples": [
+      "encaminhado. Mais: em função dos resultados de hoje, o Benfica ficou",
+      "até chegou a virar o resultado, mas sofreu o empate perto",
+      "no minuto 48 e o resultado estava fechado. Ou quase. Aos"
+     ]
+    },
+    {
+     "term": "placar",
+     "marker": "pt-BR",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "N-N score",
+     "marker": "pt-PT",
+     "count": 277,
+     "docs": 95,
+     "sources": {
+      "www.abola.pt": 27,
+      "www.dn.pt": 27,
+      "maisfutebol.iol.pt": 22,
+      "observador.pt": 16,
+      "www.ojogo.pt": 26,
+      "www.publico.pt": 39,
+      "www.record.pt": 20,
+      "www.rtp.pt": 31,
+      "sapo.pt": 37,
+      "www.zerozero.pt": 32
+     },
+     "examples": [
+      "quinta-feira na Escandinávia, na derrota (0-1) com o Brann , na",
+      "A goleada por 6-1 frente ao OFI Creta, conjugada",
+      "em casa o Benfica por 4-0 na última jornada da fase"
+     ]
+    },
+    {
+     "term": "N x N / N a N score",
+     "marker": "pt-BR",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "match",
+   "variants": [
+    {
+     "term": "jogo(s)",
+     "marker": "",
+     "count": 404,
+     "docs": 105,
+     "sources": {
+      "www.abola.pt": 19,
+      "www.dn.pt": 27,
+      "maisfutebol.iol.pt": 42,
+      "observador.pt": 69,
+      "www.ojogo.pt": 22,
+      "www.publico.pt": 54,
+      "www.record.pt": 83,
+      "www.rtp.pt": 18,
+      "sapo.pt": 30,
+      "www.zerozero.pt": 40
+     },
+     "examples": [
+      "dez remates durante todo o jogo. É muito pouco para nós",
+      "encaixou 32 golos em 15 jogos disputados pela turma basca, que",
+      "e defensivos, deu velocidade ao jogo com toques rápidos e certeiros"
+     ]
+    },
+    {
+     "term": "partida(s)",
+     "marker": "",
+     "count": 53,
+     "docs": 35,
+     "sources": {
+      "www.abola.pt": 4,
+      "www.dn.pt": 3,
+      "maisfutebol.iol.pt": 7,
+      "observador.pt": 5,
+      "www.ojogo.pt": 3,
+      "www.publico.pt": 6,
+      "www.record.pt": 2,
+      "www.rtp.pt": 3,
+      "sapo.pt": 9,
+      "www.zerozero.pt": 11
+     },
+     "examples": [
+      "à Real Sociedad , em partida em que esteve a vencer",
+      "O quinteto que começou a partida à frente do guardião saiu",
+      "17 de dezembro. Todas as partidas vão começar às 20h00 portuguesas."
+     ]
+    },
+    {
+     "term": "encontro(s)",
+     "marker": "",
+     "count": 71,
+     "docs": 36,
+     "sources": {
+      "www.abola.pt": 4,
+      "www.dn.pt": 11,
+      "maisfutebol.iol.pt": 8,
+      "www.ojogo.pt": 6,
+      "www.publico.pt": 2,
+      "www.record.pt": 5,
+      "www.rtp.pt": 8,
+      "sapo.pt": 13,
+      "www.zerozero.pt": 14
+     },
+     "examples": [
+      "dificilmente fugirá, mas ganhar no encontro da próxima quinta-feira (20h00), em",
+      "português esclareceu, entretanto, que o encontro ficou marcado no passado dia",
+      "golo mudou o contexto do encontro: Portugal voltou a acreditar e"
+     ]
+    },
+    {
+     "term": "duelo(s)",
+     "marker": "",
+     "count": 27,
+     "docs": 21,
+     "sources": {
+      "www.abola.pt": 3,
+      "www.dn.pt": 5,
+      "maisfutebol.iol.pt": 6,
+      "observador.pt": 2,
+      "www.publico.pt": 3,
+      "www.rtp.pt": 1,
+      "sapo.pt": 1,
+      "www.zerozero.pt": 6
+     },
+     "examples": [
+      "lamentou, apontando agora baterias ao duelo da próxima segunda-feira com o",
+      "fase de liga com dois duelos frente a neerlandeses: visita a",
+      "gelo da Escandinávia, no último duelo fora desta fase da UEFA"
+     ]
+    },
+    {
+     "term": "clássico(s)",
+     "marker": "",
+     "count": 5,
+     "docs": 5,
+     "sources": {
+      "www.dn.pt": 1,
+      "observador.pt": 1,
+      "www.publico.pt": 1,
+      "www.rtp.pt": 1,
+      "sapo.pt": 1
+     },
+     "examples": [
+      "cuja invencibilidade foi quebrada no clássico com o FC Porto.",
+      "de fazer o seu movimento clássico, Prestianni dispôs da primeira oportunidade,",
+      "que levou à interrupção do clássico durante cerca de quatro minutos,"
+     ]
+    },
+    {
+     "term": "dérbi(s)",
+     "marker": "",
+     "count": 6,
+     "docs": 5,
+     "sources": {
+      "maisfutebol.iol.pt": 2,
+      "observador.pt": 1,
+      "www.publico.pt": 1,
+      "www.rtp.pt": 2
+     },
+     "examples": [
+      "e abre o marcador no dérbi Médio do Sporting chegou ao",
+      "liderança da Serie A no dérbi com a Lazio, Gian Piero",
+      "Champions e pela proximidade do dérbi com a Lazio (que pode"
+     ]
+    },
+    {
+     "term": "embate / confronto",
+     "marker": "",
+     "count": 15,
+     "docs": 6,
+     "sources": {
+      "www.publico.pt": 1,
+      "www.record.pt": 1,
+      "www.rtp.pt": 9,
+      "sapo.pt": 3,
+      "www.zerozero.pt": 1
+     },
+     "examples": [
+      "o seu plano para o embate.",
+      "(2024/25), nunca perdeu nos 4 embates com os açorianos, somando duas",
+      "- ?O 26 confronto em Barcelos entre o Gil"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "round",
+   "variants": [
+    {
+     "term": "jornada(s)",
+     "marker": "pt-PT",
+     "count": 159,
+     "docs": 84,
+     "sources": {
+      "www.abola.pt": 9,
+      "www.dn.pt": 18,
+      "maisfutebol.iol.pt": 9,
+      "observador.pt": 23,
+      "www.ojogo.pt": 17,
+      "www.publico.pt": 15,
+      "www.record.pt": 5,
+      "www.rtp.pt": 23,
+      "sapo.pt": 23,
+      "www.zerozero.pt": 17
+     },
+     "examples": [
+      "o Brann , na quinta jornada da UEFA Conference League .",
+      "Benfica por 4-0 na última jornada da fase de liga da",
+      "noite desta quinta-feira, mais uma jornada da fase de liga da"
+     ]
+    },
+    {
+     "term": "rodada(s)",
+     "marker": "pt-BR",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "ronda(s)",
+     "marker": "",
+     "count": 26,
+     "docs": 22,
+     "sources": {
+      "www.abola.pt": 2,
+      "www.dn.pt": 10,
+      "maisfutebol.iol.pt": 1,
+      "observador.pt": 1,
+      "www.ojogo.pt": 2,
+      "www.publico.pt": 3,
+      "www.record.pt": 1,
+      "www.rtp.pt": 4,
+      "sapo.pt": 2
+     },
+     "examples": [
+      "tinha batido os encarnados na ronda anterior), valeu a subida do",
+      ". Ao fim de cinco rondas — falta apenas uma —,",
+      "golo decisivo na competição. Na ronda anterior, o português também desfez"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "goalkeeper",
+   "variants": [
+    {
+     "term": "guarda-redes",
+     "marker": "pt-PT",
+     "count": 37,
+     "docs": 22,
+     "sources": {
+      "www.abola.pt": 11,
+      "www.dn.pt": 2,
+      "maisfutebol.iol.pt": 6,
+      "observador.pt": 3,
+      "www.ojogo.pt": 5,
+      "www.publico.pt": 8,
+      "www.rtp.pt": 1,
+      "sapo.pt": 1
+     },
+     "examples": [
+      "terreno se encontrava, dificilmente o guarda-redes conseguiria agarrar os primeiros remates.",
+      "Guarda-redes vencedor do Euro-2024 arrasado: «Nem",
+      "direita, rematou com força, o guarda-redes defendeu para a frente e"
+     ]
+    },
+    {
+     "term": "goleiro(s)",
+     "marker": "pt-BR",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "guardião / guardiões",
+     "marker": "",
+     "count": 7,
+     "docs": 4,
+     "sources": {
+      "www.abola.pt": 5,
+      "www.rtp.pt": 1,
+      "www.zerozero.pt": 1
+     },
+     "examples": [
+      "vivido uma temporada fácil. O guardião de 31 anos encaixou 32",
+      "redes de Christogeorgos . O guardião grego apenas teve culpas no",
+      "grande penalidade por falta do guardião benfiquista sobre Ricardinho no interior"
+     ]
+    },
+    {
+     "term": "arqueiro(s)",
+     "marker": "pt-BR",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "pitch",
+   "variants": [
+    {
+     "term": "relvado(s)",
+     "marker": "pt-PT",
+     "count": 17,
+     "docs": 11,
+     "sources": {
+      "www.abola.pt": 5,
+      "www.dn.pt": 1,
+      "maisfutebol.iol.pt": 2,
+      "observador.pt": 1,
+      "www.ojogo.pt": 2,
+      "www.publico.pt": 3,
+      "www.record.pt": 1,
+      "www.zerozero.pt": 2
+     },
+     "examples": [
+      "e Pau Víctor queixam-se do relvado após derrota com o Brann",
+      "às vezes, neve e um relvado tão castigado…",
+      "procurou avaliar o estado do relvado e completar a recuperação das"
+     ]
+    },
+    {
+     "term": "gramado(s)",
+     "marker": "pt-BR",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "campo(s)",
+     "marker": "umbrella",
+     "count": 60,
+     "docs": 42,
+     "sources": {
+      "www.abola.pt": 6,
+      "www.dn.pt": 5,
+      "maisfutebol.iol.pt": 7,
+      "observador.pt": 12,
+      "www.ojogo.pt": 4,
+      "www.publico.pt": 8,
+      "www.record.pt": 6,
+      "www.rtp.pt": 4,
+      "sapo.pt": 5,
+      "www.zerozero.pt": 3
+     },
+     "examples": [
+      "sem o ex- Sporting em campo.",
+      "do OFI, acompanhando-os até ao meio-campo grego, evitando que pudessem escapar.",
+      "lançar a bola para o meio-campo do OFI, mas Fountas recuperou-a"
+     ]
+    },
+    {
+     "term": "terreno (no terreno do)",
+     "marker": "",
+     "count": 9,
+     "docs": 8,
+     "sources": {
+      "www.dn.pt": 2,
+      "www.ojogo.pt": 4,
+      "sapo.pt": 3
+     },
+     "examples": [
+      "pela terceira época seguida no terreno do Santa Clara, onde só",
+      "um triunfo por 2-1 no terreno do Lillestrøm, perdeu em casa",
+      "O Braga perdeu no terreno do Brann e fica com"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "fans",
+   "variants": [
+    {
+     "term": "adepto(s)/adepta(s)",
+     "marker": "pt-PT",
+     "count": 34,
+     "docs": 18,
+     "sources": {
+      "www.abola.pt": 1,
+      "www.dn.pt": 1,
+      "maisfutebol.iol.pt": 11,
+      "observador.pt": 4,
+      "www.ojogo.pt": 2,
+      "www.publico.pt": 6,
+      "www.record.pt": 1,
+      "www.rtp.pt": 3,
+      "sapo.pt": 4,
+      "www.zerozero.pt": 1
+     },
+     "examples": [
+      "galvanizaram os cerca de 250 adeptos que se deslocaram à Noruega,",
+      "de Botafogo\" , proclamavam os adeptos do Fogão quando, a 30",
+      "obrigação fazer com que os adeptos acreditem em nós\""
+     ]
+    },
+    {
+     "term": "torcida(s)",
+     "marker": "pt-BR",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "torcedor(es)",
+     "marker": "pt-BR",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "claque(s)",
+     "marker": "pt-PT",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "público / bancadas",
+     "marker": "",
+     "count": 4,
+     "docs": 4,
+     "sources": {
+      "www.dn.pt": 1,
+      "www.publico.pt": 2,
+      "www.rtp.pt": 1
+     },
+     "examples": [
+      "esperança à equipa e às bancadas. O golo mudou o contexto",
+      "do pouco público presente nas bancadas do Anoeta numa noite chuvosa",
+      "época perdida pairava sobre as bancadas de Alvalade. Mas, então, o"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "shot",
+   "variants": [
+    {
+     "term": "remate(s)",
+     "marker": "pt-PT",
+     "count": 61,
+     "docs": 30,
+     "sources": {
+      "www.abola.pt": 15,
+      "www.dn.pt": 2,
+      "observador.pt": 17,
+      "www.ojogo.pt": 5,
+      "www.publico.pt": 16,
+      "www.record.pt": 3,
+      "www.rtp.pt": 2,
+      "www.zerozero.pt": 1
+     },
+     "examples": [
+      "nos faltou. Fizemos apenas dez remates durante todo o jogo. É",
+      "para fazer a recarga a remate de Banjaqui e marcar o",
+      "logo no primeiro minuto. O remate à figura acabaria por custar"
+     ]
+    },
+    {
+     "term": "rematar (verb)",
+     "marker": "pt-PT",
+     "count": 35,
+     "docs": 20,
+     "sources": {
+      "www.abola.pt": 10,
+      "www.dn.pt": 1,
+      "observador.pt": 8,
+      "www.ojogo.pt": 3,
+      "www.publico.pt": 3,
+      "www.record.pt": 3,
+      "www.rtp.pt": 3,
+      "sapo.pt": 1,
+      "www.zerozero.pt": 3
+     },
+     "examples": [
+      "«Temos de rematar mais, porque as segundas bolas",
+      "demorou muito a decidir e rematou contra Fountas ; a bola,",
+      "fazer de Bah e a rematar de fora da área, guarda-redes"
+     ]
+    },
+    {
+     "term": "chute(s)",
+     "marker": "pt-BR",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "chutar (verb)",
+     "marker": "pt-BR",
+     "count": 2,
+     "docs": 1,
+     "sources": {
+      "observador.pt": 2
+     },
+     "examples": [
+      "com progressão sem ser a chutar para a frente, a tentar"
+     ]
+    },
+    {
+     "term": "finalização / finalizações",
+     "marker": "pt-BR",
+     "count": 10,
+     "docs": 7,
+     "sources": {
+      "www.abola.pt": 1,
+      "observador.pt": 3,
+      "www.publico.pt": 1,
+      "www.record.pt": 1,
+      "www.zerozero.pt": 4
+     },
+     "examples": [
+      "acontecer, não fosse a péssima finalização do avançado grego. Marco Silva,",
+      "a ter a primeira verdadeira finalização do Sporting, com um remate",
+      "Ronaldo cruzou, Félix falhou a finalização acrobática e Amro Surag acabou"
+     ]
+    },
+    {
+     "term": "remates enquadrados / à baliza",
+     "marker": "pt-PT",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "www.publico.pt": 1
+     },
+     "examples": [
+      "ao intervalo sem qualquer remate à baliza de Bernardo Fontes."
+     ]
+    },
+    {
+     "term": "chutes no gol / a gol",
+     "marker": "pt-BR",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "baliza(s) (goal frame)",
+     "marker": "pt-PT",
+     "count": 51,
+     "docs": 30,
+     "sources": {
+      "www.abola.pt": 6,
+      "www.dn.pt": 3,
+      "maisfutebol.iol.pt": 3,
+      "observador.pt": 15,
+      "www.ojogo.pt": 1,
+      "www.publico.pt": 11,
+      "www.record.pt": 1,
+      "www.rtp.pt": 6,
+      "sapo.pt": 3,
+      "www.zerozero.pt": 2
+     },
+     "examples": [
+      "Álex Remiro defende a baliza da Real Sociedad há oito",
+      "não foi na direção da baliza, e, depois, Trubin corrigiu com",
+      "entra junto à barra da baliza de Trubin — 5-1. A"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "possession",
+   "variants": [
+    {
+     "term": "posse de bola",
+     "marker": "",
+     "count": 5,
+     "docs": 5,
+     "sources": {
+      "www.abola.pt": 1,
+      "www.ojogo.pt": 1,
+      "www.publico.pt": 3
+     },
+     "examples": [
+      "e aceitou que a posse de bola tivesse sotaque espanhol. Mas",
+      "da casa teve mais posse de bola durante a primeira parte,",
+      "60 por cento de posse de bola na primeira parte em"
+     ]
+    },
+    {
+     "term": "posse (any)",
+     "marker": "umbrella",
+     "count": 7,
+     "docs": 7,
+     "sources": {
+      "www.abola.pt": 2,
+      "www.ojogo.pt": 1,
+      "www.publico.pt": 4
+     },
+     "examples": [
+      "Na parte final tivemos muita posse no último terço, mas precisávamos",
+      "adversário e aceitou que a posse de bola tivesse sotaque espanhol.",
+      "equipa da casa teve mais posse de bola durante a primeira"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "fouls",
+   "variants": [
+    {
+     "term": "falta(s)",
+     "marker": "",
+     "count": 21,
+     "docs": 15,
+     "sources": {
+      "www.abola.pt": 1,
+      "www.dn.pt": 4,
+      "maisfutebol.iol.pt": 2,
+      "observador.pt": 2,
+      "www.ojogo.pt": 3,
+      "www.publico.pt": 6,
+      "www.record.pt": 1,
+      "www.rtp.pt": 1,
+      "sapo.pt": 1
+     },
+     "examples": [
+      "fim de cinco rondas — falta apenas uma —, começa a",
+      "no marcador , e essa falta de concretização acabaria por pesar.",
+      "grande penalidade, assinalada após uma falta sobre André Miranda, e restabeleceu"
+     ]
+    },
+    {
+     "term": "infração / infrações",
+     "marker": "",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "corner",
+   "variants": [
+    {
+     "term": "pontapé(s) de canto",
+     "marker": "pt-PT",
+     "count": 7,
+     "docs": 6,
+     "sources": {
+      "www.abola.pt": 2,
+      "maisfutebol.iol.pt": 1,
+      "www.ojogo.pt": 2,
+      "www.rtp.pt": 1,
+      "www.zerozero.pt": 1
+     },
+     "examples": [
+      "carambola resultante de um pontapé de canto, Ulrik Mathisen aproveitou e",
+      "na sequência de um pontapé de canto 18 ago 2025, 21:24",
+      "na sequência de um pontapé de canto, naquele que foi o"
+     ]
+    },
+    {
+     "term": "canto(s) (football sense)",
+     "marker": "pt-PT",
+     "count": 25,
+     "docs": 18,
+     "sources": {
+      "www.abola.pt": 5,
+      "www.dn.pt": 1,
+      "maisfutebol.iol.pt": 1,
+      "observador.pt": 3,
+      "www.ojogo.pt": 7,
+      "www.publico.pt": 3,
+      "www.record.pt": 1,
+      "www.rtp.pt": 3,
+      "www.zerozero.pt": 1
+     },
+     "examples": [
+      "(8) — Desviou de cabeça, após canto, para Schjelderup marcar o quinto",
+      "terceiro, mas Karachalios, na sequência de canto, desvia de cabeça contra o",
+      "ao segundo poste, na sequência de um canto do lado esquerdo,"
+     ]
+    },
+    {
+     "term": "canto(s) (all senses)",
+     "marker": "umbrella",
+     "count": 28,
+     "docs": 18,
+     "sources": {
+      "www.abola.pt": 7,
+      "www.dn.pt": 1,
+      "maisfutebol.iol.pt": 1,
+      "observador.pt": 3,
+      "www.ojogo.pt": 7,
+      "www.publico.pt": 4,
+      "www.record.pt": 1,
+      "www.rtp.pt": 3,
+      "www.zerozero.pt": 1
+     },
+     "examples": [
+      "— Desviou de cabeça, após canto, para Schjelderup marcar o quinto",
+      "mas Karachalios, na sequência de canto, desvia de cabeça contra o",
+      "poste, na sequência de um canto do lado esquerdo, matou a"
+     ]
+    },
+    {
+     "term": "escanteio(s)",
+     "marker": "pt-BR",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "tiro de canto",
+     "marker": "",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "cards",
+   "variants": [
+    {
+     "term": "cartão amarelo / amarelos",
+     "marker": "",
+     "count": 8,
+     "docs": 7,
+     "sources": {
+      "observador.pt": 3,
+      "www.rtp.pt": 5
+     },
+     "examples": [
+      "Ação disciplinar: cartão amarelo a Eduardo Felicíssimo (16′), a",
+      "Na segunda parte, entre substituições, cartões amarelos e um controlo sempre tranquilo",
+      "Ação disciplinar: cartão amarelo a Karachalios (32’) e Anísio"
+     ]
+    },
+    {
+     "term": "cartão vermelho / vermelhos",
+     "marker": "",
+     "count": 3,
+     "docs": 3,
+     "sources": {
+      "www.dn.pt": 1,
+      "www.rtp.pt": 2
+     },
+     "examples": [
+      "o lance que resultou no cartão vermelho direto por palavras ao árbitro.",
+      "Cartão vermelho por acumulação de amarelos para",
+      "(45+4) e Francisco Silva (90+8). Cartão vermelho direto para Moncef Zekri (90+7)."
+     ]
+    },
+    {
+     "term": "cartão / cartões (any)",
+     "marker": "umbrella",
+     "count": 11,
+     "docs": 8,
+     "sources": {
+      "www.dn.pt": 1,
+      "observador.pt": 3,
+      "www.rtp.pt": 7
+     },
+     "examples": [
+      "o lance que resultou no cartão vermelho direto por palavras ao",
+      "Ação disciplinar: cartão amarelo a Eduardo Felicíssimo (16′),",
+      "Na segunda parte, entre substituições, cartões amarelos e um controlo sempre"
+     ]
+    },
+    {
+     "term": "amarelo(s) as noun",
+     "marker": "",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "www.publico.pt": 2
+     },
+     "examples": [
+      "nem penálti nem sanção disciplinar (segundo amarelo) ao defesa espanhol, com o",
+      "da mesma opinião, mas guardou o amarelo do bolso e mostrou o"
+     ]
+    },
+    {
+     "term": "vermelho(s) as noun",
+     "marker": "",
+     "count": 3,
+     "docs": 3,
+     "sources": {
+      "www.dn.pt": 1,
+      "www.publico.pt": 1,
+      "www.rtp.pt": 1
+     },
+     "examples": [
+      "lance que resultou no cartão vermelho direto por palavras ao árbitro. “Fiz-lhe",
+      "amarelo do bolso e mostrou o vermelho quando ouviu palavras feias da",
+      "e Francisco Silva (90+8). Cartão vermelho direto para Moncef Zekri (90+7)."
+     ]
+    },
+    {
+     "term": "expulsão / expulso",
+     "marker": "",
+     "count": 19,
+     "docs": 13,
+     "sources": {
+      "www.dn.pt": 1,
+      "maisfutebol.iol.pt": 5,
+      "www.publico.pt": 3,
+      "www.record.pt": 4,
+      "www.rtp.pt": 2,
+      "sapo.pt": 3,
+      "www.zerozero.pt": 1
+     },
+     "examples": [
+      "técnico leonino abordou ainda a expulsão de Eduardo Quaresma no último",
+      "Sporting VÍDEO: árbitro expulsa jogador do Arouca e Luis",
+      "Castigo pesado para o dirigente expulso nos Açores. Gabri Veiga também"
+     ]
+    },
+    {
+     "term": "admoestado / advertido",
+     "marker": "",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "www.publico.pt": 1
+     },
+     "examples": [
+      "cinco unidades, já com Felicíssimo admoestado por falta sobre Rodrigo Mora"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "penalty",
+   "variants": [
+    {
+     "term": "penálti(s)",
+     "marker": "pt-PT",
+     "count": 16,
+     "docs": 11,
+     "sources": {
+      "www.dn.pt": 1,
+      "maisfutebol.iol.pt": 4,
+      "observador.pt": 2,
+      "www.ojogo.pt": 1,
+      "www.publico.pt": 6,
+      "www.record.pt": 1,
+      "www.rtp.pt": 1
+     },
+     "examples": [
+      "de ser a marcadora de penáltis, mas é notável ter 26",
+      "e Luis Suárez marca de penálti Avançado colombiano estreou-se a marcar",
+      "oportunidades, golos, cria situações, sofre penáltis… É incrível. Nesse sentido, ele"
+     ]
+    },
+    {
+     "term": "pênalti(s)",
+     "marker": "pt-BR",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "penalty / penaltis",
+     "marker": "",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "grande penalidade",
+     "marker": "pt-PT",
+     "count": 12,
+     "docs": 6,
+     "sources": {
+      "www.dn.pt": 2,
+      "www.rtp.pt": 9,
+      "www.zerozero.pt": 1
+     },
+     "examples": [
+      "decisão será feita através de grandes penalidades. Um empate ou uma vitória",
+      "depois. Tiago Silva converteu uma grande penalidade, assinalada após uma falta sobre",
+      "de Lourosa beneficiou de nova grande penalidade por falta do guardião benfiquista"
+     ]
+    },
+    {
+     "term": "castigo máximo",
+     "marker": "pt-PT",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "www.publico.pt": 1,
+      "www.rtp.pt": 1
+     },
+     "examples": [
+      "na queda para descartar o castigo máximo.",
+      "Vázquez encarregou-se de converter o castigo máximo."
+     ]
+    },
+    {
+     "term": "marca dos onze metros / marca de penálti",
+     "marker": "pt-PT",
+     "count": 5,
+     "docs": 2,
+     "sources": {
+      "maisfutebol.iol.pt": 4,
+      "www.ojogo.pt": 1
+     },
+     "examples": [
+      "Arouca e Luis Suárez marca de penálti Avançado colombiano estreou-se a",
+      "solto na zona da marca de penálti. O OFI ainda respondeu"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "offside",
+   "variants": [
+    {
+     "term": "fora de jogo",
+     "marker": "pt-PT",
+     "count": 5,
+     "docs": 3,
+     "sources": {
+      "observador.pt": 4,
+      "www.rtp.pt": 1
+     },
+     "examples": [
+      "da baliza, mas em fora de jogo (44′), e Gonçalo Inácio,",
+      "golos foram anulados por fora de jogo (23′ e 27′). Pouco",
+      "lance foi invalidado por fora de jogo."
+     ]
+    },
+    {
+     "term": "impedimento(s)",
+     "marker": "pt-BR",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "impedido(s)",
+     "marker": "pt-BR",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "adiantado(s)",
+     "marker": "",
+     "count": 3,
+     "docs": 3,
+     "sources": {
+      "www.record.pt": 2,
+      "www.zerozero.pt": 1
+     },
+     "examples": [
+      "em jogar mais atrasado ou adiantado no meio-campo e sublinhou ainda",
+      "o nosso jornal já tinha adiantado, o internacional norueguês aponta à",
+      "maior liberdade aos jogadores mais adiantados. Ao seu lado, Aursnes acrescentou"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "coach",
+   "variants": [
+    {
+     "term": "treinador(es)",
+     "marker": "pt-PT",
+     "count": 122,
+     "docs": 52,
+     "sources": {
+      "www.abola.pt": 5,
+      "www.dn.pt": 19,
+      "maisfutebol.iol.pt": 9,
+      "observador.pt": 21,
+      "www.ojogo.pt": 1,
+      "www.publico.pt": 21,
+      "www.record.pt": 9,
+      "www.rtp.pt": 25,
+      "sapo.pt": 6,
+      "www.zerozero.pt": 6
+     },
+     "examples": [
+      "O treinador notou ainda que o Brann",
+      "segunda-feira. Se a ideia do treinador do Benfica era ousada, mesmo",
+      "PELLEGRINO MATARAZZO (TREINADOR DA REAL SOCIEDAD)"
+     ]
+    },
+    {
+     "term": "técnico(s) (noun/adj)",
+     "marker": "pt-BR",
+     "count": 48,
+     "docs": 26,
+     "sources": {
+      "www.abola.pt": 2,
+      "www.dn.pt": 9,
+      "maisfutebol.iol.pt": 1,
+      "observador.pt": 7,
+      "www.ojogo.pt": 1,
+      "www.publico.pt": 12,
+      "www.record.pt": 5,
+      "www.rtp.pt": 8,
+      "sapo.pt": 2,
+      "www.zerozero.pt": 1
+     },
+     "examples": [
+      "os espectadores com um gesto técnico, mas cria as condições para",
+      "que treinou os vimaranenses, o técnico natural da Lixa, no concelho",
+      "À frente do comando técnico do Cruzeiro, Artur Jorge, de"
+     ]
+    },
+    {
+     "term": "equipa técnica",
+     "marker": "pt-PT",
+     "count": 7,
+     "docs": 7,
+     "sources": {
+      "www.dn.pt": 1,
+      "observador.pt": 2,
+      "www.publico.pt": 1,
+      "www.record.pt": 1,
+      "www.rtp.pt": 2
+     },
+     "examples": [
+      "junho de 2027 e a equipa técnica será constituída pelos adjuntos Pedro",
+      "proprietários, a direção e a equipa técnica na definição de uma estratégia",
+      "vitoriano, Álvaro Pacheco terá como equipa técnica os adjuntos Pedro Valdemar, Nuno"
+     ]
+    },
+    {
+     "term": "mister",
+     "marker": "pt-PT",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "timoneiro",
+     "marker": "",
+     "count": 4,
+     "docs": 4,
+     "sources": {
+      "www.zerozero.pt": 4
+     },
+     "examples": [
+      "João Nuno , timoneiro do Torreense , abordou a",
+      "O timoneiro dos bascos não escondeu as",
+      "O timoneiro de 51 anos não escondeu"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "referee",
+   "variants": [
+    {
+     "term": "árbitro(s)",
+     "marker": "",
+     "count": 19,
+     "docs": 10,
+     "sources": {
+      "www.dn.pt": 1,
+      "maisfutebol.iol.pt": 3,
+      "observador.pt": 2,
+      "www.ojogo.pt": 3,
+      "www.publico.pt": 2,
+      "www.rtp.pt": 1,
+      "sapo.pt": 7
+     },
+     "examples": [
+      "vermelho direto por palavras ao árbitro. “Fiz-lhe ver o meu ponto",
+      "Sporting VÍDEO: árbitro expulsa jogador do Arouca e",
+      "acordo com o relatório do árbitro António Nobre, o dirigente dos"
+     ]
+    },
+    {
+     "term": "arbitragem",
+     "marker": "",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "VAR",
+     "marker": "",
+     "count": 4,
+     "docs": 4,
+     "sources": {
+      "observador.pt": 1,
+      "www.publico.pt": 2,
+      "sapo.pt": 1
+     },
+     "examples": [
+      "seguir, mas foi chamado ao VAR quando o jogo parou —",
+      "lance justificou a intervenção do VAR, que convidou o árbitro a",
+      "jogar, mas foi avisado pelo VAR que havia qualquer coisa no"
+     ]
+    },
+    {
+     "term": "videoárbitro",
+     "marker": "",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "home_away",
+   "variants": [
+    {
+     "term": "em casa",
+     "marker": "",
+     "count": 32,
+     "docs": 25,
+     "sources": {
+      "www.abola.pt": 3,
+      "www.dn.pt": 3,
+      "maisfutebol.iol.pt": 1,
+      "observador.pt": 2,
+      "www.ojogo.pt": 2,
+      "www.publico.pt": 1,
+      "www.record.pt": 2,
+      "www.rtp.pt": 7,
+      "sapo.pt": 6,
+      "www.zerozero.pt": 5
+     },
+     "examples": [
+      "a derrota do Bournemouth , em casa, frente ao Viktoria Plzen (que",
+      "em alta. Depois de golear em casa o Benfica por 4-0 na",
+      "encontro da próxima quinta-feira (20h00), em casa, diante dos albaneses do Egnatia"
+     ]
+    },
+    {
+     "term": "fora (de casa / portas)",
+     "marker": "",
+     "count": 11,
+     "docs": 10,
+     "sources": {
+      "www.abola.pt": 1,
+      "maisfutebol.iol.pt": 2,
+      "observador.pt": 1,
+      "www.ojogo.pt": 3,
+      "www.record.pt": 1,
+      "sapo.pt": 2,
+      "www.zerozero.pt": 1
+     },
+     "examples": [
+      "(6-1) ao Riga FC fora de portas, enquanto o Getafe somou",
+      "Temos sentido isso muito fora de casa e, aqui, o apoio",
+      "apanhou três adversários nórdicos fora de casa e nada com boas"
+     ]
+    },
+    {
+     "term": "visitante(s)",
+     "marker": "",
+     "count": 13,
+     "docs": 12,
+     "sources": {
+      "www.abola.pt": 1,
+      "www.dn.pt": 2,
+      "www.publico.pt": 3,
+      "www.record.pt": 2,
+      "www.rtp.pt": 2,
+      "www.zerozero.pt": 3
+     },
+     "examples": [
+      "(2-2) em Inglaterra, com os visitantes a recuperarem de uma desvantagem",
+      "e a eficácia da equipa visitante.",
+      "os resultados já alcançados pelos visitantes."
+     ]
+    },
+    {
+     "term": "visitado(s)",
+     "marker": "pt-PT",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "www.rtp.pt": 1
+     },
+     "examples": [
+      "Pia e Nacional, gansos como visitados."
+     ]
+    },
+    {
+     "term": "anfitrião / anfitriões",
+     "marker": "",
+     "count": 3,
+     "docs": 2,
+     "sources": {
+      "www.abola.pt": 1,
+      "www.dn.pt": 2
+     },
+     "examples": [
+      "segundo tempo foi, precisamente, dos anfitriões (46’), mas a bola esbarrou",
+      "ganhar há três rondas como anfitrião, condição na qual vem de"
+     ]
+    },
+    {
+     "term": "mandante(s)",
+     "marker": "pt-BR",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "reduto",
+     "marker": "",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "www.record.pt": 1,
+      "www.rtp.pt": 1
+     },
+     "examples": [
+      "(2-2) com o Nacional no reduto do Santa Clara, na 1.ª",
+      "o empate sem golos no reduto do Estoril Praia, 18.º e"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "positions",
+   "variants": [
+    {
+     "term": "avançado(s)",
+     "marker": "pt-PT",
+     "count": 62,
+     "docs": 41,
+     "sources": {
+      "www.abola.pt": 9,
+      "www.dn.pt": 9,
+      "maisfutebol.iol.pt": 9,
+      "observador.pt": 8,
+      "www.ojogo.pt": 6,
+      "www.publico.pt": 3,
+      "www.record.pt": 10,
+      "www.rtp.pt": 4,
+      "www.zerozero.pt": 4
+     },
+     "examples": [
+      "O avançado está igualmente em concordância com",
+      "ao receber a bola do avançado e encaminhá-la para Schjelderup fazer",
+      "de Trubin, que o próprio avançado provocou, deixou-o na cara do"
+     ]
+    },
+    {
+     "term": "atacante(s)",
+     "marker": "pt-BR",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "ponta de lança",
+     "marker": "pt-PT",
+     "count": 9,
+     "docs": 5,
+     "sources": {
+      "www.abola.pt": 1,
+      "www.dn.pt": 1,
+      "www.ojogo.pt": 2,
+      "www.record.pt": 5
+     },
+     "examples": [
+      "assistência. Com faro de ponta de lança e velocidade de corredor",
+      "campeonato , apresentando o ponta de lança grego Vangelis Pavlidis no",
+      "golos na prova como o ponta-de-lança do Benfica"
+     ]
+    },
+    {
+     "term": "centroavante",
+     "marker": "pt-BR",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "defesa central / centrais",
+     "marker": "pt-PT",
+     "count": 24,
+     "docs": 15,
+     "sources": {
+      "www.abola.pt": 1,
+      "www.dn.pt": 5,
+      "maisfutebol.iol.pt": 1,
+      "observador.pt": 2,
+      "www.publico.pt": 5,
+      "www.record.pt": 7,
+      "www.zerozero.pt": 3
+     },
+     "examples": [
+      "com mais do que um central à perna, esteve sempre ligado",
+      "como futebolista profissional”, escreveu o defesa central nas redes sociais.",
+      "do jogo deixa duas questões centrais para a segunda mão. Portugal"
+     ]
+    },
+    {
+     "term": "zagueiro(s)",
+     "marker": "pt-BR",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "médio(s) (midfielder)",
+     "marker": "pt-PT",
+     "count": 28,
+     "docs": 22,
+     "sources": {
+      "www.abola.pt": 2,
+      "www.dn.pt": 3,
+      "maisfutebol.iol.pt": 8,
+      "observador.pt": 3,
+      "www.ojogo.pt": 2,
+      "www.publico.pt": 3,
+      "www.record.pt": 4,
+      "www.rtp.pt": 1,
+      "www.zerozero.pt": 2
+     },
+     "examples": [
+      "Em bloco médio-baixo, como era esperado, o conjunto",
+      "Acabou mesmo por ser o médio-centro, de 27 anos, a fazer",
+      "povo”, começou por dizer o médio de 23 anos."
+     ]
+    },
+    {
+     "term": "meio-campista / volante",
+     "marker": "pt-BR",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "lateral / laterais",
+     "marker": "",
+     "count": 20,
+     "docs": 14,
+     "sources": {
+      "www.abola.pt": 1,
+      "maisfutebol.iol.pt": 5,
+      "observador.pt": 2,
+      "www.ojogo.pt": 1,
+      "www.publico.pt": 3,
+      "www.record.pt": 4,
+      "www.rtp.pt": 1,
+      "www.zerozero.pt": 3
+     },
+     "examples": [
+      "por cima junto à linha lateral. Recuperou desse momento, não complicou",
+      "não revelo quem será o lateral-direito ou o central. Também não",
+      "Sporting e inaugura o marcador Lateral leonino fez o 1-0 aos"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "top_scorer",
+   "variants": [
+    {
+     "term": "melhor marcador",
+     "marker": "pt-PT",
+     "count": 6,
+     "docs": 5,
+     "sources": {
+      "www.dn.pt": 2,
+      "www.ojogo.pt": 2,
+      "www.rtp.pt": 1,
+      "www.zerozero.pt": 1
+     },
+     "examples": [
+      "Vangelis Pavlidis no topo dos melhores marcadores, com 13 golos.",
+      "golos, passou a ser o melhor marcador de sempre da Youth League",
+      "Benfica passa a ter o melhor marcador de sempre da Youth League"
+     ]
+    },
+    {
+     "term": "goleador(es)",
+     "marker": "",
+     "count": 9,
+     "docs": 6,
+     "sources": {
+      "www.dn.pt": 1,
+      "observador.pt": 2,
+      "www.ojogo.pt": 2,
+      "www.record.pt": 2,
+      "www.zerozero.pt": 2
+     },
+     "examples": [
+      ", que se destacou como goleador no Dragão, também descem com",
+      "eliminar com o maior registo goleador dos últimos 60 anos. Marco",
+      "o Pavlidis, que é o goleador e resolve tudo dentro da"
+     ]
+    },
+    {
+     "term": "artilheiro / artilharia",
+     "marker": "pt-BR",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "assist",
+   "variants": [
+    {
+     "term": "assistência(s)",
+     "marker": "",
+     "count": 22,
+     "docs": 20,
+     "sources": {
+      "www.abola.pt": 2,
+      "www.dn.pt": 2,
+      "maisfutebol.iol.pt": 2,
+      "observador.pt": 1,
+      "www.publico.pt": 5,
+      "www.record.pt": 2,
+      "www.rtp.pt": 2,
+      "sapo.pt": 3,
+      "www.zerozero.pt": 3
+     },
+     "examples": [
+      "e encaminhá-la para Schjelderup fazer assistência. Com faro de ponta de",
+      "de Dany Jean pela esquerda, assistência perfeita para Jorge Aguirre e",
+      "marcou aos 89 minutos, após assistência de Ângelo , e desfez"
+     ]
+    },
+    {
+     "term": "passe para golo",
+     "marker": "pt-PT",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "passe decisivo",
+     "marker": "",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "clean_sheet",
+   "variants": [
+    {
+     "term": "baliza inviolada / a zeros",
+     "marker": "pt-PT",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "sem sofrer golos",
+     "marker": "pt-PT",
+     "count": 6,
+     "docs": 4,
+     "sources": {
+      "maisfutebol.iol.pt": 2,
+      "www.record.pt": 3,
+      "www.zerozero.pt": 1
+     },
+     "examples": [
+      "equipa vinha de jogos sem sofrer golos e de uma excelente",
+      "com boas exibições e sem sofrer golos. Já sabíamos que íamos",
+      "«Vimos de dois jogos sem sofrer golos...»"
+     ]
+    },
+    {
+     "term": "sem sofrer gols",
+     "marker": "pt-BR",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "clean sheet",
+     "marker": "",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "both_teams_score",
+   "variants": [
+    {
+     "term": "ambas as equipas marcaram/marcam",
+     "marker": "pt-PT",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "as duas equipas marcaram",
+     "marker": "pt-PT",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "ambos marcam / ambas marcam",
+     "marker": "",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "over_under",
+   "variants": [
+    {
+     "term": "mais de X golos/<stat>",
+     "marker": "",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "menos de X golos/<stat>",
+     "marker": "",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "pelo menos X golos/<stat>",
+     "marker": "",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "acima de / abaixo de",
+     "marker": "",
+     "count": 8,
+     "docs": 7,
+     "sources": {
+      "www.dn.pt": 1,
+      "maisfutebol.iol.pt": 1,
+      "observador.pt": 1,
+      "www.ojogo.pt": 1,
+      "www.record.pt": 4
+     },
+     "examples": [
+      "permitiu dar melhores condições, mas, acima de tudo, as jogadoras começaram a",
+      "não quisemos alterar mais posições. Acima de tudo, os jogadores estavam em",
+      "o ruído vem de fora, acima de tudo. Jogámos no sábado, viajámos"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "streak_form",
+   "variants": [
+    {
+     "term": "série(s)",
+     "marker": "",
+     "count": 20,
+     "docs": 15,
+     "sources": {
+      "www.dn.pt": 6,
+      "observador.pt": 2,
+      "www.ojogo.pt": 1,
+      "www.publico.pt": 7,
+      "www.record.pt": 1,
+      "www.rtp.pt": 1,
+      "www.zerozero.pt": 2
+     },
+     "examples": [
+      "vencer para a I Liga, série iniciada ainda em 2025/26.",
+      "a melhor segunda volta da Série A.",
+      "Botafogo está de regresso à Série B. A descida consumou-se na"
+     ]
+    },
+    {
+     "term": "sequência(s)",
+     "marker": "",
+     "count": 34,
+     "docs": 27,
+     "sources": {
+      "www.abola.pt": 3,
+      "www.dn.pt": 1,
+      "maisfutebol.iol.pt": 2,
+      "observador.pt": 4,
+      "www.ojogo.pt": 5,
+      "www.publico.pt": 6,
+      "www.record.pt": 1,
+      "www.rtp.pt": 4,
+      "sapo.pt": 2,
+      "www.zerozero.pt": 6
+     },
+     "examples": [
+      "do terceiro, mas Karachalios, na sequência de canto, desvia de cabeça",
+      "apareceu ao segundo poste, na sequência de um canto do lado",
+      "o futebol português de dar sequência ao processo de centralização."
+     ]
+    },
+    {
+     "term": "invencibilidade / invicto",
+     "marker": "",
+     "count": 3,
+     "docs": 2,
+     "sources": {
+      "www.dn.pt": 2,
+      "www.rtp.pt": 1
+     },
+     "examples": [
+      "chegada de Paulo Fonseca, cuja invencibilidade foi quebrada no clássico com",
+      "- O 20o confronto na Invicta entre o FC Porto e"
+     ]
+    },
+    {
+     "term": "sem perder",
+     "marker": "",
+     "count": 5,
+     "docs": 4,
+     "sources": {
+      "www.dn.pt": 2,
+      "www.rtp.pt": 2,
+      "sapo.pt": 1
+     },
+     "examples": [
+      "precisa de prolongar essa intensidade sem perder equilíbrio defensivo.",
+      "considera essencial que Portugal ataque sem perder o equilíbrio defensivo. O selecionador",
+      "- O FC Porto continuar sem perder no campeonato"
+     ]
+    },
+    {
+     "term": "sem vencer / sem ganhar",
+     "marker": "",
+     "count": 10,
+     "docs": 9,
+     "sources": {
+      "www.dn.pt": 2,
+      "observador.pt": 1,
+      "www.ojogo.pt": 1,
+      "www.rtp.pt": 5,
+      "www.zerozero.pt": 1
+     },
+     "examples": [
+      "pode chegar ao 20.º desafio sem vencer para a I Liga, série",
+      "um ciclo de quatro jogos sem vencer e deu novo impulso ao",
+      "uma série de 10 jogos sem vencer para o campeonato, relegando o"
+     ]
+    },
+    {
+     "term": "jejum",
+     "marker": "",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "vitórias consecutivas / seguidas",
+     "marker": "",
+     "count": 13,
+     "docs": 12,
+     "sources": {
+      "www.abola.pt": 1,
+      "observador.pt": 3,
+      "www.publico.pt": 1,
+      "www.record.pt": 2,
+      "sapo.pt": 2,
+      "www.zerozero.pt": 4
+     },
+     "examples": [
+      "equipa que vinha de cinco derrotas consecutivas é notável. Caráter.",
+      "no tempo regulamentar há 20 jogos consecutivos e que também estava no",
+      "Barcelona procurava chegar às nove vitórias consecutivas em todas as competições e"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "average_last_n",
+   "variants": [
+    {
+     "term": "média",
+     "marker": "",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "www.dn.pt": 1,
+      "observador.pt": 1
+     },
+     "examples": [
+      "portuguesa. Sempre tivemos muito boas médias e extremas e isso permite",
+      "33 pontos em 14 jornadas, média de pontos por jogo que"
+     ]
+    },
+    {
+     "term": "por jogo",
+     "marker": "",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "observador.pt": 1,
+      "www.zerozero.pt": 1
+     },
+     "examples": [
+      "14 jornadas, média de pontos por jogo que supera o registo alcançado",
+      "golos, com pelo menos um por jogo nos últimos 15 encontros no"
+     ]
+    },
+    {
+     "term": "por partida",
+     "marker": "",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "nos últimos N jogos",
+     "marker": "",
+     "count": 12,
+     "docs": 11,
+     "sources": {
+      "observador.pt": 3,
+      "www.publico.pt": 3,
+      "www.record.pt": 3,
+      "www.zerozero.pt": 3
+     },
+     "examples": [
+      "ganhar e não sofrer. Nos últimos dois jogos não sofremos. Bah? Sentiu",
+      "levava apenas uma vitória nos últimos seis jogos, entre quatro empates e",
+      "tinha apenas uma vitória nos últimos oito jogos, naquele que era o"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "table",
+   "variants": [
+    {
+     "term": "classificação",
+     "marker": "",
+     "count": 23,
+     "docs": 20,
+     "sources": {
+      "www.abola.pt": 1,
+      "www.dn.pt": 3,
+      "maisfutebol.iol.pt": 4,
+      "observador.pt": 2,
+      "www.ojogo.pt": 3,
+      "www.publico.pt": 3,
+      "www.rtp.pt": 1,
+      "sapo.pt": 4,
+      "www.zerozero.pt": 2
+     },
+     "examples": [
+      "foram apanhados no topo da classificação pelo surpreendente St. Truiden .",
+      "No fundo da classificação e com apenas dois pontos",
+      "lugar, com 15 pontos. A classificação entre os seis primeiros garante"
+     ]
+    },
+    {
+     "term": "tabela",
+     "marker": "",
+     "count": 14,
+     "docs": 14,
+     "sources": {
+      "www.abola.pt": 1,
+      "www.dn.pt": 2,
+      "www.ojogo.pt": 2,
+      "www.publico.pt": 4,
+      "www.record.pt": 1,
+      "sapo.pt": 1,
+      "www.zerozero.pt": 3
+     },
+     "examples": [
+      "que surgem logo abaixo na tabela, com 12 pontos, respetivamente frente",
+      "o Cruzeiro do fundo da tabela classificativa até à terceira posição,",
+      "a equipa no topo da tabela, mas não conseguiu evitar o"
+     ]
+    },
+    {
+     "term": "pontos",
+     "marker": "",
+     "count": 199,
+     "docs": 83,
+     "sources": {
+      "www.abola.pt": 13,
+      "www.dn.pt": 23,
+      "maisfutebol.iol.pt": 24,
+      "observador.pt": 30,
+      "www.ojogo.pt": 12,
+      "www.publico.pt": 21,
+      "www.record.pt": 10,
+      "www.rtp.pt": 17,
+      "sapo.pt": 34,
+      "www.zerozero.pt": 15
+     },
+     "examples": [
+      "porque queríamos somar os três pontos.»",
+      "ficou matematicamente a apenas três pontos, ou uma vitória, desse objetivo",
+      "golo e deu os três pontos aos checos, que entram no"
+     ]
+    },
+    {
+     "term": "liderança / líder",
+     "marker": "",
+     "count": 34,
+     "docs": 29,
+     "sources": {
+      "www.abola.pt": 3,
+      "www.dn.pt": 3,
+      "maisfutebol.iol.pt": 3,
+      "observador.pt": 8,
+      "www.ojogo.pt": 4,
+      "www.publico.pt": 4,
+      "www.record.pt": 1,
+      "www.rtp.pt": 3,
+      "sapo.pt": 2,
+      "www.zerozero.pt": 3
+     },
+     "examples": [
+      "Tomás Araújo (8) — Seguríssimo, líder da defesa, dobrou uma vez",
+      "Líderes isolados só com vitórias até",
+      "O campeão e líder isolado FC Porto visita o"
+     ]
+    },
+    {
+     "term": "lugar (Nº lugar)",
+     "marker": "",
+     "count": 98,
+     "docs": 57,
+     "sources": {
+      "www.abola.pt": 5,
+      "www.dn.pt": 12,
+      "maisfutebol.iol.pt": 14,
+      "observador.pt": 16,
+      "www.ojogo.pt": 10,
+      "www.publico.pt": 10,
+      "www.rtp.pt": 12,
+      "sapo.pt": 11,
+      "www.zerozero.pt": 8
+     },
+     "examples": [
+      "a subida do Benfica ao 3.º lugar da fase de liga da",
+      "belga, que ocupa atualmente o 13.º lugar no seu campeonato, recebeu e",
+      "A reunião vai ter lugar na Luz, com Rui Costa,"
+     ]
+    },
+    {
+     "term": "V-E-D: vitória / empate / derrota",
+     "marker": "",
+     "count": 340,
+     "docs": 103,
+     "sources": {
+      "www.abola.pt": 14,
+      "www.dn.pt": 43,
+      "maisfutebol.iol.pt": 29,
+      "observador.pt": 52,
+      "www.ojogo.pt": 28,
+      "www.publico.pt": 34,
+      "www.record.pt": 20,
+      "www.rtp.pt": 36,
+      "sapo.pt": 41,
+      "www.zerozero.pt": 43
+     },
+     "examples": [
+      "Víctor queixam-se do relvado após derrota com o Brann",
+      "Europa e está a uma vitória dos oitavos",
+      "vantagem e sofreram a primeira derrota europeia."
+     ]
+    },
+    {
+     "term": "triunfo(s)",
+     "marker": "",
+     "count": 70,
+     "docs": 49,
+     "sources": {
+      "www.abola.pt": 2,
+      "www.dn.pt": 10,
+      "maisfutebol.iol.pt": 9,
+      "observador.pt": 7,
+      "www.ojogo.pt": 5,
+      "www.publico.pt": 12,
+      "www.record.pt": 2,
+      "www.rtp.pt": 8,
+      "sapo.pt": 4,
+      "www.zerozero.pt": 11
+     },
+     "examples": [
+      "Destacam-se também novos triunfos de Trabzonspor e Friburgo ,",
+      "meia hora de um sensacional triunfo.",
+      "com 11 pontos, após dois triunfos, cinco empates e seis derrotas"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "progressive",
+   "variants": [
+    {
+     "term": "está/estão a + infinitivo",
+     "marker": "pt-PT",
+     "count": 61,
+     "docs": 37,
+     "sources": {
+      "www.abola.pt": 3,
+      "www.dn.pt": 3,
+      "maisfutebol.iol.pt": 4,
+      "observador.pt": 14,
+      "www.ojogo.pt": 1,
+      "www.publico.pt": 8,
+      "www.record.pt": 12,
+      "sapo.pt": 11,
+      "www.zerozero.pt": 5
+     },
+     "examples": [
+      "em partida em que esteve a vencer por 2-0, continua com",
+      "o pé esquerdo; já estava a pedir a bola a Anísio",
+      "banho que o Torreense estava a dar à Real Sociedad ."
+     ]
+    },
+    {
+     "term": "está/estão + gerúndio",
+     "marker": "pt-BR",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  }
+ ],
+ "decimal": {
+  "comma": {
+   "count": 25,
+   "examples": [
+    "frente do sportinguista Luis Suárez (28,5%) e de Francisco Trincão (11%).",
+    "Minas Gerais estimava em apenas 0,86% a probabilidade de descida, e",
+    "se passa em Espanha... dos 8,6 milhões de euros... não falamos"
+   ]
+  },
+  "point": {
+   "count": 3,
+   "examples": [
+    "que lhe garante, pelo menos, 2.25 pontos. Significa isto que, virtualmente",
+    "treinadores, ultrapassando Prestianni (Benfica, com 17.48 por cento) e João Rego"
+   ]
+  }
+ },
+ "percent": {
+  "space": {
+   "count": 0,
+   "examples": []
+  },
+  "nospace": {
+   "count": 23,
+   "examples": [
+    "Única equipa europeia com 100% de triunfos no respetivo escalão",
+    "da Liga 2025/26, tendo reunido 43% dos votos na eleição para",
+    "o aproveitamento a cair de 50% para cerca de 21%."
+   ]
+  },
+  "words_por_cento": {
+   "count": 7,
+   "examples": [
+    "resultados pouco superior a 0 por cento tiraria a equipa de",
+    "azuis e brancos acumulou 39,81 por cento dos votos dos treinadores,",
+    "não conseguiu transformar os 60 por cento de posse de bola"
+   ]
+  }
+ },
+ "thousands": {
+  "comma": 0,
+  "point": 29,
+  "space": 0
+ },
+ "betting": [
+  {
+   "term": "aposta(s)/apostar",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "term": "odd(s)",
+   "count": 0,
+   "docs": 0
+  },
+  {
+   "term": "cotação / cotações",
+   "count": 1,
+   "docs": 1
+  },
+  {
+   "term": "casa(s) de apostas",
+   "count": 0,
+   "docs": 0
+  },
+  {
+   "term": "prognóstico(s)",
+   "count": 0,
+   "docs": 0
+  },
+  {
+   "term": "palpite(s)",
+   "count": 0,
+   "docs": 0
+  },
+  {
+   "term": "bónus / bônus",
+   "count": 1,
+   "docs": 1
+  },
+  {
+   "term": "Betclic (league sponsor name 'Liga Betclic')",
+   "count": 1,
+   "docs": 1
+  },
+  {
+   "term": "Placard (betting brand)",
+   "count": 0,
+   "docs": 0
+  },
+  {
+   "term": "bet / betano",
+   "count": 0,
+   "docs": 0
+  }
+ ],
+ "discovered": [
+  {
+   "ngram": "jornada da fase",
+   "count": 33,
+   "docs": 28
+  },
+  {
+   "ngram": "dois golos",
+   "count": 28,
+   "docs": 22
+  },
+  {
+   "ngram": "três pontos",
+   "count": 27,
+   "docs": 23
+  },
+  {
+   "ngram": "sexta jornada",
+   "count": 26,
+   "docs": 24
+  },
+  {
+   "ngram": "ª jornada",
+   "count": 23,
+   "docs": 19
+  },
+  {
+   "ngram": "primeiro golo",
+   "count": 21,
+   "docs": 15
+  },
+  {
+   "ngram": "15 pontos",
+   "count": 18,
+   "docs": 14
+  },
+  {
+   "ngram": "sexta jornada da fase",
+   "count": 17,
+   "docs": 16
+  },
+  {
+   "ngram": "última jornada",
+   "count": 15,
+   "docs": 13
+  },
+  {
+   "ngram": "sete pontos",
+   "count": 14,
+   "docs": 4
+  },
+  {
+   "ngram": "dois jogos",
+   "count": 13,
+   "docs": 9
+  },
+  {
+   "ngram": "vitória de guimarães",
+   "count": 12,
+   "docs": 5
+  },
+  {
+   "ngram": "jornada da liga",
+   "count": 12,
+   "docs": 10
+  },
+  {
+   "ngram": "º classificado",
+   "count": 12,
+   "docs": 5
+  },
+  {
+   "ngram": "todos os jogos",
+   "count": 12,
+   "docs": 10
+  },
+  {
+   "ngram": "seis pontos",
+   "count": 11,
+   "docs": 11
+  },
+  {
+   "ngram": "segundo golo",
+   "count": 10,
+   "docs": 9
+  },
+  {
+   "ngram": "11 pontos",
+   "count": 10,
+   "docs": 9
+  },
+  {
+   "ngram": "dois empates",
+   "count": 10,
+   "docs": 9
+  },
+  {
+   "ngram": "quinta jornada",
+   "count": 9,
+   "docs": 5
+  },
+  {
+   "ngram": "duas jornadas",
+   "count": 9,
+   "docs": 8
+  },
+  {
+   "ngram": "vitória sc",
+   "count": 9,
+   "docs": 5
+  },
+  {
+   "ngram": "primeiros classificados",
+   "count": 8,
+   "docs": 7
+  },
+  {
+   "ngram": "cinco derrotas",
+   "count": 8,
+   "docs": 8
+  },
+  {
+   "ngram": "sequência de um canto",
+   "count": 8,
+   "docs": 7
+  },
+  {
+   "ngram": "63 pontos",
+   "count": 8,
+   "docs": 4
+  },
+  {
+   "ngram": "sofrer golos",
+   "count": 8,
+   "docs": 6
+  },
+  {
+   "ngram": "goleada sofrida",
+   "count": 8,
+   "docs": 7
+  },
+  {
+   "ngram": "oito primeiros classificados",
+   "count": 7,
+   "docs": 6
+  },
+  {
+   "ngram": "primeira vitória",
+   "count": 7,
+   "docs": 6
+  },
+  {
+   "ngram": "pontapé de canto",
+   "count": 7,
+   "docs": 6
+  },
+  {
+   "ngram": "goleada do benfica",
+   "count": 7,
+   "docs": 6
+  },
+  {
+   "ngram": "quatro jogos",
+   "count": 7,
+   "docs": 5
+  },
+  {
+   "ngram": "seis jogos",
+   "count": 6,
+   "docs": 5
+  },
+  {
+   "ngram": "seis derrotas",
+   "count": 6,
+   "docs": 6
+  },
+  {
+   "ngram": "empates e seis",
+   "count": 6,
+   "docs": 6
+  },
+  {
+   "ngram": "empates e seis derrotas",
+   "count": 6,
+   "docs": 6
+  },
+  {
+   "ngram": "oito pontos",
+   "count": 6,
+   "docs": 4
+  },
+  {
+   "ngram": "10 pontos",
+   "count": 6,
+   "docs": 5
+  },
+  {
+   "ngram": "seis golos",
+   "count": 6,
+   "docs": 6
+  },
+  {
+   "ngram": "seis jornadas",
+   "count": 6,
+   "docs": 6
+  },
+  {
+   "ngram": "duas vitórias",
+   "count": 6,
+   "docs": 6
+  },
+  {
+   "ngram": "vitória do fc",
+   "count": 6,
+   "docs": 4
+  },
+  {
+   "ngram": "vitória do fc porto",
+   "count": 6,
+   "docs": 4
+  },
+  {
+   "ngram": "golo sofrido",
+   "count": 6,
+   "docs": 3
+  },
+  {
+   "ngram": "15 jogos",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "grande golo",
+   "count": 5,
+   "docs": 3
+  },
+  {
+   "ngram": "abriu o marcador",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "terceiro golo",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "posse de bola",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "derrotas consecutivas",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "classificados da fase",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "cinco empates",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "cinco empates e seis",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "terceiro classificado",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "classificado da ii",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "classificado da ii liga",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "própria baliza",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "cinco jogos",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "golos sofridos",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "melhor marcador",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "sexta jornada da liga",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "marca de penálti",
+   "count": 5,
+   "docs": 2
+  },
+  {
+   "ngram": "único golo",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "golos marcados",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "pontos importantes",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "três pontos importantes",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "cartão amarelo",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "fundo da baliza",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "contente com o golo",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "cinco pontos",
+   "count": 5,
+   "docs": 3
+  },
+  {
+   "ngram": "penúltima jornada",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "penúltima jornada da fase",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "golos e uma assistência",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "treinador do vitória",
+   "count": 5,
+   "docs": 3
+  },
+  {
+   "ngram": "jornada da ii",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "jornada da ii liga",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "13 pontos",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "quarto golo",
+   "count": 4,
+   "docs": 3
+  },
+  {
+   "ngram": "primeiros golos",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "12 pontos",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "estes jogos",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "remate certeiro",
+   "count": 4,
+   "docs": 3
+  },
+  {
+   "ngram": "jornada anterior",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "jornadas da liga",
+   "count": 4,
+   "docs": 3
+  },
+  {
+   "ngram": "vitória sport",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "vitória sport clube",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "vitória sport clube futebol",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "pontos após dois",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "triunfos cinco empates",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "derrotas com tiago",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "campeonato com 11 pontos",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "11 pontos após dois",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "pontos após dois triunfos",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "dois triunfos cinco empates",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "seis derrotas com tiago",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "derrotas com tiago margarido",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "regresso ao vitória",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "pontos um quinto",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "regresso ao vitória sc",
+   "count": 4,
+   "docs": 4
+  }
+ ],
+ "note": "Draft for a native speaker. Counts from public articles of local sports writers (robots.txt respected); only frequencies and snippets of at most 15 words are kept, the texts are not stored here or published."
+}
