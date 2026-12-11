@@ -5,6 +5,10 @@ request that changes behaviour (roles, phases, states, tools, policies) updates 
 PR, citing the friction records (F-xxxx) or the owner decision behind it. The retro role proposes, the developer writes
 the PR, a human merges.
 
+## 2026-12-11
+
+- Language engine `team/langqa` (`team-langqa`; owner 11.12 «делать», research «Переводы и вычитка pt-BR и es-MX без носителя»): checks pt-BR and es-MX texts of the products' sites — code checks (forbidden betting/supplier/lab words, pt-PT and es-ES markers, decimals, «1 cartões», «38 de 37 jogos», percent vs k/n), our LanguageTool on agentteam (localhost:8081, `deploy/languagetool/install.sh`: own dictionary `spelling_custom.txt` and rules `grammar_custom.xml` built from the profiles), two MQM judges of different families (GPT + Claude; pass only if neither finds major+, disagreement → native speaker; weekly cap 10 USD per judge, cached answers). Glossaries with frequencies from local sports writers (90 BR, 157 MX articles) are drafts for a native speaker. A tool, not a cycle step: nothing in the loop calls it yet.
+
 ## 2026-12-10
 
 - Spare subscription tokens (owner 10.12: «если токен не работает, всё уходит на второй»; team/tokens.py): `.env` may hold `CLAUDE_CODE_OAUTH_TOKEN_2` (`_3`…) next to the main token. Each role run takes the first token that is not down; a token goes down until its window resets when the weekly window says `rejected` or reaches `claude.token_switch_at` (0.95), and for `claude.token_retry_s` (1 h) after an authentication or usage-limit failure. The main token is taken back when it is up again. `billing.paused` and `flow.allowed` ignore the limit of a token that is down while a spare is up; the owner gets «прогоны ролей идут на запасном токене» instead of «команда встанет». State: data/claude-tokens.json (slots, times, reasons; no values). One token in `.env` = no change.

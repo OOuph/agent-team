@@ -14,6 +14,7 @@ team-publish = "team.publish:main"
 team-fetch = "team.fetch:main"
 team-play = "team.play:main"
 team-heavy = "team.heavy:main"
+team-langqa = "team.langqa.cli:main"
 
 [build-system]
 requires = ["setuptools>=68"]
@@ -30,4 +31,5 @@ tmp_path_retention_policy = "none"
 tmp_path_retention_count = 0
 
 [tool.setuptools.package-data]
-team = ["roles/*.md", "schemas/*.json", "templates/*", "templates/service-repo/*", "templates/service-repo/tests/e2e/*"]
+team = ["roles/*.md", "schemas/*.json", "templates/*", "templates/service-repo/*", "templates/service-repo/tests/e2e/*",
+        "langqa/data/*.yaml", "langqa/data/*.txt", "langqa/data/*.json", "langqa/README.md"]

@@ -1,0 +1,240 @@
+"""langqa: the language engine. The ten planted errors of the 11.12 probe, the decision rule of the two judges, the
+budget cap, LanguageTool batching and our dictionary, extraction of segments, the LanguageTool files."""
+from __future__ import annotations
+
+import json
+import xml.etree.ElementTree as ET
+
+import pytest
+
+from team.langqa import checks, engine, extract, judges, lt
+from team.langqa import cli as lcli
+
+
+@pytest.fixture(scope="module")
+def pt():
+    return engine.load_profile("pt-BR", ["Flamengo", "Vasco da Gama"])
+
+
+@pytest.fixture(scope="module")
+def es():
+    return engine.load_profile("es-MX")
+
+
+def kinds(text, prof, facts=None):
+    return {(f["check"], f["span"].lower()) for f in checks.run_all(text, prof, facts)}
+
+
+# --- the planted errors of the probe 11.12 (research, section 4): code alone must catch each -------------------------
+@pytest.mark.parametrize("text,expect", [
+    ("Equipas com mais escanteios", ("variant", "equipas")),
+    ("Média de 10.6 escanteios", ("decimal", "10.6")),
+    ("10,5 cantos por jogo", ("variant", "cantos")),
+    ("Teve 1 cartões no jogo", ("agreement", "1 cartões")),
+    ("Um palpite para a rodada", ("forbidden", "palpite")),
+    ("Melhor aposta do dia", ("forbidden", "aposta")),
+    ("Flamengo: mais de 10,5 escanteios em 38 de 37 jogos", ("logic", "38 de 37 jogos")),
+])
+def test_pt_planted(pt, text, expect):
+    assert expect in kinds(text, pt)
+
+
+@pytest.mark.parametrize("text,expect", [
+    ("Promedio de 9,4 tiros de esquina", ("decimal", "9,4")),   # es-MX: point (corpus 11.12)
+    ("Nuestro pronóstico para la jornada", ("forbidden", "pronóstico")),
+    ("La mejor apuesta", ("forbidden", "apuesta")),
+    ("Ambos marcan en 6 de 10 partidos", ("variant", "ambos marcan")),
+    ("Más de 8,5 córners", ("variant", "córners")),
+    ("Todos los aciertos y fallos", ("suspicious", "aciertos y fallos")),
+    ("Anotó 1 goles", ("agreement", "1 goles")),
+])
+def test_es_planted(es, text, expect):
+    assert expect in kinds(text, es)
+
+
+def test_clean_template_sentences_pass(pt):
+    for t in ("Flamengo: mais de 10,5 escanteios em 22 de 37 jogos",
+              "Em casa: 12 de 18 (67%). Fora: 10 de 19 (53%).",
+              "6 jogos seguidos acima de 10,5 escanteios",
+              "Poucos jogos: Vasco tem só 3 jogos com dados de cartões nesta temporada, então não mostramos porcentagem.",
+              "Dados até 29 de novembro de 2026.", "qua, 2/12 · 21h30", "1 gol ou mais", "Rodada 5 de 38"):
+        assert checks.run_all(t, pt) == [], t
+
+
+def test_percent_mismatch_and_space(pt):
+    k = kinds("Em casa: 6 de 10 (70%). Faixa de 15 % a 85%.", pt)
+    assert ("logic", "6 de 10 (70%)") in k and ("percent", "15 %") in k
+
+
+def test_decimal_rule_follows_profile(pt):
+    point = {**pt, "decimal": "point"}
+    point.pop("_re", None)
+    assert ("decimal", "10,5") in kinds("mais de 10,5 escanteios", point)
+    assert not [f for f in checks.run_all("mais de 10.5 escanteios", point) if f["check"] == "decimal"]
+    assert not [f for f in checks.run_all("1.234 torcedores", pt) if f["check"] == "decimal"]   # thousands
+
+
+def test_us_date_order(pt):
+    assert ("date", "12/29/2026") in kinds("Jogo de 12/29/2026", pt) and ("date", "8/19") not in [(f["check"], f["span"]) for f in checks.run_all("bateu em 8/19", pt)]
+
+
+def test_facts(pt):
+    facts = checks.collect_numbers({"k": 22, "n": 37, "line": 10.5, "pct": "59%"})
+    assert kinds("mais de 10,5 escanteios em 22 de 37 jogos (59%)", pt, facts) == set()
+    assert ("facts", "23") in kinds("mais de 10,5 escanteios em 23 de 37 jogos", pt, facts)
+
+
+def test_allow_phrase_beats_marker():
+    prof = engine.load_profile("pt-BR")
+    prof = {**prof, "allow_phrases": ["Estádio do Canto"]}
+    prof.pop("_re", None)
+    assert ("variant", "canto") not in kinds("Jogo no Estádio do Canto", prof)
+
+
+# --- judges: the decision rule and the money cap ---------------------------------------------------------------------
+MAJ = [{"severity": "major"}]
+MIN = [{"severity": "minor"}]
+
+
+@pytest.mark.parametrize("a,b,v", [
+    ([], [], "pass"), (MIN, [], "fix"), (MAJ, [], "native"), ([], MAJ, "native"), (MAJ, MAJ, "rewrite"),
+    (None, [], "one-judge"), (None, MAJ, "native"), (None, None, "unjudged"),
+])
+def test_decide(a, b, v):
+    assert judges.decide(a, b) == v
+
+
+def _fake(answer_errors, usd=0.5):
+    calls = []
+
+    def caller(prompt, cfg):
+        calls.append(prompt)
+        ids = [l.split(":")[0] for l in prompt.split("Segments:\n", 1)[1].splitlines() if l.strip()]
+        return json.dumps({"results": [{"id": i, "errors": answer_errors} for i in ids]}), usd
+    return caller, calls
+
+
+def test_judge_cache_and_budget(tmp_path, pt):
+    segs = [{"id": f"s{i}", "text": f"frase {i}"} for i in range(5)]
+    cfg = {"state_dir": str(tmp_path), "batch": 2, "openai": {"budget_usd_week": 1.2, "est_usd_per_call": 0.5}}
+    caller, calls = _fake(MIN)
+    r = judges.judge("openai", segs, pt, cfg, caller)
+    # 3 batches of 0.5 USD each, cap 1.2: two calls, then the cap stops it
+    assert len(calls) == 2 and r["status"] == "partial" and "cap" in r["note"]
+    assert set(r["errors"]) == {"s0", "s1", "s2", "s3"}
+    assert judges.Ledger(tmp_path).spent("openai") == pytest.approx(1.0)
+    # a second run takes the first two batches from the cache and pays nothing for them
+    caller2, calls2 = _fake(MIN)
+    r2 = judges.judge("openai", segs[:4], pt, cfg, caller2)
+    assert calls2 == [] and r2["status"] == "ok"
+
+
+def test_judge_error_does_not_raise(tmp_path, pt):
+    def boom(prompt, cfg):
+        raise RuntimeError("no key")
+    r = judges.judge("claude", [{"id": "a", "text": "x"}], pt, {"state_dir": str(tmp_path)}, boom)
+    assert r["status"] == "skipped" and "no key" in r["note"]
+
+
+def test_engine_verdicts(tmp_path, pt, monkeypatch):
+    segs = extract.from_text("Equipa boa.\n\nFrase limpa do Flamengo.\n\nO mercado gosta.")
+    monkeypatch.setattr(judges, "CALLERS", {"openai": _fake([])[0], "claude": _fake([])[0]})
+    rep = engine.run(segs, pt, use_lt=False, judge_cfg={"state_dir": str(tmp_path)})
+    v = {s["text"]: s["verdict"] for s in rep["segments"]}
+    assert v == {"Equipa boa.": "stop", "Frase limpa do Flamengo.": "pass", "O mercado gosta.": "native"}
+    md = engine.to_markdown(rep)
+    assert "## stop (1)" in md and "equipa" in md.lower()
+
+
+# --- LanguageTool client: batching, offsets, our dictionary ---------------------------------------------------------
+def test_lt_batches_and_allow(pt, monkeypatch):
+    monkeypatch.setattr(lt, "BATCH_CHARS", 30)
+    segs = [{"id": "a", "text": "Flamengo jogou bem."}, {"id": "b", "text": "Um erro aqui: excelentee."}]
+    posts = []
+
+    def post(url, data):
+        posts.append(data)
+        t = data["text"]
+        ms = []
+        for word, rid, cat in (("Flamengo", "MORFOLOGIK_RULE_PT_BR", "TYPOS"), ("excelentee", "MORFOLOGIK_RULE_PT_BR", "TYPOS"),
+                               ("bem", "PT_STYLE", "STYLE")):
+            i = t.find(word)
+            if i >= 0:
+                ms.append({"offset": i, "length": len(word), "message": "m", "replacements": [{"value": "x"}],
+                           "rule": {"id": rid, "category": {"id": cat}}})
+        return {"matches": ms}
+    res = lt.check_segments(segs, pt, "http://lt", post)
+    assert len(posts) == 2 and "PT_BR" not in posts[0].get("disabledRules", "PT_BR")
+    assert res["a"] == [{"check": "languagetool", "severity": "info", "span": "bem", "start": 15, "end": 18, "message": "m",
+                         "rule": "PT_STYLE", "category": "STYLE", "fix": "x"}]
+    assert [f["span"] for f in res["b"]] == ["excelentee"] and res["b"][0]["severity"] == "minor"
+
+
+# --- extraction -------------------------------------------------------------------------------------------------------
+def test_from_html_blocks_and_dedup():
+    html = """<html><head><title>Escanteios do Flamengo</title><meta name="description" content="Só números."></head>
+    <body><nav><a href="/">Início</a></nav><script>var x="aposta"</script>
+    <h1>Flamengo</h1><p>Mais de 10,5 escanteios em <b>22</b> de 37 jogos.</p>
+    <table><tr><td>Flamengo</td><td>58%</td></tr></table><img alt="Escudo do Flamengo"></body></html>"""
+    seen: set[str] = set()
+    texts = [s["text"] for s in extract.from_html(html, "p1", seen)]
+    assert "Mais de 10,5 escanteios em 22 de 37 jogos." in texts
+    assert "Flamengo | 58%" in texts and "Escudo do Flamengo" in texts and "Só números." in texts
+    assert not any("aposta" in t for t in texts)
+    again = extract.from_html(html, "p2", seen)
+    assert again == []
+
+
+def test_from_python_templates():
+    src = '''"""Docstring aposta."""
+NAME = {"corners": "escanteios", "btts": "ambas marcam"}
+SLUG = "mais-de-10-5"
+def f(team, k, n):
+    """doc"""
+    return f"{team}: ambas marcam em {k} de {n} jogos"
+'''
+    texts = [s["text"] for s in extract.from_python(src, "text.py")]
+    assert "escanteios" in texts and "ambas marcam" in texts
+    assert "7: ambas marcam em 7 de 7 jogos" in texts
+    assert not any("aposta" in t or "mais-de" in t or t == "corners" for t in texts)
+
+
+# --- files for our LanguageTool server -----------------------------------------------------------------------------
+def test_lt_files(tmp_path):
+    spell, gram = lcli.lt_files("pt-BR", tmp_path)
+    assert spell.name == "spelling_custom.txt" and gram.name == "grammar_custom.xml"
+    root = ET.parse(gram).getroot()
+    ids = [r.get("id") for r in root.iter("rule")]
+    assert any(i.startswith("LANGQA_CRITICAL_FORBIDDEN") for i in ids)
+    assert any(i.startswith("LANGQA_MAJOR_VARIANT") for i in ids)
+    assert all(r.find("regexp").text.startswith("(?iU)") for r in root.iter("rule"))
+
+
+def test_cli_exit_code(tmp_path):
+    out = tmp_path / "r.json"
+    rc = lcli.main(["check", "--lang", "pt-BR", "--no-lt", "--judges", "none", "--text", "Uma aposta.", "--out", str(out)])
+    assert rc == 1 and json.loads(out.read_text())["verdicts"]["stop"] == 1
+    assert lcli.main(["check", "--lang", "pt-BR", "--no-lt", "--judges", "none", "--text", "Só números."]) == 0
+
+
+def test_html_cells_not_glued():
+    texts = [s["text"] for s in extract.from_html("<table><tr><td>1</td><td>São Paulo</td></tr></table>"
+                                                  "<p><span>0</span>Atlético, <b>22</b>.</p>", "p")]
+    assert texts == ["1 | São Paulo", "0 Atlético, 22."]
+
+
+def test_judges_see_one_segment_per_shape(tmp_path, pt, monkeypatch):
+    segs = extract.from_text("Flamengo: mais de 10,5 escanteios em 22 de 37 jogos\n\n"
+                             "Vasco da Gama: mais de 8,5 escanteios em 3 de 9 jogos\n\nFrase diferente.")
+    caller, calls = _fake(MAJ)
+    monkeypatch.setattr(judges, "CALLERS", {"openai": caller, "claude": caller})
+    rep = engine.run(segs, pt, use_lt=False, judge_cfg={"state_dir": str(tmp_path)})
+    assert rep["judged_segments"] == 2
+    assert [s["verdict"] for s in rep["segments"]] == ["rewrite", "rewrite", "rewrite"]
+    assert rep["segments"][1]["judged_as"] == rep["segments"][0]["id"]
+
+
+def test_template_numbers_skip_logic(pt):
+    seg = extract.from_python('def f(k, n, p):\n    return f"Em casa: {k} de {n} ({p}%)."\n', "t.py")[0]
+    assert seg["template"] and checks.run_all(seg["text"], pt, template=True) == []
+    assert not [s for s in extract.from_python('F = ("corners", "cards")\nP = Path(x) / "config"\n') ]

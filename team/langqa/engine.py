@@ -1,0 +1,196 @@
+"""The langqa engine: code checks → LanguageTool → two judges → one verdict per segment, a JSON and a Markdown report.
+
+Verdict of a segment (worst wins):
+  stop     — a code check found a forbidden word, another variant of the language, a wrong number or format: rewrite
+             before anything else (research 11.12, step 2: «любое срабатывание — стоп»);
+  rewrite  — both judges found a major/critical error;
+  native   — judges disagree, or a code check found a betting tone («o mercado»): the native speaker decides;
+  fix      — only minor errors (LanguageTool spelling/grammar, a judge's minor): auto-fix and check again;
+  one-judge— only one judge answered (budget or error) and it found nothing: cannot pass by the rule;
+  pass     — nothing found by anybody.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import re
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Iterable
+
+import yaml
+
+from team.langqa import checks, judges, lt
+
+log = logging.getLogger("team.langqa")
+
+# --- parameters -------------------------------------------------------------------------------------------------------
+DATA = Path(__file__).resolve().parent / "data"
+ORDER = ["stop", "rewrite", "native", "fix", "one-judge", "unjudged", "pass"]
+JUDGE_NAMES = ("openai", "claude")
+MD_SEGMENT_LIMIT = 400               # segments listed in the Markdown report (the JSON has all)
+
+
+def load_profile(locale: str, extra_allow: Iterable[str] = ()) -> dict[str, Any]:
+    p = DATA / f"{locale}.yaml"
+    if not p.exists():
+        raise SystemExit(f"no language profile {p.name}; known: {', '.join(sorted(x.stem for x in DATA.glob('*.yaml')))}")
+    prof = yaml.safe_load(p.read_text(encoding="utf-8"))
+    words: set[str] = set()
+    allow_file = DATA / f"allow-{locale}.txt"
+    if allow_file.exists():
+        words |= {w.strip() for w in allow_file.read_text(encoding="utf-8").splitlines() if w.strip() and not w.startswith("#")}
+    words |= {w.strip() for w in extra_allow if w.strip()}
+    # every token of a multi-word name is a «word» for the speller
+    prof["allow_words"] = sorted({t for w in words for t in w.replace("-", " ").split()} | words)
+    log.info("profile %s: %d forbidden, %d suspicious, %d variant markers, %d allowed words", locale,
+             len(prof.get("forbidden", [])), len(prof.get("suspicious", [])), len(prof.get("variant_markers", [])),
+             len(prof["allow_words"]))
+    return prof
+
+
+def shape(text: str, names: re.Pattern | None) -> str:
+    """The template behind a sentence: numbers → 0, known names → X («Flamengo: 22 de 37» ~ «Vasco: 3 de 9»)."""
+    t = names.sub("X", text) if names else text
+    return re.sub(r"\d+(?:[.,]\d+)?", "0", t).strip().lower()
+
+
+def _names_rx(profile: dict[str, Any]) -> re.Pattern | None:
+    ws = [w for w in profile.get("allow_words", []) if len(w) > 2]
+    if not ws:
+        return None
+    return re.compile(r"(?<!\w)(?:" + "|".join(re.escape(w) for w in sorted(ws, key=len, reverse=True)) + r")(?!\w)")
+
+
+def _worst(vs: Iterable[str]) -> str:
+    vs = list(vs)
+    return min(vs, key=ORDER.index) if vs else "pass"
+
+
+def segment_verdict(code: list[dict[str, Any]], ltf: list[dict[str, Any]] | None,
+                    jd: dict[str, list[dict[str, Any]] | None], judged: bool) -> str:
+    vs = []
+    for f in code:
+        if f["check"] == "suspicious":
+            vs.append("native")
+        elif f["severity"] in ("critical", "major"):
+            vs.append("stop")
+        else:
+            vs.append("fix")
+    for f in ltf or []:
+        if f["rule"].startswith(lt.CUSTOM_PREFIX):
+            continue                                   # our server rules repeat the code checks: counted, not re-judged
+        if f["severity"] != "info":
+            vs.append("fix")
+    if judged:
+        vs.append(judges.decide(jd.get("openai"), jd.get("claude")))
+    return _worst(vs) if vs else "pass"
+
+
+def run(segments: list[dict[str, Any]], profile: dict[str, Any], *, facts: Iterable[float] | None = None,
+        use_lt: bool = True, lt_url: str = lt.DEFAULT_URL, judge_names: Iterable[str] = JUDGE_NAMES,
+        judge_cfg: dict[str, Any] | None = None, judge_by_shape: bool = True) -> dict[str, Any]:
+    started = datetime.now(timezone.utc)
+    log.info("langqa %s: %d segments, LanguageTool=%s, judges=%s", profile["locale"], len(segments), use_lt,
+             ",".join(judge_names) or "none")
+    facts = set(facts or [])
+    code = {s["id"]: checks.run_all(s["text"], profile, facts, bool(s.get("template"))) for s in segments}
+    log.info("code checks: %d findings", sum(len(v) for v in code.values()))
+    lt_res: dict[str, list[dict[str, Any]]] | None = None
+    lt_note = "off"
+    if use_lt:
+        try:
+            lt_res = lt.check_segments(segments, profile, lt_url)
+            lt_note = f"ok ({lt_url})"
+            log.info("LanguageTool: %d findings", sum(len(v) for v in lt_res.values()))
+        except Exception as e:  # noqa: BLE001 — the report says LanguageTool was not there; code checks still count
+            lt_note = f"error: {e}"[:300]
+            log.error("LanguageTool: %s", e)
+    # judges see one segment per template shape; the others of the same shape take its answer (template sites repeat
+    # the same sentence with other numbers and clubs hundreds of times)
+    rep_of: dict[str, str] = {}
+    to_judge = segments
+    if judge_by_shape and judge_names:
+        rx, first = _names_rx(profile), {}
+        for s in segments:
+            k = shape(s["text"], rx)
+            first.setdefault(k, s)
+            rep_of[s["id"]] = first[k]["id"]
+        to_judge = list(first.values())
+        log.info("judges: %d segments, %d distinct shapes", len(segments), len(to_judge))
+    jres = {}
+    for name in judge_names:
+        jres[name] = judges.judge(name, to_judge, profile, judge_cfg)
+        log.info("judge %s: %s %s, %.4f USD", name, jres[name]["status"], jres[name]["note"], jres[name]["usd"])
+    judged = bool(jres)
+    out_segs = []
+    for s in segments:
+        jid = rep_of.get(s["id"], s["id"])
+        jd = {n: (r["errors"].get(jid) if r["status"] != "skipped" and jid in r["errors"] else None)
+              for n, r in jres.items()}
+        ltf = lt_res.get(s["id"], []) if lt_res is not None else None
+        v = segment_verdict(code[s["id"]], ltf, jd, judged)
+        judge_errs = [e for es in jd.values() if es for e in es]
+        out_segs.append({**s, "verdict": v, "judged_as": jid if jid != s["id"] else None, "code": code[s["id"]], "languagetool": ltf, "judges": jd,
+                         "mqm": judges.mqm_score(judge_errs, len(s["text"].split())) if judged else None})
+    counts = {k: 0 for k in ORDER}
+    for s in out_segs:
+        counts[s["verdict"]] += 1
+    return {
+        "locale": profile["locale"], "started": started.isoformat(timespec="seconds"),
+        "finished": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "segments_total": len(segments), "verdicts": counts, "languagetool": lt_note,
+        "lt_custom_rule_hits": sum(1 for v in (lt_res or {}).values() for f in v if f["rule"].startswith(lt.CUSTOM_PREFIX)),
+        "judges": {n: {k: r[k] for k in ("model", "status", "note", "usd")} for n, r in jres.items()},
+        "judged_segments": len(to_judge) if jres else 0,
+        "segments": out_segs,
+    }
+
+
+def _fmt_find(f: dict[str, Any], who: str) -> str:
+    fix = f" → {f['fix']}" if f.get("fix") else ""
+    msg = f.get("message") or f.get("why") or f.get("category", "")
+    return f"  - {who} **{f.get('severity', '')}** «{f.get('span', '')}»{fix} — {msg}"
+
+
+def to_markdown(rep: dict[str, Any], title: str = "") -> str:
+    v = rep["verdicts"]
+    lines = [f"# langqa {rep['locale']}{': ' + title if title else ''}", "",
+             f"{rep['started']} UTC · {rep['segments_total']} segments · LanguageTool: {rep['languagetool']}", ""]
+    for n, j in rep["judges"].items():
+        lines.append(f"- judge {n} ({j['model']}): {j['status']} {j['note']} — {j['usd']:.4f} USD")
+    lines += ["", "| verdict | segments |", "|---|---|"] + [f"| {k} | {v[k]} |" for k in ORDER if v.get(k)] + [""]
+    shown = 0
+    for k in ORDER[:-1]:
+        segs = [s for s in rep["segments"] if s["verdict"] == k]
+        if not segs:
+            continue
+        lines += [f"## {k} ({len(segs)})", ""]
+        for s in segs:
+            if shown >= MD_SEGMENT_LIMIT:
+                break
+            shown += 1
+            lines.append(f"- `{s['where']}` — {s['text'][:300]}")
+            for f in s["code"]:
+                lines.append(_fmt_find(f, f"code/{f['check']}"))
+            for f in s["languagetool"] or []:
+                if not f["rule"].startswith(lt.CUSTOM_PREFIX) and f["severity"] != "info":
+                    lines.append(_fmt_find(f, f"LT/{f['rule']}"))
+            for n, es in s["judges"].items():
+                for e in es or []:
+                    lines.append(_fmt_find(e, f"{n}/{e.get('category', '')}"))
+        lines.append("")
+    return "\n".join(lines) + "\n"
+
+
+def write_reports(rep: dict[str, Any], json_path: str | None, md_path: str | None, title: str = "") -> None:
+    for path, content in ((json_path, lambda: json.dumps(rep, ensure_ascii=False, indent=1)),
+                          (md_path, lambda: to_markdown(rep, title))):
+        if not path:
+            continue
+        p = Path(path)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_suffix(p.suffix + ".tmp")
+        tmp.write_text(content(), encoding="utf-8")
+        tmp.replace(p)
+        log.info("report written: %s", p)
