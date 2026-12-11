@@ -278,3 +278,38 @@ def test_gate_publish(tmp_path):
     args = ["check", "--lang", "pt-BR", "--no-lt", "--judges", "none", "--text", "Só números."]
     assert lcli.main(args) == 0                                   # templates gate: unjudged is fine
     assert lcli.main(args + ["--gate", "publish"]) == 1           # publish gate: no judges → not live
+
+
+@pytest.mark.parametrize("loc,text,expect", [
+    ("es-ES", "Marcó de penal en el minuto 90", ("variant", "de penal")),
+    ("es-ES", "Media de 2.5 córners por partido", ("decimal", "2.5")),
+    ("es-ES", "Estaba en fuera de lugar", ("variant", "fuera de lugar")),
+    ("es-ES", "La mejor apuesta del técnico", ("forbidden", "apuesta")),
+    ("en-GB", "The soccer team won", ("variant", "soccer")),
+    ("en-GB", "Check the odds before kick-off", ("forbidden", "odds")),
+    ("en-GB", "They kept a shutout", ("variant", "shutout")),
+    ("en-GB", "Average of 9,5 corners", ("decimal", "9,5")),
+    ("en-GB", "Leeds: over 9.5 corners in 12 of 10 games", ("logic", "12 of 10 games")),
+    ("en-GB", "Had 1 corners", ("agreement", "1 corners")),
+])
+def test_es_es_and_en_gb(loc, text, expect):
+    assert expect in kinds(text, engine.load_profile(loc))
+
+
+def test_clean_es_es_and_en_gb():
+    es_es, en = engine.load_profile("es-ES"), engine.load_profile("en-GB")
+    for t in ("El Betis lleva 6 partidos seguidos con más de 9,5 córners", "Lo penal no se discute aquí",
+              "Saque de esquina y gol de cabeza, portería a cero"):
+        assert checks.run_all(t, es_es) == [], t
+    for t in ("Leeds: over 9.5 corners in 7 of 10 games (70%)", "BTTS in 6 of their last 10 matches",
+              "Kept a clean sheet on the pitch; on-field review", "A cup tie at the centre circle? No: centre."):
+        assert checks.run_all(t, en) == [], t
+
+
+def test_lt_files_share_language(tmp_path):
+    files = lcli.lt_files(["es-MX", "es-ES"], tmp_path)
+    gram = [f for f in files if f.name == "grammar_custom.xml"]
+    assert len(gram) == 1
+    ids = [r.get("id") for r in ET.parse(gram[0]).getroot().iter("rule")]
+    assert any("VARIANT_MARKERS_esMX" in i for i in ids) and not any("VARIANT_MARKERS_esES" in i for i in ids)
+    assert len(ids) == len(set(ids))

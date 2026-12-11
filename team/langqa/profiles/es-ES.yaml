@@ -1,0 +1,72 @@
+# Language profile es-ES (Spain, LaLiga) for the langqa engine. Same format as pt-BR.yaml.
+# Built on the corpus 11.12.2026: 187 articles of 11 Spanish outlets (glossary-es-ES.json). Draft until a native
+# es-ES speaker reads it.
+locale: es-ES
+lt_language: es
+decimal: comma                # corpus: comma 87 vs point 4 (times «21.00 h» use a point and are not decimals)
+percent_space: any            # corpus: «58%» 32 (Marca, El Mundo, El País) and «58 %» 24 (Relevo, AS): a house choice
+date_order: dmy
+of_word: "de"
+
+forbidden:
+  - {re: "apuestas?|apost(ar|ador|adores|ó|amos)", why: "apuesta / apostar: vocabulario de apuestas (también en sentido figurado: el sitio no lo usa)"}
+  - {re: "pron[oó]sticos?", why: "pronóstico: vocabulario de apuestas (también «contra todo pronóstico»)"}
+  - {re: "cuotas?", why: "cuota: vocabulario de apuestas"}
+  - {re: "casas? de apuestas", why: "casa de apuestas"}
+  - {re: "quinielas?", why: "quiniela: apuesta deportiva"}
+  - {re: "bet365|betfair|codere|bwin|sportium|luckia|betway|william ?hill|bookmakers?", why: "nombre de casa de apuestas"}
+  - {re: "bet|parlays?|tipsters?|picks?|combinadas?", why: "jerga de apostador"}
+  - {re: "h[aá]ndicap|over|under", why: "término de mercado de apuestas en inglés"}
+  - {re: "stake|bankroll", why: "gestión de banca de apostador"}
+  - {re: "footy ?stats|api-?football|sportmonks|sofascore|flashscore", why: "nombre de proveedor de datos"}
+  - {re: "by ?machines|for ?machines|bymachines\\.ai|formachines\\.ai", why: "nombre del laboratorio"}
+suspicious:
+  - {re: "aciertos?( y fallos)?|fallos", why: "«aciertos y fallos» suena a apostador"}
+  - {re: "el mercado|mercados?", why: "«mercado» sugiere mercado de apuestas (en España también fichajes: revisar contexto)"}
+  - {re: "ganancias?|rentabilidad|valor esperado", why: "lenguaje de retorno financiero"}
+  - {re: "predicci(ón|ones)|predecir|vaticini(o|os)", why: "el sitio muestra solo partidos jugados"}
+
+# Latin-American markers on a Spanish site (corpus: rare or zero in Spain). `use` = the Peninsular form.
+variant_markers:
+  - {re: "(?:un|el|del|al|de|los|un) penal(?:es)?", use: "penalti (corpus: penalti 82 %, «penal» futbolístico 0; «lo penal» jurídico no se marca)", severity: major}
+  - {re: "tiros? de esquina", use: "córner / saque de esquina (corpus: córner 57 %, saque de esquina 37 %, tiro de esquina 3 %)", severity: minor}
+  - {re: "fuera de lugar", use: "fuera de juego (corpus 96 %)", severity: major}
+  - {re: "arqueros?", use: "portero / guardameta", severity: minor}
+  - {re: "cancha", use: "campo / terreno de juego", severity: minor}
+  - {re: "valla invicta|arco en cero", use: "portería a cero / sin encajar", severity: major}
+  - {re: "director técnico|DT", use: "entrenador / técnico", severity: minor}
+  - {re: "hinchada|hinchas", use: "afición / aficionados", severity: minor}
+  - {re: "de visita", use: "a domicilio / fuera de casa", severity: minor}
+  - {re: "anotaci(ón|ones)", use: "gol / tanto (corpus: anotación 1)", severity: minor}
+  - {re: "ambos marcan|ambos anotan|ambos equipos marcan", use: "descriptivo: «marcaron los dos equipos» (corpus: sin fórmula fija; suena a apuestas)", severity: major, glossary: pending}
+  - {re: "computadora|celular", use: "ordenador / móvil", severity: major}
+  - {re: "promedio", use: "media (corpus: «una media de X por encuentro»)", severity: minor}
+  - {re: "fecha \\d+", use: "jornada N (corpus: jornada 95 %)", severity: major}
+
+units:
+  gol: goles
+  tarjeta: tarjetas
+  partido: partidos
+  córner: córners
+  jornada: jornadas
+  remate: remates
+  falta: faltas
+games_word: "partidos|encuentros"
+english_leftovers: "the|and|of|home|away|corners|cards|goals|both teams|last \\d+|match(es)?|team|league|season|vs\\.?"
+
+lt_disabled_rules:
+  - WHITESPACE_RULE
+  - UPPERCASE_SENTENCE_START
+  - TOO_LONG_SENTENCE
+  - ES_SIMPLE_REPLACE_SIMPLE
+lt_info_categories: [STYLE, REDUNDANCY, TYPOGRAPHY, CASING, REPETITIONS_STYLE, PLAIN_ENGLISH, SEMANTICS]
+
+judge_rules: >-
+  Sitio de estadística de fútbol para España (es-ES), público aficionado a LaLiga. Reglas: español de España
+  (penalti, fuera de juego, portero, campo, afición, jornada, portería a cero, a domicilio, córner o saque de esquina,
+  media por partido). Coma decimal (2,5), punto de miles (20.126). Marque como locale/major cualquier forma
+  latinoamericana (penal futbolístico, fuera de lugar, arquero, cancha, valla invicta, DT). PROHIBIDO y siempre critical:
+  apuesta (también figurada), pronóstico (también «contra todo pronóstico»), cuota, quiniela, casa de apuestas,
+  combinada, nombre del proveedor de datos; policy/major para tono de apostador («aciertos y fallos», «el mercado»,
+  «valor»). El sitio muestra números de partidos ya jugados y la lista de próximos partidos, sin predicciones.
+  Concordancia («1 gol», nunca «1 goles»). Los nombres de clubes, estadios y jugadores son correctos tal como vienen.

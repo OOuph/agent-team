@@ -49,7 +49,8 @@ def compile_profile(profile: dict[str, Any]) -> dict[str, Any]:
     else:
         comp["one_plural"] = comp["many_singular"] = None
     gw = profile.get("games_word") or r"jogos|partidos"
-    comp["k_of_n"] = re.compile(r"\b(\d+)\s+de\s+(\d+)(?:\s+(?:" + gw + r"))?(?:\s*\((\d+(?:[.,]\d+)?)\s*%\))?", flags)
+    of = profile.get("of_word") or "de"                  # «22 de 37 jogos», «22 of 37 games»
+    comp["k_of_n"] = re.compile(r"\b(\d+)\s+(?:" + of + r")\s+(\d+)(?:\s+(?:" + gw + r"))?(?:\s*\((\d+(?:[.,]\d+)?)\s*%\))?", flags)
     profile["_re"] = comp
     return comp
 

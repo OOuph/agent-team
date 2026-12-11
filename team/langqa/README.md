@@ -1,4 +1,4 @@
-# langqa — языковой движок agent-team (pt-BR, es-MX)
+# langqa — языковой движок agent-team (pt-BR, es-MX, es-ES, en-GB)
 
 Проверяет тексты сайтов продуктов на бразильском португальском и мексиканском испанском без носителя языка там, где это
 можно, и собирает для носителя короткую очередь там, где нельзя. Основание — исследование 11.12.2026
@@ -41,8 +41,9 @@ team-langqa check --lang pt-BR --py bal/text.py --urls-file pages.txt --names cl
 # прототип испанского сайта из собранных HTML
 team-langqa check --lang es-MX --html site1/index.html --html site1/liga-mx/index.html --judges openai,claude
 
-# файлы словаря и правил для нашего LanguageTool (их ставит deploy/languagetool/install.sh)
-team-langqa lt-files --lang pt-BR --lang es-MX --out build/lt
+# файлы словаря и правил для нашего LanguageTool (их ставит deploy/languagetool/install.sh);
+# языки с одной папкой LanguageTool (es-MX и es-ES) делят файлы, маркеры варианта — первого из них
+team-langqa lt-files --lang pt-BR --lang es-MX --lang es-ES --lang en-GB --out build/lt
 ```
 
 С Mac к серверу LanguageTool — туннель: `ssh -fN -L 8081:127.0.0.1:8081 agentteam`. Другой адрес — `--lt-url` или
@@ -87,8 +88,8 @@ team-langqa lt-files --lang pt-BR --lang es-MX --out build/lt
 |---|---:|---:|---:|---|
 | pt-BR | 165 | 88 тыс. | 11 | есть |
 | es-MX | 245 | 120 тыс. | 11 | есть |
-| es-ES | 187 | 106 тыс. | 11 | глоссарий-черновик, профиля пока нет |
-| en-GB | 139 | 101 тыс. | 8 | глоссарий-черновик (Hit the Line) |
+| es-ES | 187 | 106 тыс. | 11 | есть (черновик) |
+| en-GB | 139 | 101 тыс. | 8 | есть (черновик; Hit the Line) |
 | fr-FR | 136 | 51 тыс. | 10 | глоссарий-черновик |
 | pt-PT | — | — | — | контрольный корпус для маркеров pt-PT |
 

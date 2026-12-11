@@ -42,7 +42,7 @@ log "java $JAVA, LanguageTool $LT_DIR"
 
 # our dictionary and rules, generated from team/langqa/profiles/*.yaml and allow-*.txt
 tmp="$(mktemp -d)"
-( cd "$REPO" && "$PY" -m team.langqa.cli lt-files --lang pt-BR --lang es-MX --out "$tmp" )
+( cd "$REPO" && "$PY" -m team.langqa.cli lt-files --lang pt-BR --lang es-MX --lang es-ES --lang en-GB --out "$tmp" )
 cp -r "$tmp"/org "$LT_DIR"/
 log "custom files: $(find "$tmp" -type f | sed "s#$tmp/##" | tr '\n' ' ')"
 

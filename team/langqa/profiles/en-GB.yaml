@@ -1,0 +1,70 @@
+# Language profile en-GB (United Kingdom; Hit the Line) for the langqa engine. Same format as pt-BR.yaml.
+# Built on the corpus 11.12.2026: 139 articles of 8 British outlets (glossary-en-GB.json).
+# Hit the Line's own terms («over 9.5 corners», «BTTS») are the site's search vocabulary (VISION) and are NOT banned here.
+locale: en-GB
+lt_language: en-GB
+decimal: point                # corpus: point 17, comma 0
+percent_space: false          # corpus: «75%» 11, «75 %» 0 (prose also writes «N per cent»)
+date_order: dmy
+of_word: "of"                 # «won 7 of their last 10 games»
+
+forbidden:
+  - {re: "odds", why: "odds: betting vocabulary"}
+  - {re: "bet|bets|betting|bettors?|wagers?|wagering", why: "betting vocabulary"}
+  - {re: "bookmakers?|bookies?|sportsbooks?|casino", why: "bookmaker vocabulary"}
+  - {re: "bet365|sky ?bet|betfair|paddy ?power|william ?hill|ladbrokes|coral|betway|betvictor|unibet|888sport", why: "bookmaker brand"}
+  - {re: "tipsters?|betting tips?|accas?|accumulators?|punters?", why: "punter's jargon"}
+  - {re: "footy ?stats|api-?football|sportmonks|sofascore|flashscore", why: "data supplier name"}
+  - {re: "by ?machines|for ?machines|bymachines\\.ai|formachines\\.ai", why: "lab name"}
+suspicious:
+  - {re: "predictions?|predict(ed|s)?|tips", why: "the site shows past matches, no predictions (check the context)"}
+  - {re: "the market|value pick|banker|sure thing|lock of the|stakes?", why: "punter's tone («at stake» is fine: check)"}
+  - {re: "profit|returns?|expected value", why: "financial-return language"}
+
+# American markers on a British site (corpus: football 184 / soccer 0, pitch 54 / field 0, draw 96 / tie 0 ...)
+variant_markers:
+  - {re: "soccer", use: "football", severity: major}
+  - {re: "(?<!on-)field(?! review)", use: "pitch", severity: major}
+  - {re: "ended in a tie|tie game|tied game|a \\d+-\\d+ tie", use: "draw (a «cup tie» is fine)", severity: major}
+  - {re: "shutouts?", use: "clean sheet", severity: major}
+  - {re: "uniforms?|jerseys?|cleats", use: "shirt / kit / boots", severity: minor}
+  - {re: "rosters?", use: "squad", severity: major}
+  - {re: "PKs?", use: "penalty", severity: major}
+  - {re: "overtime", use: "extra time", severity: major}
+  - {re: "goalie", use: "goalkeeper / keeper", severity: minor}
+  - {re: "head coach", use: "manager (corpus: manager/boss 70 %)", severity: minor}
+  - {re: "locker room", use: "dressing room", severity: minor}
+  - {re: "matchups?", use: "match / fixture", severity: minor}
+  - {re: "halftime", use: "half-time (corpus 41 / 0)", severity: minor}
+  - {re: "center|defense|offense|color|favorite|honor|behavior|neighbor|traveled|traveling|program(?!me)", use: "British spelling: centre, defence, colour, favourite, travelled, programme", severity: major}
+  - {re: "gotten", use: "got", severity: minor}
+
+units:
+  corner: corners
+  card: cards
+  goal: goals
+  game: games
+  match: matches
+  shot: shots
+  booking: bookings
+  foul: fouls
+games_word: "games|matches"
+english_leftovers: ""
+
+lt_disabled_rules:
+  - WHITESPACE_RULE
+  - UPPERCASE_SENTENCE_START
+  - TOO_LONG_SENTENCE
+  - EN_QUOTES
+  - DASH_RULE
+lt_info_categories: [STYLE, REDUNDANCY, TYPOGRAPHY, CASING, REPETITIONS_STYLE, PLAIN_ENGLISH, SEMANTICS]
+
+judge_rules: >-
+  Football statistics site for British readers (en-GB; Championship, Premier League and other European leagues).
+  Rules: British English (football, pitch, draw, clean sheet, manager, shirt, half-time, extra time; British spelling:
+  centre, defence, favourite, programme). Decimal point (9.5), percent without a space (58%), scores with a hyphen
+  (2-1). The site's own search terms are allowed: «over 9.5 corners», «BTTS», «corners per game». FORBIDDEN and always
+  critical: odds, bet, betting, bookmaker, bookie, tipster, punter, accumulator, any bookmaker brand, the data
+  supplier's name; mark as policy/major any punter's tone («value», «banker», «the market», «tips», predictions). The
+  site shows numbers of matches already played and the list of upcoming fixtures, with no predictions. Agreement
+  («1 corner», never «1 corners»). Club, stadium and player names are correct as given.
