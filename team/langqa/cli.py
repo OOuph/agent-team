@@ -5,7 +5,8 @@
   team-langqa check --lang es-MX --url https://example.com/liga-mx/ --judges none
   team-langqa lt-files --lang pt-BR --out build/lt                         # files for our LanguageTool server
 
-Exit code of `check`: 0 — nothing to stop or rewrite; 1 — at least one segment is `stop` or `rewrite`; 3 — bad input.
+Exit code of `check`: 1 — a segment has a verdict of the gate (`--gate templates`: stop, rewrite; `--gate publish`: also
+native, one-judge, unjudged — for free texts like previews); 0 — passed; 3 — bad input.
 """
 from __future__ import annotations
 
@@ -90,6 +91,7 @@ def cmd_check(a: argparse.Namespace) -> int:
         facts = collect_numbers(json.loads(Path(a.facts).read_text(encoding="utf-8")))
     judges = [] if a.judges == "none" else [j.strip() for j in a.judges.split(",") if j.strip()]
     rep = engine.run(segs, profile, facts=facts, use_lt=not a.no_lt, lt_url=a.lt_url, judge_names=judges,
+                     author_model=a.author_model,
                      judge_by_shape=not a.judge_all)
     engine.write_reports(rep, a.out, a.md, a.title)
     if a.native_queue:
@@ -100,7 +102,11 @@ def cmd_check(a: argparse.Namespace) -> int:
         print(engine.to_markdown(rep, a.title))
     v = rep["verdicts"]
     log.info("verdicts: %s", {k: n for k, n in v.items() if n})
-    return 1 if (v["stop"] or v["rewrite"]) else 0
+    fail_on = engine.GATES.get(a.gate, a.gate).split(",")
+    bad = {k: v[k] for k in fail_on if v.get(k)}
+    if bad:
+        log.info("gate %s: not passed (%s)", a.gate, bad)
+    return 1 if bad else 0
 
 
 def _java_regex(py: str) -> str:
@@ -175,6 +181,11 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--lt-url", default=lt.DEFAULT_URL)
     c.add_argument("--judges", default="openai,claude", help="openai,claude | openai | claude | none")
     c.add_argument("--judge-all", action="store_true", help="judge every segment, not one per template shape")
+    c.add_argument("--gate", default="templates",
+                   help="which verdicts fail the run (exit 1): templates = stop,rewrite; publish = also native, "
+                        "one-judge, unjudged (a free text never goes live without both judges and the native speaker); "
+                        "or a comma list of verdicts")
+    c.add_argument("--author-model", default="", help="model that wrote the text: a judge of the same model is refused")
     c.add_argument("--out", help="JSON report path")
     c.add_argument("--md", help="Markdown report path")
     c.add_argument("--title", default="")

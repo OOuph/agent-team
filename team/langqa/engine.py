@@ -28,7 +28,8 @@ log = logging.getLogger("team.langqa")
 DATA = Path(__file__).resolve().parent / "data"
 ORDER = ["stop", "rewrite", "native", "fix", "one-judge", "unjudged", "pass"]
 JUDGE_NAMES = ("openai", "claude")
-MD_SEGMENT_LIMIT = 400               # segments listed in the Markdown report (the JSON has all)
+MD_SEGMENT_LIMIT = 400
+GATES = {"templates": "stop,rewrite", "publish": "stop,rewrite,native,one-judge,unjudged"}               # segments listed in the Markdown report (the JSON has all)
 
 
 def load_profile(locale: str, extra_allow: Iterable[str] = ()) -> dict[str, Any]:
@@ -71,7 +72,7 @@ def segment_verdict(code: list[dict[str, Any]], ltf: list[dict[str, Any]] | None
                     jd: dict[str, list[dict[str, Any]] | None], judged: bool) -> str:
     vs = []
     for f in code:
-        if f["check"] == "suspicious":
+        if f["check"] == "suspicious" or f.get("pending"):
             vs.append("native")
         elif f["severity"] in ("critical", "major"):
             vs.append("stop")
@@ -84,12 +85,15 @@ def segment_verdict(code: list[dict[str, Any]], ltf: list[dict[str, Any]] | None
             vs.append("fix")
     if judged:
         vs.append(judges.decide(jd.get("openai"), jd.get("claude")))
-    return _worst(vs) if vs else "pass"
+    else:
+        vs.append("unjudged")                          # nobody read it: fine for templates, never for a free text
+    return _worst(vs)
 
 
 def run(segments: list[dict[str, Any]], profile: dict[str, Any], *, facts: Iterable[float] | None = None,
         use_lt: bool = True, lt_url: str = lt.DEFAULT_URL, judge_names: Iterable[str] = JUDGE_NAMES,
-        judge_cfg: dict[str, Any] | None = None, judge_by_shape: bool = True) -> dict[str, Any]:
+        judge_cfg: dict[str, Any] | None = None, judge_by_shape: bool = True,
+        author_model: str = "") -> dict[str, Any]:
     started = datetime.now(timezone.utc)
     log.info("langqa %s: %d segments, LanguageTool=%s, judges=%s", profile["locale"], len(segments), use_lt,
              ",".join(judge_names) or "none")
@@ -120,6 +124,13 @@ def run(segments: list[dict[str, Any]], profile: dict[str, Any], *, facts: Itera
         log.info("judges: %d segments, %d distinct shapes", len(segments), len(to_judge))
     jres = {}
     for name in judge_names:
+        model = ((judge_cfg or {}).get(name) or {}).get("model") or judges.DEFAULTS[name]["model"]
+        if author_model and judges.same_model(model, author_model):
+            # research 11.12: a judge praises its own model — the author's model never judges its own text
+            jres[name] = {"judge": name, "model": model, "status": "skipped", "usd": 0.0, "errors": {},
+                          "note": f"same model as the author ({author_model})"}
+            log.warning("judge %s: skipped, same model as the author %s", name, author_model)
+            continue
         jres[name] = judges.judge(name, to_judge, profile, judge_cfg)
         log.info("judge %s: %s %s, %.4f USD", name, jres[name]["status"], jres[name]["note"], jres[name]["usd"])
     judged = bool(jres)

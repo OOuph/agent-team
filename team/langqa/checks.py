@@ -44,8 +44,10 @@ def compile_profile(profile: dict[str, Any]) -> dict[str, Any]:
     if units:
         plurals = "|".join(sorted((re.escape(p) for p in units.values()), key=len, reverse=True))
         comp["one_plural"] = re.compile(r"(?<![\d.,])\b1\s+(" + plurals + r")" + WB_R, flags)
+        singulars = "|".join(sorted((re.escape(s) for s in units), key=len, reverse=True))
+        comp["many_singular"] = re.compile(r"(?<![\d.,])\b(?:[2-9]|\d{2,})\s+(" + singulars + r")" + WB_R, flags)
     else:
-        comp["one_plural"] = None
+        comp["one_plural"] = comp["many_singular"] = None
     gw = profile.get("games_word") or r"jogos|partidos"
     comp["k_of_n"] = re.compile(r"\b(\d+)\s+de\s+(\d+)(?:\s+(?:" + gw + r"))?(?:\s*\((\d+(?:[.,]\d+)?)\s*%\))?", flags)
     profile["_re"] = comp
@@ -81,8 +83,10 @@ def check_words(text: str, profile: dict[str, Any]) -> list[dict[str, Any]]:
             if _allowed(text, m.start(), m.end(), comp):
                 continue
             note = " (glossário pendente: decisão do falante nativo)" if e.get("glossary") == "pending" else ""
-            out.append(_finding("variant", e.get("severity", "major"), m,
-                                f"marcador de outra variante da língua{note}", fix=e.get("use", "")))
+            f = _finding("variant", e.get("severity", "major"), m, f"marcador de outra variante da língua{note}",
+                         fix=e.get("use", ""))
+            f["pending"] = e.get("glossary") == "pending"      # a glossary choice the native speaker has not made yet
+            out.append(f)
     if comp["english"] is not None:
         for m in comp["english"].finditer(text):
             if not _allowed(text, m.start(), m.end(), comp):
@@ -137,6 +141,8 @@ def check_logic(text: str, profile: dict[str, Any]) -> list[dict[str, Any]]:
     if comp["one_plural"] is not None:
         for m in comp["one_plural"].finditer(text):
             out.append(_finding("agreement", "major", m, "concordância: 1 + plural", fix="singular"))
+        for m in comp["many_singular"].finditer(text):
+            out.append(_finding("agreement", "major", m, "concordância: número > 1 + singular", fix="plural"))
     for m in comp["k_of_n"].finditer(text):
         k, n = int(m.group(1)), int(m.group(2))
         # «29 de novembro» or «Rodada 5 de 38»: only «k de n jogos/partidos» or «k de n (p%)» are claims

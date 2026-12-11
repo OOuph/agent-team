@@ -254,3 +254,27 @@ def test_native_queue_has_flagged_and_sample(tmp_path, pt, monkeypatch):
     rep = engine.run(segs, pt, use_lt=False, judge_cfg={"state_dir": str(tmp_path)})
     sheet = engine.native_queue(rep, 0.1)
     assert "O mercado gosta." in sheet and sheet.count("falante nativo: ") == 3     # 1 flagged + 2 of 20 passed
+
+
+def test_audit_fixes(pt, es, tmp_path, monkeypatch):
+    # «opta» is the verb optar, not a banned supplier
+    assert not [f for f in checks.run_all("O técnico opta por três zagueiros", pt) if f["check"] == "forbidden"]
+    # number > 1 + singular
+    assert ("agreement", "3 partido") in kinds("Ganó 3 partido seguidos", es)
+    assert ("agreement", "2 escanteio") in kinds("Teve 2 escanteio", pt)
+    # a pending glossary choice goes to the native speaker, it does not stop the text
+    segs = extract.from_text("Más de 8.5 córners")
+    rep = engine.run(segs, es, use_lt=False, judge_names=())
+    assert rep["segments"][0]["verdict"] == "native"
+    # the author's model never judges its own text
+    assert judges.same_model("sonnet", "claude-sonnet-5-5") and not judges.same_model("sonnet", "claude-opus-5-5")
+    monkeypatch.setattr(judges, "CALLERS", {"openai": _fake([])[0], "claude": _fake([])[0]})
+    rep = engine.run(extract.from_text("Frase."), pt, use_lt=False, judge_cfg={"state_dir": str(tmp_path)},
+                     author_model="claude-sonnet-5-5")
+    assert rep["judges"]["claude"]["status"] == "skipped" and rep["segments"][0]["verdict"] == "one-judge"
+
+
+def test_gate_publish(tmp_path):
+    args = ["check", "--lang", "pt-BR", "--no-lt", "--judges", "none", "--text", "Só números."]
+    assert lcli.main(args) == 0                                   # templates gate: unjudged is fine
+    assert lcli.main(args + ["--gate", "publish"]) == 1           # publish gate: no judges → not live

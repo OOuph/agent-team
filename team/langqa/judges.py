@@ -188,6 +188,17 @@ def judge(name: str, segments: list[dict[str, Any]], profile: dict[str, Any], cf
     return res
 
 
+def same_model(judge_model: str, author_model: str) -> bool:
+    """«sonnet» judges a text of «claude-sonnet-5-5»? Same model. Opus judging a Sonnet text is another model."""
+    j, a = judge_model.lower(), author_model.lower()
+    if not j or not a:
+        return False
+    if j == a or j in a or a in j:
+        return True
+    tiers = ("opus", "sonnet", "haiku", "fable", "gpt-5.5", "gpt-5", "gemini")
+    return any(t in j and t in a for t in tiers)
+
+
 def decide(a: list[dict[str, Any]] | None, b: list[dict[str, Any]] | None) -> str:
     """pass | fix (minor only) | native (judges disagree, or one judge missing) | rewrite (both see major+)."""
     if a is None and b is None:
