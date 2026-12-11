@@ -128,6 +128,9 @@ def run(segments: list[dict[str, Any]], profile: dict[str, Any], *, facts: Itera
         jid = rep_of.get(s["id"], s["id"])
         jd = {n: (r["errors"].get(jid) if r["status"] != "skipped" and jid in r["errors"] else None)
               for n, r in jres.items()}
+        if jid != s["id"]:
+            # a judge's accuracy error is about the representative's own numbers («✓» for 2 x 0): it does not carry over
+            jd = {n: (None if es is None else [e for e in es if e.get("category") != "accuracy"]) for n, es in jd.items()}
         ltf = lt_res.get(s["id"], []) if lt_res is not None else None
         v = segment_verdict(code[s["id"]], ltf, jd, judged)
         judge_errs = [e for es in jd.values() if es for e in es]

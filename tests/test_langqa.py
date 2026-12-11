@@ -238,3 +238,11 @@ def test_template_numbers_skip_logic(pt):
     seg = extract.from_python('def f(k, n, p):\n    return f"Em casa: {k} de {n} ({p}%)."\n', "t.py")[0]
     assert seg["template"] and checks.run_all(seg["text"], pt, template=True) == []
     assert not [s for s in extract.from_python('F = ("corners", "cards")\nP = Path(x) / "config"\n') ]
+
+
+def test_accuracy_errors_do_not_carry_over_shapes(tmp_path, pt, monkeypatch):
+    segs = extract.from_text("Flamengo 2 x 0 | ✓\n\nVasco da Gama 1 x 1 | ✓")
+    caller, _ = _fake([{"severity": "major", "category": "accuracy", "span": "✓"}])
+    monkeypatch.setattr(judges, "CALLERS", {"openai": caller, "claude": caller})
+    rep = engine.run(segs, pt, use_lt=False, judge_cfg={"state_dir": str(tmp_path)})
+    assert [s["verdict"] for s in rep["segments"]] == ["rewrite", "pass"]
