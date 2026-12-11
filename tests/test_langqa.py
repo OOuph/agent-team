@@ -321,3 +321,11 @@ def test_control_false_positives():
     assert ("variant", "10 cantos") in kinds("Teve 10 cantos no jogo", pt)
     assert not [f for f in checks.run_all("Los dieciséis equipos; gol de Monsiváis", es) if f["check"] == "variant"]
     assert ("variant", "queréis") in kinds("¿Queréis ver el partido?", es)
+
+
+def test_markers_command(tmp_path, capsys):
+    (tmp_path / "a.txt").write_text("A equipa marcou dois golos.", encoding="utf-8")
+    (tmp_path / "b.txt").write_text("O time fez dois gols.", encoding="utf-8")
+    assert lcli.main(["markers", "--lang", "pt-BR", "--dir", str(tmp_path)]) == 0
+    out = capsys.readouterr().out
+    assert "2 texts, 1 with markers (50%)" in out and "equipa 1" in out

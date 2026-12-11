@@ -181,6 +181,28 @@ def cmd_lt_files(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_markers(a: argparse.Namespace) -> int:
+    """Variant-marker control over a folder of plain texts (a local corpus): share of texts with markers, hits per
+    1000 words, top markers. Run it after changing a profile: a native corpus should stay near 0, the other variant's
+    corpus near 100%."""
+    import collections
+    from team.langqa import checks
+    prof = engine.load_profile(a.lang)
+    files = sorted(Path(a.dir).glob("*.txt"))
+    docs, words, c = 0, 0, collections.Counter()
+    for f in files:
+        t = f.read_text(encoding="utf-8", errors="replace")
+        words += len(t.split())
+        hits = [x["span"].lower() for x in checks.check_words(t, prof) if x["check"] == "variant"]
+        docs += bool(hits)
+        c.update(hits)
+    total = sum(c.values())
+    print(f"{a.lang} on {a.dir}: {len(files)} texts, {docs} with markers ({100 * docs / max(1, len(files)):.0f}%), "
+          f"{total} hits, {1000 * total / max(1, words):.2f} per 1000 words")
+    print("top:", ", ".join(f"{k} {n}" for k, n in c.most_common(a.top)))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="team-langqa", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--log-level", default="INFO")
@@ -216,6 +238,11 @@ def main(argv: list[str] | None = None) -> int:
     f.add_argument("--lang", action="append", required=True, choices=[x for x in LOCALES if x in LT_DIR])
     f.add_argument("--out", required=True)
     f.set_defaults(fn=cmd_lt_files)
+    m = sub.add_parser("markers", help="variant-marker control over a folder of .txt files (a local corpus)")
+    m.add_argument("--lang", required=True, choices=LOCALES)
+    m.add_argument("--dir", required=True)
+    m.add_argument("--top", type=int, default=10)
+    m.set_defaults(fn=cmd_markers)
     a = ap.parse_args(argv)
     logging.basicConfig(level=getattr(logging, a.log_level.upper(), logging.INFO), stream=sys.stderr,
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
