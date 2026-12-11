@@ -1,0 +1,86 @@
+# Names that are not typos for LanguageTool (clubs, stadiums, competitions of bateualinha.com). One per line.
+Allianz Parque
+América Mineiro
+América-MG
+Arena Condá
+Arena Corinthians
+Arena Fonte Nova
+Arena MRV
+Arena Pantanal
+Arena de Baixada
+Arena do Grêmio
+Athletic
+Athletic Club
+Athletico-PR
+Atlético GO
+Atlético Mineiro
+Atlético PR
+Atlético-GO
+Atlético-MG
+Avaí
+Bahia
+Bateu a Linha
+Botafogo
+Botafogo SP
+Botafogo-SP
+Bragantino
+Brasileirão
+CRB
+Ceará
+Chapecoense
+Corinthians
+Coritiba
+Criciúma
+Cruzeiro
+Cuiabá
+Estádio Adelmar da Costa Carvalho
+Estádio Antônio Accioly
+Estádio Cicero de Souza Marques
+Estádio Club de Regatas Vasco da Gama
+Estádio Cícero Pompeu de Toledo
+Estádio Estadual Jornalista Edgar Augusto Proença
+Estádio Germano Krüger
+Estádio Governador Magalhães Pinto
+Estádio Governador Plácido Aderaldo Castelo
+Estádio Heriberto Hülse
+Estádio Humberto de Alencar Castelo Branco
+Estádio Jornalista Mário Filho
+Estádio José Maria de Campos Maia
+Estádio Major Antônio Couto Pereira
+Estádio Manoel Barradas
+Estádio Municipal Jacy Scaff
+Estádio Nabi Abi Chedid
+Estádio Nicolau Alayon
+Estádio Nilton Santos
+Estádio Onésio Brasileiro Alvarenga
+Estádio Primeiro de Maio
+Estádio Santa Cruz
+Estádio Urbano Caldeira
+Flamengo
+Fluminense
+Fortaleza
+Goiás
+Grêmio
+Internacional
+Jogos do Brasileirão Série A 2026
+Jogos do Brasileirão Série B 2026
+Juventude
+Londrina
+Mirassol
+Novorizontino
+Náutico
+Operário PR
+Operário-PR
+Palmeiras
+Remo
+Santos
+Sport
+Sport Recife
+São Bernardo
+São Paulo
+Série A
+Série B
+Vasco
+Vasco da Gama
+Vila Nova
+Vitória

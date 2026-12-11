@@ -1,0 +1,3453 @@
+{
+ "locale": "es-MX",
+ "built": "2026-12-11",
+ "sources": {
+  "mediotiempo.com": 64,
+  "marca.com": 26,
+  "record.com.mx": 24,
+  "excelsior.com.mx": 20,
+  "heraldodemexico.com.mx": 20,
+  "tudn.com": 19,
+  "clarosports.com": 16,
+  "milenio.com": 15,
+  "espn.com.mx": 15,
+  "as.com": 13,
+  "goal.com": 13
+ },
+ "articles": 245,
+ "words": 119908,
+ "concepts": [
+  {
+   "concept": "corner",
+   "variants": [
+    {
+     "term": "tiro de esquina",
+     "count": 28,
+     "docs": 18,
+     "sources": {
+      "milenio.com": 4,
+      "mediotiempo.com": 2,
+      "record.com.mx": 4,
+      "marca.com": 5,
+      "espn.com.mx": 3,
+      "excelsior.com.mx": 7,
+      "as.com": 3
+     },
+     "examples": [
+      "delantero argentino Nicolás Ibáñez. Tras un tiro de esquina de Agustín Palavecino, el Toro Fernández",
+      "después. Al 81', luego de un tiro de esquina , Willer Ditta ganó por arriba",
+      "a celebrar a uno de los tiros de esquina donde besó el escudo de Chivas"
+     ]
+    },
+    {
+     "term": "saque de esquina",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "córner (with accent)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "corner (no accent)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "esquina (bare)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "cards",
+   "variants": [
+    {
+     "term": "tarjeta amarilla",
+     "count": 6,
+     "docs": 4,
+     "sources": {
+      "milenio.com": 3,
+      "tudn.com": 1,
+      "marca.com": 1,
+      "as.com": 1
+     },
+     "examples": [
+      "MX. Omar Govea ve la segunda tarjeta amarilla y se va expulsado del partido. Agregan",
+      "juego de ida por una doble tarjeta amarilla .",
+      "Cruz Azul Omar Govea ve la tarjeta amarilla en la primer parte por una acción"
+     ]
+    },
+    {
+     "term": "tarjeta roja",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "record.com.mx": 1,
+      "excelsior.com.mx": 1
+     },
+     "examples": [
+      "Jermaine Seoposenwe y se ganó la tarjeta roja . Pese al intento de desvío de",
+      "Luis Enrique Santander le saca la tarjeta roja al técnico del Atlante, quien se sorprendió"
+     ]
+    },
+    {
+     "term": "cartón/cartulina",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "heraldodemexico.com.mx": 1
+     },
+     "examples": [
+      "En la parte final todavía recibieron cartón amarillo dos jugadores de los locales: Juan Torres"
+     ]
+    },
+    {
+     "term": "doble amarilla",
+     "count": 3,
+     "docs": 3,
+     "sources": {
+      "record.com.mx": 1,
+      "tudn.com": 1,
+      "espn.com.mx": 1
+     },
+     "examples": [
+      "del marroquí, fue expulsado por una doble amarilla en el Estadio Hidalgo, mientras que el",
+      "diez! Omar Govea se va por doble amarilla y se pierde la vuelta en el",
+      "la expulsión de Omar Govea por doble amarilla , en la última acción del cotejo"
+     ]
+    },
+    {
+     "term": "roja directa",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "record.com.mx": 1
+     },
+     "examples": [
+      "mientras que el mexicano recibió la roja directa tras la revisión en el VAR por"
+     ]
+    },
+    {
+     "term": "tarjeta (bare)",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "marca.com": 1
+     },
+     "examples": [
+      "Gabriel Milito deberá cuidarse de las tarjetas para el segundo tiempo. Santiago Sandoval cerca de"
+     ]
+    },
+    {
+     "term": "amonestación",
+     "count": 7,
+     "docs": 3,
+     "sources": {
+      "marca.com": 1,
+      "espn.com.mx": 6
+     },
+     "examples": [
+      "la defensiva de Chivas. ¡JUEGUE! Nueva amonestación para Chivas del Guadalajara. El equipo de Gabriel",
+      "a la defensa celeste. Recibió una amonestación al 41' por una infracción sobre Paradela y",
+      "su agresividad quedó condicionada por una amonestación al 27' tras una entrada sobre Roberto Alvarado"
+     ]
+    },
+    {
+     "term": "amonestado/amonestar",
+     "count": 12,
+     "docs": 9,
+     "sources": {
+      "milenio.com": 1,
+      "espn.com.mx": 1,
+      "mediotiempo.com": 1,
+      "excelsior.com.mx": 9
+     },
+     "examples": [
+      "una falta sobre Ditta; el segundo amonestado junto con Piovi. ¡Insiste Cruz Azul! Montaño se",
+      "ingreso permitió retirar a un central amonestado sin comprometer la estructura defensiva ni reducir la",
+      "intervino y Víctor Manuel Vucetich fue amonestado pic.twitter.com/vH1dJH42pz— Duro de Marcar (@DurodeMarcarGDL) October 18, 2026"
+     ]
+    },
+    {
+     "term": "expulsión",
+     "count": 13,
+     "docs": 10,
+     "sources": {
+      "record.com.mx": 3,
+      "marca.com": 1,
+      "espn.com.mx": 5,
+      "mediotiempo.com": 3,
+      "as.com": 1
+     },
+     "examples": [
+      "ocasiones. Principalmente, llamaron la atención las expulsiones de Oussama Idrissi en la ida de Cuartos",
+      "quedan con 10 hombres tras la expulsión de Omar Govea y se pierde el juego",
+      "perdió profundidad ofensiva y sufrió la expulsión de Omar Govea Guadalajara perdió 2-1 ante Cruz"
+     ]
+    },
+    {
+     "term": "expulsado/expulsar",
+     "count": 19,
+     "docs": 16,
+     "sources": {
+      "milenio.com": 1,
+      "tudn.com": 1,
+      "record.com.mx": 2,
+      "mediotiempo.com": 5,
+      "espn.com.mx": 2,
+      "heraldodemexico.com.mx": 2,
+      "excelsior.com.mx": 5,
+      "as.com": 1
+     },
+     "examples": [
+      "segunda tarjeta amarilla y se va expulsado del partido. Agregan seis minutos al segundo tiempo.",
+      "el mediocampista Omar Govea, quien terminó expulsado del juego de ida por una doble tarjeta",
+      "En el caso del marroquí, fue expulsado por una doble amarilla en el Estadio Hidalgo,"
+     ]
+    },
+    {
+     "term": "amarilla/roja (bare noun)",
+     "count": 8,
+     "docs": 5,
+     "sources": {
+      "milenio.com": 1,
+      "marca.com": 1,
+      "mediotiempo.com": 1,
+      "excelsior.com.mx": 5
+     },
+     "examples": [
+      "falta a Paradela y se gana la amarilla . Omar Govea se gana la tarjeta",
+      "comparable con el equipo de \" La Roja \" por lo cual el veterano analista",
+      "las Chivas, para ser castigado con una roja de manera directa Tigres sin Juan Brunetta,"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "goal_verb",
+   "variants": [
+    {
+     "term": "anotar + gol",
+     "count": 17,
+     "docs": 16,
+     "sources": {
+      "milenio.com": 1,
+      "mediotiempo.com": 8,
+      "marca.com": 1,
+      "clarosports.com": 3,
+      "goal.com": 3,
+      "as.com": 1
+     },
+     "examples": [
+      "que asiste a Fernández y este anota el gol de la igualdad. pic.twitter.com/Idph6oKbgk— TUDN MEX",
+      "rojiblanco salió con la obligación de anotar al menos un gol que le diera tranquilidad",
+      "pasó en el Clausura 2026, donde anotó dos goles en 13 juegos de acción. Sin"
+     ]
+    },
+    {
+     "term": "marcar + gol",
+     "count": 37,
+     "docs": 24,
+     "sources": {
+      "mediotiempo.com": 7,
+      "marca.com": 1,
+      "record.com.mx": 4,
+      "espn.com.mx": 3,
+      "clarosports.com": 4,
+      "goal.com": 15,
+      "excelsior.com.mx": 1,
+      "heraldodemexico.com.mx": 2
+     },
+     "examples": [
+      "Nico Ibáñez marca golazo y Cruz Azul remonta ante Chivas en la Final La Final",
+      "nuevamente en el área rival para marcar el primer gol del Guadalajara ante Cruz Azul",
+      "búsqueda del campeonato, esto después de marcar el primer gol en la Gran Final de"
+     ]
+    },
+    {
+     "term": "hacer + gol",
+     "count": 16,
+     "docs": 11,
+     "sources": {
+      "tudn.com": 5,
+      "milenio.com": 2,
+      "record.com.mx": 4,
+      "mediotiempo.com": 1,
+      "espn.com.mx": 2,
+      "excelsior.com.mx": 1,
+      "clarosports.com": 1
+     },
+     "examples": [
+      "no olvida a Borja: 'Nos han hecho dos golazos de chilena' Gabriel Milito , director",
+      "Fernández apareció de nueva cuenta para hacerse con su noveno gol del Torneo Apertura 2026",
+      "2013 contra América . Christian Giménez hizo el gol de la ventaja en el Estadio"
+     ]
+    },
+    {
+     "term": "conseguir/lograr + gol",
+     "count": 10,
+     "docs": 6,
+     "sources": {
+      "record.com.mx": 1,
+      "mediotiempo.com": 6,
+      "as.com": 1,
+      "heraldodemexico.com.mx": 2
+     },
+     "examples": [
+      "de la noche, después de que consiguió el primer gol de la noche. Tras un",
+      "de la Jornada El Rey Salomón consiguió un gol más en la Fecha 17 y",
+      "hasta ahora. En el Apertura 2025 consiguió nueve goles , incluida la Liguilla y un"
+     ]
+    },
+    {
+     "term": "perforar la red/las redes",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "heraldodemexico.com.mx": 1
+     },
+     "examples": [
+      "del área de \"La Fiera \"para perforar las redes de Óscar \"El Gato\" García. Con"
+     ]
+    },
+    {
+     "term": "abrir el marcador",
+     "count": 15,
+     "docs": 13,
+     "sources": {
+      "milenio.com": 1,
+      "mediotiempo.com": 4,
+      "marca.com": 1,
+      "record.com.mx": 1,
+      "espn.com.mx": 5,
+      "clarosports.com": 2,
+      "as.com": 1
+     },
+     "examples": [
+      "de gol del primer tiempo para abrir el marcador . El Rebaño se volcó hacia",
+      "de gol del primer tiempo para abrir el marcador . Ángel Sepúlveda asistió a un",
+      "y Nico callaron bocas. El primero abrió el marcador y el segundo sentenció el triunfo."
+     ]
+    },
+    {
+     "term": "anotar (goal context: gol/tanto/score/minute within 4 words)",
+     "count": 8,
+     "docs": 7,
+     "sources": {
+      "milenio.com": 1,
+      "mediotiempo.com": 2,
+      "tudn.com": 1,
+      "excelsior.com.mx": 3,
+      "heraldodemexico.com.mx": 1
+     },
+     "examples": [
+      "cuarto en la presente Liguilla, habiendo anotado por lo menos un tanto en cada instancia",
+      "ha hecho una gran campaña y anotan nuestros dos goleadores que es importante, destacar el",
+      "cuando el exgoleador Emanuel Villa consiguió anotar dicha cantidad de tantos para quedar como campeón"
+     ]
+    },
+    {
+     "term": "marcar (goal context: gol/tanto/score/minute within 4 words)",
+     "count": 22,
+     "docs": 19,
+     "sources": {
+      "mediotiempo.com": 5,
+      "milenio.com": 1,
+      "tudn.com": 1,
+      "marca.com": 1,
+      "espn.com.mx": 3,
+      "heraldodemexico.com.mx": 5,
+      "excelsior.com.mx": 2,
+      "clarosports.com": 3,
+      "as.com": 1
+     },
+     "examples": [
+      "Jalisco En aquella eliminatoria, Jared Borgetti marcó un triplete en el primer encuentro y los",
+      "el Gigante de Acero, donde consiguió marcar un doblete y se convirtió en uno de",
+      "que la quinta Final de esa marca ocurrió en la campaña 1986-1987... cuando Chivas se"
+     ]
+    },
+    {
+     "term": "anotar (other bare verb uses)",
+     "count": 22,
+     "docs": 18,
+     "sources": {
+      "record.com.mx": 5,
+      "marca.com": 2,
+      "mediotiempo.com": 4,
+      "espn.com.mx": 3,
+      "excelsior.com.mx": 3,
+      "heraldodemexico.com.mx": 2,
+      "as.com": 2,
+      "goal.com": 1
+     },
+     "examples": [
+      "cementeros, mientras que por los felinos anotaron Gerónimo Barbadillo , Alfredo Jiménez y Juan Manuel",
+      "El héroe de semifinales anota en la Final ante Cruz Azul José Castillo vuelve a",
+      "y asistencia de Carlos Rotondi para anotar ante el Rebaño. Con ello llegó a 4"
+     ]
+    },
+    {
+     "term": "marcar (other bare verb uses, mostly non-goal)",
+     "count": 66,
+     "docs": 48,
+     "sources": {
+      "marca.com": 3,
+      "milenio.com": 3,
+      "record.com.mx": 5,
+      "tudn.com": 3,
+      "mediotiempo.com": 27,
+      "espn.com.mx": 2,
+      "goal.com": 3,
+      "clarosports.com": 5,
+      "excelsior.com.mx": 10,
+      "as.com": 2,
+      "heraldodemexico.com.mx": 3
+     },
+     "examples": [
+      "juego. Uno de los momentos que marcaron la Final de ida fue la espectacular definición",
+      "silbante Víctor Alfonso Cáceres por no marcar lo que los jugadores de Cruz Azul consideraron",
+      "con un doblete y Adrián Camacho marcaron por los cementeros, mientras que por los felinos"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "goal_noun",
+   "variants": [
+    {
+     "term": "gol/goles",
+     "count": 439,
+     "docs": 136,
+     "sources": {
+      "marca.com": 29,
+      "tudn.com": 12,
+      "record.com.mx": 31,
+      "milenio.com": 14,
+      "mediotiempo.com": 137,
+      "espn.com.mx": 27,
+      "excelsior.com.mx": 28,
+      "clarosports.com": 37,
+      "goal.com": 66,
+      "heraldodemexico.com.mx": 38,
+      "as.com": 20
+     },
+     "examples": [
+      "Máquina terminó remontando con un espectacular gol de chilena de Nicolás Ibáñez al minuto 80.",
+      "un triunfo por al menos dos goles para sentenciar un nuevo título tapatío durante el",
+      "y muy feliz. Como sea, los goles hay que hacerlos, mientras que entre\". ¿Cómo le"
+     ]
+    },
+    {
+     "term": "golazo",
+     "count": 43,
+     "docs": 30,
+     "sources": {
+      "tudn.com": 7,
+      "record.com.mx": 9,
+      "milenio.com": 5,
+      "mediotiempo.com": 5,
+      "marca.com": 3,
+      "espn.com.mx": 2,
+      "goal.com": 1,
+      "excelsior.com.mx": 7,
+      "as.com": 1,
+      "heraldodemexico.com.mx": 2,
+      "clarosports.com": 1
+     },
+     "examples": [
+      "a Borja: 'Nos han hecho dos golazos de chilena' Gabriel Milito , director técnico de",
+      "declaró Nicolás Ibáñez, quien con un golazo de chilena hizo el tanto de la victoria",
+      "denle croquetas porque es un perro golazo ! Para eso entró Ibañez #90MinutosDeGloria pic.twitter.com/29rg32oEl3— TUDN"
+     ]
+    },
+    {
+     "term": "anotación",
+     "count": 107,
+     "docs": 59,
+     "sources": {
+      "marca.com": 8,
+      "record.com.mx": 10,
+      "milenio.com": 2,
+      "mediotiempo.com": 33,
+      "tudn.com": 1,
+      "espn.com.mx": 8,
+      "clarosports.com": 22,
+      "as.com": 12,
+      "heraldodemexico.com.mx": 11
+     },
+     "examples": [
+      "ventaja a casa gracias a la anotación de José Castillo, pero la Máquina terminó remontando",
+      "hacer dentro del área, buscar la anotación como sea. \"Quedó dentro del área y lo",
+      "de celeste gracias a dos destacadas anotaciones de los cementeros, las cuales fueron capitalizadas gracias"
+     ]
+    },
+    {
+     "term": "tanto",
+     "count": 32,
+     "docs": 26,
+     "sources": {
+      "tudn.com": 2,
+      "record.com.mx": 8,
+      "milenio.com": 1,
+      "mediotiempo.com": 6,
+      "marca.com": 2,
+      "espn.com.mx": 3,
+      "excelsior.com.mx": 6,
+      "clarosports.com": 2,
+      "as.com": 1,
+      "heraldodemexico.com.mx": 1
+     },
+     "examples": [
+      "Úrsula, el colombiano Miguel Borja hizo un tanto impactante de la misma forma para lograr",
+      "con un golazo de chilena hizo el tanto de la victoria en el Estadio Azteca.",
+      "Liguilla, habiendo anotado por lo menos un tanto en cada instancia ¡GOOOOL DE CRUZ AZUL!"
+     ]
+    },
+    {
+     "term": "diana",
+     "count": 5,
+     "docs": 5,
+     "sources": {
+      "record.com.mx": 1,
+      "tudn.com": 1,
+      "mediotiempo.com": 2,
+      "heraldodemexico.com.mx": 1
+     },
+     "examples": [
+      "Rebaño. Con ello llegó a 4 dianas en esta Liguilla . Para el 78’ Joel",
+      "ocultó su satisfacción de que las dianas fueran logradas por sus atacantes titulares. , \"Destacar",
+      "4 campeones de goleo con 8 dianas cada uno ¡Cosas que sólo pasan en nuestra"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "both_teams_score",
+   "variants": [
+    {
+     "term": "ambos anotan",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "ambos marcan",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "ambos equipos anotan",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "ambos equipos marcan",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "los dos equipos anotaron/marcaron",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "ambos (equipos) hacen gol / se hicieron daño",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "marca.com": 1
+     },
+     "examples": [
+      "sonido local el minuto de silencio, ambos equipos hicieron una media luna alrededor del círculo"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "over_under",
+   "variants": [
+    {
+     "term": "más de X goles",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "mediotiempo.com": 1
+     },
+     "examples": [
+      "casa que Atlas no gana por más de 2 goles . La última vez fue"
+     ]
+    },
+    {
+     "term": "menos de X goles",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "más de (any)",
+     "count": 29,
+     "docs": 25,
+     "sources": {
+      "milenio.com": 3,
+      "mediotiempo.com": 9,
+      "marca.com": 2,
+      "tudn.com": 2,
+      "record.com.mx": 1,
+      "espn.com.mx": 2,
+      "goal.com": 4,
+      "clarosports.com": 4,
+      "as.com": 2
+     },
+     "examples": [
+      "un bicampeonato por primera vez en más de 45 años.???????? ¡CHILENA DE IBAÑEZ! ¡DOS A",
+      "un bicampeonato por primera vez en más de 45 años.",
+      "suelo quejándose del golpe. Pasó poco más de un minuto y un tiro de esquina"
+     ]
+    },
+    {
+     "term": "menos de (any)",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "espn.com.mx": 2
+     },
+     "examples": [
+      "él va a estar listo, al menos de que tome otra decisión. Él cerró la"
+     ]
+    },
+    {
+     "term": "arriba de",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "por encima de",
+     "count": 6,
+     "docs": 5,
+     "sources": {
+      "marca.com": 3,
+      "record.com.mx": 1,
+      "clarosports.com": 2
+     },
+     "examples": [
+      "el bienestar personal del futbolista está por encima de cualquier necesidad táctica. Por ahora, ante",
+      "conquistar el campeonato del futbol mexicano por encima de las Chivas , argumentando que el",
+      "pero José Paradela manda su tiro por encima de la meta de Raúl Rangel. Lo"
+     ]
+    },
+    {
+     "term": "por debajo de",
+     "count": 3,
+     "docs": 3,
+     "sources": {
+      "excelsior.com.mx": 1,
+      "as.com": 1,
+      "heraldodemexico.com.mx": 1
+     },
+     "examples": [
+      "en 13 unidades y queda 1 por debajo de los sitios que otorgan un boleto",
+      "ocasión en que el indicador cae por debajo de la mitad de la población. El",
+      "y siete asistencias, cifras que quedaron por debajo de las de otro delantero que también"
+     ]
+    },
+    {
+     "term": "línea de",
+     "count": 6,
+     "docs": 6,
+     "sources": {
+      "marca.com": 1,
+      "tudn.com": 1,
+      "mediotiempo.com": 2,
+      "espn.com.mx": 1,
+      "excelsior.com.mx": 1
+     },
+     "examples": [
+      "dijo a TUDN en su programa Línea de 4 que este había sido el gol",
+      ", , En entrevista exclusiva para Línea de 4 de TUDN, Rangel señaló qué es",
+      "la banda izquierda, Sandoval llegó a línea de fondo y metió un centro al corazón"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "match",
+   "variants": [
+    {
+     "term": "partido",
+     "count": 543,
+     "docs": 195,
+     "sources": {
+      "mediotiempo.com": 131,
+      "marca.com": 32,
+      "tudn.com": 28,
+      "milenio.com": 42,
+      "record.com.mx": 53,
+      "espn.com.mx": 32,
+      "excelsior.com.mx": 48,
+      "clarosports.com": 49,
+      "as.com": 38,
+      "goal.com": 33,
+      "heraldodemexico.com.mx": 57
+     },
+     "examples": [
+      "Final del Apertura 2026 presenta su partido de ida entre Cruz Azul y las Chivas",
+      "energía diferente y será un mejor partido ”: Milito advierte a Cruz Azul y su",
+      "también que sus expectativas para el partido de Vuelta de la Final el próximo domingo"
+     ]
+    },
+    {
+     "term": "encuentro",
+     "count": 198,
+     "docs": 98,
+     "sources": {
+      "marca.com": 17,
+      "tudn.com": 4,
+      "record.com.mx": 12,
+      "mediotiempo.com": 43,
+      "milenio.com": 8,
+      "espn.com.mx": 14,
+      "clarosports.com": 41,
+      "goal.com": 3,
+      "heraldodemexico.com.mx": 39,
+      "as.com": 15,
+      "excelsior.com.mx": 2
+     },
+     "examples": [
+      "ofrecer una mejor versión en el encuentro de vuelta, aunque confía en que jugar frente",
+      "de Nico Ibáñez al final del encuentro . , En conferencia de prensa, el entrenador",
+      "el jugador decidió no perderse el encuentro en el Estadio Azteca. \"Fue un día durísimo"
+     ]
+    },
+    {
+     "term": "juego",
+     "count": 151,
+     "docs": 88,
+     "sources": {
+      "marca.com": 36,
+      "milenio.com": 8,
+      "mediotiempo.com": 44,
+      "tudn.com": 8,
+      "record.com.mx": 20,
+      "espn.com.mx": 14,
+      "clarosports.com": 4,
+      "goal.com": 6,
+      "heraldodemexico.com.mx": 6,
+      "excelsior.com.mx": 4,
+      "as.com": 1
+     },
+     "examples": [
+      "mejor actuación sobre el terreno de juego . Uno de los momentos que marcaron la",
+      "de los primeros 5 minutos de juego . No obstante, los disparos por parte de",
+      "el cual tuvo que salir del juego en el carrito de las asistencias y directo"
+     ]
+    },
+    {
+     "term": "duelo",
+     "count": 84,
+     "docs": 57,
+     "sources": {
+      "tudn.com": 8,
+      "milenio.com": 3,
+      "mediotiempo.com": 36,
+      "marca.com": 2,
+      "record.com.mx": 2,
+      "espn.com.mx": 5,
+      "excelsior.com.mx": 6,
+      "heraldodemexico.com.mx": 12,
+      "clarosports.com": 4,
+      "as.com": 6
+     },
+     "examples": [
+      "rojiblanco necesita la victoria en el duelo definitivo contra Cruz Azul para forzar la prórroga",
+      "a la Final de Vuelta. El duelo de Ida, correspondiente al Apertura 2026 se pintó",
+      "2026 de la Liga MX , duelo lleno de emociones que se disputó en la"
+     ]
+    },
+    {
+     "term": "compromiso",
+     "count": 65,
+     "docs": 47,
+     "sources": {
+      "marca.com": 4,
+      "record.com.mx": 6,
+      "tudn.com": 1,
+      "mediotiempo.com": 9,
+      "espn.com.mx": 4,
+      "clarosports.com": 17,
+      "as.com": 5,
+      "excelsior.com.mx": 3,
+      "heraldodemexico.com.mx": 15,
+      "goal.com": 1
+     },
+     "examples": [
+      "necesidad de mejorar de cara al compromiso definitivo. La derrota obliga al Guadalajara a asumir",
+      "José Castillo al minuto 11 del compromiso tras desatenciones en el área. Sin embargo, poco",
+      "lo interpretaron como un mensaje de compromiso de cara al Clausura 2027. Otros, más críticos,"
+     ]
+    },
+    {
+     "term": "cotejo",
+     "count": 3,
+     "docs": 2,
+     "sources": {
+      "mediotiempo.com": 1,
+      "espn.com.mx": 2
+     },
+     "examples": [
+      "3 de diciembre, mientras que los cotejos de Vuelta serían el 5 y 6 del",
+      "de héroe en ese tramo del cotejo con un espectacular lance para evitar, con un"
+     ]
+    },
+    {
+     "term": "choque",
+     "count": 8,
+     "docs": 8,
+     "sources": {
+      "mediotiempo.com": 2,
+      "marca.com": 1,
+      "record.com.mx": 1,
+      "espn.com.mx": 2,
+      "excelsior.com.mx": 2
+     },
+     "examples": [
+      "respecto a lo sucedido en el choque de Ida ¿A qué hora es la Final",
+      "al caer de visitante en el choque por el título y en serie de penales",
+      "El incidente ocurrió después de un choque con Omar Campos , jugador de Cruz Azul,"
+     ]
+    },
+    {
+     "term": "enfrentamiento",
+     "count": 55,
+     "docs": 27,
+     "sources": {
+      "mediotiempo.com": 4,
+      "record.com.mx": 3,
+      "espn.com.mx": 1,
+      "excelsior.com.mx": 5,
+      "clarosports.com": 29,
+      "goal.com": 8,
+      "heraldodemexico.com.mx": 5
+     },
+     "examples": [
+      "Cuatro décadas después de su único enfrentamiento en esta instancia, ambos equipos se reencontrarán en",
+      "levantar su título número 13. El enfrentamiento también representa una oportunidad de revancha para ambas",
+      "llegó Cruz Azul a su último enfrentamiento antes de enfrentar a Chivas"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "round",
+   "variants": [
+    {
+     "term": "jornada",
+     "count": 238,
+     "docs": 81,
+     "sources": {
+      "marca.com": 3,
+      "record.com.mx": 4,
+      "mediotiempo.com": 71,
+      "milenio.com": 2,
+      "tudn.com": 1,
+      "espn.com.mx": 2,
+      "excelsior.com.mx": 38,
+      "heraldodemexico.com.mx": 77,
+      "as.com": 3,
+      "goal.com": 8,
+      "clarosports.com": 29
+     },
+     "examples": [
+      "mexicano. Lo que debía ser una jornada de ilusión para la familia de Willer Ditta",
+      "número 11 en liga. En la Jornada 17 de este mismo torneo, los cementeros cayeron",
+      "del fallecimiento de su padre La jornada de la Final de ida del Apertura 2026"
+     ]
+    },
+    {
+     "term": "fecha",
+     "count": 65,
+     "docs": 43,
+     "sources": {
+      "mediotiempo.com": 26,
+      "tudn.com": 1,
+      "marca.com": 2,
+      "excelsior.com.mx": 7,
+      "heraldodemexico.com.mx": 24,
+      "goal.com": 1,
+      "clarosports.com": 4
+     },
+     "examples": [
+      "juega Cruz Azul vs. Chivas HOY? Fecha : jueves 10 de diciembre de 2026. Horario:",
+      "en el Tri en la pasada Fecha FIFA de octubre, en el amistoso ante Estados",
+      "juega Cruz Azul vs. León HOY? Fecha : domingo 29 de noviembre de 2026. Horario:"
+     ]
+    },
+    {
+     "term": "ronda",
+     "count": 17,
+     "docs": 16,
+     "sources": {
+      "milenio.com": 1,
+      "mediotiempo.com": 11,
+      "record.com.mx": 2,
+      "clarosports.com": 2,
+      "as.com": 1
+     },
+     "examples": [
+      "y Chivas a la Final?En la ronda de Semifinales, los cementeros lograron el pase al",
+      "y se clasificaron a la siguiente ronda , en la que se medirán a los",
+      "historia del circuito rosa a una ronda de semifinales y que ahora las impulsa a"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "goalkeeper",
+   "variants": [
+    {
+     "term": "portero",
+     "count": 39,
+     "docs": 19,
+     "sources": {
+      "record.com.mx": 2,
+      "marca.com": 15,
+      "mediotiempo.com": 3,
+      "tudn.com": 2,
+      "milenio.com": 3,
+      "espn.com.mx": 1,
+      "excelsior.com.mx": 10,
+      "goal.com": 1,
+      "as.com": 2
+     },
+     "examples": [
+      "el equipo Por su parte, el portero Andrés Gudiño consideró que, si bien Ibáñez fue",
+      "vida gracias a la actuación del portero rojiblanco quien tuvo 5 atajadas en el partido.",
+      "¿aquí qué?” fueron las palabras del portero mexicano, quien después confrontó al Chiquito Sánchez, uno"
+     ]
+    },
+    {
+     "term": "arquero",
+     "count": 22,
+     "docs": 14,
+     "sources": {
+      "milenio.com": 2,
+      "tudn.com": 1,
+      "mediotiempo.com": 4,
+      "excelsior.com.mx": 15
+     },
+     "examples": [
+      "y suelta un punterazo que el arquero desvía con los dedos. Cambios de Chivas: salen",
+      "el lateral, la verdad que el arquero de ellos estuvo muy bien en el primer",
+      "de Ida Carlos Moreno será el arquero titular esta tarde en el Akron, mientras que"
+     ]
+    },
+    {
+     "term": "guardameta",
+     "count": 16,
+     "docs": 13,
+     "sources": {
+      "record.com.mx": 1,
+      "mediotiempo.com": 4,
+      "marca.com": 5,
+      "espn.com.mx": 3,
+      "clarosports.com": 2,
+      "as.com": 1
+     },
+     "examples": [
+      "nada al aire \", añadió el guardameta cementero. ¿Qué dijeron los jugadores de Cruz Azul",
+      "atento bajo los tres postes. El guardameta de Chivas detuvo varios disparos, entre ellos oportunidades",
+      "derecha que dejó sin oportunidad al guardameta Raúl ‘Tala’ Rangel. Tras el encuentro, Nico Ibáñez"
+     ]
+    },
+    {
+     "term": "cancerbero",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "guardavallas",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "pitch",
+   "variants": [
+    {
+     "term": "cancha",
+     "count": 85,
+     "docs": 58,
+     "sources": {
+      "tudn.com": 7,
+      "milenio.com": 4,
+      "mediotiempo.com": 19,
+      "marca.com": 15,
+      "record.com.mx": 3,
+      "espn.com.mx": 8,
+      "excelsior.com.mx": 19,
+      "as.com": 6,
+      "clarosports.com": 3,
+      "heraldodemexico.com.mx": 1
+     },
+     "examples": [
+      "fue un golazo , en esta cancha nos han hecho dos golazos este semestre de",
+      "el próximo domingo cuando visite la cancha del Estadio Akron. Lo que convertiría a Joel",
+      "emociones que se disputó en la cancha del Estadio Banorte. , Al finalizar el juego,"
+     ]
+    },
+    {
+     "term": "terreno de juego",
+     "count": 24,
+     "docs": 19,
+     "sources": {
+      "marca.com": 4,
+      "mediotiempo.com": 6,
+      "record.com.mx": 4,
+      "espn.com.mx": 5,
+      "goal.com": 1,
+      "heraldodemexico.com.mx": 2,
+      "excelsior.com.mx": 2
+     },
+     "examples": [
+      "de una mejor actuación sobre el terreno de juego . Uno de los momentos que",
+      "drama que se vivió en el terreno de juego con el mediocampista del Rebaño, el",
+      "nueva ventaja. Nicolás Ibáñez ingresó al terreno de juego al 78', en sustitución de Carlos"
+     ]
+    },
+    {
+     "term": "campo",
+     "count": 85,
+     "docs": 52,
+     "sources": {
+      "mediotiempo.com": 14,
+      "record.com.mx": 14,
+      "milenio.com": 10,
+      "marca.com": 7,
+      "tudn.com": 1,
+      "espn.com.mx": 19,
+      "goal.com": 3,
+      "excelsior.com.mx": 8,
+      "heraldodemexico.com.mx": 2,
+      "as.com": 6,
+      "clarosports.com": 1
+     },
+     "examples": [
+      "de ambos equipos, que saltan al campo para iniciar los ejercicios de calentamiento",
+      "a dejar el alma en el campo . Y bueno, afortunadamente nos vamos con una",
+      "​ ¡Tala en el fondo! Omar Campos lidera el contragolpe y suelta un punterazo que"
+     ]
+    },
+    {
+     "term": "césped",
+     "count": 10,
+     "docs": 9,
+     "sources": {
+      "milenio.com": 2,
+      "record.com.mx": 1,
+      "marca.com": 1,
+      "excelsior.com.mx": 6
+     },
+     "examples": [
+      "y lo dejó tendido en el césped Cerca del final del partido, el canterano del",
+      "que este quedara tendido sobre el césped . La situación generó momentos de tensión entre",
+      "Los jugadores del Guadalajara saltan al césped del Estadio Azteca con una playera verde, símbolo"
+     ]
+    },
+    {
+     "term": "pasto",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "milenio.com": 1,
+      "as.com": 1
+     },
+     "examples": [
+      "canterano del Rebaño seguía en el pasto Cuando Camberos intentó levantarse, pero al hacer el",
+      "elemento del Rebaño Sagrado cayendo al pasto , se levantó, pero volvió a caer en"
+     ]
+    },
+    {
+     "term": "grama/engramado",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "penalty",
+   "variants": [
+    {
+     "term": "pena máxima",
+     "count": 6,
+     "docs": 5,
+     "sources": {
+      "tudn.com": 1,
+      "mediotiempo.com": 2,
+      "excelsior.com.mx": 2,
+      "clarosports.com": 1
+     },
+     "examples": [
+      "que no procedía el marcar la pena máxima para lo que sería en ese momento",
+      "rectificar si decisión y marcar la pena máxima Luca Orellana fue el encargado de cobrar",
+      "Santander no dudó en marcar la pena máxima Derechazoooo de Romero que fue rechazado a"
+     ]
+    },
+    {
+     "term": "penal/penales",
+     "count": 47,
+     "docs": 25,
+     "sources": {
+      "milenio.com": 4,
+      "record.com.mx": 7,
+      "tudn.com": 3,
+      "mediotiempo.com": 7,
+      "marca.com": 1,
+      "espn.com.mx": 2,
+      "heraldodemexico.com.mx": 3,
+      "excelsior.com.mx": 14,
+      "clarosports.com": 4,
+      "as.com": 2
+     },
+     "examples": [
+      "jugadores de Cruz Azul consideraron un penal debido a una mano cometida por parte de",
+      "extra, en los cuales el recordado penal de Carlos Hermosillo le dio a la Máquina",
+      "y Chivas se enciende con posible penal no marcado La Final entre Cruz Azul y"
+     ]
+    },
+    {
+     "term": "penalti/penalty",
+     "count": 20,
+     "docs": 9,
+     "sources": {
+      "record.com.mx": 1,
+      "marca.com": 4,
+      "mediotiempo.com": 1,
+      "as.com": 1,
+      "clarosports.com": 6,
+      "goal.com": 6,
+      "excelsior.com.mx": 1
+     },
+     "examples": [
+      "de mantenerse la igualdad, a los penaltis . Con 40 años de diferencia , Gabriel",
+      "Azul Cruz Azul vuelve a pedir penalty a su favor, pero es claro que no",
+      "Estadio Hidalgo cuando se marcó un penalti y el arquero Hugo González fue expulsado.​Su lugar"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "offside",
+   "variants": [
+    {
+     "term": "fuera de lugar",
+     "count": 3,
+     "docs": 2,
+     "sources": {
+      "mediotiempo.com": 1,
+      "excelsior.com.mx": 2
+     },
+     "examples": [
+      "que pudieron hacer algo fue un fuera de lugar de Cambindo que le estrelló en",
+      "EL GOL DE PUMAS!!! Se señala fuera de lugar ¡¡¡¡¡GOOOOOL DE PUMAS!!!! ! Tras un"
+     ]
+    },
+    {
+     "term": "offside",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "posición adelantada",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "fuera de juego",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "goal.com": 1,
+      "excelsior.com.mx": 1
+     },
+     "examples": [
+      "cadena \"Opta\", Havertz ha caído en fuera de juego 15 veces esta temporada, la última",
+      "de León , aunque se marcó fuera de juego . Diber Cambindo quedó solo frente"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "coach",
+   "variants": [
+    {
+     "term": "director técnico",
+     "count": 14,
+     "docs": 14,
+     "sources": {
+      "tudn.com": 4,
+      "milenio.com": 1,
+      "marca.com": 3,
+      "record.com.mx": 1,
+      "espn.com.mx": 3,
+      "goal.com": 1,
+      "as.com": 1
+     },
+     "examples": [
+      "golazos de chilena' Gabriel Milito , director técnico de Chivas , lamentó la suerte y",
+      "momento en el que ahora soy director técnico . Regresarle esa identidad, esos deseos, esa",
+      "El equipo del exitoso y joven Director Técnico mexicano Joel Huiqui fue el dominador del"
+     ]
+    },
+    {
+     "term": "cuerpo técnico (excluded from técnico)",
+     "count": 18,
+     "docs": 17,
+     "sources": {
+      "marca.com": 2,
+      "tudn.com": 1,
+      "mediotiempo.com": 2,
+      "milenio.com": 2,
+      "record.com.mx": 1,
+      "espn.com.mx": 2,
+      "excelsior.com.mx": 2,
+      "clarosports.com": 1,
+      "goal.com": 2,
+      "as.com": 1,
+      "heraldodemexico.com.mx": 2
+     },
+     "examples": [
+      "de Chivas, sus compañeros de equipo, cuerpo técnico y la propia afición se enfundaron en",
+      "momento de saltar al calentamiento, jugadores, cuerpo técnico y directiva se reunieron en el centro",
+      "Matías Almeyda, por lo que el cuerpo técnico tendrá que ajustar sus alternativas en la"
+     ]
+    },
+    {
+     "term": "técnico",
+     "count": 52,
+     "docs": 40,
+     "sources": {
+      "marca.com": 10,
+      "tudn.com": 5,
+      "milenio.com": 1,
+      "mediotiempo.com": 8,
+      "record.com.mx": 2,
+      "espn.com.mx": 8,
+      "clarosports.com": 4,
+      "goal.com": 4,
+      "as.com": 3,
+      "heraldodemexico.com.mx": 4,
+      "excelsior.com.mx": 3
+     },
+     "examples": [
+      "en el encuentro de vuelta. El técnico rojiblanco es consciente de que el respaldo de",
+      "vuelta? , Por otro lado, el técnico de Chivas señaló que posiblemente tenga dos bajas",
+      "de ida, lo que obligó al técnico argentino a rearmar los costados. El joven había"
+     ]
+    },
+    {
+     "term": "entrenador",
+     "count": 93,
+     "docs": 42,
+     "sources": {
+      "marca.com": 5,
+      "tudn.com": 7,
+      "milenio.com": 6,
+      "mediotiempo.com": 10,
+      "record.com.mx": 1,
+      "espn.com.mx": 30,
+      "clarosports.com": 14,
+      "goal.com": 8,
+      "heraldodemexico.com.mx": 9,
+      "as.com": 2,
+      "excelsior.com.mx": 1
+     },
+     "examples": [
+      "Azul en el Estadio Banorte, el entrenador argentino reconoció que su equipo necesita ofrecer una",
+      ", En conferencia de prensa, el entrenador del Rebaño, recordó que en el Clásico Nacional",
+      "convertiría a Joel Huiqui en el entrenador más joven en la historia en conseguir dicha"
+     ]
+    },
+    {
+     "term": "DT",
+     "count": 7,
+     "docs": 7,
+     "sources": {
+      "milenio.com": 1,
+      "mediotiempo.com": 1,
+      "marca.com": 1,
+      "record.com.mx": 1,
+      "heraldodemexico.com.mx": 3
+     },
+     "examples": [
+      "años han demostrado estabilidad\": Roberto Medina, DT de Pumas Femenil ???? @higypop https://t.co/i2O7iuQ9pT pic.twitter.com/lhuT3bNRr3 ¿Cómo",
+      "importante para conseguir cosas”, comentó el DT .A pesar de que terminaron imponiéndose en la",
+      "esto hay que sumar que el DT del América, Guillermo Almada le habría dado el"
+     ]
+    },
+    {
+     "term": "estratega",
+     "count": 31,
+     "docs": 24,
+     "sources": {
+      "marca.com": 5,
+      "tudn.com": 4,
+      "milenio.com": 3,
+      "record.com.mx": 3,
+      "mediotiempo.com": 5,
+      "espn.com.mx": 5,
+      "clarosports.com": 5,
+      "excelsior.com.mx": 1
+     },
+     "examples": [
+      "en la capital del país. El estratega argentino puso especial énfasis en la necesidad de",
+      "la remontada del título , El estratega argentino reveló también que sus expectativas para el",
+      "el Estadio Banorte en ambulancia, el estratega argentino mencionó que el mexicano ya está recuperado.\"Hugo"
+     ]
+    },
+    {
+     "term": "timonel",
+     "count": 4,
+     "docs": 3,
+     "sources": {
+      "marca.com": 2,
+      "tudn.com": 1,
+      "heraldodemexico.com.mx": 1
+     },
+     "examples": [
+      "celebrado en el Estadio Azteca, el timonel celeste destacó que, más allá de lo deportivo,",
+      "para el domingo”. , Además, el timonel cementero destacó las aptitudes y la fortaleza de",
+      "Liga MX: que André Jardine, entonces timonel del equipo, afianzó en el Apertura 2023, Clausura"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "team",
+   "variants": [
+    {
+     "term": "equipo",
+     "count": 514,
+     "docs": 185,
+     "sources": {
+      "mediotiempo.com": 91,
+      "marca.com": 53,
+      "tudn.com": 20,
+      "record.com.mx": 36,
+      "milenio.com": 35,
+      "espn.com.mx": 59,
+      "excelsior.com.mx": 21,
+      "heraldodemexico.com.mx": 81,
+      "clarosports.com": 74,
+      "as.com": 29,
+      "goal.com": 15
+     },
+     "examples": [
+      "Cruz Azul remontara la serie, el equipo celeste buscará mostrar una mejor versión y dar",
+      "el entrenador argentino reconoció que su equipo necesita ofrecer una mejor versión en el encuentro",
+      "suerte y el funcionamiento de su equipo durante el Apertura 2026 de la Liga MX"
+     ]
+    },
+    {
+     "term": "escuadra",
+     "count": 20,
+     "docs": 18,
+     "sources": {
+      "milenio.com": 1,
+      "tudn.com": 3,
+      "mediotiempo.com": 8,
+      "record.com.mx": 2,
+      "marca.com": 1,
+      "espn.com.mx": 1,
+      "heraldodemexico.com.mx": 2,
+      "clarosports.com": 1,
+      "as.com": 1
+     },
+     "examples": [
+      "alentar a todo pulmón a una escuadra que busca romper una sequía de casi 10",
+      "Torneo Apertura 2026 . , La escuadra cementera dominaba el encuentro, aunque lo perdía por",
+      "América Femenil? El camino de ambas escuadras hacia esta instancia reflejó realidades muy distintas durante"
+     ]
+    },
+    {
+     "term": "conjunto",
+     "count": 130,
+     "docs": 83,
+     "sources": {
+      "marca.com": 17,
+      "mediotiempo.com": 20,
+      "tudn.com": 5,
+      "record.com.mx": 7,
+      "milenio.com": 2,
+      "espn.com.mx": 8,
+      "clarosports.com": 32,
+      "goal.com": 9,
+      "excelsior.com.mx": 9,
+      "heraldodemexico.com.mx": 19,
+      "as.com": 2
+     },
+     "examples": [
+      "coincidencia que volvió a castigar al conjunto rojiblanco. Gabriel Milito confía en que el ambiente",
+      "2-1 arriba en el encuentro. El conjunto rojiblanco tomó la ventaja desde los primeros minutos.",
+      "consiguió adelantar al Guadalajara, pero el conjunto celeste respondió con dos anotaciones para darle la"
+     ]
+    },
+    {
+     "term": "club",
+     "count": 163,
+     "docs": 88,
+     "sources": {
+      "mediotiempo.com": 44,
+      "milenio.com": 25,
+      "marca.com": 22,
+      "record.com.mx": 10,
+      "tudn.com": 3,
+      "espn.com.mx": 7,
+      "as.com": 7,
+      "excelsior.com.mx": 2,
+      "clarosports.com": 13,
+      "goal.com": 18,
+      "heraldodemexico.com.mx": 12
+     },
+     "examples": [
+      "por parte de Cruz Azul al Club Deportivo Guadalajara, quien busca levantar la copa número",
+      "Raúl Rangel Al minuto 11, el Club Guadalajara aprovechó prácticamente su única ocasión de gol",
+      "con el mediocampista del Rebaño, el club rojiblanco informó el estado en que se encuentra"
+     ]
+    },
+    {
+     "term": "plantel",
+     "count": 51,
+     "docs": 30,
+     "sources": {
+      "milenio.com": 2,
+      "mediotiempo.com": 7,
+      "record.com.mx": 5,
+      "marca.com": 3,
+      "tudn.com": 1,
+      "espn.com.mx": 8,
+      "as.com": 1,
+      "clarosports.com": 13,
+      "heraldodemexico.com.mx": 11
+     },
+     "examples": [
+      "CLIC AQUÍ. ​ Chivas viaja con plantel completo a CdMx para la Final de ida",
+      "Rayados mantiene prácticamente a todo su plantel disponible para enfrentar a Chivas en las semifinales,",
+      "que tuvo que dividir a su plantel . Cayó 2-1 en la Ida y ganó"
+     ]
+    },
+    {
+     "term": "plantilla",
+     "count": 31,
+     "docs": 15,
+     "sources": {
+      "mediotiempo.com": 4,
+      "marca.com": 3,
+      "espn.com.mx": 17,
+      "clarosports.com": 2,
+      "goal.com": 3,
+      "heraldodemexico.com.mx": 2
+     },
+     "examples": [
+      "de Joel Huiqui y su gran plantilla , accediendo a esta fase tras superar a",
+      "Los Rayos se encuentran limpiando la plantilla y uno de los jugadores que salió del",
+      "decidirá si formará parte de la plantilla de Cruz Azul en el partido de ida"
+     ]
+    },
+    {
+     "term": "once (inicial/titular)",
+     "count": 12,
+     "docs": 9,
+     "sources": {
+      "milenio.com": 1,
+      "espn.com.mx": 5,
+      "clarosports.com": 2,
+      "as.com": 3,
+      "heraldodemexico.com.mx": 1
+     },
+     "examples": [
+      "Rotondi, Palavecino, Montaño, Rodríguez, Paradela, Fernández EL ONCE DE CRUZ AZUL PARA LA FINAL DE",
+      "decisión y mantuvo al zaguero en el once inicial para el primer duelo de la",
+      "respetó e incluyó al colombiano en su once inicial para la final de ida contra"
+     ]
+    },
+    {
+     "term": "cuadro",
+     "count": 30,
+     "docs": 25,
+     "sources": {
+      "tudn.com": 2,
+      "marca.com": 7,
+      "mediotiempo.com": 5,
+      "record.com.mx": 1,
+      "clarosports.com": 2,
+      "excelsior.com.mx": 4,
+      "heraldodemexico.com.mx": 9
+     },
+     "examples": [
+      "opinó. , Cabe mencionar que el cuadro rojiblanco necesita la victoria en el duelo definitivo",
+      "Azul, Andrés Gudiño. Sin embargo, el cuadro celeste reaccionó y comenzó a bombardear el área",
+      "la forma en que perdió el cuadro de Gabriel Milito sin duda es un golpe"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "home_away",
+   "variants": [
+    {
+     "term": "de local",
+     "count": 9,
+     "docs": 9,
+     "sources": {
+      "marca.com": 1,
+      "milenio.com": 2,
+      "record.com.mx": 1,
+      "mediotiempo.com": 1,
+      "clarosports.com": 3,
+      "as.com": 1
+     },
+     "examples": [
+      "“La Vuelta de local tendrá una energía diferente y será un mejor partido”: Milito advierte",
+      "importante mejorar. Pero bueno en casa, de local , el Akron tiene una energía especial",
+      "el cambio respecto a la camiseta de local . Para la temporada de su regreso"
+     ]
+    },
+    {
+     "term": "como local",
+     "count": 18,
+     "docs": 13,
+     "sources": {
+      "marca.com": 3,
+      "record.com.mx": 2,
+      "tudn.com": 1,
+      "espn.com.mx": 4,
+      "mediotiempo.com": 5,
+      "goal.com": 1,
+      "clarosports.com": 2
+     },
+     "examples": [
+      "Sagrado deberá apelar a su fortaleza como local para conquistar el campeonato de la Liga",
+      "entonces, el Rebaño logró seis victorias como local ante los de la Noria, pero todos",
+      "insistencia cada que juega Cruz Azul como local y se ha convertido en una especia"
+     ]
+    },
+    {
+     "term": "de visita",
+     "count": 7,
+     "docs": 7,
+     "sources": {
+      "milenio.com": 1,
+      "record.com.mx": 1,
+      "mediotiempo.com": 4,
+      "clarosports.com": 1
+     },
+     "examples": [
+      "Verano 99, el Rebaño igualó 2-2 de visita y los cementeros avanzaron de fase por",
+      "Chivas debe si o si ganar de visita para poder acceder a la siguiente ronda.",
+      "ya está definida tras la victoria de visita de cuatro a cero y en menor"
+     ]
+    },
+    {
+     "term": "como visitante",
+     "count": 11,
+     "docs": 7,
+     "sources": {
+      "milenio.com": 1,
+      "record.com.mx": 1,
+      "mediotiempo.com": 3,
+      "clarosports.com": 4,
+      "excelsior.com.mx": 2
+     },
+     "examples": [
+      "en ningún partido ganó el Guadalajara como visitante En los Cuartos de Final del Verano",
+      "casa, mientras que 28 lo hicieron como visitantes . Además, Guadalajara cuenta con un antecedente",
+      "un Rebaño Sagrado que está invicto como visitante ; conoce los horarios, canales en vivo"
+     ]
+    },
+    {
+     "term": "en casa",
+     "count": 39,
+     "docs": 33,
+     "sources": {
+      "marca.com": 4,
+      "tudn.com": 1,
+      "record.com.mx": 7,
+      "mediotiempo.com": 11,
+      "milenio.com": 3,
+      "espn.com.mx": 4,
+      "clarosports.com": 4,
+      "as.com": 2,
+      "excelsior.com.mx": 3
+     },
+     "examples": [
+      "futbolistas. El entrenador destacó que jugar en casa representa una energía diferente para el Guadalajara,",
+      "sus aficionados en Guadalajara. , \" En casa lo vamos a hacer mejor, por eso",
+      "de Liga MX? La Máquina remontó en casa ante Chivas y el próximo domingo buscará"
+     ]
+    },
+    {
+     "term": "fuera de casa / lejos de casa",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "milenio.com": 1,
+      "mediotiempo.com": 1
+     },
+     "examples": [
+      "certamen, el Guadalajara no perdió jugando fuera de casa , el único descalabro fue en",
+      "la jornada para sumar tres unidades fuera de casa . El Rebaño Sagrado derrotó 0-3"
+     ]
+    },
+    {
+     "term": "local (bare)",
+     "count": 33,
+     "docs": 28,
+     "sources": {
+      "tudn.com": 1,
+      "record.com.mx": 7,
+      "mediotiempo.com": 5,
+      "marca.com": 1,
+      "excelsior.com.mx": 6,
+      "heraldodemexico.com.mx": 11,
+      "goal.com": 2
+     },
+     "examples": [
+      "tenso con jugadores de la escuadra local reclamando al silbante Víctor Cáceres quien dejó en",
+      "Debido a que el Rebaño será local , la transmisión será exclusiva por Prime Video,",
+      "héroe de Chivas en Liguilla ¿Chivas local ? Así fue la dividida entrada en el"
+     ]
+    },
+    {
+     "term": "visitante (bare)",
+     "count": 22,
+     "docs": 18,
+     "sources": {
+      "mediotiempo.com": 2,
+      "milenio.com": 2,
+      "record.com.mx": 2,
+      "marca.com": 2,
+      "espn.com.mx": 1,
+      "heraldodemexico.com.mx": 8,
+      "clarosports.com": 1,
+      "excelsior.com.mx": 4
+     },
+     "examples": [
+      "Agustín Palavecino, por lo que los visitantes conservaron la ventaja durante la primera mitad Para",
+      "las personas vienen de un equipo visitante y son barras y están identificados como tal,",
+      "únicos títulos que pudo conseguir de visitante . El espectáculo musical que Cruz Azul preparó"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "fans",
+   "variants": [
+    {
+     "term": "afición",
+     "count": 102,
+     "docs": 65,
+     "sources": {
+      "marca.com": 14,
+      "milenio.com": 13,
+      "record.com.mx": 28,
+      "tudn.com": 8,
+      "mediotiempo.com": 11,
+      "espn.com.mx": 6,
+      "excelsior.com.mx": 4,
+      "as.com": 7,
+      "heraldodemexico.com.mx": 4,
+      "clarosports.com": 6,
+      "goal.com": 1
+     },
+     "examples": [
+      "en que jugar frente a su afición cambiará las condiciones de la eliminatoria. El Guadalajara",
+      "un Estadio Banorte repleto, tanto la afición de Cruz Azul como de Chivas dieron un",
+      "equipo, cuerpo técnico y la propia afición se enfundaron en un abrazo solidario en un"
+     ]
+    },
+    {
+     "term": "aficionados",
+     "count": 70,
+     "docs": 44,
+     "sources": {
+      "mediotiempo.com": 13,
+      "tudn.com": 2,
+      "milenio.com": 12,
+      "marca.com": 9,
+      "record.com.mx": 16,
+      "espn.com.mx": 4,
+      "excelsior.com.mx": 3,
+      "heraldodemexico.com.mx": 5,
+      "as.com": 4,
+      "goal.com": 1,
+      "clarosports.com": 1
+     },
+     "examples": [
+      "de emociones y dramatismo para los aficionados de la Liga MX. Conoce aquí todos los",
+      "Azul con el cobijo de sus aficionados en Guadalajara. , \"En casa lo vamos a",
+      "Azul, integrada por cooperativistas, trabajadores y aficionados , envío un fuerte abrazo a sus familiares"
+     ]
+    },
+    {
+     "term": "hinchada",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "espn.com.mx": 1
+     },
+     "examples": [
+      ", acompañada por la frase “ Hinchada obrera”, mientras que detrás de ella la afición"
+     ]
+    },
+    {
+     "term": "hinchas",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "milenio.com": 1
+     },
+     "examples": [
+      "Chivas participaron en los memes, pues hinchas de todos los equipos en la Liga MX"
+     ]
+    },
+    {
+     "term": "porra",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "espn.com.mx": 1
+     },
+     "examples": [
+      "las semifinales ante Toluca , la porra de Cruz Azul preparó un mosaico y un"
+     ]
+    },
+    {
+     "term": "fanáticos",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "seguidores",
+     "count": 19,
+     "docs": 14,
+     "sources": {
+      "mediotiempo.com": 3,
+      "record.com.mx": 7,
+      "marca.com": 3,
+      "as.com": 1,
+      "clarosports.com": 2,
+      "goal.com": 1,
+      "excelsior.com.mx": 1,
+      "heraldodemexico.com.mx": 1
+     },
+     "examples": [
+      "arco y las reacciones de los seguidores se convirtieron en protagonistas del humor futbolero Toda",
+      "horas antes del silbatazo inicial, diferentes seguidores de ambos equipos se dieron cita en los",
+      "objetivo de generar confianza entre los seguidores que todavía intentan conseguir una entrada para presenciar"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "referee",
+   "variants": [
+    {
+     "term": "árbitro",
+     "count": 48,
+     "docs": 24,
+     "sources": {
+      "milenio.com": 6,
+      "record.com.mx": 3,
+      "mediotiempo.com": 7,
+      "tudn.com": 2,
+      "marca.com": 4,
+      "espn.com.mx": 3,
+      "excelsior.com.mx": 9,
+      "goal.com": 5,
+      "clarosports.com": 2,
+      "heraldodemexico.com.mx": 7
+     },
+     "examples": [
+      "del defensa rojiblanco. Sin embargo, el árbitro determinó que esta estaba en posición natural y",
+      "su caída. Pese al contacto, el árbitro Víctor Cáceres no sancionó falta y el jugador",
+      "inmediato se cayó al césped El árbitro Víctor Alfonso Cáceres no marcó falta y dejó"
+     ]
+    },
+    {
+     "term": "silbante",
+     "count": 12,
+     "docs": 10,
+     "sources": {
+      "milenio.com": 1,
+      "tudn.com": 1,
+      "mediotiempo.com": 3,
+      "record.com.mx": 1,
+      "espn.com.mx": 1,
+      "heraldodemexico.com.mx": 1,
+      "excelsior.com.mx": 1,
+      "clarosports.com": 3
+     },
+     "examples": [
+      "Santa Ursula se fue encima del silbante Víctor Alfonso Cáceres por no marcar lo que",
+      "de la escuadra local reclamando al silbante Víctor Cáceres quien dejó en claro que vio",
+      "afición celeste se lanzó en contradel silbante Víctor Alfonso Cáceres por no marcar lo que"
+     ]
+    },
+    {
+     "term": "colegiado",
+     "count": 3,
+     "docs": 1,
+     "sources": {
+      "clarosports.com": 3
+     },
+     "examples": [
+      "silbante retirado respaldó las decisiones del colegiado central , así como el criterio que mantuvo"
+     ]
+    },
+    {
+     "term": "juez central",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "nazareno",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "réferi/referee",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "shots",
+   "variants": [
+    {
+     "term": "tiro a gol",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "disparo a gol",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "disparo",
+     "count": 44,
+     "docs": 22,
+     "sources": {
+      "milenio.com": 6,
+      "mediotiempo.com": 8,
+      "marca.com": 2,
+      "espn.com.mx": 6,
+      "excelsior.com.mx": 21,
+      "clarosports.com": 1
+     },
+     "examples": [
+      "minutos de juego. No obstante, los disparos por parte de Andrés Montaño y el Toro",
+      "El guardameta de Chivas detuvo varios disparos , entre ellos oportunidades de Gabriel Fernández, Gonzalo",
+      "solitario Santiago Sandoval que sacó el disparo , pero Andrés Gudiño detuvo su intento, sin"
+     ]
+    },
+    {
+     "term": "tiro (excl. de esquina/libre/penal)",
+     "count": 10,
+     "docs": 5,
+     "sources": {
+      "milenio.com": 2,
+      "marca.com": 6,
+      "mediotiempo.com": 1,
+      "heraldodemexico.com.mx": 1
+     },
+     "examples": [
+      "recorte a su zurda, pero el tiro se va muy desviado. ¡Comienza el segundo tiempo",
+      "mayor. Con grandes atajadas a los tiros de José Paradela, Andrés Montaño, Agustín Palavecino y",
+      "facilidad, pero José Paradela manda su tiro por encima de la meta de Raúl Rangel."
+     ]
+    },
+    {
+     "term": "remate",
+     "count": 51,
+     "docs": 27,
+     "sources": {
+      "milenio.com": 3,
+      "mediotiempo.com": 3,
+      "record.com.mx": 4,
+      "marca.com": 2,
+      "tudn.com": 3,
+      "espn.com.mx": 10,
+      "excelsior.com.mx": 21,
+      "clarosports.com": 1,
+      "goal.com": 2,
+      "as.com": 2
+     },
+     "examples": [
+      "un tiro de esquina, pero su remate se va desviado. Paradela queda frente al arco",
+      "Ditta ganó por arriba y su remate fue bloqueado. El balón quedó en una zona",
+      "gol de la noche. Tras un remate de cabeza de Ángel Sepúlveda que rechazó Andrés"
+     ]
+    },
+    {
+     "term": "a puerta",
+     "count": 7,
+     "docs": 6,
+     "sources": {
+      "mediotiempo.com": 2,
+      "excelsior.com.mx": 3,
+      "goal.com": 2
+     },
+     "examples": [
+      "con 17 remates y 8 tiros a puerta , a diferencia de Rayados que solo",
+      "Antuna, donde su remate no fue a puerta Salen dos amarillas más: Carrasquilla derribó a",
+      "para que el argentino se enfilara a puerta ¡¡¡Susto para el Toluca!!! Diagonal peligrosa que"
+     ]
+    },
+    {
+     "term": "a portería",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "tudn.com": 1
+     },
+     "examples": [
+      "un gran partido con muchos remates a portería , por lo que Huiqui no ocultó"
+     ]
+    },
+    {
+     "term": "a marco",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "al arco",
+     "count": 8,
+     "docs": 6,
+     "sources": {
+      "milenio.com": 3,
+      "mediotiempo.com": 3,
+      "marca.com": 1,
+      "espn.com.mx": 1
+     },
+     "examples": [
+      "se va desviado. Paradela queda frente al arco con un recorte a su zurda, pero",
+      "Las jugadas polémicas, los errores frente al arco y las reacciones de los seguidores se",
+      "14 veces y 9 tuvieron dirección al arco de Raúl Rangel. Las Chivas del Guadalajara"
+     ]
+    },
+    {
+     "term": "entre los tres palos",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "tournament",
+   "variants": [
+    {
+     "term": "Apertura",
+     "count": 513,
+     "docs": 201,
+     "sources": {
+      "mediotiempo.com": 153,
+      "marca.com": 52,
+      "tudn.com": 19,
+      "record.com.mx": 39,
+      "milenio.com": 26,
+      "espn.com.mx": 36,
+      "excelsior.com.mx": 48,
+      "clarosports.com": 83,
+      "as.com": 24,
+      "heraldodemexico.com.mx": 33
+     },
+     "examples": [
+      "¡Es hoy! La Gran Final del Apertura 2026 presenta su partido de ida entre Cruz",
+      "da por perdida la Final del Apertura 2026. Después de que Chivas sufriera una dolorosa",
+      "funcionamiento de su equipo durante el Apertura 2026 de la Liga MX en el Estadio"
+     ]
+    },
+    {
+     "term": "Clausura",
+     "count": 131,
+     "docs": 57,
+     "sources": {
+      "record.com.mx": 10,
+      "marca.com": 13,
+      "mediotiempo.com": 51,
+      "milenio.com": 6,
+      "tudn.com": 1,
+      "espn.com.mx": 13,
+      "clarosports.com": 28,
+      "as.com": 5,
+      "heraldodemexico.com.mx": 3,
+      "excelsior.com.mx": 1
+     },
+     "examples": [
+      "Ida: 0-0 Necaxa - Necaxa campeón. Clausura 2004 Ida: 1-1 Pumas - Pumas campeón. Apertura",
+      "mensaje de compromiso de cara al Clausura 2027. Otros, más críticos, leyeron entre líneas una",
+      "FECHA de Chivas vs América de Clausura 2027 Aunque aún falta por disputarse la serie"
+     ]
+    },
+    {
+     "term": "Liguilla",
+     "count": 148,
+     "docs": 73,
+     "sources": {
+      "milenio.com": 4,
+      "record.com.mx": 12,
+      "mediotiempo.com": 43,
+      "marca.com": 4,
+      "tudn.com": 3,
+      "espn.com.mx": 8,
+      "as.com": 6,
+      "excelsior.com.mx": 7,
+      "clarosports.com": 59,
+      "heraldodemexico.com.mx": 2
+     },
+     "examples": [
+      "y el cuarto en la presente Liguilla , habiendo anotado por lo menos un tanto",
+      "Úrsula, sin embargo, en toda la Liguilla el equipo de Verde Valle demostró que si",
+      "ser el héroe de Chivas en Liguilla ¡Una obra de arte! Así fue el golazo"
+     ]
+    },
+    {
+     "term": "Play-In",
+     "count": 3,
+     "docs": 3,
+     "sources": {
+      "espn.com.mx": 1,
+      "heraldodemexico.com.mx": 1,
+      "clarosports.com": 1
+     },
+     "examples": [
+      "fase regular, sin siquiera alcanzar el Play-In . Sin embargo, Amaury Vergara y Alejandro Manzo",
+      "los puestos de clasificación directa y play-in , a la espera de completar sus encuentros",
+      "equipos de la clasificación general, sin Play-In ni repechaje . Los enfrentamientos de cuartos de"
+     ]
+    },
+    {
+     "term": "repechaje/reclasificación",
+     "count": 3,
+     "docs": 2,
+     "sources": {
+      "milenio.com": 1,
+      "clarosports.com": 2
+     },
+     "examples": [
+      "por global de 4-3. En el repechaje del Clausura 2003, la ida fue cementera por",
+      "segundo enfrentamiento eliminatorio ocurrió en la reclasificación del Guardianes 2021 , instancia previa a la"
+     ]
+    },
+    {
+     "term": "fase regular",
+     "count": 52,
+     "docs": 33,
+     "sources": {
+      "record.com.mx": 5,
+      "mediotiempo.com": 9,
+      "tudn.com": 1,
+      "marca.com": 2,
+      "espn.com.mx": 2,
+      "clarosports.com": 26,
+      "heraldodemexico.com.mx": 4,
+      "as.com": 3
+     },
+     "examples": [
+      "un gol, mismo que logró en Fase Regular , solo mandaría la Final a tiempo",
+      "vs. TolucaCabe recordar que en la Fase Regular , el Rebaño Sagrado se midió ante",
+      "que culminaron los clubes durante la fase regular . ???????? ¡HOY JUGAMOS JUNTOS EN LA"
+     ]
+    },
+    {
+     "term": "torneo regular / temporada regular",
+     "count": 5,
+     "docs": 5,
+     "sources": {
+      "tudn.com": 2,
+      "record.com.mx": 1,
+      "espn.com.mx": 1,
+      "mediotiempo.com": 1
+     },
+     "examples": [
+      "Ditta jugó 12 partidos en el torneo regular de la Liga MX Apertura 2026, 10",
+      "este 2026 . ¿Cómo fue el torneo regular para Pumas y América Femenil? El camino",
+      "mejores equipos a lo largo del torneo regular , el 1 y líder contra el"
+     ]
+    },
+    {
+     "term": "tabla general",
+     "count": 66,
+     "docs": 34,
+     "sources": {
+      "record.com.mx": 2,
+      "mediotiempo.com": 15,
+      "clarosports.com": 9,
+      "as.com": 2,
+      "heraldodemexico.com.mx": 33,
+      "excelsior.com.mx": 5
+     },
+     "examples": [
+      "por su mejor posición en la tabla general . Para el partido de Ida, el",
+      "que tenga mejor posición en la Tabla General y no existe gol de visitante.",
+      "ronda por su posición en la tabla general , por lo que Monterrey necesita ganar"
+     ]
+    },
+    {
+     "term": "tabla de posiciones",
+     "count": 9,
+     "docs": 7,
+     "sources": {
+      "tudn.com": 2,
+      "excelsior.com.mx": 3,
+      "heraldodemexico.com.mx": 3,
+      "clarosports.com": 1
+     },
+     "examples": [
+      "líder contra el 2 de la tabla de posiciones . , La Máquina goleó 6-2",
+      "Atlante suma 11 puntos en la tabla de posiciones , colocándose provisionalmente en la 13º",
+      "las 20:10 horas. Para consultar la tabla de posiciones actualizada y los detalles estadísticos, puede"
+     ]
+    },
+    {
+     "term": "tabla de goleo",
+     "count": 11,
+     "docs": 7,
+     "sources": {
+      "mediotiempo.com": 8,
+      "heraldodemexico.com.mx": 2,
+      "excelsior.com.mx": 1
+     },
+     "examples": [
+      "Así va la Tabla de Goleo del Apertura 2026 al término de la Jornada 16",
+      "José Salomón Rondón, quien lidera la tabla de goleo individual del torneo con 16 anotaciones",
+      "Tabla de goleo Liga MX Apertura 2026 Jornada 9: Dos mexicanos pelean por el liderato"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "clean_sheet",
+   "variants": [
+    {
+     "term": "portería en cero",
+     "count": 3,
+     "docs": 1,
+     "sources": {
+      "clarosports.com": 3
+     },
+     "examples": [
+      "en la Liguilla y mantuvo su portería en cero en dos ocasiones : en la"
+     ]
+    },
+    {
+     "term": "arco en cero",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "valla invicta",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "portería invicta / arco invicto",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "sin recibir gol(es)",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "excelsior.com.mx": 1
+     },
+     "examples": [
+      "y Los Guerreros suman dos partidos sin recibir gol . 2) Chivas = 23 puntos"
+     ]
+    },
+    {
+     "term": "portería a cero (Spain)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "cero en contra / blanqueada",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "fouls",
+   "variants": [
+    {
+     "term": "falta(s)",
+     "count": 25,
+     "docs": 20,
+     "sources": {
+      "milenio.com": 4,
+      "tudn.com": 1,
+      "record.com.mx": 1,
+      "mediotiempo.com": 4,
+      "marca.com": 4,
+      "espn.com.mx": 1,
+      "excelsior.com.mx": 7,
+      "heraldodemexico.com.mx": 1,
+      "as.com": 2
+     },
+     "examples": [
+      "penal.​ Dani Aguirre le comete una falta a Paradela y se gana la amarilla. Omar",
+      ", Nicolás Ibáñez sabe que aún falta otro partido, pero afirma que tienen la capacidad",
+      "el árbitro Víctor Cáceres no sancionó falta y el jugador tapatío buscó levantarse, sin embargo,"
+     ]
+    },
+    {
+     "term": "faltas cometidas/recibidas",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "infracción",
+     "count": 7,
+     "docs": 4,
+     "sources": {
+      "espn.com.mx": 1,
+      "mediotiempo.com": 2,
+      "goal.com": 4
+     },
+     "examples": [
+      "una amonestación al 41' por una infracción sobre Paradela y salió al 72' por Luis",
+      "Al 72’, Nicolás Castro provocó una infracción de Adonis Frías dentro del área. El VAR",
+      "su reproducción no autorizada constituye una infracción y un delito de conformidad con las leyes"
+     ]
+    },
+    {
+     "term": "tiro libre",
+     "count": 12,
+     "docs": 12,
+     "sources": {
+      "record.com.mx": 1,
+      "mediotiempo.com": 2,
+      "espn.com.mx": 2,
+      "excelsior.com.mx": 4,
+      "as.com": 1,
+      "goal.com": 1,
+      "clarosports.com": 1
+     },
+     "examples": [
+      "se encargó de cobrar un el tiro libre donde Ferrar derribó a Jermaine Seoposenwe y",
+      "Omar Govea al 12’ en un tiro libre que parecía de peligro y que al",
+      "futbolista de las Águilas ejecutó un tiro libre desde aproximadamente 26 metros de distancia. Blanco"
+     ]
+    },
+    {
+     "term": "falta de (non-foul 'lack of')",
+     "count": 9,
+     "docs": 9,
+     "sources": {
+      "mediotiempo.com": 3,
+      "espn.com.mx": 1,
+      "excelsior.com.mx": 3,
+      "as.com": 1,
+      "heraldodemexico.com.mx": 1
+     },
+     "examples": [
+      "llamado al VAR.Ahí se confirmó la falta de Aguirre y se marcó penal para los",
+      "en el centro del campo por falta de comunicación entre Santiago Sandoval y Luis Romo",
+      "y de cara a Liguilla A falta de una jornada por disputarse en la fase"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "spain_markers",
+   "variants": [
+    {
+     "term": "vosotros/vosotras",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "vosotros verb forms (-áis/-éis)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "coger (all forms)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "ordenador",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "chaval",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "portería a cero",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "fuera de juego",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "goal.com": 1,
+      "excelsior.com.mx": 1
+     },
+     "examples": [
+      "cadena \"Opta\", Havertz ha caído en fuera de juego 15 veces esta temporada, la última",
+      "de León , aunque se marcó fuera de juego . Diber Cambindo quedó solo frente"
+     ]
+    },
+    {
+     "term": "penalti/penalty",
+     "count": 20,
+     "docs": 9,
+     "sources": {
+      "record.com.mx": 1,
+      "marca.com": 4,
+      "mediotiempo.com": 1,
+      "as.com": 1,
+      "clarosports.com": 6,
+      "goal.com": 6,
+      "excelsior.com.mx": 1
+     },
+     "examples": [
+      "de mantenerse la igualdad, a los penaltis . Con 40 años de diferencia , Gabriel",
+      "Azul Cruz Azul vuelve a pedir penalty a su favor, pero es claro que no",
+      "Estadio Hidalgo cuando se marcó un penalti y el arquero Hugo González fue expulsado.​Su lugar"
+     ]
+    },
+    {
+     "term": "míster (coach)",
+     "count": 2,
+     "docs": 1,
+     "sources": {
+      "tudn.com": 2
+     },
+     "examples": [
+      "Mundial, dejaron al equipo líder. El míster se atrevió a ponerlos y los chicos respondieron."
+     ]
+    },
+    {
+     "term": "encajar (goles)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "statistic_words",
+   "variants": [
+    {
+     "term": "promedio",
+     "count": 10,
+     "docs": 7,
+     "sources": {
+      "milenio.com": 1,
+      "espn.com.mx": 1,
+      "mediotiempo.com": 4,
+      "goal.com": 2,
+      "clarosports.com": 2
+     },
+     "examples": [
+      "del 4 de julio, la concentración promedio de PM2.5 fue 42 por ciento mayor que",
+      "de que ambas escuadras tienen un promedio de edad de 26.3 años, pero la principal",
+      "en 30 años, es decir, un promedio de una derrota cada tres años, aproximadamente ¿Cuándo"
+     ]
+    },
+    {
+     "term": "efectividad",
+     "count": 20,
+     "docs": 6,
+     "sources": {
+      "mediotiempo.com": 1,
+      "clarosports.com": 19
+     },
+     "examples": [
+      "10 y el segundo con más efectividad en atajas, con el 79 por ciento Las",
+      "el campeonato, lo que representa una efectividad del 69.4%. En contraste , 11 equipos consiguieron",
+      "Azul vs Chivas: ¿Quién tiene mayor efectividad en las finales de Liga MX? La Máquina"
+     ]
+    },
+    {
+     "term": "por partido",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "goal.com": 1
+     },
+     "examples": [
+      "un promedio que supera el gol por partido . Y el delantero del Manchester City"
+     ]
+    },
+    {
+     "term": "por juego",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "racha",
+     "count": 40,
+     "docs": 18,
+     "sources": {
+      "tudn.com": 3,
+      "espn.com.mx": 1,
+      "mediotiempo.com": 17,
+      "goal.com": 1,
+      "clarosports.com": 10,
+      "excelsior.com.mx": 2,
+      "as.com": 1,
+      "heraldodemexico.com.mx": 5
+     },
+     "examples": [
+      "llevar a Cruz Azul a romper racha y hacer historia así! De cara a la",
+      "de 2026 comenzó a construir una racha que devolvió al Akron su condición de escenario",
+      "su visita al Akron, rompiendo una racha de ocho juegos sin caer (6V, 2E). Hay"
+     ]
+    },
+    {
+     "term": "invicto",
+     "count": 6,
+     "docs": 5,
+     "sources": {
+      "mediotiempo.com": 1,
+      "excelsior.com.mx": 5
+     },
+     "examples": [
+      "a un Rebaño Sagrado que está invicto como visitante; conoce los horarios, canales en vivo",
+      "América refrenda su liderazgo y sigue invicto en el Apertura 2026 de la Liga MX",
+      "fue la figura. El América, líder invicto , se impuso 2-0 al Puebla con tantos"
+     ]
+    },
+    {
+     "term": "en los últimos X partidos",
+     "count": 4,
+     "docs": 3,
+     "sources": {
+      "mediotiempo.com": 2,
+      "goal.com": 2
+     },
+     "examples": [
+      "embargo, es apenas su segunda victoria en sus últimos cinco juegos . Cabe destacar que",
+      "alemanes, y también ha visto portería en sus últimos 44 encuentros disputados en su estadio"
+     ]
+    },
+    {
+     "term": "porcentaje / %",
+     "count": 60,
+     "docs": 15,
+     "sources": {
+      "milenio.com": 2,
+      "marca.com": 1,
+      "record.com.mx": 3,
+      "espn.com.mx": 3,
+      "mediotiempo.com": 13,
+      "clarosports.com": 23,
+      "goal.com": 2,
+      "as.com": 9,
+      "heraldodemexico.com.mx": 4
+     },
+     "examples": [
+      "concentración promedio de PM2.5 fue 4 2 por ciento mayor que en los días de",
+      "que lo espera con un 99. 9 por ciento de mayoría rojiblanca. Esta noche, sí,",
+      "ganador en la ida, el 7 0 por ciento terminó levantando el trofeo. Otro dato"
+     ]
+    },
+    {
+     "term": "posesión",
+     "count": 10,
+     "docs": 9,
+     "sources": {
+      "milenio.com": 1,
+      "mediotiempo.com": 1,
+      "espn.com.mx": 3,
+      "excelsior.com.mx": 4,
+      "goal.com": 1
+     },
+     "examples": [
+      "la intención de hacerse con la posesión de la pelota. Incluso contaron con 2 oportunidades",
+      "la intención de hacerse con la posesión de la pelota, incluso contaron con 2 oportunidades",
+      "pero perdió capacidad para disputar la posesión y generar peligro después del descanso. José Castillo"
+     ]
+    },
+    {
+     "term": "goles a favor / en contra",
+     "count": 7,
+     "docs": 6,
+     "sources": {
+      "marca.com": 1,
+      "mediotiempo.com": 2,
+      "clarosports.com": 3,
+      "excelsior.com.mx": 1
+     },
+     "examples": [
+      "la portería de Chivas tendría más goles en contra . El conjunto del Guadalajara sufrió",
+      "defensiva del torneo con solo 22 goles en contra Historia diferente para Joel Huiqui y",
+      "fuera mucho el castigo de tres goles en contra , a los 73’ el Toro"
+     ]
+    },
+    {
+     "term": "diferencia de goles",
+     "count": 24,
+     "docs": 14,
+     "sources": {
+      "heraldodemexico.com.mx": 16,
+      "clarosports.com": 4,
+      "excelsior.com.mx": 2,
+      "mediotiempo.com": 2
+     },
+     "examples": [
+      "El equipo fronterizo cuenta con una diferencia de goles de +4, consolidando un desempeño que",
+      "las Águilas cuentan con una mejor diferencia de goles . El panorama obliga al Guadalajara",
+      "y una sola derrota, consolidando una diferencia de goles de +13. Entre sus figuras ofensivas,"
+     ]
+    },
+    {
+     "term": "marcador global / global",
+     "count": 86,
+     "docs": 44,
+     "sources": {
+      "mediotiempo.com": 27,
+      "milenio.com": 4,
+      "record.com.mx": 11,
+      "marca.com": 5,
+      "tudn.com": 3,
+      "espn.com.mx": 6,
+      "as.com": 8,
+      "clarosports.com": 21,
+      "excelsior.com.mx": 1
+     },
+     "examples": [
+      "Toluca en la Semifinal con un marcador global de 3-2. Si bien la ausencia de",
+      "pase al vencer 3-2 en el global al Toluca, gracias a la remontada conseguida en",
+      "el encuentro terminó 3-0, con un global de 4-2, gracias a un doblete de Eduardo"
+     ]
+    },
+    {
+     "term": "estadística(s)",
+     "count": 52,
+     "docs": 28,
+     "sources": {
+      "record.com.mx": 5,
+      "marca.com": 2,
+      "tudn.com": 2,
+      "milenio.com": 1,
+      "mediotiempo.com": 6,
+      "clarosports.com": 6,
+      "goal.com": 20,
+      "heraldodemexico.com.mx": 9,
+      "as.com": 1
+     },
+     "examples": [
+      "de Ida de Liga MX? La estadística marca que la única vez que el Rebaño",
+      "atajadas en el partido. Entre las estadísticas , el conjunto celeste disparó 14 veces y",
+      "en datos Óscar Guevara, la ventaja estadística la tiene el conjunto que acabó como líder,"
+     ]
+    }
+   ]
+  }
+ ],
+ "decimal": {
+  "comma": {
+   "count": 4,
+   "docs": 1,
+   "examples": [
+    "[goal.com] beneficiado de la concesión de unos 4,6 goles ilegales por temporada, frente a 2,1",
+    "[goal.com] goles ilegales por temporada, frente a 2,1 goles del Barcelona. Según los mismos cálculos,",
+    "[goal.com] beneficiado de la concesión de unos 2,4 goles ilegales cada uno por temporada, mientras",
+    "[goal.com] que la media habría sido de 2,2 goles para el Celta de Vigo, la"
+   ]
+  },
+  "point": {
+   "count": 4,
+   "docs": 2,
+   "examples": [
+    "[clarosports.com] entre ambos equipos es de apenas 2.34 puntos porcentuales, aunque el balance cambia considerablemente",
+    "[clarosports.com] Liguilla , para un promedio de 2.25 goles por encuentro, superior a los 2.18",
+    "[clarosports.com] en 17 jornadas , para un promedio de 0.88 anotaciones en contra por encuentro.",
+    "[clarosports.com] partidos de Liguilla , para un promedio de 2.25 goles por encuentro, superior a"
+   ]
+  },
+  "note": "comma/point = decimals in football-stat context (number followed by goles/tiros/tarjetas/córners/puntos/por partido, or 'promedio de X'); general = any 1-3 digit number with 1-2 fractional digits (includes ratings like 7.5, money, percentages)",
+  "general": {
+   "comma": {
+    "count": 4,
+    "examples": [
+     "[goal.com] beneficiado de la concesión de unos 4,6 goles ilegales por temporada, frente a 2,1",
+     "[goal.com] goles ilegales por temporada, frente a 2,1 goles del Barcelona. Según los mismos cálculos,",
+     "[goal.com] beneficiado de la concesión de unos 2,4 goles ilegales cada uno por temporada, mientras",
+     "[goal.com] que la media habría sido de 2,2 goles para el Celta de Vigo, la"
+    ]
+   },
+   "point": {
+    "count": 26,
+    "examples": [
+     "[milenio.com] fase 1 por partículas finas PM 2.5 en el área de influencia de la",
+     "[milenio.com] una fuente de partículas finas PM 2.5 . El plan de contingencias de Jalisco",
+     "[milenio.com] julio, la concentración promedio de PM 2.5 fue 42 por ciento mayor que en",
+     "[marca.com] Akron que lo espera con un 99.9 por ciento de mayoría rojiblanca. Esta noche,",
+     "[espn.com.mx] tienen un promedio de edad de 26.3 años, pero la principal diferencia es que"
+    ]
+   }
+  }
+ },
+ "thousands": {
+  "comma": 41,
+  "point": 0,
+  "space": 0,
+  "none_5plus_digits": 0,
+  "detail": {
+   "comma": {
+    "count": 41,
+    "docs": 8,
+    "sources": {
+     "mediotiempo.com": 27,
+     "record.com.mx": 10,
+     "as.com": 2,
+     "clarosports.com": 2
+    },
+    "examples": [
+     "[mediotiempo.com] ahora en @calientesports y RECIBE $ 1,000 DE REGALO para comenzar a apostar! ????",
+     "[record.com.mx] por el empate, podrías ganar hasta 3,200 pesos. En el mercado a campeón del",
+     "[record.com.mx] Club Deportivo Guadalajara, podrías ganar hasta 1,720 pesos . Estos los podrás consultar en",
+     "[record.com.mx] , los precios van desde los 1,700 hasta los 11,153 pesos dependiendo de la",
+     "[record.com.mx] van desde los 1,700 hasta los 11,153 pesos dependiendo de la zona. De esta"
+    ]
+   },
+   "point": {
+    "count": 0,
+    "docs": 0,
+    "sources": {},
+    "examples": []
+   },
+   "space": {
+    "count": 0,
+    "docs": 0,
+    "sources": {},
+    "examples": []
+   },
+   "none": {
+    "count": 0,
+    "docs": 0,
+    "sources": {},
+    "examples": []
+   }
+  },
+  "note": "1-3 digits + separator + 3 digits (not followed by more decimals); none = 5-7 digit numbers written without separator (years excluded)"
+ },
+ "percent": {
+  "space": {
+   "count": 0,
+   "docs": 0,
+   "sources": {},
+   "examples": []
+  },
+  "nospace": {
+   "count": 16,
+   "docs": 5,
+   "sources": {
+    "mediotiempo.com": 1,
+    "clarosports.com": 13,
+    "goal.com": 2
+   },
+   "examples": [
+    "[mediotiempo.com] un poco más hacia el 2 0% están la Liga Mexicana del Pacífico (LMP),",
+    "[clarosports.com] que representa una efectividad del 69. 4% . En contraste , 11 equipos consiguieron",
+    "[clarosports.com] Chivas tiene una efectividad del 10 0% cuando anota el primer gol en el",
+    "[goal.com] portería alemana ✅ Transmite el 5 0% de los partidos de cada jornada en",
+    "[goal.com] país ✅ Emite el otro 5 0% de los encuentros de la Champions League"
+   ]
+  },
+  "words": {
+   "count": 33,
+   "docs": 10,
+   "sources": {
+    "milenio.com": 2,
+    "marca.com": 1,
+    "record.com.mx": 3,
+    "espn.com.mx": 2,
+    "mediotiempo.com": 8,
+    "as.com": 8,
+    "clarosports.com": 5,
+    "heraldodemexico.com.mx": 4
+   },
+   "examples": [
+    "[milenio.com] la concentración promedio de PM2.5 fue 42 por ciento mayor que en los días",
+    "[milenio.com] investigadora Stefanie Riemer encontró que el 52 por ciento de los mil 225 perros",
+    "[marca.com] Akron que lo espera con un 99.9 por ciento de mayoría rojiblanca. Esta noche,",
+    "[record.com.mx] un ganador en la ida, el 70 por ciento terminó levantando el trofeo. Otro",
+    "[record.com.mx] lugar de la clasificación consiguió el 22 por ciento de los campeonatos, por debajo"
+   ]
+  },
+  "note": "space = digit + space/NBSP/NNBSP + %; nospace = digit immediately followed by %; words = 'N por ciento'"
+ },
+ "betting": [
+  {
+   "term": "apuesta/apostar",
+   "count": 28,
+   "docs": 20,
+   "sources": {
+    "mediotiempo.com": 8,
+    "record.com.mx": 3,
+    "milenio.com": 1,
+    "marca.com": 1,
+    "tudn.com": 1,
+    "espn.com.mx": 5,
+    "as.com": 3,
+    "clarosports.com": 5,
+    "goal.com": 1
+   }
+  },
+  {
+   "term": "momio",
+   "count": 16,
+   "docs": 11,
+   "sources": {
+    "mediotiempo.com": 11,
+    "milenio.com": 1,
+    "record.com.mx": 2,
+    "as.com": 1,
+    "clarosports.com": 1
+   }
+  },
+  {
+   "term": "pronóstico",
+   "count": 17,
+   "docs": 13,
+   "sources": {
+    "mediotiempo.com": 12,
+    "milenio.com": 1,
+    "marca.com": 3,
+    "record.com.mx": 1
+   }
+  },
+  {
+   "term": "cuota",
+   "count": 1,
+   "docs": 1,
+   "sources": {
+    "as.com": 1
+   }
+  },
+  {
+   "term": "quiniela",
+   "count": 0,
+   "docs": 0,
+   "sources": {}
+  },
+  {
+   "term": "casa de apuestas",
+   "count": 0,
+   "docs": 0,
+   "sources": {}
+  },
+  {
+   "term": "Caliente (sportsbook brand)",
+   "count": 20,
+   "docs": 12,
+   "sources": {
+    "milenio.com": 1,
+    "record.com.mx": 2,
+    "mediotiempo.com": 1,
+    "as.com": 2,
+    "goal.com": 1,
+    "heraldodemexico.com.mx": 8,
+    "clarosports.com": 2,
+    "excelsior.com.mx": 3
+   }
+  },
+  {
+   "term": "other sportsbook brands",
+   "count": 0,
+   "docs": 0,
+   "sources": {}
+  },
+  {
+   "term": "hándicap",
+   "count": 0,
+   "docs": 0,
+   "sources": {}
+  },
+  {
+   "term": "parlay",
+   "count": 0,
+   "docs": 0,
+   "sources": {}
+  },
+  {
+   "term": "doble oportunidad",
+   "count": 0,
+   "docs": 0,
+   "sources": {}
+  },
+  {
+   "term": "over/under (English)",
+   "count": 0,
+   "docs": 0,
+   "sources": {}
+  },
+  {
+   "term": "apostador / jugada (bet)",
+   "count": 0,
+   "docs": 0,
+   "sources": {}
+  }
+ ],
+ "discovered": [
+  {
+   "ngram": "marcador global",
+   "count": 46,
+   "docs": 32
+  },
+  {
+   "ngram": "tiro de esquina",
+   "count": 27,
+   "docs": 17
+  },
+  {
+   "ngram": "diferencia de goles",
+   "count": 24,
+   "docs": 14
+  },
+  {
+   "ngram": "tras la jornada",
+   "count": 19,
+   "docs": 16
+  },
+  {
+   "ngram": "jornada 12",
+   "count": 19,
+   "docs": 5
+  },
+  {
+   "ngram": "dos goles",
+   "count": 18,
+   "docs": 15
+  },
+  {
+   "ngram": "jornada 16",
+   "count": 17,
+   "docs": 5
+  },
+  {
+   "ngram": "jornada 13",
+   "count": 16,
+   "docs": 5
+  },
+  {
+   "ngram": "2026 tras la jornada",
+   "count": 15,
+   "docs": 14
+  },
+  {
+   "ngram": "primer gol",
+   "count": 15,
+   "docs": 11
+  },
+  {
+   "ngram": "jornada 17",
+   "count": 14,
+   "docs": 8
+  },
+  {
+   "ngram": "sin goles",
+   "count": 12,
+   "docs": 11
+  },
+  {
+   "ngram": "última jornada",
+   "count": 12,
+   "docs": 8
+  },
+  {
+   "ngram": "jornada 10",
+   "count": 12,
+   "docs": 7
+  },
+  {
+   "ngram": "correspondiente a la jornada",
+   "count": 11,
+   "docs": 11
+  },
+  {
+   "ngram": "resultados jornada",
+   "count": 11,
+   "docs": 11
+  },
+  {
+   "ngram": "dos anotaciones",
+   "count": 11,
+   "docs": 8
+  },
+  {
+   "ngram": "tabla de goleo",
+   "count": 11,
+   "docs": 7
+  },
+  {
+   "ngram": "jornada 14",
+   "count": 11,
+   "docs": 5
+  },
+  {
+   "ngram": "jornada 15",
+   "count": 11,
+   "docs": 5
+  },
+  {
+   "ngram": "durante la jornada",
+   "count": 10,
+   "docs": 9
+  },
+  {
+   "ngram": "campeón de goleo",
+   "count": 10,
+   "docs": 4
+  },
+  {
+   "ngram": "jornada 9",
+   "count": 10,
+   "docs": 4
+  },
+  {
+   "ngram": "cinco goles",
+   "count": 9,
+   "docs": 7
+  },
+  {
+   "ngram": "goleo del apertura 2026",
+   "count": 9,
+   "docs": 5
+  },
+  {
+   "ngram": "2 goles",
+   "count": 9,
+   "docs": 5
+  },
+  {
+   "ngram": "resto de la jornada",
+   "count": 8,
+   "docs": 8
+  },
+  {
+   "ngram": "abrir el marcador",
+   "count": 8,
+   "docs": 8
+  },
+  {
+   "ngram": "próximos partidos jornada",
+   "count": 8,
+   "docs": 8
+  },
+  {
+   "ngram": "segundo gol",
+   "count": 8,
+   "docs": 7
+  },
+  {
+   "ngram": "ventaja en el marcador",
+   "count": 7,
+   "docs": 7
+  },
+  {
+   "ngram": "resumen jornada",
+   "count": 7,
+   "docs": 7
+  },
+  {
+   "ngram": "remate de cabeza",
+   "count": 7,
+   "docs": 6
+  },
+  {
+   "ngram": "cualquier marcador",
+   "count": 7,
+   "docs": 6
+  },
+  {
+   "ngram": "jornada 6",
+   "count": 7,
+   "docs": 5
+  },
+  {
+   "ngram": "jornada 4",
+   "count": 7,
+   "docs": 4
+  },
+  {
+   "ngram": "jornada 7",
+   "count": 7,
+   "docs": 4
+  },
+  {
+   "ngram": "abajo en el marcador",
+   "count": 6,
+   "docs": 6
+  },
+  {
+   "ngram": "así fue el golazo",
+   "count": 6,
+   "docs": 6
+  },
+  {
+   "ngram": "ganar por cualquier marcador",
+   "count": 6,
+   "docs": 6
+  },
+  {
+   "ngram": "apertura 2026 partido marcador",
+   "count": 6,
+   "docs": 6
+  },
+  {
+   "ngram": "2026 partido marcador estadio",
+   "count": 6,
+   "docs": 6
+  },
+  {
+   "ngram": "golazo de nicolás",
+   "count": 6,
+   "docs": 6
+  },
+  {
+   "ngram": "empate sin goles",
+   "count": 6,
+   "docs": 6
+  },
+  {
+   "ngram": "abrió el marcador",
+   "count": 6,
+   "docs": 5
+  },
+  {
+   "ngram": "título de goleo",
+   "count": 6,
+   "docs": 5
+  },
+  {
+   "ngram": "falta sobre",
+   "count": 6,
+   "docs": 5
+  },
+  {
+   "ngram": "17 jornadas",
+   "count": 6,
+   "docs": 5
+  },
+  {
+   "ngram": "nueve goles",
+   "count": 6,
+   "docs": 5
+  },
+  {
+   "ngram": "jornada 9 del apertura",
+   "count": 6,
+   "docs": 4
+  },
+  {
+   "ngram": "potente disparo",
+   "count": 6,
+   "docs": 4
+  },
+  {
+   "ngram": "golazo de nicolás ibáñez",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "gol de josé castillo",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "jornada de la fase",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "diez próximos partidos jornada",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "golazo de chilena",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "remate fue",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "aún falta",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "marcador de 2 1",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "mandó un disparo",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "tanda de penales",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "potente remate",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "15 goles",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "goleo individual",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "jornada 8",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "ocho goles",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "ha marcado",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "penal a favor",
+   "count": 5,
+   "docs": 3
+  },
+  {
+   "ngram": "tarjeta amarilla",
+   "count": 5,
+   "docs": 3
+  },
+  {
+   "ngram": "goles así",
+   "count": 5,
+   "docs": 3
+  },
+  {
+   "ngram": "mala racha",
+   "count": 5,
+   "docs": 3
+  },
+  {
+   "ngram": "jornada 11",
+   "count": 5,
+   "docs": 3
+  },
+  {
+   "ngram": "jornada 12 del apertura",
+   "count": 5,
+   "docs": 2
+  },
+  {
+   "ngram": "marcador global de 3",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "gol de gabriel fernández",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "0 en la jornada",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "actividad de la jornada",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "gol de chilena",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "remontar el marcador",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "marcador de 1",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "vuelta al marcador",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "igualó el marcador",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "igualar el marcador",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "goles de 1",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "línea defensiva",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "dos jornadas",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "cuarto gol",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "tres goles",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "16 anotaciones",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "ocho anotaciones",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "goleó 4",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "goles entre",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "qué golazo",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "dos anotaciones a uno",
+   "count": 4,
+   "docs": 3
+  },
+  {
+   "ngram": "marcador global de 2",
+   "count": 4,
+   "docs": 3
+  },
+  {
+   "ngram": "jornada 16 del apertura",
+   "count": 4,
+   "docs": 3
+  },
+  {
+   "ngram": "jornada 10 del apertura",
+   "count": 4,
+   "docs": 3
+  },
+  {
+   "ngram": "fue el gol",
+   "count": 4,
+   "docs": 3
+  },
+  {
+   "ngram": "goles a favor",
+   "count": 4,
+   "docs": 3
+  },
+  {
+   "ngram": "22 goles",
+   "count": 4,
+   "docs": 3
+  }
+ ],
+ "excluded_feed_text": {
+  "boilerplate_lines": 73,
+  "docs": 37,
+  "words": 12181,
+  "saque de esquina": 178,
+  "tiro de esquina": 6,
+  "córner": 0,
+  "fuera de juego": 1,
+  "fuera de lugar": 24,
+  "tarjeta amarilla": 33,
+  "related_headlines": 41,
+  "mojibake_lines_repaired": 110,
+  "note": "auto-generated play-by-play sentences (data-feed templates such as 'Saque de esquina, Cruz Azul.') removed from author text before counting"
+ },
+ "goal_verb_manual_check": {
+  "round1_157_docs": {
+   "method": "All verb forms of marcar (excluding the noun-identical form 'marca') and anotar in author text (feed excluded) were read in a 9-word window and hand-labelled goal-sense vs other sense, 2026-12-11.",
+   "anotar": {
+    "total": 27,
+    "goal_sense": 27,
+    "other": 0
+   },
+   "marcar": {
+    "total": 61,
+    "goal_sense": 34,
+    "other": 27,
+    "other_senses": "marcar penal/falta (referee call) 11, marcar la diferencia/una época/el inicio 10, other (sold out, brand, account name) 6"
+   },
+   "goal_sense_share": {
+    "marcar": 0.557,
+    "anotar": 0.443
+   }
+  },
+  "round2_88_docs": {
+   "method": "Same hand labelling (9-word window) over the 88 documents added 2026-12-11 (excelsior, heraldodemexico, clarosports, as, goal, 6 extra mediotiempo).",
+   "anotar": {
+    "total": 18,
+    "goal_sense": 18,
+    "other": 0,
+    "of_which_goal_com": 4
+   },
+   "marcar": {
+    "total": 59,
+    "goal_sense": 46,
+    "other": 13,
+    "of_which_goal_com": 18,
+    "other_senses": "referee call (marcar penal/falta/fuera de lugar) 5, marcar la pauta/el rumbo/una etapa/un precedente 7, 'marcado por' 1"
+   }
+  },
+  "combined_245_docs": {
+   "anotar_goal_sense": 45,
+   "marcar_goal_sense": 80,
+   "goal_sense_share": {
+    "marcar": 0.64,
+    "anotar": 0.36
+   },
+   "without_goal_com": {
+    "anotar_goal_sense": 41,
+    "marcar_goal_sense": 62,
+    "goal_sense_share": {
+     "marcar": 0.6,
+     "anotar": 0.4
+    }
+   }
+  }
+ },
+ "note": "Draft for a native speaker. Counts from public articles of local sports writers (robots.txt respected); only frequencies and snippets of at most 15 words are kept, the texts are not stored here or published."
+}

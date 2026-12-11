@@ -1,0 +1,1894 @@
+{
+ "locale": "pt-BR",
+ "built": "2026-12-11",
+ "sources": {
+  "www.espn.com.br": 15,
+  "ge.globo.com": 25,
+  "www.lance.com.br": 25,
+  "www.uol.com.br": 25
+ },
+ "articles": 90,
+ "words": 44670,
+ "concepts": [
+  {
+   "concept": "corner",
+   "variants": [
+    {
+     "term": "escanteio(s)",
+     "count": 6,
+     "docs": 4,
+     "sources": {
+      "www.lance.com.br": 3,
+      "www.uol.com.br": 3
+     },
+     "examples": [
+      "diminuiu a desvantagem novamente após cobrança de escanteio de Declan Rice na segunda trave e",
+      "finaliza com perigo após jogada ensaiada de escanteio . Carlos Miguel salva o Palmeiras",
+      "espalmou para fora. Na jogada seguinte, após escanteio , Nmecha pegou sobra na entrada da"
+     ]
+    },
+    {
+     "term": "cobrança(s) de escanteio",
+     "count": 4,
+     "docs": 2,
+     "sources": {
+      "www.lance.com.br": 2,
+      "www.uol.com.br": 2
+     },
+     "examples": [
+      "Gyokeres diminuiu a desvantagem novamente após cobrança de escanteio de Declan Rice na segunda trave",
+      "o segundo gol inglês saiu em cobrança de escanteio . Courtois saiu mal e Gyökeres"
+     ]
+    },
+    {
+     "term": "tiro de canto",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "pontapé de canto",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "canto(s) (football sense: number/cobrança/bola + canto)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "canto(s) (all senses, incl. 'canto do gol')",
+     "count": 3,
+     "docs": 3,
+     "sources": {
+      "ge.globo.com": 2,
+      "www.uol.com.br": 1
+     },
+     "examples": [
+      "María bateu muito bem, Montero acertou o canto , mas não conseguiu chegar: 1 a",
+      "42seg Gol do Traipu! Guegue chuta no canto e marca o quarto contra o Atlético-PI",
+      "e empatou com um chute rasteiro, no canto de Carlos Miguel."
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "cards",
+   "variants": [
+    {
+     "term": "cartão amarelo / cartões amarelos",
+     "count": 15,
+     "docs": 13,
+     "sources": {
+      "ge.globo.com": 1,
+      "www.lance.com.br": 7,
+      "www.uol.com.br": 7
+     },
+     "examples": [
+      "ainda denuncia a provocação proposital de cartões amarelos por Weverton e Carlos Vinicius, do",
+      "27'/2ºT (1-1); Raphinha, 32'/2ºT (2-1). 🟨 Cartões amarelos : Anderson e Enzo Fernández (MCI).",
+      "Bruno Arleu de Araújo aplicou apenas cartão amarelo ao jogador palmeirense. No entanto, após"
+     ]
+    },
+    {
+     "term": "cartão vermelho / cartões vermelhos",
+     "count": 7,
+     "docs": 7,
+     "sources": {
+      "ge.globo.com": 1,
+      "www.lance.com.br": 6
+     },
+     "examples": [
+      "jogadas de gol, pênalti ou possível cartão vermelho . Os jogadores podem indicar ao",
+      "Anderson e Enzo Fernández (MCI). 🟥 Cartões vermelhos : -",
+      "atrás na decisão e apresentou o cartão vermelho ."
+     ]
+    },
+    {
+     "term": "cartão / cartões (any)",
+     "count": 25,
+     "docs": 15,
+     "sources": {
+      "ge.globo.com": 2,
+      "www.lance.com.br": 14,
+      "www.uol.com.br": 9
+     },
+     "examples": [
+      "em jogadas de gol, pênalti ou possível cartão vermelho. Os jogadores podem indicar ao técnico",
+      "texto ainda denuncia a provocação proposital de cartões amarelos por Weverton e Carlos Vinicius, do",
+      "Haaland, 27'/2ºT (1-1); Raphinha, 32'/2ºT (2-1). 🟨 Cartões amarelos: Anderson e Enzo Fernández (MCI). 🟥"
+     ]
+    },
+    {
+     "term": "amarelo(s) as noun",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "vermelho(s) as noun",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "expulsão / expulso",
+     "count": 7,
+     "docs": 4,
+     "sources": {
+      "ge.globo.com": 1,
+      "www.lance.com.br": 5,
+      "www.uol.com.br": 1
+     },
+     "examples": [
+      "Com a expulsão de Vitor Roque, o Grêmio pressionou até",
+      "de Justiça Desportiva (STJD) em razão da expulsão na final da Copa do Brasil, contra",
+      "Expulsão de Vitor Roque vira assunto em Grêmio"
+     ]
+    },
+    {
+     "term": "advertência(s)",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "www.lance.com.br": 1,
+      "www.uol.com.br": 1
+     },
+     "examples": [
+      "violenta e prevê punições que vão de advertência a suspensão de até seis partidas, a",
+      "camisa e acabou punido, originando a oitava advertência e causando o empate geral."
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "goal",
+   "variants": [
+    {
+     "term": "gol",
+     "count": 140,
+     "docs": 58,
+     "sources": {
+      "www.espn.com.br": 14,
+      "ge.globo.com": 49,
+      "www.lance.com.br": 20,
+      "www.uol.com.br": 57
+     },
+     "examples": [
+      "de casa, pela Premier League , com gol de Erling Haaland .",
+      "Nou, veio dos pés do brasileiro o gol da vitória por 2 a 1 sobre",
+      "Wesley foi o autor do primeiro gol da segunda partida da final da Copa"
+     ]
+    },
+    {
+     "term": "gols",
+     "count": 139,
+     "docs": 65,
+     "sources": {
+      "www.espn.com.br": 21,
+      "ge.globo.com": 63,
+      "www.lance.com.br": 25,
+      "www.uol.com.br": 30
+     },
+     "examples": [
+      "Com dois gols , Kylian Mbappé foi o principal destaque",
+      "na competição, todos por pelo menos três gols de diferença. Os catalães chegam embalados por",
+      "área... Ele é uma máquina de fazer gols . Tudo o que ele toca na"
+     ]
+    },
+    {
+     "term": "golo(s)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "tento(s)",
+     "count": 4,
+     "docs": 4,
+     "sources": {
+      "www.espn.com.br": 2,
+      "www.lance.com.br": 1,
+      "www.uol.com.br": 1
+     },
+     "examples": [
+      "O brasileiro, que soma 25 tentos na temporada, está a cinco de igualar",
+      "nos reinventar. Eu sou uma pessoa que tento me reinventar ao máximo pra poder representar",
+      "com dois gols. O brasileiro soma 25 tentos na temporada e chegou a 100 gols"
+     ]
+    },
+    {
+     "term": "golaço(s)",
+     "count": 5,
+     "docs": 5,
+     "sources": {
+      "www.espn.com.br": 1,
+      "ge.globo.com": 1,
+      "www.lance.com.br": 1,
+      "www.uol.com.br": 2
+     },
+     "examples": [
+      "foi aberto aos 35 minutos com um golaço do Aston Villa. Goretzka arrancou da defesa,",
+      "Um golaço ! Lambão manda uma pancada, da sua",
+      "defensor e finalizou colocado para marcar um golaço ."
+     ]
+    },
+    {
+     "term": "bola na rede / balançar as redes",
+     "count": 8,
+     "docs": 7,
+     "sources": {
+      "ge.globo.com": 4,
+      "www.lance.com.br": 3,
+      "www.uol.com.br": 1
+     },
+     "examples": [
+      "porém, marcou mais duas vezes. Hanry balançou as redes pela segunda vez no jogo, e",
+      "enquanto Marquinhos (duas vezes) e Guigui balançaram as redes para a equipe paranaense.",
+      "2025/26. Em 99 partidas, o inglês balançou as redes 23 vezes, quatro a menos do"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "team",
+   "variants": [
+    {
+     "term": "time(s)",
+     "count": 61,
+     "docs": 39,
+     "sources": {
+      "www.espn.com.br": 18,
+      "ge.globo.com": 9,
+      "www.lance.com.br": 12,
+      "www.uol.com.br": 22
+     },
+     "examples": [
+      "classificação com 18 pontos, também garantiu o time comandado por José Mourinho como o primeiro",
+      "vive um momento bem menos empolgante. O time do italiano Enzo Maresca ocupa a oitava",
+      "e nunca perdeu ou empatou contra os times de Haaland."
+     ]
+    },
+    {
+     "term": "equipe(s)",
+     "count": 140,
+     "docs": 62,
+     "sources": {
+      "www.espn.com.br": 17,
+      "ge.globo.com": 26,
+      "www.lance.com.br": 62,
+      "www.uol.com.br": 35
+     },
+     "examples": [
+      "pontos na tabela de classificação, as duas equipes buscam consolidar suas posições na zona de",
+      "muita atenção. Ele se encaixaria em qualquer equipe do mundo... Amanhã, o objetivo é manter",
+      "A equipe francesa perdeu os 100% de aproveitamento na"
+     ]
+    },
+    {
+     "term": "equipa(s)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "clube(s)",
+     "count": 133,
+     "docs": 45,
+     "sources": {
+      "www.espn.com.br": 14,
+      "ge.globo.com": 43,
+      "www.lance.com.br": 55,
+      "www.uol.com.br": 21
+     },
+     "examples": [
+      "fase de liga, além de manter o clube espanhol na liderança da classificação com 18",
+      "atingir a marca de 100 gols pelo clube .",
+      "enfrentará pela primeira vez o seu ex- clube . E também o seu ex-companheiro Erling"
+     ]
+    },
+    {
+     "term": "elenco(s)",
+     "count": 32,
+     "docs": 17,
+     "sources": {
+      "ge.globo.com": 10,
+      "www.lance.com.br": 22
+     },
+     "examples": [
+      "Com ex-jogadores profissionais conhecidos no elenco , o Parque Brasília ficou pelo caminho",
+      "a postura da equipe, mas que o elenco vai se adaptar a depender do desenho",
+      "Brasil tem o segundo elenco mais valioso da Copa do Mundo Sub-17!"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "goalkeeper",
+   "variants": [
+    {
+     "term": "goleiro(s)",
+     "count": 35,
+     "docs": 20,
+     "sources": {
+      "ge.globo.com": 13,
+      "www.lance.com.br": 11,
+      "www.uol.com.br": 11
+     },
+     "examples": [
+      "O primeiro nasceu de uma falha do goleiro do Parque Brasília com a bola nos",
+      "é de que retornem de lesão os goleiros Erivelton e Arthur Bittencourt, além do zagueiro",
+      "duas grandes chances, mas o erro do goleiro foi decisivo."
+     ]
+    },
+    {
+     "term": "guarda-redes",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "arqueiro(s)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "camisa 1 / paredão",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "ge.globo.com": 1
+     },
+     "examples": [
+      "que o goleiro Gabriel Werneck foi um paredão e pegou três cobranças italianas (Rigo, Olivieri"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "both_teams_score",
+   "variants": [
+    {
+     "term": "ambas marcam",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "ambos marcam",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "os dois times marcam/marcaram",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "os dois marcaram",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "ambas as equipes marcam/marcaram",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "ambos os times marcaram",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "gols para os dois lados / dos dois lados",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "ge.globo.com": 1
+     },
+     "examples": [
+      "a decisão no Douradão teve gols dos dois lados e muita movimentação. O DAC"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "over_under",
+   "variants": [
+    {
+     "term": "mais de X gols",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "mais de X <stat>",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "menos de X <stat>",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "acima de",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "www.lance.com.br": 1
+     },
+     "examples": [
+      "qualquer tipo de fadiga e notou-se, acima de tudo, um elenco comprometido – destacou"
+     ]
+    },
+    {
+     "term": "abaixo de",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "www.uol.com.br": 1
+     },
+     "examples": [
+      "A seleção brasileira teve quatro titulares abaixo de 22 anos pela primeira vez desde"
+     ]
+    },
+    {
+     "term": "menos de",
+     "count": 4,
+     "docs": 4,
+     "sources": {
+      "ge.globo.com": 1,
+      "www.uol.com.br": 3
+     },
+     "examples": [
+      "não entrou no ranking por ter menos de 10 jogos avaliados — Foto: Thiago",
+      "chances de abrir o placar em menos de dez minutos. Conté arriscou chute rasteiro",
+      "Croácia não tocou na bola. Com menos de quatro minutos, no segundo ataque, nova"
+     ]
+    },
+    {
+     "term": "linha de",
+     "count": 8,
+     "docs": 8,
+     "sources": {
+      "www.espn.com.br": 2,
+      "www.lance.com.br": 5,
+      "www.uol.com.br": 1
+     },
+     "examples": [
+      "o oitavo, com 10 , na linha de corte da classificação direta para as",
+      "do Aston Villa tirou para a linha de fundo. Depois, Safonov fez boa defesa",
+      "para o meio e finalizou pela linha de fundo. E aos 27 minutos, Semenyo"
+     ]
+    },
+    {
+     "term": "pelo menos X gols",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "match",
+   "variants": [
+    {
+     "term": "partida(s)",
+     "count": 157,
+     "docs": 56,
+     "sources": {
+      "www.espn.com.br": 25,
+      "ge.globo.com": 66,
+      "www.lance.com.br": 40,
+      "www.uol.com.br": 26
+     },
+     "examples": [
+      "Kylian Mbappé foi o principal destaque da partida , que ainda teve Diomandé estufando as",
+      "LALIGA , com 15 vitórias em 16 partidas . Principal destaque do Barcelona na temporada,",
+      "Em coletiva antes da partida , Rodri disse que será preciso o"
+     ]
+    },
+    {
+     "term": "jogo(s)",
+     "count": 215,
+     "docs": 68,
+     "sources": {
+      "www.espn.com.br": 24,
+      "ge.globo.com": 86,
+      "www.lance.com.br": 50,
+      "www.uol.com.br": 55
+     },
+     "examples": [
+      "Na volta do intervalo, o jogo diminuiu de ritmo, sem nenhuma grande chance",
+      "vivo, horário, palpite e prováveis escalações do jogo da Champions League",
+      "reencontros na Champions League . No último jogo de fase de liga de 2026 ,"
+     ]
+    },
+    {
+     "term": "confronto(s)",
+     "count": 54,
+     "docs": 35,
+     "sources": {
+      "www.espn.com.br": 9,
+      "ge.globo.com": 9,
+      "www.lance.com.br": 22,
+      "www.uol.com.br": 14
+     },
+     "examples": [
+      "O confronto com o Barcelona marcará o reencontro do",
+      "da Copa do Brasil de 2020. No confronto de ida, em Porto Alegre, o Palmeiras",
+      "Protagonistas de confrontos memoráveis no futebol europeu, os técnicos espanhóis"
+     ]
+    },
+    {
+     "term": "duelo(s)",
+     "count": 28,
+     "docs": 22,
+     "sources": {
+      "www.espn.com.br": 9,
+      "ge.globo.com": 2,
+      "www.lance.com.br": 11,
+      "www.uol.com.br": 6
+     },
+     "examples": [
+      "no Real, Vinicius Jr foi reserva no duelo e sequer foi acionado por Mourinho, que",
+      "O duelo entre Barcelona e Manchester City, nesta terça-feira",
+      "O duelo reúne os atuais campeões da UEFA Europa"
+     ]
+    },
+    {
+     "term": "embate(s)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "clássico(s)",
+     "count": 5,
+     "docs": 3,
+     "sources": {
+      "www.lance.com.br": 1,
+      "www.uol.com.br": 4
+     },
+     "examples": [
+      "semifinal. Em entrevista, Aline Milene projetou o clássico e destacou os aspectos que o Tricolor",
+      "Na casa do Santos, foram sete clássicos , três vencidos pela equipe de Neymar,",
+      "com mais um título. Quem avançar no clássico enfrentará a Ferroviária na final do estadual."
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "score",
+   "variants": [
+    {
+     "term": "placar",
+     "count": 56,
+     "docs": 37,
+     "sources": {
+      "www.espn.com.br": 10,
+      "ge.globo.com": 12,
+      "www.lance.com.br": 14,
+      "www.uol.com.br": 20
+     },
+     "examples": [
+      "Gunners , Odeggard e Gyokeres descontaram no placar .",
+      "Fermín abriu o placar para o Barça no fim do primeiro",
+      "gols, enquanto Diomandé e Bellingham completaram o placar . No lado do Arsenal, Odegaard e"
+     ]
+    },
+    {
+     "term": "marcador",
+     "count": 7,
+     "docs": 5,
+     "sources": {
+      "www.espn.com.br": 1,
+      "ge.globo.com": 1,
+      "www.lance.com.br": 3,
+      "www.uol.com.br": 2
+     },
+     "examples": [
+      "e Haaland , os catalães inauguraram o marcador no fim da primeira etapa e saíram",
+      "Logan marcou por cobertura para fechar o marcador .",
+      "Diomande finalizar de primeira e ampliar o marcador . Após o susto, os Gunners buscaram"
+     ]
+    },
+    {
+     "term": "resultado(s)",
+     "count": 56,
+     "docs": 36,
+     "sources": {
+      "www.espn.com.br": 11,
+      "ge.globo.com": 16,
+      "www.lance.com.br": 14,
+      "www.uol.com.br": 15
+     },
+     "examples": [
+      "O resultado manteve o Madrid com 100% de aproveitamento",
+      "por 6 a 1 diante do Sevilla, resultado que provocou a saída do técnico Juanfran",
+      "com Gallardo, mas os paulistas seguraram o resultado e saíram de campo classificados."
+     ]
+    },
+    {
+     "term": "X a Y (score pattern)",
+     "count": 170,
+     "docs": 75,
+     "sources": {
+      "www.espn.com.br": 23,
+      "ge.globo.com": 55,
+      "www.lance.com.br": 40,
+      "www.uol.com.br": 52
+     },
+     "examples": [
+      "fase de liga com vitória por 4 a 2 .",
+      "golearam o Celta de Vigo por 4 a 1 e chegaram aos 45 pontos na",
+      "brasileiro o gol da vitória por 2 a 1 sobre o Manchester City , no"
+     ]
+    },
+    {
+     "term": "X x Y (score pattern)",
+     "count": 57,
+     "docs": 20,
+     "sources": {
+      "www.espn.com.br": 2,
+      "ge.globo.com": 27,
+      "www.lance.com.br": 2,
+      "www.uol.com.br": 26
+     },
+     "examples": [
+      "Paulo Calçade : Barcelona 3 x 2 Manchester City",
+      "CR Flamengo Santa Mônica 4 x 0 A.E. Acadêmicos DIC VI Granada FC",
+      "Brasil 2 x 0 Marrocos | Melhores momentos | Oitavas"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "pitch",
+   "variants": [
+    {
+     "term": "gramado(s)",
+     "count": 9,
+     "docs": 6,
+     "sources": {
+      "www.lance.com.br": 9
+     },
+     "examples": [
+      "sofreu uma lesão que a afastou dos gramados por um ano, impedindo sua participação na",
+      "Elenco do Palmeiras finaliza o reconhecimento do gramado",
+      "e com certa apatia na beira do gramado do Arsenal, na quarta-feira (9)."
+     ]
+    },
+    {
+     "term": "campo(s)",
+     "count": 87,
+     "docs": 46,
+     "sources": {
+      "www.espn.com.br": 10,
+      "ge.globo.com": 17,
+      "www.lance.com.br": 25,
+      "www.uol.com.br": 35
+     },
+     "examples": [
+      "após receber lançamento magistral de Valverde, do campo de defesa, e partir em direção à",
+      "quem foi recompensado pela intensidade maior em campo .",
+      "paulistas seguraram o resultado e saíram de campo classificados."
+     ]
+    },
+    {
+     "term": "relvado",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "round",
+   "variants": [
+    {
+     "term": "rodada(s)",
+     "count": 91,
+     "docs": 31,
+     "sources": {
+      "www.espn.com.br": 10,
+      "ge.globo.com": 17,
+      "www.lance.com.br": 44,
+      "www.uol.com.br": 20
+     },
+     "examples": [
+      "As últimas duas rodadas da fase de liga da Champions serão",
+      "(de Brasília), no Camp Nou, pela sexta rodada da fase de liga da UEFA Champions",
+      "se enfrentam no Villa Park, pela sexta rodada da fase de liga da UEFA Champions"
+     ]
+    },
+    {
+     "term": "jornada(s)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "shot",
+   "variants": [
+    {
+     "term": "finalização / finalizações",
+     "count": 22,
+     "docs": 15,
+     "sources": {
+      "www.espn.com.br": 3,
+      "ge.globo.com": 2,
+      "www.lance.com.br": 6,
+      "www.uol.com.br": 11
+     },
+     "examples": [
+      "travessão. O Palmeiras só levou perigo em finalização de Andreas Pereira.",
+      "Na sequência, Safonov fez grande defesa na finalização de McGinn.",
+      "de Lucas e depois, Jé desviou uma finalização do goleiro Lambão e ampliou a vantagem."
+     ]
+    },
+    {
+     "term": "finalizar (verb)",
+     "count": 32,
+     "docs": 18,
+     "sources": {
+      "www.espn.com.br": 3,
+      "ge.globo.com": 3,
+      "www.lance.com.br": 14,
+      "www.uol.com.br": 12
+     },
+     "examples": [
+      "É o que eu levo até hoje\", finalizou .",
+      "Nicolas Jackson recebeu passe na área e finalizou . A bola só não entrou porque",
+      "a gente passa a ter mais confiança\", finalizou ."
+     ]
+    },
+    {
+     "term": "chute(s)",
+     "count": 13,
+     "docs": 11,
+     "sources": {
+      "www.espn.com.br": 2,
+      "ge.globo.com": 2,
+      "www.lance.com.br": 1,
+      "www.uol.com.br": 8
+     },
+     "examples": [
+      "a primeira chance, aos 11 minutos, em chute de Helinho em cima de Carlos Miguel.",
+      "fundo. Depois, Safonov fez boa defesa no chute de Manzambi.",
+      "Depois, Joãozinho acertou um chute da entrada da área que ainda tocou"
+     ]
+    },
+    {
+     "term": "chutar (verb)",
+     "count": 20,
+     "docs": 13,
+     "sources": {
+      "www.espn.com.br": 3,
+      "ge.globo.com": 8,
+      "www.lance.com.br": 5,
+      "www.uol.com.br": 4
+     },
+     "examples": [
+      "aos 35 minutos. Sosa foi lançado e chutou da entrada da área, sem chance para",
+      "ao receber a bola na área e chutou por cima do travessão. Na sequência, Safonov",
+      "Julián Fernández chuta , e Paredes chega para atrapalhar em"
+     ]
+    },
+    {
+     "term": "remate(s)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "arremate(s)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "finalizações no alvo / chutes no gol",
+     "count": 2,
+     "docs": 1,
+     "sources": {
+      "www.uol.com.br": 2
+     },
+     "examples": [
+      "Alemanha até finalizou mais, com sete chutes a gol contra quatro da Grécia, mas só"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "penalty",
+   "variants": [
+    {
+     "term": "pênalti(s)",
+     "count": 43,
+     "docs": 22,
+     "sources": {
+      "ge.globo.com": 21,
+      "www.lance.com.br": 9,
+      "www.uol.com.br": 13
+     },
+     "examples": [
+      "normal, a decisão da vaga será nos pênaltis . O classificado vai encarar França ou",
+      "Wallace assumiu o risco de cometer o pênalti ao saltar com a mão erguida. Flaco",
+      "Herrera recuou, Montero dominou mal e fez pênalti em Copetti. Facundo Tello demorou a tomar"
+     ]
+    },
+    {
+     "term": "penálti(s)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "penalti (no accent)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "grande penalidade",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "marca da cal",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "offside",
+   "variants": [
+    {
+     "term": "impedimento(s)",
+     "count": 5,
+     "docs": 4,
+     "sources": {
+      "www.lance.com.br": 2,
+      "www.uol.com.br": 3
+     },
+     "examples": [
+      "Torres, mas o gol foi anulado por impedimento no início da jogada. Os ingleses responderam",
+      "em outra teve o gol anulado por impedimento e na terceira marcou, aos 41 minutos,",
+      "do Palmeiras teve um gol anulado por impedimento ."
+     ]
+    },
+    {
+     "term": "impedido(s)",
+     "count": 3,
+     "docs": 2,
+     "sources": {
+      "www.espn.com.br": 1,
+      "www.uol.com.br": 2
+     },
+     "examples": [
+      "Jackson foi anulado porque o atacante estava impedido .",
+      "passe para Cucurella, mas o lateral estava impedido ."
+     ]
+    },
+    {
+     "term": "fora de jogo",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "coach",
+   "variants": [
+    {
+     "term": "técnico(s)",
+     "count": 62,
+     "docs": 32,
+     "sources": {
+      "www.espn.com.br": 6,
+      "ge.globo.com": 15,
+      "www.lance.com.br": 25,
+      "www.uol.com.br": 16
+     },
+     "examples": [
+      "de confrontos memoráveis no futebol europeu, os técnicos espanhóis Unai Emery e Luis Enrique voltam",
+      "Técnico do Real Madrid , José Mourinho fez",
+      "Sevilla, resultado que provocou a saída do técnico Juanfran Funes. O auxiliar da equipe B,"
+     ]
+    },
+    {
+     "term": "treinador(es)",
+     "count": 18,
+     "docs": 13,
+     "sources": {
+      "www.espn.com.br": 2,
+      "ge.globo.com": 4,
+      "www.lance.com.br": 11,
+      "www.uol.com.br": 1
+     },
+     "examples": [
+      "O ponta rasgou elogios ao treinador e explicou qual o conselho de Abel",
+      "a 2 com o Santa Clara, o treinador fez alguns testes. Entretanto, não quis antecipar",
+      "em todas as partidas — explicou o treinador ."
+     ]
+    },
+    {
+     "term": "comandante",
+     "count": 3,
+     "docs": 2,
+     "sources": {
+      "ge.globo.com": 2,
+      "www.lance.com.br": 1
+     },
+     "examples": [
+      "no campo de defesa do adversário, o comandante alvinegro implementa o seu estilo ofensivo desde",
+      "Comandante levou o Tricolor à conquista inédita do"
+     ]
+    },
+    {
+     "term": "auxiliar técnico",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "ge.globo.com": 1
+     },
+     "examples": [
+      "Carvalho. O técnico Deividy Hadson, o auxiliar técnico Léo Silva e o preparador físico"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "home_away",
+   "variants": [
+    {
+     "term": "mandante(s)",
+     "count": 7,
+     "docs": 7,
+     "sources": {
+      "ge.globo.com": 2,
+      "www.lance.com.br": 3,
+      "www.uol.com.br": 2
+     },
+     "examples": [
+      "pontos, e tem 100% de aproveitamento como mandante . A equipe inglesa venceu Sabah e",
+      "de pênalti. Após esse gol, o clube mandante cresceu e chegou ao empate. Ewerton José",
+      "League e aposta no retrospecto positivo como mandante . A equipe de Unai Emery está"
+     ]
+    },
+    {
+     "term": "visitante(s)",
+     "count": 9,
+     "docs": 9,
+     "sources": {
+      "ge.globo.com": 1,
+      "www.lance.com.br": 3,
+      "www.uol.com.br": 5
+     },
+     "examples": [
+      "sábado. Os alemães ainda não pontuaram como visitantes nesta edição da Champions.",
+      "Tobiás Paliscák marcou o terceiro gol dos visitantes e decretou a vitória por 3 a",
+      "finalizou na trave. Apesar da reação dos visitantes , o time da casa foi para"
+     ]
+    },
+    {
+     "term": "em casa",
+     "count": 10,
+     "docs": 10,
+     "sources": {
+      "www.espn.com.br": 3,
+      "ge.globo.com": 1,
+      "www.lance.com.br": 2,
+      "www.uol.com.br": 4
+     },
+     "examples": [
+      "a 2 com o Napoli , em casa , pela competição continental.",
+      "Liverpool sabe que precisa se impor em casa . Com 12 pontos na Champions",
+      "Guegue sacramentam triunfo da equipe alagoana em casa"
+     ]
+    },
+    {
+     "term": "fora de casa",
+     "count": 18,
+     "docs": 17,
+     "sources": {
+      "www.espn.com.br": 3,
+      "ge.globo.com": 4,
+      "www.lance.com.br": 9,
+      "www.uol.com.br": 2
+     },
+     "examples": [
+      "o Real confirmou a importante vitória fora de casa na Liga dos Campeões.",
+      "a 1 com o Brentford , fora de casa , pela Premier League , com",
+      "para Barcelona e Galatasaray , ambos fora de casa , sem marcar gols. Com nove"
+     ]
+    },
+    {
+     "term": "seus domínios",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "fans",
+   "variants": [
+    {
+     "term": "torcida(s)",
+     "count": 37,
+     "docs": 21,
+     "sources": {
+      "www.espn.com.br": 4,
+      "ge.globo.com": 10,
+      "www.lance.com.br": 9,
+      "www.uol.com.br": 14
+     },
+     "examples": [
+      "Fizemos a final ficar fácil. Estarei na torcida agora também\", assegurou.",
+      "Na última terça-feira (8), diante de sua torcida , venceu o Manchester City por 2",
+      "Torcida rival tira onda com ex-Seleção na várzea"
+     ]
+    },
+    {
+     "term": "torcedor(es)",
+     "count": 22,
+     "docs": 14,
+     "sources": {
+      "www.espn.com.br": 6,
+      "ge.globo.com": 4,
+      "www.lance.com.br": 9,
+      "www.uol.com.br": 3
+     },
+     "examples": [
+      "Ferreira \" e é considerado por alguns torcedores do Palmeiras como o mais \"tranquilo\" por",
+      "\"Não acho (que os torcedores acham o time melhor sem Vini Jr).",
+      "aconteceu por causa de protestos de seus torcedores , o Manchester United já voltou a"
+     ]
+    },
+    {
+     "term": "adepto(s)",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "ge.globo.com": 1
+     },
+     "examples": [
+      "Adepto de uma filosofia de jogo que aposta"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "lineup",
+   "variants": [
+    {
+     "term": "escalação / escalações",
+     "count": 42,
+     "docs": 10,
+     "sources": {
+      "www.espn.com.br": 9,
+      "ge.globo.com": 3,
+      "www.lance.com.br": 27,
+      "www.uol.com.br": 3
+     },
+     "examples": [
+      "assistir ao vivo, horário, palpite e prováveis escalações do jogo da Champions League",
+      "assistir ao vivo, horário, palpite e prováveis escalações do jogo de LALIGA",
+      "Provável escalação : John Wilquer; Caio Felipe, Lucas Oliveira,"
+     ]
+    },
+    {
+     "term": "escalar (verb)",
+     "count": 4,
+     "docs": 4,
+     "sources": {
+      "www.espn.com.br": 2,
+      "www.uol.com.br": 2
+     },
+     "examples": [
+      "tenho aqui, peço desculpas por não tê-lo escalado . A alegria no vestiário, a união",
+      "O Porto deve ser escalado com: Diogo Costa; Alberto Costa, Bednarek, Jakub",
+      "0, em 2012. O time mais jovem escalado em 14 anos teve dificuldades grandes contra"
+     ]
+    },
+    {
+     "term": "onze inicial",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "time titular",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "ge.globo.com": 1,
+      "www.uol.com.br": 1
+     },
+     "examples": [
+      "concorrência ainda maior por espaço no time titular . Além do francês Rayan Cherki,",
+      "O técnico Lionel Scaloni colocou o time titular em campo com Emiliano Martínez; Giay,"
+     ]
+    },
+    {
+     "term": "titular(es)",
+     "count": 55,
+     "docs": 14,
+     "sources": {
+      "ge.globo.com": 38,
+      "www.lance.com.br": 11,
+      "www.uol.com.br": 6
+     },
+     "examples": [
+      "que o treinador dê sequência à formação titular dos dois últimso jogos, contra Moçambique e",
+      "partidas na Série B e não foi titular em nenhuma. Não marcou gols nem deu",
+      "a lateral esquerda. Dentro dos critérios, o titular Alex Sandro foi quem recebeu a menor"
+     ]
+    },
+    {
+     "term": "provável escalação",
+     "count": 11,
+     "docs": 6,
+     "sources": {
+      "www.espn.com.br": 8,
+      "ge.globo.com": 3
+     },
+     "examples": [
+      "assistir ao vivo, horário, palpite e prováveis escalações do jogo da Champions League",
+      "assistir ao vivo, horário, palpite e prováveis escalações do jogo de LALIGA",
+      "Provável escalação : John Wilquer; Caio Felipe, Lucas"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "stat_words",
+   "variants": [
+    {
+     "term": "média",
+     "count": 13,
+     "docs": 3,
+     "sources": {
+      "ge.globo.com": 10,
+      "www.lance.com.br": 2,
+      "www.uol.com.br": 1
+     },
+     "examples": [
+      "fim do Brasileirão, o ge separou as médias das atuações de todos os jogadores do",
+      "mil gols e bate recorde recente de média",
+      "Isso é querer fazer média com a torcida, e não demonstração de"
+     ]
+    },
+    {
+     "term": "aproveitamento",
+     "count": 11,
+     "docs": 10,
+     "sources": {
+      "www.espn.com.br": 3,
+      "ge.globo.com": 3,
+      "www.lance.com.br": 3,
+      "www.uol.com.br": 2
+     },
+     "examples": [
+      ", o volante espanhol tem 100% de aproveitamento , e nunca perdeu ou empatou contra",
+      "A equipe francesa perdeu os 100% de aproveitamento na rodada anterior, ao empatar por 2",
+      "resultado manteve o Madrid com 100% de aproveitamento na fase de liga, garantindo o clube"
+     ]
+    },
+    {
+     "term": "por jogo",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "por partida",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "www.lance.com.br": 1
+     },
+     "examples": [
+      "380 jogos e média de 2,66 por partida"
+     ]
+    },
+    {
+     "term": "sequência",
+     "count": 33,
+     "docs": 25,
+     "sources": {
+      "www.espn.com.br": 4,
+      "ge.globo.com": 3,
+      "www.lance.com.br": 19,
+      "www.uol.com.br": 7
+     },
+     "examples": [
+      "Com a vitória, a terceira em sequência do Barcelona na Champions, o clube assumiu",
+      "em razão do desgaste físico provocado pela sequência de jogos. O atacante Lamine Yamal está",
+      "o Santa Clara, que deu fim à sequência de vitórias do clube, que venceu as"
+     ]
+    },
+    {
+     "term": "invicto / invencibilidade",
+     "count": 15,
+     "docs": 11,
+     "sources": {
+      "www.espn.com.br": 7,
+      "ge.globo.com": 1,
+      "www.lance.com.br": 5,
+      "www.uol.com.br": 2
+     },
+     "examples": [
+      "em Londres, o Merengue acabou com a invencibilidade do Arsenal na fase de liga com",
+      "Apesar de estar invicto há cinco partidas, o City venceu apenas",
+      "na força do Villa Park, onde está invicta há 15 partidas em competições europeias, com"
+     ]
+    },
+    {
+     "term": "nos últimos X jogos",
+     "count": 4,
+     "docs": 4,
+     "sources": {
+      "www.espn.com.br": 1,
+      "ge.globo.com": 1,
+      "www.lance.com.br": 2
+     },
+     "examples": [
+      "tem cinco participações em gols nos últimos oito jogos .",
+      "começou no banco de reservas nos últimos quatro jogos do Manchester City. O meia",
+      "Nos últimos quatro jogos disputados, Vini Jr voltou a"
+     ]
+    },
+    {
+     "term": "jejum",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "posse de bola",
+     "count": 15,
+     "docs": 14,
+     "sources": {
+      "www.espn.com.br": 1,
+      "ge.globo.com": 3,
+      "www.lance.com.br": 6,
+      "www.uol.com.br": 5
+     },
+     "examples": [
+      "com as duas equipes alternando a posse de bola . O Toluca teve a primeira",
+      "jogo propositivo, visa ao controle da posse de bola e à atuação no campo de",
+      "nunca se afastou dos 70% de posse de bola ."
+     ]
+    },
+    {
+     "term": "artilheiro / artilharia",
+     "count": 14,
+     "docs": 11,
+     "sources": {
+      "www.espn.com.br": 4,
+      "ge.globo.com": 7,
+      "www.lance.com.br": 1,
+      "www.uol.com.br": 2
+     },
+     "examples": [
+      "Lewandowski a terceira posição entre os maiores artilheiros do clube, atrás apenas de Lionel Messi",
+      ", que igualou Neymar como terceiro maior artilheiro do clube na Champions League, com 22",
+      "principalmente por ter se tornado o maior artilheiro da história das Copas do Mundo ao"
+     ]
+    },
+    {
+     "term": "assistência(s)",
+     "count": 36,
+     "docs": 12,
+     "sources": {
+      "www.espn.com.br": 4,
+      "ge.globo.com": 26,
+      "www.uol.com.br": 6
+     },
+     "examples": [
+      "teve Diomandé estufando as redes e dando assistência , além de Bellingham também deixando a",
+      "o Barcelona: são 25 gols e 3 assistências em 19 partidas até aqui. O camisa",
+      "pelo Barça, com 26 gols e três assistências em 20 partidas, Raphinha também desabafou sobre"
+     ]
+    },
+    {
+     "term": "vitória / empate / derrota (V-E-D)",
+     "count": 186,
+     "docs": 72,
+     "sources": {
+      "www.espn.com.br": 37,
+      "ge.globo.com": 44,
+      "www.lance.com.br": 40,
+      "www.uol.com.br": 65
+     },
+     "examples": [
+      "do Arsenal na fase de liga com vitória por 4 a 2.",
+      "diferença. Os catalães chegam embalados por oito vitórias consecutivas em todas as competições.",
+      "dos pés do brasileiro o gol da vitória por 2 a 1 sobre o Manchester"
+     ]
+    },
+    {
+     "term": "saldo de gols",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "ge.globo.com": 1,
+      "www.uol.com.br": 1
+     },
+     "examples": [
+      "embora ambos tenham três pontos e saldo de gols positivo de +4. Chapecoense-AC (3º) e",
+      "Pontos, saldo de gols , gols marcados, cartões... As seleções"
+     ]
+    },
+    {
+     "term": "pontos (table)",
+     "count": 65,
+     "docs": 34,
+     "sources": {
+      "www.espn.com.br": 26,
+      "ge.globo.com": 6,
+      "www.lance.com.br": 16,
+      "www.uol.com.br": 17
+     },
+     "examples": [
+      "espanhol na liderança da classificação com 18 pontos , também garantiu o time comandado por",
+      "Separadas por apenas dois pontos na tabela de classificação, as duas equipes",
+      "Com 12 pontos somados, o Barça é o quarto colocado"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "betting_vocab_report_only",
+   "variants": [
+    {
+     "term": "aposta(s)/apostar",
+     "count": 8,
+     "docs": 8,
+     "sources": {
+      "www.espn.com.br": 1,
+      "ge.globo.com": 3,
+      "www.lance.com.br": 3,
+      "www.uol.com.br": 1
+     },
+     "examples": [
+      "A equipe de Emery aposta na força do Villa Park, onde está",
+      "Adepto de uma filosofia de jogo que aposta no jogo propositivo, visa ao controle da",
+      "Aseleção italiana aposta também na movimentação da dupla de ataque,"
+     ]
+    },
+    {
+     "term": "palpite(s)",
+     "count": 5,
+     "docs": 4,
+     "sources": {
+      "www.espn.com.br": 5
+     },
+     "examples": [
+      "Manchester City: onde assistir ao vivo, horário, palpite e prováveis escalações do jogo da Champions",
+      "x PSG: onde assistir ao vivo, horário, palpite e prováveis escalações do jogo da Champions",
+      "x Barcelona: onde assistir ao vivo, horário, palpite e prováveis escalações do jogo de LALIGA"
+     ]
+    },
+    {
+     "term": "odd(s)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "cotação / cotações",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "casa(s) de apostas / bet",
+     "count": 6,
+     "docs": 4,
+     "sources": {
+      "www.lance.com.br": 3,
+      "www.uol.com.br": 3
+     },
+     "examples": [
+      "do orçamento após a saída das casas de apostas interrompeu as negociações com a atacante",
+      "Após a MP das bets , clube e casa de apostas negociam",
+      "Corinthians e mira Flamengo após veto às bets"
+     ]
+    }
+   ]
+  }
+ ],
+ "decimal": {
+  "comma": {
+   "count": 6,
+   "examples": [
+    "no ranking, mas tem nota alta: 6,29 de média . Lorran, hoje no Al Sharjah,",
+    "Alex Sandro — Média de 5,44 Luiz Araújo — Média de 5,47",
+    "Média de 5,44 Luiz Araújo — Média de 5,47 Everton Cebolinha — Média de 5,57"
+   ]
+  },
+  "point": {
+   "count": 0,
+   "examples": []
+  }
+ },
+ "discovered": [
+  {
+   "ngram": "6ª rodada",
+   "count": 31,
+   "docs": 7
+  },
+  {
+   "ngram": "abriu o placar",
+   "count": 25,
+   "docs": 21
+  },
+  {
+   "ngram": "dois gols",
+   "count": 24,
+   "docs": 16
+  },
+  {
+   "ngram": "rodada da liga",
+   "count": 23,
+   "docs": 4
+  },
+  {
+   "ngram": "6ª rodada da liga",
+   "count": 20,
+   "docs": 2
+  },
+  {
+   "ngram": "gols marcados",
+   "count": 14,
+   "docs": 10
+  },
+  {
+   "ngram": "gol do traipu",
+   "count": 13,
+   "docs": 2
+  },
+  {
+   "ngram": "rodada da fase",
+   "count": 11,
+   "docs": 9
+  },
+  {
+   "ngram": "sexta rodada",
+   "count": 10,
+   "docs": 10
+  },
+  {
+   "ngram": "cartões amarelos",
+   "count": 10,
+   "docs": 10
+  },
+  {
+   "ngram": "segundo gol",
+   "count": 9,
+   "docs": 7
+  },
+  {
+   "ngram": "sexta rodada da fase",
+   "count": 8,
+   "docs": 8
+  },
+  {
+   "ngram": "três gols",
+   "count": 8,
+   "docs": 6
+  },
+  {
+   "ngram": "gol da vitória",
+   "count": 8,
+   "docs": 8
+  },
+  {
+   "ngram": "linha de fundo",
+   "count": 7,
+   "docs": 7
+  },
+  {
+   "ngram": "marcou um gol",
+   "count": 7,
+   "docs": 2
+  },
+  {
+   "ngram": "gol do atlético-pi",
+   "count": 6,
+   "docs": 2
+  },
+  {
+   "ngram": "cinco gols",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "quatro gols",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "está marcada",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "abrir o placar",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "segunda rodada",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "cartão amarelo",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "gols de diferença",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "primeiro gol",
+   "count": 4,
+   "docs": 3
+  },
+  {
+   "ngram": "22 gols",
+   "count": 4,
+   "docs": 2
+  },
+  {
+   "ngram": "15ª rodada",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "gol marcado",
+   "count": 4,
+   "docs": 3
+  },
+  {
+   "ngram": "marcada para o dia",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "14ª rodada",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "quarto gol",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "marca gol",
+   "count": 4,
+   "docs": 2
+  },
+  {
+   "ngram": "rebote e marca",
+   "count": 4,
+   "docs": 2
+  },
+  {
+   "ngram": "gol de empate",
+   "count": 4,
+   "docs": 2
+  },
+  {
+   "ngram": "aproveita rebote e marca",
+   "count": 4,
+   "docs": 2
+  },
+  {
+   "ngram": "rebote e marca gol",
+   "count": 4,
+   "docs": 2
+  },
+  {
+   "ngram": "marca gol de empate",
+   "count": 4,
+   "docs": 2
+  },
+  {
+   "ngram": "rasteiro e marca",
+   "count": 4,
+   "docs": 2
+  },
+  {
+   "ngram": "chuta rasteiro e marca",
+   "count": 4,
+   "docs": 2
+  },
+  {
+   "ngram": "marca o da virada",
+   "count": 4,
+   "docs": 2
+  },
+  {
+   "ngram": "rodada da champions",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "cartões vermelhos",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "enfrentam pela 6ª rodada",
+   "count": 4,
+   "docs": 2
+  },
+  {
+   "ngram": "terceiro gol",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "cobrança de escanteio",
+   "count": 4,
+   "docs": 2
+  },
+  {
+   "ngram": "lucas linhares",
+   "count": 4,
+   "docs": 2
+  },
+  {
+   "ngram": "duas rodadas",
+   "count": 3,
+   "docs": 2
+  },
+  {
+   "ngram": "seis gols",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "gols pelo clube",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "23 gols",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "marcará o reencontro",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "chegou a marcar",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "rodada da premier",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "rodada da premier league",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "veja os gols",
+   "count": 3,
+   "docs": 2
+  },
+  {
+   "ngram": "faz gol",
+   "count": 3,
+   "docs": 2
+  },
+  {
+   "ngram": "cartão vermelho",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "última rodada",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "gol e deu",
+   "count": 3,
+   "docs": 2
+  },
+  {
+   "ngram": "decisão que está marcada",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "rodada campeonato",
+   "count": 3,
+   "docs": 2
+  },
+  {
+   "ngram": "rodada campeonato inglês",
+   "count": 3,
+   "docs": 2
+  },
+  {
+   "ngram": "veja gols",
+   "count": 3,
+   "docs": 2
+  },
+  {
+   "ngram": "virou o placar",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "cinco gols marcados",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "6ª rodada da champions",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "rodada da champions league",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "cara do gol",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "quase abriu o placar",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "league 6ª rodada",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "champions league 6ª rodada",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "6ª rodada da fase",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "muitos gols",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "rodada do grupo",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "válido pela segunda rodada",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "segunda rodada do grupo",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "gols da partida",
+   "count": 2,
+   "docs": 2
+  },
+  {
+   "ngram": "gols da partida saíram",
+   "count": 2,
+   "docs": 2
+  },
+  {
+   "ngram": "0 no placar",
+   "count": 2,
+   "docs": 2
+  },
+  {
+   "ngram": "gols sofridos",
+   "count": 2,
+   "docs": 2
+  }
+ ],
+ "note": "Draft for a native speaker. Counts from public articles of local sports writers (robots.txt respected); only frequencies and snippets of at most 15 words are kept, the texts are not stored here or published."
+}

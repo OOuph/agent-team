@@ -1,0 +1,99 @@
+# Language profile pt-BR (Brazil) for the langqa engine.
+# Every list is a set of regular expressions (Python `re`, case-insensitive, matched on word boundaries unless the
+# pattern says otherwise). Severity: critical / major / minor. A hit of a `forbidden` entry stops the text.
+locale: pt-BR
+lt_language: pt-BR            # code sent to LanguageTool
+decimal: comma                # 10,5 — a point before 1–2 digits is an error (1.234 with 3 digits is a thousands separator)
+percent_space: false          # 58% (no space before %), as everywhere else on bateualinha.com
+date_order: dmy               # 29/11, 29/11/2026
+
+# --- words a stats site must never print (owner: no odds, no bookmakers, no betting talk, no data supplier or lab) ---
+forbidden:
+  - {re: "apost(a|as|ar|ador|adores|e|ou|amos)", why: "aposta / apostar: vocabulário de apostas"}
+  - {re: "palpites?", why: "palpite: vocabulário de apostas"}
+  - {re: "odds?", why: "odds: vocabulário de apostas"}
+  - {re: "cota(ção|ções)", why: "cotação: vocabulário de apostas"}
+  - {re: "casas? de apostas?", why: "casa de apostas"}
+  - {re: "bookmakers?|bet365|betano|sportingbet|betfair|pixbet|estrela ?bet|superbet|kto|novibet", why: "nome de casa de apostas"}
+  - {re: "bet", why: "bet: vocabulário de apostas"}
+  - {re: "tipsters?|tips?", why: "tip / tipster: vocabulário de apostas"}
+  - {re: "progn[oó]sticos?", why: "prognóstico: previsão de apostas"}
+  - {re: "green|red(?= *(na|no|em)? *aposta)", why: "green/red: gíria de apostador"}
+  - {re: "handicap|h[aá]ndicap|over|under", why: "termo de mercado de apostas em inglês"}
+  - {re: "stake|banca de aposta|unidades? de aposta", why: "gestão de banca de apostador"}
+  - {re: "footy ?stats|api-?football|sportmonks|sofascore|flashscore", why: "nome de fornecedor de dados"}
+  - {re: "by ?machines|for ?machines|bymachines\\.ai|formachines\\.ai", why: "nome do laboratório"}
+# --- hints of betting that a human must judge (major: goes to the native queue, does not stop alone) ---
+suspicious:
+  - {re: "o mercado|mercados?", why: "«mercado» sugere mercado de apostas (achado da sonda 11.12 em /sobre)"}
+  - {re: "acertos?|errou a linha|acertou a linha", why: "«acerto/erro» é entonação de apostador"}
+  - {re: "dicas?", why: "«dica» costuma significar palpite"}
+  - {re: "lucro|retorno|valor esperado|value", why: "linguagem de retorno financeiro"}
+  - {re: "previs(ão|ões)|prever", why: "o site mostra só jogos disputados, sem previsões"}
+  - {re: "zebra", why: "gíria de apostas/resultado improvável; checar contexto"}
+
+# --- markers of European Portuguese (pt-PT) on a Brazilian site; `use` is the Brazilian form ---
+variant_markers:
+  - {re: "equipas?", use: "time / equipe", severity: major}
+  - {re: "golos?", use: "gol / gols", severity: major}
+  - {re: "guarda-redes", use: "goleiro", severity: major}
+  - {re: "relvado", use: "gramado", severity: major}
+  - {re: "pontap[ée]s? de canto", use: "escanteio", severity: major}
+  - {re: "cantos?", use: "escanteio(s) — «canto» só no sentido de «cobrança pelo canto»", severity: major}
+  - {re: "fora de jogo", use: "impedimento", severity: major}
+  - {re: "pen[aá]ltis?", use: "pênalti", severity: major}
+  - {re: "grande penalidade", use: "pênalti", severity: minor}
+  - {re: "adeptos?", use: "torcedores / torcida", severity: major}
+  - {re: "jornadas?", use: "rodada", severity: major}
+  - {re: "remates?|rematou", use: "finalização / chute", severity: major}
+  - {re: "camisolas?", use: "camisa", severity: major}
+  - {re: "plantel", use: "elenco", severity: minor}
+  - {re: "avançados?", use: "atacante", severity: major}
+  - {re: "defesas? centra(l|is)", use: "zagueiro", severity: major}
+  - {re: "marcador(?! de gols)", use: "placar (no sentido de resultado); «marcador» no Brasil é quem marca", severity: minor}
+  - {re: "treinador principal|equipa técnica", use: "técnico / comissão técnica", severity: minor}
+  - {re: "registos?", use: "registro", severity: major}
+  - {re: "factos?", use: "fato", severity: major}
+  - {re: "ecrã|telemóvel|utilizador(es)?", use: "tela / celular / usuário", severity: major}
+  - {re: "(est(á|ão|ava|avam|ou|eve|iveram)) a [a-zç]+(ar|er|ir)", use: "estar + gerúndio (está jogando)", severity: major}
+  - {re: "golos marcados|golos sofridos", use: "gols marcados / sofridos", severity: major}
+
+# --- units for the agreement check «1 cartões»: singular → plural ---
+units:
+  escanteio: escanteios
+  cartão: cartões
+  gol: gols
+  jogo: jogos
+  partida: partidas
+  finalização: finalizações
+  falta: faltas
+  rodada: rodadas
+games_word: "jogos|partidas"       # «22 de 37 jogos»
+# --- leftovers of English templates ---
+english_leftovers: "the|and|of|home|away|corners|cards|goals|both teams|last \\d+|match(es)?|team|league|season|vs\\.?"
+
+# LanguageTool rules that only add noise on a stats site (style hints, typographic quotes)
+lt_disabled_rules:
+  - WHITESPACE_RULE
+  - UPPERCASE_SENTENCE_START
+  - PT_BARBARISMS_REPLACE
+  - PT_WORDINESS_REPLACE
+  - PT_CLICHE_REPLACE
+  - PT_REDUNDANCY_REPLACE
+  - PT_WIKIPEDIA_COMMON_ERRORS
+  - HUNSPELL_RULE_AR
+  - TOO_LONG_SENTENCE
+# LanguageTool categories reported as notes, never as errors
+lt_info_categories: [STYLE, REDUNDANCY, TYPOGRAPHY, CASING, REPETITIONS_STYLE, PLAIN_ENGLISH, SEMANTICS]
+
+# Rules for the two judges (MQM). Glossary and bans as the site keeps them; a judge is only as good as this text.
+judge_rules: >-
+  Site de estatística de futebol no Brasil (pt-BR), público torcedor. Regras: variante brasileira sempre
+  (time/equipe, escanteio, gol/gols, goleiro, gramado, rodada, pênalti, impedimento, torcida); nunca pt-PT
+  (equipa, golo, canto, guarda-redes, relvado, jornada, adeptos, remate, «está a jogar»). Vírgula decimal (10,5),
+  porcentagem sem espaço (58%). Termos atuais do site, AINDA NÃO revisados por um falante nativo: «mais de 10,5
+  escanteios», «ambas marcam», «bateu a linha», «linha»; marque locale/major se um jornalista esportivo brasileiro não
+  escreveria assim e diga como escreveria. PROIBIDO e sempre critical: apostas, aposta, palpite, odds, cotação, casa de apostas, prognóstico,
+  nome de casa de apostas, nome do fornecedor de dados; marque também como policy/major qualquer frase que soe como
+  linguagem de apostador («o mercado», «acerto», «dica», «valor»). O site mostra números de jogos já disputados e a lista dos próximos jogos (data e adversário), sem previsões.
+  Concordância de número («1 cartão», nunca «1 cartões»). Nomes de clubes, estádios e jogadores são corretos como vêm.

@@ -1,0 +1,59 @@
+# Names that are not typos for LanguageTool (clubs, stadiums, competitions of Liga MX). One per line.
+Akron
+América
+Apertura
+Atlante
+Atlas
+Atlético San Luis
+Azteca
+BBVA
+Banorte
+Chivas
+Ciudad Universitaria
+Clausura
+Corregidora
+Cruz Azul
+Cuauhtémoc
+Estadio AKRON
+Estadio Alfonso Lastras Ramírez
+Estadio BBVA Bancomer
+Estadio Banorte
+Estadio Caliente
+Estadio Cuauhtémoc
+Estadio Hidalgo
+Estadio Jalisco
+Estadio La Corregidora
+Estadio León
+Estadio Nemesio Díez
+Estadio Nuevo Corona
+Estadio Olímpico Benito Juárez
+Estadio Olímpico de Universitario
+Estadio Universitario de Nuevo León
+Estadio Victoria de Aguascalientes
+FC Juárez
+Guadalajara
+Jalisco
+Juárez
+León
+Liga MX
+Liguilla
+Mazatlán
+Monterrey
+Necaxa
+Nemesio Díez
+Pachuca
+Play-In
+Puebla
+Pumas
+Pumas UNAM
+Querétaro
+Rayados
+Santos Laguna
+Tigres
+Tigres UANL
+Tijuana
+Toluca
+UANL
+UNAM
+Universitario
+Xolos

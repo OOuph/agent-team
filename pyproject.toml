@@ -32,4 +32,4 @@ tmp_path_retention_count = 0
 
 [tool.setuptools.package-data]
 team = ["roles/*.md", "schemas/*.json", "templates/*", "templates/service-repo/*", "templates/service-repo/tests/e2e/*",
-        "langqa/data/*.yaml", "langqa/data/*.txt", "langqa/data/*.json", "langqa/README.md"]
+        "langqa/profiles/*.yaml", "langqa/profiles/*.txt", "langqa/profiles/*.json", "langqa/README.md"]

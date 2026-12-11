@@ -25,7 +25,7 @@ from team.langqa import checks, judges, lt
 log = logging.getLogger("team.langqa")
 
 # --- parameters -------------------------------------------------------------------------------------------------------
-DATA = Path(__file__).resolve().parent / "data"
+DATA = Path(__file__).resolve().parent / "profiles"
 ORDER = ["stop", "rewrite", "native", "fix", "one-judge", "unjudged", "pass"]
 JUDGE_NAMES = ("openai", "claude")
 MD_SEGMENT_LIMIT = 400

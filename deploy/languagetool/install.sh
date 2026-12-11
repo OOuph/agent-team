@@ -40,7 +40,7 @@ JAVA="$(ls -d "$LT_HOME"/jdk-*-jre | tail -1)/bin/java"
 LT_DIR="$(ls -d "$LT_HOME"/LanguageTool-* | sort -V | tail -1)"
 log "java $JAVA, LanguageTool $LT_DIR"
 
-# our dictionary and rules, generated from team/langqa/data/*.yaml and allow-*.txt
+# our dictionary and rules, generated from team/langqa/profiles/*.yaml and allow-*.txt
 tmp="$(mktemp -d)"
 ( cd "$REPO" && "$PY" -m team.langqa.cli lt-files --lang pt-BR --lang es-MX --out "$tmp" )
 cp -r "$tmp"/org "$LT_DIR"/
