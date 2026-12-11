@@ -1,0 +1,3547 @@
+{
+ "locale": "fr-FR",
+ "built": "2026-12-11",
+ "sources": {
+  "rmcsport.bfmtv.com": 14,
+  "footmercato.net": 14,
+  "lefigaro.fr": 14,
+  "20minutes.fr": 14,
+  "eurosport.fr": 14,
+  "onzemondial.com": 14,
+  "madeinfoot.ouest-france.fr": 14,
+  "le10sport.com": 14,
+  "franceinfo.fr": 14,
+  "maxifoot.fr": 10
+ },
+ "articles": 136,
+ "words": 50561,
+ "concepts": [
+  {
+   "concept": "corner",
+   "variants": [
+    {
+     "term": "corner(s)",
+     "count": 19,
+     "docs": 14,
+     "sources": {
+      "maxifoot.fr": 13,
+      "franceinfo.fr": 2,
+      "lefigaro.fr": 1,
+      "madeinfoot.ouest-france.fr": 1,
+      "onzemondial.com": 1,
+      "20minutes.fr": 1
+     },
+     "examples": [
+      "Wahi sur le deuxième temps d'un corner a été annulé pour hors-jeu (58e). Au bout",
+      "de deuxième période, passent devant sur corner . Kaïl Boudache botte ce coup de pied",
+      "jeu. Un coup de canon Sur corner , Elye Wahi profitait d'une déviation d'Axel Witsel"
+     ]
+    },
+    {
+     "term": "coup de pied de coin",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "coup de coin",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "cards",
+   "variants": [
+    {
+     "term": "carton jaune",
+     "count": 3,
+     "docs": 3,
+     "sources": {
+      "lefigaro.fr": 1,
+      "20minutes.fr": 1,
+      "maxifoot.fr": 1
+     },
+     "examples": [
+      "partenaires après avoir reçu un second carton jaune (70'), après un premier assez sévère (56').",
+      "s'est aussi distinguée en provoquant les cartons jaunes de Guilherme Smith (43e) et de Nohim",
+      "de Todibo, qui écopait simplement d'un carton jaune , sur Nakamura. Sur le coup franc"
+     ]
+    },
+    {
+     "term": "carton rouge",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "le10sport.com": 1,
+      "20minutes.fr": 1
+     },
+     "examples": [
+      "1 à la suite de son carton rouge reçu lors du Trophée des champions .",
+      "de pénalties (7) et adressé de cartons rouges (4) cette saison, sera assisté par ses"
+     ]
+    },
+    {
+     "term": "second/deuxième jaune",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "lefigaro.fr": 1
+     },
+     "examples": [
+      "les crampons sur une cheville toulousaine. Deuxième jaune et expulsion pour l'homme en forme du"
+     ]
+    },
+    {
+     "term": "rouge direct",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "carton (bare)",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "rmcsport.bfmtv.com": 1,
+      "footmercato.net": 1
+     },
+     "examples": [
+      "colère face aux arbitres lors du carton face à Angers, ce dimanche, durant la 11e",
+      "soulagement de Florian Thauvin après le carton face à Bodø/Glimt Le RC Lens a enfin"
+     ]
+    },
+    {
+     "term": "averti(e)(s) / avertir",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "lefigaro.fr": 1
+     },
+     "examples": [
+      "une poignée de centimètres (59e). Déjà averti à la 56e, Mayulu laissait traîner les crampons"
+     ]
+    },
+    {
+     "term": "avertissement",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "expulsé / expulser",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "expulsion",
+     "count": 3,
+     "docs": 2,
+     "sources": {
+      "lefigaro.fr": 3
+     },
+     "examples": [
+      "- Ligue 1 : malgré l' expulsion de Mayulu, le PSG reçu 10 sur 10"
+     ]
+    },
+    {
+     "term": "exclu / exclusion",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "jaune/rouge (bare noun)",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "madeinfoot.ouest-france.fr": 1
+     },
+     "examples": [
+      "est sorti car il a pris un jaune . On ne voulait pas prendre de"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "goal_noun",
+   "variants": [
+    {
+     "term": "buts (plural)",
+     "count": 47,
+     "docs": 28,
+     "sources": {
+      "franceinfo.fr": 16,
+      "footmercato.net": 9,
+      "le10sport.com": 8,
+      "rmcsport.bfmtv.com": 5,
+      "lefigaro.fr": 5,
+      "20minutes.fr": 2,
+      "onzemondial.com": 1,
+      "madeinfoot.ouest-france.fr": 1
+     },
+     "examples": [
+      "paie puisque vous avez marqué 9 buts et donné 5 passes décisives en L1 jusque-là.",
+      "Ferran Torres impressionne et enchaîne les buts en ce début de saison. Cependant, avec la",
+      "a-t-il souligné, avec pour preuve quatre buts de plus qui font de Rennes la deuxième"
+     ]
+    },
+    {
+     "term": "but (non-football: dans le but de / le but est)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "but (singular, football)",
+     "count": 75,
+     "docs": 41,
+     "sources": {
+      "lefigaro.fr": 25,
+      "franceinfo.fr": 18,
+      "rmcsport.bfmtv.com": 9,
+      "le10sport.com": 6,
+      "madeinfoot.ouest-france.fr": 6,
+      "maxifoot.fr": 4,
+      "footmercato.net": 3,
+      "20minutes.fr": 3,
+      "eurosport.fr": 1
+     },
+     "examples": [
+      "frappe d'Alejandro Gomes pour son premier but avec Lyon, contre Troyes le 6 décembre dernier",
+      "victoire dans un derby, mon premier but , c'était l'Épiphanie… C'était magique, j'espère que nous",
+      "devez utiliser votre jeu dos au but , qui n'était pas votre point fort à"
+     ]
+    },
+    {
+     "term": "réalisation(s)",
+     "count": 9,
+     "docs": 8,
+     "sources": {
+      "footmercato.net": 3,
+      "lefigaro.fr": 2,
+      "franceinfo.fr": 2,
+      "madeinfoot.ouest-france.fr": 1,
+      "le10sport.com": 1
+     },
+     "examples": [
+      "à deux reprises, grâce à des réalisations d'Armand Gnanduillet et de Fahd El Khoumisti. Mais",
+      "deuxième attaque de L1 avec 28 réalisations . Mais les Rouge et Noir sont aussi",
+      "à la 62ème minute sur la réalisation de Corentin Tolisso. Remplacé à la 82ème minute"
+     ]
+    },
+    {
+     "term": "doublé",
+     "count": 18,
+     "docs": 15,
+     "sources": {
+      "franceinfo.fr": 5,
+      "lefigaro.fr": 4,
+      "footmercato.net": 3,
+      "20minutes.fr": 2,
+      "rmcsport.bfmtv.com": 2,
+      "madeinfoot.ouest-france.fr": 1,
+      "maxifoot.fr": 1
+     },
+     "examples": [
+      "réalisations signées Robin Legendre, auteur d'un doublé , et Samuel Noireau-Dauriat. Une nouvelle soirée difficile",
+      "face à Brest Grâce à un doublé d'Estéban Lepaul et des cadres retrouvés, Rennes a",
+      "dominé Strasbourg (2-0) grâce à un doublé de Mamadou Koné. Les Merlus s'éloignent de la"
+     ]
+    },
+    {
+     "term": "triplé",
+     "count": 7,
+     "docs": 4,
+     "sources": {
+      "franceinfo.fr": 5,
+      "rmcsport.bfmtv.com": 2
+     },
+     "examples": [
+      "dire. Vous avez dit que votre triplé à Marseille, au stade Vélodrome, avait une saveur",
+      "a écrasé Troyes (4-1) avec un triplé d'Elye Wahi et la lanterne rouge havraise a"
+     ]
+    },
+    {
+     "term": "coup du chapeau",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "hat-trick",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "pion(s) (slang)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "goal (anglicism for but)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "but contre son camp / csc",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "goal_verb",
+   "variants": [
+    {
+     "term": "marquer + but",
+     "count": 9,
+     "docs": 9,
+     "sources": {
+      "le10sport.com": 4,
+      "rmcsport.bfmtv.com": 2,
+      "footmercato.net": 1,
+      "lefigaro.fr": 1,
+      "franceinfo.fr": 1
+     },
+     "examples": [
+      "travail. Ça paie puisque vous avez marqué 9 buts et donné 5 passes décisives en",
+      "été sacré Pichichi une année en marquant tous ses buts dès la première touche de",
+      "contre Manchester City. Il a d'ailleurs marqué le but de la victoire en fin de"
+     ]
+    },
+    {
+     "term": "inscrire + but",
+     "count": 9,
+     "docs": 8,
+     "sources": {
+      "le10sport.com": 2,
+      "madeinfoot.ouest-france.fr": 2,
+      "franceinfo.fr": 2,
+      "footmercato.net": 1,
+      "lefigaro.fr": 1,
+      "20minutes.fr": 1
+     },
+     "examples": [
+      "cause, l'ancien joueur du Barça a inscrit 7 buts en 6 rencontres depuis son arrivée",
+      "(33ème) : Kaïl Boudache égalise et inscrit son tout premier but avec l'OL ! Au",
+      "de 26 ans a tout simplement inscrit un doublé , en plus de deux passes"
+     ]
+    },
+    {
+     "term": "ouvrir le score / la marque",
+     "count": 12,
+     "docs": 11,
+     "sources": {
+      "franceinfo.fr": 4,
+      "madeinfoot.ouest-france.fr": 3,
+      "maxifoot.fr": 3,
+      "lefigaro.fr": 1,
+      "rmcsport.bfmtv.com": 1
+     },
+     "examples": [
+      "tard. 0-1 (22ème) : l'Union Saint-Gilloise ouvre le score et glace le Groupama Stadium !",
+      "élu homme du match, qui pensait ouvrir le score au quart d'heure de jeu suite",
+      "et qui ont finalement fini par ouvrir le score grâce à un poteau rentrant de"
+     ]
+    },
+    {
+     "term": "égaliser / égalisation",
+     "count": 24,
+     "docs": 17,
+     "sources": {
+      "madeinfoot.ouest-france.fr": 10,
+      "maxifoot.fr": 6,
+      "lefigaro.fr": 4,
+      "franceinfo.fr": 2,
+      "eurosport.fr": 1,
+      "20minutes.fr": 1
+     },
+     "examples": [
+      "son propre jeu, même après l' égalisation d'une sublime volée d'Estéban Lepaul à la 34e",
+      "pas prendre ce but de l' égalisation . Avec 9 points, il va falloir batailler,",
+      "la rencontre avait annulé le but égalisateur de Nicolas Tagliafico dans les derniers instants du"
+     ]
+    },
+    {
+     "term": "trouver le chemin des filets / faire trembler les filets",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "franceinfo.fr": 1
+     },
+     "examples": [
+      "dû attendre son neuvième tir pour faire trembler les filets , après avoir été servi"
+     ]
+    },
+    {
+     "term": "trouver la faille",
+     "count": 4,
+     "docs": 4,
+     "sources": {
+      "maxifoot.fr": 2,
+      "lefigaro.fr": 1,
+      "rmcsport.bfmtv.com": 1
+     },
+     "examples": [
+      "Ça n'a pas été facile de trouver la faille , on l'a fait sur une",
+      "où aucune des deux équipes n'a trouvé la faille , la seconde a été nettement",
+      "sur un corner, le Gym pensait trouver la faille par Wahi, mais un hors-jeu était"
+     ]
+    },
+    {
+     "term": "scorer (anglicism)",
+     "count": 30,
+     "docs": 26,
+     "sources": {
+      "madeinfoot.ouest-france.fr": 6,
+      "maxifoot.fr": 5,
+      "footmercato.net": 4,
+      "lefigaro.fr": 4,
+      "20minutes.fr": 3,
+      "rmcsport.bfmtv.com": 3,
+      "franceinfo.fr": 3,
+      "le10sport.com": 2
+     },
+     "examples": [
+      ", Mika Godts a ouvert le score au terme d'une magnifique percée. « Le coach",
+      "été menés avant de revenir au score grâce à un penalty transformé par Paixão. Une",
+      "tergiversé et a logiquement ouvert le score au milieu du premier acte. «Il fallait peut-être"
+     ]
+    },
+    {
+     "term": "marquer (bare verb)",
+     "count": 27,
+     "docs": 18,
+     "sources": {
+      "rmcsport.bfmtv.com": 8,
+      "lefigaro.fr": 7,
+      "franceinfo.fr": 4,
+      "onzemondial.com": 3,
+      "eurosport.fr": 2,
+      "20minutes.fr": 2,
+      "le10sport.com": 1
+     },
+     "examples": [
+      "FC Lassine Sinayoko, vous n'avez pas marqué depuis deux matchs, comme le Paris FC d'ailleurs.",
+      "quotidien SPORT : « Il a marqué , mais le but lui a été refusé",
+      "du Paris Saint-Germain, Thiago Silva a marqué l'histoire du Club par son leadership, son engagement"
+     ]
+    },
+    {
+     "term": "marque (ambiguous: verb or noun)",
+     "count": 10,
+     "docs": 8,
+     "sources": {
+      "le10sport.com": 3,
+      "rmcsport.bfmtv.com": 2,
+      "madeinfoot.ouest-france.fr": 2,
+      "20minutes.fr": 2,
+      "franceinfo.fr": 1
+     },
+     "examples": [
+      "l'a vu contre Rennes, quand on marque le 4-3, l'ambiance était incroyable. Je ne pensais",
+      "progresser, et l'Ajax aussi. Si je marque ce jour-là, ça pourrait m'aider à décrocher une",
+      "une remise pour Yasin Ayari, qui marque sur une reprise de volée (54e). Mais alors"
+     ]
+    },
+    {
+     "term": "inscrire (bare verb)",
+     "count": 9,
+     "docs": 9,
+     "sources": {
+      "franceinfo.fr": 5,
+      "onzemondial.com": 2,
+      "rmcsport.bfmtv.com": 1,
+      "20minutes.fr": 1
+     },
+     "examples": [
+      "compatriote Marquinhos (273). Ce retour s' inscrira également dans une journée placée sous le signe",
+      "ces deux penalties avaient été accordés, inscrits , et s'ils l'avaient emporté lors de ces",
+      "face à l'Union Saint-Gilloise ont été inscrits par trois joueurs différents de 18, 18 et"
+     ]
+    },
+    {
+     "term": "buteur(s)",
+     "count": 22,
+     "docs": 16,
+     "sources": {
+      "le10sport.com": 6,
+      "franceinfo.fr": 5,
+      "rmcsport.bfmtv.com": 4,
+      "madeinfoot.ouest-france.fr": 2,
+      "footmercato.net": 2,
+      "maxifoot.fr": 2,
+      "lefigaro.fr": 1
+     },
+     "examples": [
+      "la passe de trois avec son buteur Lassine Sinayoko. Excité à l'idée de rencontrer les",
+      "font les autres. Ferran est un buteur , mais ceux qui se créent beaucoup d'occasions",
+      "aussi par le mutisme des deux buteurs en série : Amine Gouiri, qui a raté"
+     ]
+    },
+    {
+     "term": "passe décisive",
+     "count": 16,
+     "docs": 14,
+     "sources": {
+      "franceinfo.fr": 5,
+      "le10sport.com": 3,
+      "footmercato.net": 3,
+      "rmcsport.bfmtv.com": 2,
+      "lefigaro.fr": 2,
+      "20minutes.fr": 1
+     },
+     "examples": [
+      "marqué 9 buts et donné 5 passes décisives en L1 jusque-là. Quelle a été l'influence",
+      "Pays de Galles en délivrant une passe décisive pour Joao Felix , unique buteur de",
+      "un doublé, en plus de deux passes décisives .Place au milieu de terrain où il"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "both_teams_score",
+   "variants": [
+    {
+     "term": "les deux équipes marquent / ont marqué",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "chaque équipe a marqué",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "buts de part et d'autre",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "les deux équipes (any phrase)",
+     "count": 10,
+     "docs": 8,
+     "sources": {
+      "maxifoot.fr": 5,
+      "madeinfoot.ouest-france.fr": 3,
+      "lefigaro.fr": 1,
+      "footmercato.net": 1
+     },
+     "examples": [
+      "beau crochet (45e). Après la pause, les deux équipes se sont répondu avec de nombreuses",
+      "période. Sebastian Szymanski a d'abord remis les deux équipes à égalité (1-1, 60e), avant qu'Estéban",
+      "l'action d'une tête rageuse et remet les deux équipes sur un pied d'égalité. 1-1 !"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "over_under",
+   "variants": [
+    {
+     "term": "plus de N buts",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "20minutes.fr": 1
+     },
+     "examples": [
+      "et Ernest Nuamah (6) ont inscrit plus de 2 buts cette saison. « Kaïl est"
+     ]
+    },
+    {
+     "term": "moins de N buts",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "au moins N buts",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "N buts ou plus",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "plus de (any)",
+     "count": 19,
+     "docs": 13,
+     "sources": {
+      "rmcsport.bfmtv.com": 6,
+      "franceinfo.fr": 5,
+      "lefigaro.fr": 3,
+      "le10sport.com": 2,
+      "madeinfoot.ouest-france.fr": 1,
+      "footmercato.net": 1,
+      "maxifoot.fr": 1
+     },
+     "examples": [
+      "je suis abonné au PSG depuis plus de 30 ans. Alors pour moi, ce n'est",
+      "derniers matches et ils n'en finissent plus de grimper. Leur deuxième place est fragile, bien",
+      "Nuno Mendes , qui n'en finit plus de recevoir des éloges. Roberto Carlos est complètement"
+     ]
+    },
+    {
+     "term": "moins de (any)",
+     "count": 7,
+     "docs": 6,
+     "sources": {
+      "onzemondial.com": 4,
+      "lefigaro.fr": 1,
+      "20minutes.fr": 1,
+      "franceinfo.fr": 1
+     },
+     "examples": [
+      "bleu, le défenseur a remporté pas moins de 23 trophées et disputé 315 rencontres officielles.",
+      "de la réserve qui avait eu moins de succès à Toulouse (2-3) la semaine passée.",
+      "ne font plus partie de l'OGCN Moins de quarante-huit heures après que ces deux membres"
+     ]
+    },
+    {
+     "term": "au moins (any)",
+     "count": 7,
+     "docs": 6,
+     "sources": {
+      "20minutes.fr": 3,
+      "lefigaro.fr": 2,
+      "franceinfo.fr": 2
+     },
+     "examples": [
+      "Le PSG seul au monde. Ou au moins seul en Ligue 1. Sans pitié pour",
+      "ravis de toucher dès l'année prochaine au moins deux fois et demie plus que ce",
+      "par exemple.\"Le néo-international français devrait être, au moins à court terme, davantage responsabilisé. A lui"
+     ]
+    },
+    {
+     "term": "over/under (anglicism)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "match",
+   "variants": [
+    {
+     "term": "match (sg)",
+     "count": 162,
+     "docs": 77,
+     "sources": {
+      "rmcsport.bfmtv.com": 35,
+      "lefigaro.fr": 34,
+      "madeinfoot.ouest-france.fr": 31,
+      "franceinfo.fr": 17,
+      "onzemondial.com": 11,
+      "le10sport.com": 11,
+      "footmercato.net": 10,
+      "20minutes.fr": 8,
+      "maxifoot.fr": 4,
+      "eurosport.fr": 1
+     },
+     "examples": [
+      "et rencontré à la sortie du match face au Mans au stade Jean-Bouin (0-0): \"Est-ce",
+      "quelle heure et où suivre ce match d'ouverture de la 14ème journée de Ligue 1",
+      "l'ambition, bien sûr, de gagner ce match comme tous ceux qu'on joue en championnat. Et"
+     ]
+    },
+    {
+     "term": "matchs (pl, Académie-recommended)",
+     "count": 60,
+     "docs": 34,
+     "sources": {
+      "franceinfo.fr": 15,
+      "rmcsport.bfmtv.com": 13,
+      "onzemondial.com": 10,
+      "20minutes.fr": 6,
+      "madeinfoot.ouest-france.fr": 5,
+      "le10sport.com": 5,
+      "maxifoot.fr": 3,
+      "lefigaro.fr": 2,
+      "footmercato.net": 1
+     },
+     "examples": [
+      "la nouvelle grille de diffusion des matchs , des négociations devraient avoir lieu dans les",
+      "match, est-ce qu'on les attend, ces matchs -là ? C'est vrai qu'on les attend, c'est",
+      "dit, j'essaie de regarder tous les matchs et je suis content de leurs bons résultats."
+     ]
+    },
+    {
+     "term": "matches (pl, English-style)",
+     "count": 12,
+     "docs": 10,
+     "sources": {
+      "lefigaro.fr": 5,
+      "le10sport.com": 2,
+      "footmercato.net": 2,
+      "eurosport.fr": 2,
+      "madeinfoot.ouest-france.fr": 1
+     },
+     "examples": [
+      "sept victoires lors des huit derniers matches et ils n'en finissent plus de grimper. Leur",
+      "il a raté les trois premiers matches de Ligue 1 à la suite de son",
+      "début de la saison. Après 18 matches sans partage des points, l'OM a finalement appris"
+     ]
+    },
+    {
+     "term": "rencontre(s)",
+     "count": 80,
+     "docs": 48,
+     "sources": {
+      "onzemondial.com": 18,
+      "footmercato.net": 13,
+      "lefigaro.fr": 12,
+      "madeinfoot.ouest-france.fr": 11,
+      "rmcsport.bfmtv.com": 9,
+      "franceinfo.fr": 8,
+      "20minutes.fr": 4,
+      "le10sport.com": 3,
+      "eurosport.fr": 1,
+      "maxifoot.fr": 1
+     },
+     "examples": [
+      "journée de Ligue 1 ? Cette rencontre entre l'AJ Auxerre et le Toulouse FC se",
+      "Carlos Vicens s'est exprimé sur cette rencontre en conférence de presse après le nul en",
+      "a inscrit 7 buts en 6 rencontres depuis son arrivée au PSG . Et à"
+     ]
+    },
+    {
+     "term": "duel(s)",
+     "count": 23,
+     "docs": 15,
+     "sources": {
+      "madeinfoot.ouest-france.fr": 13,
+      "lefigaro.fr": 3,
+      "footmercato.net": 3,
+      "rmcsport.bfmtv.com": 2,
+      "maxifoot.fr": 2
+     },
+     "examples": [
+      "de l'OL ? Votez dans nos duels 1v1 ! Des duels, un vainqueur : élis",
+      "n'allait pas au bout de nos duels , on n'allait pas au bout des actions,",
+      "sans faute avec joli 4/4. Ce duel , qui n'a encore jamais eu lieu dans"
+     ]
+    },
+    {
+     "term": "affiche(s)",
+     "count": 14,
+     "docs": 8,
+     "sources": {
+      "20minutes.fr": 9,
+      "onzemondial.com": 2,
+      "rmcsport.bfmtv.com": 1,
+      "eurosport.fr": 1,
+      "footmercato.net": 1
+     },
+     "examples": [
+      "seulement après avoir perdu sa dernière affiche de Ligue 1, beIN va donc redevenir le",
+      "on espère le montrer\": Lassine Sinayoko affiche ses ambitions avant le derby PSG-Paris FC Lassine",
+      "Ligue 1 ? Interrogé sur cette affiche le week-end dernier, Ilan Kebbal (PFC, 3e) a"
+     ]
+    },
+    {
+     "term": "choc(s)",
+     "count": 20,
+     "docs": 16,
+     "sources": {
+      "madeinfoot.ouest-france.fr": 7,
+      "onzemondial.com": 3,
+      "franceinfo.fr": 3,
+      "footmercato.net": 2,
+      "20minutes.fr": 2,
+      "rmcsport.bfmtv.com": 2,
+      "eurosport.fr": 1
+     },
+     "examples": [
+      "Lyonnais lancent les hostilités avant le choc face à l'OM ! Carlos Vicens, Rémy Descamps",
+      "! Découvrez les compositions officielles du choc de Ligue Europa entre l'Olympique de Marseille et",
+      "retrouvent dimanche soir (20h45) dans un choc de haut de tableau… et de clubs malades"
+     ]
+    },
+    {
+     "term": "confrontation(s)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "derby/derbys",
+     "count": 26,
+     "docs": 15,
+     "sources": {
+      "lefigaro.fr": 9,
+      "rmcsport.bfmtv.com": 4,
+      "maxifoot.fr": 3,
+      "le10sport.com": 2,
+      "footmercato.net": 2,
+      "onzemondial.com": 2,
+      "eurosport.fr": 2,
+      "20minutes.fr": 1,
+      "franceinfo.fr": 1
+     },
+     "examples": [
+      "Un derby , deux amours: ces fans de foot qui supportent à la fois le",
+      "sur sa première victoire dans un derby sévillan remontant à 2018, Fabian Ruiz s'est confié.",
+      "dévoile un nouveau maillot avant le derby face au PSG À la veille de son"
+     ]
+    },
+    {
+     "term": "partie(s) (ambiguous)",
+     "count": 32,
+     "docs": 24,
+     "sources": {
+      "lefigaro.fr": 7,
+      "20minutes.fr": 6,
+      "maxifoot.fr": 6,
+      "onzemondial.com": 3,
+      "rmcsport.bfmtv.com": 3,
+      "le10sport.com": 3,
+      "madeinfoot.ouest-france.fr": 2,
+      "franceinfo.fr": 2
+     },
+     "examples": [
+      "de se rapprocher de la première partie de tableau. Les joueurs de Jens Berthel Askou",
+      "Yéhvann Diouf. Imparable. Intéressant dans cette partie , mais pas omniprésent, le milieu de terrain",
+      "France l'année dernière, Lens fait désormais partie du gotha du championnat. \"Ce n'est pas suffisant,"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "round",
+   "variants": [
+    {
+     "term": "journée(s)",
+     "count": 109,
+     "docs": 79,
+     "sources": {
+      "onzemondial.com": 17,
+      "madeinfoot.ouest-france.fr": 16,
+      "footmercato.net": 16,
+      "rmcsport.bfmtv.com": 13,
+      "20minutes.fr": 13,
+      "lefigaro.fr": 12,
+      "franceinfo.fr": 10,
+      "maxifoot.fr": 8,
+      "eurosport.fr": 2,
+      "le10sport.com": 2
+     },
+     "examples": [
+      "à Jean-Bouin lors de la dernière journée de championnat), le Paris FC veut faire la",
+      "peu) d'espoir… Le classement après treize journées Le PSG seul au monde. Ou au moins",
+      "ce match d'ouverture de la 14ème journée de Ligue 1 ? Cette rencontre entre l'AJ"
+     ]
+    },
+    {
+     "term": "J+N (J14)",
+     "count": 5,
+     "docs": 5,
+     "sources": {
+      "madeinfoot.ouest-france.fr": 5
+     },
+     "examples": [
+      "le FC Nantes et Annecy ( J15 L2). Les jeux d'argent et de hasard peuvent"
+     ]
+    },
+    {
+     "term": "tour (cup round)",
+     "count": 4,
+     "docs": 4,
+     "sources": {
+      "lefigaro.fr": 2,
+      "le10sport.com": 1,
+      "footmercato.net": 1
+     },
+     "examples": [
+      "centre sublime, puis ce fut au tour de Rodri, qui le trouva de nouveau seul",
+      "fidèle. Un Gym fermé à double tour … Nice a tout donné. Surtout en défense.",
+      "Champions ces derniers jours, c'était au tour de la Ligue Europa ce jeudi. Dans un"
+     ]
+    },
+    {
+     "term": "ronde (Canadian/Belgian)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "goalkeeper",
+   "variants": [
+    {
+     "term": "gardien(s)",
+     "count": 13,
+     "docs": 11,
+     "sources": {
+      "lefigaro.fr": 4,
+      "footmercato.net": 2,
+      "rmcsport.bfmtv.com": 2,
+      "franceinfo.fr": 2,
+      "le10sport.com": 1,
+      "madeinfoot.ouest-france.fr": 1,
+      "20minutes.fr": 1
+     },
+     "examples": [
+      "n'avais pas vu que Diouf (le gardien niçois, ndlr) était auprès de son équipier. Je",
+      "à face avec Donnarumma, un excellent gardien , mais il a plongé du mauvais côté",
+      "l'attaquant du Celta de Vigo, le gardien néerlandais est parti du bon côté et a"
+     ]
+    },
+    {
+     "term": "gardien de but",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "portier(s)",
+     "count": 3,
+     "docs": 2,
+     "sources": {
+      "franceinfo.fr": 2,
+      "madeinfoot.ouest-france.fr": 1
+     },
+     "examples": [
+      "dans le petit filet gauche du portier bruxellois, Hervé Koffi. 2-1 pour les Gones !",
+      "dans les cages phocéennes. Impérial, le portier néerlandais s'est démultiplié pour repousser les assauts toulousains,"
+     ]
+    },
+    {
+     "term": "dernier rempart",
+     "count": 3,
+     "docs": 3,
+     "sources": {
+      "footmercato.net": 3
+     },
+     "examples": [
+      "avec Hervé Koffi qui officie comme dernier rempart . Devant lui, on retrouve Nohim Chibani,"
+     ]
+    },
+    {
+     "term": "keeper",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "cerbère",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "goal (= gardien, informal/Belgian)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "pitch",
+   "variants": [
+    {
+     "term": "pelouse",
+     "count": 28,
+     "docs": 23,
+     "sources": {
+      "rmcsport.bfmtv.com": 6,
+      "20minutes.fr": 6,
+      "footmercato.net": 5,
+      "lefigaro.fr": 3,
+      "madeinfoot.ouest-france.fr": 3,
+      "franceinfo.fr": 2,
+      "onzemondial.com": 1,
+      "le10sport.com": 1,
+      "maxifoot.fr": 1
+     },
+     "examples": [
+      "succès de la saison sur la pelouse de Lens (0-1) mais reste quand même bon",
+      "pour Caen, lourdement battu sur la pelouse d'Orléans Le Stade Malherbe de Caen continue de",
+      "rencontre. Les joueurs ont quitté la pelouse sous une énorme bronca, qui contrastait avec les"
+     ]
+    },
+    {
+     "term": "terrain",
+     "count": 21,
+     "docs": 17,
+     "sources": {
+      "le10sport.com": 5,
+      "rmcsport.bfmtv.com": 5,
+      "madeinfoot.ouest-france.fr": 4,
+      "footmercato.net": 4,
+      "lefigaro.fr": 3
+     },
+     "examples": [
+      "avec le PSG, le milieu de terrain a également remporté la Coupe du Monde avec",
+      "à se faire entendre. Sur le terrain , autour, les infrastructures. C'est que le travail",
+      "mais pas omniprésent, le milieu de terrain danois a fait ce que les grands joueurs"
+     ]
+    },
+    {
+     "term": "gazon",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "pré",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "rectangle vert",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "penalty",
+   "variants": [
+    {
+     "term": "penalty (no accent)",
+     "count": 26,
+     "docs": 9,
+     "sources": {
+      "madeinfoot.ouest-france.fr": 9,
+      "footmercato.net": 8,
+      "rmcsport.bfmtv.com": 6,
+      "lefigaro.fr": 2,
+      "maxifoot.fr": 1
+     },
+     "examples": [
+      "revenir au score grâce à un penalty transformé par Paixão. Une première qui met fin",
+      "la direction de l'arbitrage admet qu'un penalty aurait dû être sifflé sur Brunner Il s'était",
+      "centre en retrait au point de penalty . L'ancien Nantais prend le ballon comme il"
+     ]
+    },
+    {
+     "term": "penaltys",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "penalties",
+     "count": 2,
+     "docs": 1,
+     "sources": {
+      "rmcsport.bfmtv.com": 2
+     },
+     "examples": [
+      "87e minute. \"Quand je vois les penalties sifflés contre nous contre Toulouse et Lorient, ce"
+     ]
+    },
+    {
+     "term": "pénalty (accent)",
+     "count": 4,
+     "docs": 3,
+     "sources": {
+      "franceinfo.fr": 3,
+      "20minutes.fr": 1
+     },
+     "examples": [
+      "qui a le plus sifflé de pénalties (7) et adressé de cartons rouges (4) cette",
+      "fin de match anecdotique, malgré un pénalty manqué par Lorient et son attaquant Ibrahima Baldé"
+     ]
+    },
+    {
+     "term": "tir(s) au but / tirs au but",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "coup de pied de réparation",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "onze mètres (Swiss/Belgian)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "péno (slang)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "offside",
+   "variants": [
+    {
+     "term": "hors-jeu (hyphen)",
+     "count": 11,
+     "docs": 10,
+     "sources": {
+      "lefigaro.fr": 4,
+      "madeinfoot.ouest-france.fr": 2,
+      "maxifoot.fr": 2,
+      "le10sport.com": 1,
+      "onzemondial.com": 1,
+      "franceinfo.fr": 1
+     },
+     "examples": [
+      "lui a été refusé pour un hors-jeu , et il a manqué deux autres occasions",
+      "finalement annulé pour une position de hors-jeu (59e). De bon augure pour la suite de",
+      "Osman, lancé à la limite du hors-jeu et couvert par Vanderson après un superbe service"
+     ]
+    },
+    {
+     "term": "hors jeu (no hyphen)",
+     "count": 2,
+     "docs": 1,
+     "sources": {
+      "franceinfo.fr": 2
+     },
+     "examples": [
+      "vidéo sur des buts refusés pour hors jeu aux Toulousains. De quoi offrir à l'OM"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "coach",
+   "variants": [
+    {
+     "term": "entraîneur (î)",
+     "count": 51,
+     "docs": 29,
+     "sources": {
+      "rmcsport.bfmtv.com": 15,
+      "lefigaro.fr": 9,
+      "franceinfo.fr": 9,
+      "le10sport.com": 7,
+      "madeinfoot.ouest-france.fr": 4,
+      "20minutes.fr": 4,
+      "eurosport.fr": 2,
+      "footmercato.net": 1
+     },
+     "examples": [
+      "le jackpot pour autant. D'ailleurs, plusieurs entraîneurs et présidents de L1 n'ont pas hésité à",
+      "été l'influence de Djibril Cissé, votre entraîneur des attaquants à Auxerre ? Il m'a apporté",
+      "Bruno Genesio Un coach heureux. L' entraîneur de l'OM Bruno Genesio a parlé de «coup"
+     ]
+    },
+    {
+     "term": "entraineur (no circumflex)",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "le10sport.com": 1
+     },
+     "examples": [
+      "sans peur, non ? Et l' entraineur qu'il a doit aussi lui donner cette possibilité"
+     ]
+    },
+    {
+     "term": "coach (noun/verb)",
+     "count": 27,
+     "docs": 18,
+     "sources": {
+      "rmcsport.bfmtv.com": 13,
+      "lefigaro.fr": 4,
+      "madeinfoot.ouest-france.fr": 3,
+      "onzemondial.com": 3,
+      "le10sport.com": 2,
+      "footmercato.net": 1,
+      "franceinfo.fr": 1
+     },
+     "examples": [
+      "la LFP. À commencer par le coach de l'Olympique de Marseille, Bruno Genesio. « Comme",
+      "premier match…\" , a déclaré le coach lyonnais. \"L'Olympique de Marseille, c'est un gros match,",
+      "fort à Auxerre. C'est votre ancien coach là-bas, Christophe Pélissier, qui le dit. Mais il"
+     ]
+    },
+    {
+     "term": "technicien",
+     "count": 10,
+     "docs": 9,
+     "sources": {
+      "rmcsport.bfmtv.com": 4,
+      "madeinfoot.ouest-france.fr": 2,
+      "lefigaro.fr": 2,
+      "footmercato.net": 1,
+      "20minutes.fr": 1
+     },
+     "examples": [
+      "ce soir\" , a affirmé le technicien rhodanien. 👑 Qui est la plus grande légende",
+      "pour (se) lâcher», a avancé le technicien , mais «j'ai adoré la réaction en tout",
+      "va arriver\", a aussi prévenu le technicien de 49 ans, arrivé au club à l'été"
+     ]
+    },
+    {
+     "term": "sélectionneur",
+     "count": 7,
+     "docs": 6,
+     "sources": {
+      "20minutes.fr": 3,
+      "eurosport.fr": 2,
+      "le10sport.com": 2
+     },
+     "examples": [
+      "le départ de Franck Haise, l'ancien sélectionneur du Maroc, Walid Regragui, serait proche d'obtenir sa",
+      "compter sur le soutien de son sélectionneur , Luis de la Fuente . « Je",
+      "en début de semaine prochaine. L'ancien sélectionneur du Maroc, finaliste de la dernière Coupe d'Afrique,"
+     ]
+    },
+    {
+     "term": "manager",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "tacticien",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "staff",
+     "count": 9,
+     "docs": 8,
+     "sources": {
+      "rmcsport.bfmtv.com": 5,
+      "lefigaro.fr": 2,
+      "onzemondial.com": 1,
+      "franceinfo.fr": 1
+     },
+     "examples": [
+      "premiers rendez-vous l'amour du coach, du staff , du président. L'union, c'était leur discours avant",
+      "est entraîneur, joueur ou membre du staff », a-t-il dit. «Je n'avais pas vu que",
+      "Je remercie le coach et le staff . Le coach nous donne beaucoup de confiance"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "team",
+   "variants": [
+    {
+     "term": "équipe(s)",
+     "count": 146,
+     "docs": 76,
+     "sources": {
+      "rmcsport.bfmtv.com": 39,
+      "lefigaro.fr": 23,
+      "madeinfoot.ouest-france.fr": 17,
+      "le10sport.com": 14,
+      "franceinfo.fr": 14,
+      "onzemondial.com": 11,
+      "footmercato.net": 9,
+      "maxifoot.fr": 9,
+      "20minutes.fr": 7,
+      "eurosport.fr": 3
+     },
+     "examples": [
+      "aucun problème à voir une autre équipe dans le dos du PSG. \"J'ai le maillot",
+      "voit la qualité des joueurs, des équipes et des éléments qui composent l'équipe de France,",
+      "même installé, depuis, parmi les meilleures équipes de Ligue 1. Paris aime le foot mais"
+     ]
+    },
+    {
+     "term": "club(s)",
+     "count": 155,
+     "docs": 65,
+     "sources": {
+      "le10sport.com": 40,
+      "rmcsport.bfmtv.com": 29,
+      "20minutes.fr": 22,
+      "onzemondial.com": 15,
+      "footmercato.net": 14,
+      "franceinfo.fr": 12,
+      "lefigaro.fr": 10,
+      "eurosport.fr": 8,
+      "madeinfoot.ouest-france.fr": 4,
+      "maxifoot.fr": 1
+     },
+     "examples": [
+      "c'est très bien d'avoir un deuxième club parisien. De là à parler de rivalité… Il",
+      "Droits TV : un autre gros club de Ligue 1 cartonne la LFP La grogne",
+      "de la LFP, les présidents de clubs et les membres de CVC ont voté ce"
+     ]
+    },
+    {
+     "term": "formation(s)",
+     "count": 13,
+     "docs": 11,
+     "sources": {
+      "footmercato.net": 4,
+      "madeinfoot.ouest-france.fr": 3,
+      "rmcsport.bfmtv.com": 2,
+      "franceinfo.fr": 2,
+      "20minutes.fr": 1,
+      "maxifoot.fr": 1
+     },
+     "examples": [
+      "venu s'ajouter à la liste des formations peu emballées par le travail du patron de",
+      "peut-il nourrir les ambitions de la formation mancelle? \"Tous les matchs sont importants pour nous,",
+      "Patris, le piston droit de la formation belge, centre en retrait et trouve le numéro"
+     ]
+    },
+    {
+     "term": "effectif(s)",
+     "count": 16,
+     "docs": 13,
+     "sources": {
+      "le10sport.com": 9,
+      "rmcsport.bfmtv.com": 3,
+      "20minutes.fr": 2,
+      "madeinfoot.ouest-france.fr": 1,
+      "franceinfo.fr": 1
+     },
+     "examples": [
+      "On a la qualité et l' effectif pour. Donc quand on aura gagné la CAN,",
+      "concurrence offensive au sein de l' effectif de Luis Enrique , le joueur de 21",
+      "Harit, des titulaires indiscutables de l' effectif . Le coach marseillais a été interrogé sur"
+     ]
+    },
+    {
+     "term": "onze (= line-up)",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "lefigaro.fr": 1
+     },
+     "examples": [
+      "à tout va De retour dans le onze de Luis Enrique au coup d'envoi, après"
+     ]
+    },
+    {
+     "term": "groupe",
+     "count": 24,
+     "docs": 13,
+     "sources": {
+      "20minutes.fr": 6,
+      "lefigaro.fr": 6,
+      "rmcsport.bfmtv.com": 4,
+      "onzemondial.com": 3,
+      "franceinfo.fr": 2,
+      "footmercato.net": 1,
+      "le10sport.com": 1,
+      "madeinfoot.ouest-france.fr": 1
+     },
+     "examples": [
+      "tabou. Les Ultras Lutetia, le principal groupe du Paris FC (plus de 1000 membres), ont",
+      "a été décidé par un petit groupe de personnes. Nous, clubs, avons été très peu",
+      "du côté de Disney+ vendredi, le groupe américain ayant mis 250 millions d'euros sur la"
+     ]
+    },
+    {
+     "term": "escouade",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "home_away",
+   "variants": [
+    {
+     "term": "à domicile",
+     "count": 14,
+     "docs": 14,
+     "sources": {
+      "madeinfoot.ouest-france.fr": 4,
+      "footmercato.net": 4,
+      "onzemondial.com": 2,
+      "lefigaro.fr": 2,
+      "rmcsport.bfmtv.com": 2
+     },
+     "examples": [
+      "son dernier rendez-vous en championnat. Battus à domicile par le PSG (0-2), les Violets ont",
+      "on veut prendre les trois points à domicile , ça, c'est sûr. On l'a fait",
+      "la 5e journée et d'une défaite à domicile contre les champions d'Europe parisiens. Mais depuis,"
+     ]
+    },
+    {
+     "term": "à l'extérieur",
+     "count": 7,
+     "docs": 7,
+     "sources": {
+      "rmcsport.bfmtv.com": 2,
+      "onzemondial.com": 1,
+      "lefigaro.fr": 1,
+      "footmercato.net": 1,
+      "20minutes.fr": 1,
+      "franceinfo.fr": 1
+     },
+     "examples": [
+      "ont toutefois réussi à accrocher Lille à l'extérieur (1-1), lors de la précédente journée. Un",
+      "qui restaient sur deux victoires consécutives à l'extérieur (Brest 1-2 et Angers 0-2). Un derby",
+      "domicile, les Lensois se sont imposés à l'extérieur la semaine dernière en écrasant Angers (5-2)."
+     ]
+    },
+    {
+     "term": "extérieur (any)",
+     "count": 3,
+     "docs": 2,
+     "sources": {
+      "franceinfo.fr": 2,
+      "rmcsport.bfmtv.com": 1
+     },
+     "examples": [
+      "également fin à leur disette en extérieur , eux qui ne l'avaient plus emporté depuis",
+      "frappe en première intention de l' extérieur du pied droit, sur un service lui aussi"
+     ]
+    },
+    {
+     "term": "domicile (any)",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "footmercato.net": 1,
+      "rmcsport.bfmtv.com": 1
+     },
+     "examples": [
+      "la boutique officielle du club.Le maillot domicile 2026-27 du Paris FC disponible à la vente",
+      "Alors que les supporters rejoignaient leur domicile , les joueurs eux quittaient le Vélodrome après"
+     ]
+    },
+    {
+     "term": "en déplacement",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "footmercato.net": 1,
+      "20minutes.fr": 1
+     },
+     "examples": [
+      "Malherbe de Caen continue de s'enfoncer. En déplacement sur la pelouse de l'US Orléans ce",
+      "les Norvégiens prendront leurs premiers points en déplacement sur la pelouse de Lens…"
+     ]
+    },
+    {
+     "term": "devant son/leur public",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "onzemondial.com": 1,
+      "footmercato.net": 1
+     },
+     "examples": [
+      "de reprendre leur marche en avant devant leur public . Un succès leur permettrait de",
+      "l'OM reçoit le Celta de Vigo. Devant son public , l'OM s'organise dans un schéma"
+     ]
+    },
+    {
+     "term": "à la maison",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "rmcsport.bfmtv.com": 1
+     },
+     "examples": [
+      "sent, mieux on est. Je suis à la maison , donc quoi de mieux ?"
+     ]
+    },
+    {
+     "term": "recevoir / réception",
+     "count": 30,
+     "docs": 24,
+     "sources": {
+      "lefigaro.fr": 7,
+      "20minutes.fr": 5,
+      "le10sport.com": 4,
+      "madeinfoot.ouest-france.fr": 4,
+      "onzemondial.com": 3,
+      "rmcsport.bfmtv.com": 3,
+      "franceinfo.fr": 2,
+      "eurosport.fr": 1,
+      "footmercato.net": 1
+     },
+     "examples": [
+      "la Ligue vendredi dernier après avoir reçu deux offres fermes de beIN Sports et Disney+",
+      "ce samedi à l'occasion de la réception du Paris FC (17h15) en Ligue 1 puisque",
+      "l'OM, contre le racisme, avant la réception du Celta Vigo à huis clos jeudi et"
+     ]
+    },
+    {
+     "term": "se déplacer / déplacement",
+     "count": 13,
+     "docs": 11,
+     "sources": {
+      "rmcsport.bfmtv.com": 4,
+      "franceinfo.fr": 4,
+      "onzemondial.com": 1,
+      "footmercato.net": 1,
+      "madeinfoot.ouest-france.fr": 1,
+      "le10sport.com": 1,
+      "lefigaro.fr": 1
+     },
+     "examples": [
+      "événement à l'heure des interdictions de déplacement quasi généralisées. Le sujet de l'amitié interclubs reste",
+      "Affichant une efficacité offensive intéressante, ce déplacement en Bourgogne représente pour Toulouse l'occasion de retrouver",
+      "PSG À la veille de son déplacement au Parc des Princes pour affronter le Paris"
+     ]
+    },
+    {
+     "term": "hors de ses bases",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "fans",
+   "variants": [
+    {
+     "term": "supporters",
+     "count": 61,
+     "docs": 31,
+     "sources": {
+      "rmcsport.bfmtv.com": 13,
+      "lefigaro.fr": 13,
+      "franceinfo.fr": 11,
+      "onzemondial.com": 10,
+      "le10sport.com": 6,
+      "madeinfoot.ouest-france.fr": 5,
+      "footmercato.net": 2,
+      "20minutes.fr": 1
+     },
+     "examples": [
+      "même pas. Je suis trop fidèle supporter du PSG pour dire ça.\" Alors comment le",
+      "compare ton choix avec celui des supporters .",
+      "de leurs bons résultats. Je suis supporter du Betis, tout le monde le sait. J'aimerais"
+     ]
+    },
+    {
+     "term": "supporteurs (official/Canadian)",
+     "count": 3,
+     "docs": 3,
+     "sources": {
+      "20minutes.fr": 3
+     },
+     "examples": [
+      "qui redonne de l'optimisme à ses supporteurs . Derniers du classement, les Normands ont créé"
+     ]
+    },
+    {
+     "term": "fans",
+     "count": 7,
+     "docs": 7,
+     "sources": {
+      "rmcsport.bfmtv.com": 2,
+      "20minutes.fr": 2,
+      "lefigaro.fr": 1,
+      "le10sport.com": 1,
+      "maxifoot.fr": 1
+     },
+     "examples": [
+      "Un derby, deux amours: ces fans de foot qui supportent à la fois le Paris",
+      "aussi peu emballante que celle-ci. Les fans marseillais n'ont jamais abdiqué, à l'image du traditionnel",
+      "on connaît le sérieux. Pour nos fans , c'est une bonne chose […] Canal+, ils"
+     ]
+    },
+    {
+     "term": "public",
+     "count": 28,
+     "docs": 19,
+     "sources": {
+      "onzemondial.com": 10,
+      "maxifoot.fr": 5,
+      "rmcsport.bfmtv.com": 4,
+      "franceinfo.fr": 4,
+      "lefigaro.fr": 2,
+      "footmercato.net": 2,
+      "madeinfoot.ouest-france.fr": 1
+     },
+     "examples": [
+      "clairement pas une rivalité normale.\" Un public de footix? \"Pour moi, le vrai rival du",
+      "leur marche en avant devant leur public . Un succès leur permettrait de revenir à",
+      "Höjbjerg comme juste récompense pour un public (très) fidèle. Un Gym fermé à double tour…"
+     ]
+    },
+    {
+     "term": "ultras",
+     "count": 7,
+     "docs": 2,
+     "sources": {
+      "rmcsport.bfmtv.com": 5,
+      "onzemondial.com": 2
+     },
+     "examples": [
+      "trois pour ce prix-là.\" Chez les ultras du Paris FC, une volonté de détachement Alors,",
+      "Le Havre et Leca et les Ultras , des actions à venir contre Bodo Glimt"
+     ]
+    },
+    {
+     "term": "tribunes",
+     "count": 4,
+     "docs": 4,
+     "sources": {
+      "lefigaro.fr": 2,
+      "rmcsport.bfmtv.com": 1,
+      "footmercato.net": 1
+     },
+     "examples": [
+      "sur un petit nuage. C'est en tribune , au milieu de ses supporters, que le",
+      "ce jeudi. Dans un Vélodrome aux tribunes vides en raison des sanctions après les incidents",
+      "le frisson du break dans les tribunes . Il fallait un énorme caractère pour aller"
+     ]
+    },
+    {
+     "term": "spectateurs",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "lefigaro.fr": 1,
+      "20minutes.fr": 1
+     },
+     "examples": [
+      "championnat de France, les 65 000 spectateurs présents ont rempli leur part du contrat :",
+      "européenne au Parc OL jeudi (29.704 spectateurs ), et un premier acte virant à la"
+     ]
+    },
+    {
+     "term": "virage / kop",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "lefigaro.fr": 1,
+      "eurosport.fr": 1
+     },
+     "examples": [
+      "l'OM. Ces groupes occupent les deux virages du Stade Vélodrome. Le rassemblement prévu à 18h30",
+      "voici cinq questions sur ce nouveau virage important pout le football français."
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "referee",
+   "variants": [
+    {
+     "term": "arbitre(s)",
+     "count": 20,
+     "docs": 10,
+     "sources": {
+      "rmcsport.bfmtv.com": 5,
+      "20minutes.fr": 5,
+      "lefigaro.fr": 4,
+      "maxifoot.fr": 3,
+      "onzemondial.com": 1,
+      "eurosport.fr": 1,
+      "madeinfoot.ouest-france.fr": 1
+     },
+     "examples": [
+      "faute sur Hicham Boudaoui. Mais l' arbitre central ne l'a pas sifflée, le VAR ne",
+      "banc de touche, le vestiaire des arbitres ainsi que toutes les fonctions officielles. La commission",
+      "et on ne parle jamais des arbitres . Mais cette erreur coûte des points. Donc"
+     ]
+    },
+    {
+     "term": "arbitrage",
+     "count": 12,
+     "docs": 5,
+     "sources": {
+      "rmcsport.bfmtv.com": 6,
+      "onzemondial.com": 2,
+      "lefigaro.fr": 2,
+      "eurosport.fr": 1,
+      "franceinfo.fr": 1
+     },
+     "examples": [
+      "Louis-Jean pour ses propos contre l' arbitrage après OL-Monaco Matthieu Louis-Jean a été lourdement sanctionné",
+      "match Monaco-Auxerre: la direction de l' arbitrage admet qu'un penalty aurait dû être sifflé sur",
+      "matches pour ses propos sur l' arbitrage après OL-Monaco Football Accueil Football Calendrier/Résultats Coupe du"
+     ]
+    },
+    {
+     "term": "homme en noir",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "directeur de jeu",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "VAR",
+     "count": 9,
+     "docs": 7,
+     "sources": {
+      "maxifoot.fr": 4,
+      "lefigaro.fr": 3,
+      "footmercato.net": 1,
+      "onzemondial.com": 1
+     },
+     "examples": [
+      "central ne l'a pas sifflée, le VAR ne l'a pas signalée non plus et l'OM",
+      "été annulées après intervention de la VAR . Une victoire particulièrement importante pour le club",
+      "glacer l'enceinte phocéenne, avant que la VAR ne douche l'enthousiasme azuréen pour un hors-jeu. Bousculés,"
+     ]
+    },
+    {
+     "term": "assistance/arbitrage vidéo",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "20minutes.fr": 1
+     },
+     "examples": [
+      "rôle de quatrième arbitre. Enfin, l' assistance vidéo sera assurée par l'Espagnol Carlos del Cerro"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "shots",
+   "variants": [
+    {
+     "term": "tirs cadrés",
+     "count": 8,
+     "docs": 8,
+     "sources": {
+      "maxifoot.fr": 8
+     },
+     "examples": [
+      "594 (88 %) 467 (84 %) TIRS (cadrés) 19 (5) 12 (4) CORNERS JOUES 4"
+     ]
+    },
+    {
+     "term": "tirs (non) cadrés / hors cadre",
+     "count": 4,
+     "docs": 4,
+     "sources": {
+      "maxifoot.fr": 4
+     },
+     "examples": [
+      "au public du Vélodrome sur un tir non cadré , les deux formations manquaient de"
+     ]
+    },
+    {
+     "term": "tir(s)",
+     "count": 20,
+     "docs": 13,
+     "sources": {
+      "maxifoot.fr": 10,
+      "lefigaro.fr": 7,
+      "franceinfo.fr": 2,
+      "rmcsport.bfmtv.com": 1
+     },
+     "examples": [
+      "sa force à lui c'était les tirs en puissance, il n'aimait pas trop enrouler (rires).",
+      "manquerait le plus le cadre. 12 tirs pour seulement 6 cadrés côté OM. 10 tirs,",
+      "première occasion du match avec un tir d'Abdelli sorti par Diouf ! Plus entreprenants, les"
+     ]
+    },
+    {
+     "term": "frappe(s) cadrée(s)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "frappe(s)",
+     "count": 44,
+     "docs": 29,
+     "sources": {
+      "lefigaro.fr": 12,
+      "maxifoot.fr": 10,
+      "franceinfo.fr": 9,
+      "madeinfoot.ouest-france.fr": 4,
+      "footmercato.net": 3,
+      "rmcsport.bfmtv.com": 3,
+      "onzemondial.com": 2,
+      "le10sport.com": 1
+     },
+     "examples": [
+      "À VOIR AUSSI - La superbe frappe d'Alejandro Gomes pour son premier but avec Lyon,",
+      "nouveau seul en contre-attaque, mais sa frappe passa à côté ». Titulaire contre l'Angleterre, Ferran",
+      "a ajusté Jeffrey de Lange d'une frappe du pied droit sous la barre (0-1, 70e)."
+     ]
+    },
+    {
+     "term": "cadré (adj/verb)",
+     "count": 20,
+     "docs": 15,
+     "sources": {
+      "maxifoot.fr": 10,
+      "lefigaro.fr": 5,
+      "madeinfoot.ouest-france.fr": 2,
+      "rmcsport.bfmtv.com": 2,
+      "footmercato.net": 1
+     },
+     "examples": [
+      "dans toute entreprise — dans le cadre de la nouvelle gouvernance de la ligue, nous",
+      "points) vendredi 11 décembre dans le cadre de la 15e journée de Ligue 2. Pour",
+      "celui qui manquerait le plus le cadre . 12 tirs pour seulement 6 cadrés côté"
+     ]
+    },
+    {
+     "term": "tentative(s)",
+     "count": 6,
+     "docs": 6,
+     "sources": {
+      "maxifoot.fr": 3,
+      "footmercato.net": 2,
+      "lefigaro.fr": 1
+     },
+     "examples": [
+      "se sont répondu avec de nombreuses tentatives , signées Hojbjerg (64e), Paixao (68e et 80e)",
+      "devant Borja Iglesias, repoussant d'abord sa tentative sur penalty avant de s'interposer une nouvelle fois",
+      "pour s'interposer avec sérénité sur les tentatives des joueurs de la capitale, notamment sur une"
+     ]
+    },
+    {
+     "term": "occasion(s)",
+     "count": 54,
+     "docs": 29,
+     "sources": {
+      "onzemondial.com": 10,
+      "maxifoot.fr": 8,
+      "footmercato.net": 6,
+      "le10sport.com": 6,
+      "rmcsport.bfmtv.com": 5,
+      "lefigaro.fr": 5,
+      "20minutes.fr": 5,
+      "franceinfo.fr": 5,
+      "madeinfoot.ouest-france.fr": 4
+     },
+     "examples": [
+      "les Bourguignons ont donc une belle occasion de reprendre leur marche en avant devant leur",
+      "de haut niveau. On aura l' occasion de le démontrer contre les meilleurs d'Europe et",
+      "club parisien a d'ailleurs choisi une occasion particulièrement symbolique pour étrenner cette nouvelle tenue, puisque"
+     ]
+    },
+    {
+     "term": "xG / expected goals",
+     "count": 17,
+     "docs": 9,
+     "sources": {
+      "maxifoot.fr": 16,
+      "rmcsport.bfmtv.com": 1
+     },
+     "examples": [
+      "qui se procure très peu de XG , mais qui arrive à marquer beaucoup plus",
+      "POSSESSION (%) 56 % 44 % expected GOALS (xG) 1.92 0.86 PASSES (réussies %) 594"
+     ]
+    },
+    {
+     "term": "buts attendus",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "possession",
+   "variants": [
+    {
+     "term": "possession",
+     "count": 11,
+     "docs": 11,
+     "sources": {
+      "maxifoot.fr": 8,
+      "footmercato.net": 1,
+      "lefigaro.fr": 1,
+      "rmcsport.bfmtv.com": 1
+     },
+     "examples": [
+      "Menés à la pause malgré une possession de balle à leur avantage et un penalty",
+      "à saisir. Avec 72 % de possession et 17 tirs, les Parisiens ont eu de",
+      "quelques-uns de ses préceptes avec une possession de 52% (qui a baissé en seconde période)"
+     ]
+    },
+    {
+     "term": "% de possession",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "maîtrise (du ballon)",
+     "count": 4,
+     "docs": 4,
+     "sources": {
+      "maxifoot.fr": 2,
+      "rmcsport.bfmtv.com": 1,
+      "lefigaro.fr": 1
+     },
+     "examples": [
+      "Il y a des gestes qu'on maîtrise et qu'on n'a pas faits. C'est mental\", insiste",
+      "loin (50e). Paris en contrôle, en maîtrise . Attention toutefois aux contres toulousains, avec ici",
+      "le jeu pour retrouver de la maîtrise . Si Nkounkou donnait un frisson au public"
+     ]
+    },
+    {
+     "term": "confisquer/monopoliser le ballon",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "fouls",
+   "variants": [
+    {
+     "term": "faute(s)",
+     "count": 24,
+     "docs": 17,
+     "sources": {
+      "maxifoot.fr": 14,
+      "lefigaro.fr": 4,
+      "le10sport.com": 2,
+      "madeinfoot.ouest-france.fr": 2,
+      "footmercato.net": 1,
+      "rmcsport.bfmtv.com": 1
+     },
+     "examples": [
+      "quand on voit qu'ils demandent une faute , ça a été un petit moment un",
+      "retenu. Ce n'était pas de ma faute . Cela a peut-être eu un effet positif,",
+      "Monégasques, eux, restent sur un sans faute avec joli 4/4. Ce duel, qui n'a encore"
+     ]
+    },
+    {
+     "term": "coup franc / coups francs",
+     "count": 6,
+     "docs": 5,
+     "sources": {
+      "franceinfo.fr": 3,
+      "lefigaro.fr": 1,
+      "rmcsport.bfmtv.com": 1,
+      "maxifoot.fr": 1
+     },
+     "examples": [
+      "2-1, déviant de la tête un coup franc du Polonais sur la transversale, mais Mayenda",
+      "un peu la gueule. Mais le coup franc de Mafouta a réveillé tout le monde",
+      "carton jaune, sur Nakamura. Sur le coup franc suivant, les Havrais étaient récompensés avec une"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "clean_sheet",
+   "variants": [
+    {
+     "term": "clean sheet (anglicism)",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "footmercato.net": 1
+     },
+     "examples": [
+      "série de 18 rencontres consécutives sans clean sheet , l'ancien Marseillais a tenu à saluer"
+     ]
+    },
+    {
+     "term": "cage(s) inviolée(s)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "inviolé (any)",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "footmercato.net": 1
+     },
+     "examples": [
+      "pour garder la cage du LOSC inviolée lors du succès important des Dogues du côté"
+     ]
+    },
+    {
+     "term": "sans encaisser (de but)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "n'a/n'ont pas encaissé",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "encaisser (any)",
+     "count": 5,
+     "docs": 5,
+     "sources": {
+      "lefigaro.fr": 2,
+      "footmercato.net": 2,
+      "franceinfo.fr": 1
+     },
+     "examples": [
+      "aussi l'avant-dernière défense, avec 28 buts encaissés , et se sont fait peur quand Brest",
+      "de regagner les vestiaires sans avoir encaissé de but (0-0).Au retour des vestiaires, l'OM a",
+      "(@ligue1plus) November 8, 2026Un but gag encaissé dès la 2e minuteLes joueurs de Yannick Cahuzac"
+     ]
+    },
+    {
+     "term": "blanchi/blanchissage (Canadian)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "streak_form",
+   "variants": [
+    {
+     "term": "série(s)",
+     "count": 28,
+     "docs": 18,
+     "sources": {
+      "lefigaro.fr": 7,
+      "rmcsport.bfmtv.com": 6,
+      "footmercato.net": 4,
+      "onzemondial.com": 4,
+      "franceinfo.fr": 4,
+      "20minutes.fr": 2,
+      "madeinfoot.ouest-france.fr": 1
+     },
+     "examples": [
+      "ne pas s'enflammer après une belle série de victoire en novembre. Donc pas d'inquiétude particulière",
+      "jusqu'à la dernière seconde. Fin de série pour les Aiglons qui restaient sur deux victoires",
+      "vient de mettre fin à une série improbable ! Il aura donc fallu attendre le"
+     ]
+    },
+    {
+     "term": "invaincu(e)(s)",
+     "count": 3,
+     "docs": 3,
+     "sources": {
+      "madeinfoot.ouest-france.fr": 2,
+      "footmercato.net": 1
+     },
+     "examples": [
+      "ce soir. Les Seagulls sont toujours invaincus avec trois victoires et un nul, mais surtout",
+      "pression par la réception d'une équipe invaincue depuis 19 rencontres (15 victoires, 4 nuls), en"
+     ]
+    },
+    {
+     "term": "sans défaite",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "madeinfoot.ouest-france.fr": 1
+     },
+     "examples": [
+      "tomber l'invincibilité bruxelloise (19 matches consécutifs sans défaite ), mais ont été rattrapés sur le"
+     ]
+    },
+    {
+     "term": "sans victoire",
+     "count": 6,
+     "docs": 6,
+     "sources": {
+      "rmcsport.bfmtv.com": 3,
+      "maxifoot.fr": 2,
+      "lefigaro.fr": 1
+     },
+     "examples": [
+      "enchaîné un cinquième match de suite sans victoire . Elle confirme ainsi ses limites étalées",
+      "la 13e journée de Ligue 1. Sans victoire depuis cinq rencontres, toutes compétitions confondues, le",
+      "En crise après 6 matchs consécutifs sans victoire toutes compétitions confondues, Rennes avait à cœur"
+     ]
+    },
+    {
+     "term": "sans perdre",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "sans gagner / sans succès",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "le10sport.com": 1
+     },
+     "examples": [
+      "continuer à tenter ces dribbles, même sans succès . C'est comme ça que je préfère"
+     ]
+    },
+    {
+     "term": "d'affilée",
+     "count": 8,
+     "docs": 6,
+     "sources": {
+      "franceinfo.fr": 5,
+      "rmcsport.bfmtv.com": 2,
+      "le10sport.com": 1
+     },
+     "examples": [
+      "un succès in-extremis. Après cinq victoires d'affilée , les Olympiens sont retombés dans leurs travers",
+      "OM a enregistré sa cinquième défaite d'affilée face au PSG au Vélodrome (1-2) et débute",
+      "Troyes et signe un septième succès d'affilée en Ligue 1 Après 10 matchs, le RC"
+     ]
+    },
+    {
+     "term": "de rang",
+     "count": 6,
+     "docs": 3,
+     "sources": {
+      "franceinfo.fr": 4,
+      "lefigaro.fr": 2
+     },
+     "examples": [
+      "désastreuse. Douze journées d'attente, huit défaites de rang et, enfin, une victoire (0-1) lors du",
+      "malmené, l'OM signe une quatrième victoire de rang en Ligue 1 face à Toulouse Peu"
+     ]
+    },
+    {
+     "term": "consécutif(s)/consécutive(s)",
+     "count": 21,
+     "docs": 16,
+     "sources": {
+      "lefigaro.fr": 5,
+      "franceinfo.fr": 5,
+      "le10sport.com": 3,
+      "onzemondial.com": 3,
+      "rmcsport.bfmtv.com": 1,
+      "20minutes.fr": 1,
+      "madeinfoot.ouest-france.fr": 1,
+      "footmercato.net": 1,
+      "maxifoot.fr": 1
+     },
+     "examples": [
+      "(0-2), signant ainsi une dixième victoire consécutive en championnat. Un succès qui leur permet de",
+      "de sa deuxième Ligue des Champions consécutive avec le PSG, le milieu de terrain a",
+      "une étape historique : 200 matchs consécutifs à guichets fermés\" peut-on ainsi lire. Invité par"
+     ]
+    },
+    {
+     "term": "forme",
+     "count": 7,
+     "docs": 7,
+     "sources": {
+      "footmercato.net": 2,
+      "rmcsport.bfmtv.com": 1,
+      "onzemondial.com": 1,
+      "le10sport.com": 1,
+      "lefigaro.fr": 1,
+      "franceinfo.fr": 1
+     },
+     "examples": [
+      "champions, qu'ils ont confirmé leur superbe forme du moment. Promus en Ligue 1, les Manceaux",
+      "place, et confirme son regain de forme après son succès face à Brest en championnat",
+      "peau des équipes les plus en forme du championnat derrière le PSG. Avec les faux"
+     ]
+    },
+    {
+     "term": "dynamique",
+     "count": 4,
+     "docs": 4,
+     "sources": {
+      "onzemondial.com": 2,
+      "lefigaro.fr": 2
+     },
+     "examples": [
+      "pour Toulouse l'occasion de retrouver cette dynamique et de confirmer son avance sur les équipes",
+      "au Stade Louis-II. «Le football est dynamique et les moments changent», a-t-il dit. «Je dois"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "average_per_game",
+   "variants": [
+    {
+     "term": "par match",
+     "count": 3,
+     "docs": 1,
+     "sources": {
+      "onzemondial.com": 3
+     },
+     "examples": [
+      "2e en 8 journées, 2,6 points par match , la remontée hallucinante de l'OM de"
+     ]
+    },
+    {
+     "term": "de moyenne",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "en moyenne",
+     "count": 4,
+     "docs": 4,
+     "sources": {
+      "20minutes.fr": 2,
+      "footmercato.net": 1,
+      "onzemondial.com": 1
+     },
+     "examples": [
+      "2027-2032, en échange de 300 M€ en moyenne par saison. Depuis, la LFP s'est félicitée",
+      "à 300 millions d'euros par saison en moyenne , ce qu'espéraient Vincent Labrune et la",
+      "de diffusion pour 300 millions d'euros en moyenne , lissés sur 5 ans. Si la"
+     ]
+    },
+    {
+     "term": "moyenne (any)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "par rencontre",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "last_n_games",
+   "variants": [
+    {
+     "term": "N derniers matchs",
+     "count": 5,
+     "docs": 4,
+     "sources": {
+      "lefigaro.fr": 2,
+      "franceinfo.fr": 2,
+      "maxifoot.fr": 1
+     },
+     "examples": [
+      "sont à sept victoires lors des huit derniers match es et ils n'en finissent plus",
+      "un bel adversaire vainqueur de ses trois derniers matchs , et qui se procurait des",
+      "impliqué dans huit buts sur ses sept derniers matchs toutes compétitions confondues (5 buts, 3"
+     ]
+    },
+    {
+     "term": "N dernières rencontres",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "N dernières sorties",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "lefigaro.fr": 1
+     },
+     "examples": [
+      "net progrès par rapport à ses dernières sorties , pour décocher une frappe croisée magnifique"
+     ]
+    },
+    {
+     "term": "lors de ses/des N derniers",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "footmercato.net": 1
+     },
+     "examples": [
+      "Ligue Europa et devra encore batailler lors des deux dernières journées pour assurer sa qualification."
+     ]
+    },
+    {
+     "term": "sur les N derniers",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "table_standings",
+   "variants": [
+    {
+     "term": "classement",
+     "count": 47,
+     "docs": 29,
+     "sources": {
+      "20minutes.fr": 9,
+      "lefigaro.fr": 8,
+      "onzemondial.com": 7,
+      "rmcsport.bfmtv.com": 6,
+      "franceinfo.fr": 6,
+      "madeinfoot.ouest-france.fr": 5,
+      "maxifoot.fr": 3,
+      "footmercato.net": 3
+     },
+     "examples": [
+      "Paris FC est en haut du classement en Ligue 1, c'est très bien d'avoir un",
+      "Havre retrouve (un peu) d'espoir… Le classement après treize journées Le PSG seul au monde.",
+      "et de respirer un peu au classement . Toulouse veut repartir du bon pied Après"
+     ]
+    },
+    {
+     "term": "leader",
+     "count": 9,
+     "docs": 8,
+     "sources": {
+      "franceinfo.fr": 5,
+      "lefigaro.fr": 1,
+      "onzemondial.com": 1,
+      "madeinfoot.ouest-france.fr": 1,
+      "20minutes.fr": 1
+     },
+     "examples": [
+      "reste incroyablement serrée derrière son inaccessible leader , et que tout sera remis en jeu",
+      "auront fort à faire face au leader du championnat. Troisièmes avec 24 points, à égalité",
+      "tenu toutes ses promesses. L'AS Monaco, leader , se déplaçait sur la pelouse de Brighton"
+     ]
+    },
+    {
+     "term": "dauphin",
+     "count": 14,
+     "docs": 11,
+     "sources": {
+      "lefigaro.fr": 7,
+      "rmcsport.bfmtv.com": 4,
+      "footmercato.net": 1,
+      "20minutes.fr": 1,
+      "franceinfo.fr": 1
+     },
+     "examples": [
+      ": le PSG s'envole, l'OM nouveau dauphin , Le Havre retrouve (un peu) d'espoir… Le",
+      "matches de 18h45, Brighton est le dauphin de l'AS Monaco avec deux longueurs de retard",
+      "Les Parisiens perdent leur place de dauphins du PSG et sont 3es suite à leur"
+     ]
+    },
+    {
+     "term": "podium",
+     "count": 12,
+     "docs": 10,
+     "sources": {
+      "franceinfo.fr": 5,
+      "lefigaro.fr": 2,
+      "onzemondial.com": 2,
+      "20minutes.fr": 1,
+      "le10sport.com": 1,
+      "rmcsport.bfmtv.com": 1
+     },
+     "examples": [
+      "FC - qui reste sur le podium (3e, 24 points) - grâce à sa victoire",
+      "avec Auxerre (1-1) et s'éloigne du podium . Les Bourguignons sont 15es, à un point",
+      "qu'on arrive à revenir sur le podium . Ce qui est magnifique avec l'OM, c'est"
+     ]
+    },
+    {
+     "term": "lanterne rouge",
+     "count": 8,
+     "docs": 8,
+     "sources": {
+      "franceinfo.fr": 2,
+      "rmcsport.bfmtv.com": 1,
+      "20minutes.fr": 1,
+      "onzemondial.com": 1,
+      "lefigaro.fr": 1,
+      "eurosport.fr": 1,
+      "maxifoot.fr": 1
+     },
+     "examples": [
+      "ce samedi 5 décembre par la lanterne rouge , Le Havre, qui n'avait pourtant pas",
+      "sur une défaite surprise contre la lanterne rouge , Le Havre (0-1), en Ligue 1.",
+      "nouvelle fois sombré. Face au Havre, lanterne rouge de Ligue 1 qui n'avait encore jamais"
+     ]
+    },
+    {
+     "term": "relégation / zone rouge",
+     "count": 19,
+     "docs": 15,
+     "sources": {
+      "madeinfoot.ouest-france.fr": 6,
+      "onzemondial.com": 3,
+      "20minutes.fr": 3,
+      "footmercato.net": 2,
+      "rmcsport.bfmtv.com": 2,
+      "eurosport.fr": 1,
+      "maxifoot.fr": 1,
+      "franceinfo.fr": 1
+     },
+     "examples": [
+      "véritablement s'éloigner de la zone de relégation . Face à Toulouse, les Bourguignons ont donc",
+      "la dernière place qualificative pour les barrages .À deux journées de la fin de cette",
+      "malades financièrement. Passé proche de la relégation il y a un an et demi, l'OL"
+     ]
+    },
+    {
+     "term": "point(s)",
+     "count": 99,
+     "docs": 43,
+     "sources": {
+      "lefigaro.fr": 17,
+      "franceinfo.fr": 16,
+      "onzemondial.com": 14,
+      "madeinfoot.ouest-france.fr": 14,
+      "20minutes.fr": 11,
+      "footmercato.net": 10,
+      "rmcsport.bfmtv.com": 8,
+      "maxifoot.fr": 5,
+      "le10sport.com": 4
+     },
+     "examples": [
+      "qui leur permet de comptabiliser 32 points et d'ainsi creuser l'écart avec son nouveau dauphin,",
+      "place de Ligue 1 avec 12 points et n'ont plus connu le goût de la",
+      "job, on veut prendre les trois points à domicile, ça, c'est sûr. On l'a fait"
+     ]
+    },
+    {
+     "term": "tableau",
+     "count": 7,
+     "docs": 6,
+     "sources": {
+      "rmcsport.bfmtv.com": 3,
+      "onzemondial.com": 2,
+      "eurosport.fr": 1,
+      "franceinfo.fr": 1
+     },
+     "examples": [
+      "1 et joue le haut de tableau , est-ce que les Marseillais auront à choisir",
+      "rapprocher de la première partie de tableau . Les joueurs de Jens Berthel Askou restent",
+      "dans un choc de haut de tableau … et de clubs malades financièrement. Passé proche"
+     ]
+    },
+    {
+     "term": "place (Ne place)",
+     "count": 29,
+     "docs": 20,
+     "sources": {
+      "onzemondial.com": 6,
+      "footmercato.net": 5,
+      "lefigaro.fr": 4,
+      "rmcsport.bfmtv.com": 4,
+      "madeinfoot.ouest-france.fr": 4,
+      "20minutes.fr": 3,
+      "franceinfo.fr": 3
+     },
+     "examples": [
+      "serré de la 2e à la 8e place . Ce qui est important c'est la",
+      "! Avec six points et une 24e place en Ligue Europa, l'Olympique de Marseille peut",
+      "bonne opération et grimpe à la 17e place avec 9 points. L'Olympique Lyonnais occupe le"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "result",
+   "variants": [
+    {
+     "term": "victoire",
+     "count": 125,
+     "docs": 66,
+     "sources": {
+      "rmcsport.bfmtv.com": 30,
+      "franceinfo.fr": 23,
+      "lefigaro.fr": 20,
+      "20minutes.fr": 15,
+      "le10sport.com": 11,
+      "onzemondial.com": 10,
+      "footmercato.net": 6,
+      "maxifoot.fr": 5,
+      "madeinfoot.ouest-france.fr": 3,
+      "eurosport.fr": 2
+     },
+     "examples": [
+      "à Nasser Al-Khelaïfi. Après ses deux victoires de la saison dernière (1-0 en Coupe de",
+      "soir (0-2), signant ainsi une dixième victoire consécutive en championnat. Un succès qui leur permet",
+      "beIN Sports, qui a arraché la victoire dans le sprint final avec une offre à"
+     ]
+    },
+    {
+     "term": "défaite",
+     "count": 54,
+     "docs": 35,
+     "sources": {
+      "rmcsport.bfmtv.com": 11,
+      "le10sport.com": 11,
+      "lefigaro.fr": 10,
+      "20minutes.fr": 7,
+      "franceinfo.fr": 6,
+      "footmercato.net": 4,
+      "madeinfoot.ouest-france.fr": 3,
+      "onzemondial.com": 2
+     },
+     "examples": [
+      "victoire depuis six rencontres. Après une défaite face à Marseille (0-2), les Auxerrois ont toutefois",
+      "la saison dernière pour une seule défaite … Ah c'est un grand mot \"petit frère\".",
+      "les Normands ont concédé une nouvelle défaite (4-2), au terme d'une rencontre particulièrement animée. Pourtant,"
+     ]
+    },
+    {
+     "term": "match nul / nul",
+     "count": 40,
+     "docs": 29,
+     "sources": {
+      "madeinfoot.ouest-france.fr": 14,
+      "footmercato.net": 7,
+      "rmcsport.bfmtv.com": 6,
+      "20minutes.fr": 4,
+      "franceinfo.fr": 3,
+      "onzemondial.com": 2,
+      "lefigaro.fr": 2,
+      "maxifoot.fr": 2
+     },
+     "examples": [
+      "(3-1) et Rennes (3-2), puis un match nul à Lens (1-1) , Le TFC a",
+      "en conférence de presse après le nul en Ligue Europa face à l'Union Saint-Gilloise (2-2",
+      "à la 18e position, après son match nul contre l'Union Saint-Gilloise (2-2), avec le même"
+     ]
+    },
+    {
+     "term": "s'imposer",
+     "count": 20,
+     "docs": 18,
+     "sources": {
+      "20minutes.fr": 6,
+      "rmcsport.bfmtv.com": 4,
+      "footmercato.net": 3,
+      "lefigaro.fr": 2,
+      "onzemondial.com": 1,
+      "le10sport.com": 1,
+      "madeinfoot.ouest-france.fr": 1,
+      "maxifoot.fr": 1,
+      "franceinfo.fr": 1
+     },
+     "examples": [
+      "de Luis Enrique sont allés tranquillement s'imposer au Stadium vendredi soir (0-2), signant ainsi une",
+      "n'avait pourtant pas encore réussi à s'imposer cette saison, le club nordiste fait du surplace",
+      "80e). Les Rennais auraient même pu s'imposer plus largement, mais deux autres réalisations de Lepaul"
+     ]
+    },
+    {
+     "term": "score",
+     "count": 42,
+     "docs": 30,
+     "sources": {
+      "madeinfoot.ouest-france.fr": 9,
+      "maxifoot.fr": 8,
+      "franceinfo.fr": 7,
+      "lefigaro.fr": 5,
+      "footmercato.net": 4,
+      "rmcsport.bfmtv.com": 4,
+      "20minutes.fr": 3,
+      "le10sport.com": 2
+     },
+     "examples": [
+      ", Mika Godts a ouvert le score au terme d'une magnifique percée. « Le coach",
+      "été menés avant de revenir au score grâce à un penalty transformé par Paixão. Une",
+      "tergiversé et a logiquement ouvert le score au milieu du premier acte. «Il fallait peut-être"
+     ]
+    },
+    {
+     "term": "succès",
+     "count": 38,
+     "docs": 29,
+     "sources": {
+      "footmercato.net": 9,
+      "lefigaro.fr": 8,
+      "franceinfo.fr": 8,
+      "rmcsport.bfmtv.com": 6,
+      "onzemondial.com": 3,
+      "maxifoot.fr": 2,
+      "le10sport.com": 1,
+      "20minutes.fr": 1
+     },
+     "examples": [
+      "dixième victoire consécutive en championnat. Un succès qui leur permet de comptabiliser 32 points et",
+      "en avant devant leur public. Un succès leur permettrait de revenir à seulement deux longueurs",
+      "à tenter ces dribbles, même sans succès . C'est comme ça que je préfère jouer,"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "time",
+   "variants": [
+    {
+     "term": "mi-temps",
+     "count": 24,
+     "docs": 15,
+     "sources": {
+      "rmcsport.bfmtv.com": 11,
+      "lefigaro.fr": 4,
+      "madeinfoot.ouest-france.fr": 4,
+      "maxifoot.fr": 4,
+      "20minutes.fr": 1
+     },
+     "examples": [
+      "Armes !», entonné juste avant la mi-temps (39e) pour encourager l'OM alors qu'il était en",
+      "avec les belles images de la mi-temps , rythmée par les Corons et portée par",
+      "gagnants de Carlos Vicens à la mi-temps . \"Tagliafico est sorti car il a pris"
+     ]
+    },
+    {
+     "term": "temps additionnel",
+     "count": 8,
+     "docs": 8,
+     "sources": {
+      "lefigaro.fr": 4,
+      "rmcsport.bfmtv.com": 2,
+      "eurosport.fr": 1,
+      "franceinfo.fr": 1
+     },
+     "examples": [
+      "basculé dans la dernière minute du temps additionnel , quand Pierre-Emile Hojbjerg, auteur d'un superbe",
+      "sont même parvenus, au bout du temps additionnel , à arracher un succès de prestige",
+      "Tagliafico dans les derniers instants du temps additionnel , Matthieu Louis-Jean, le directeur sportif de"
+     ]
+    },
+    {
+     "term": "arrêts de jeu",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "Ne minute",
+     "count": 17,
+     "docs": 14,
+     "sources": {
+      "rmcsport.bfmtv.com": 4,
+      "lefigaro.fr": 4,
+      "franceinfo.fr": 3,
+      "madeinfoot.ouest-france.fr": 2,
+      "20minutes.fr": 1,
+      "footmercato.net": 1,
+      "onzemondial.com": 1,
+      "maxifoot.fr": 1
+     },
+     "examples": [
+      "ça se paye cash. À la 70e minute des matchs, j'avais des crampes. Donc j'ai",
+      "de sortir du terrain à la 89e minute de jeu, car il était touché physiquement.",
+      "sublime volée d'Estéban Lepaul à la 34e minute . «On sait que Rennes, c'est assez"
+     ]
+    },
+    {
+     "term": "minute (any)",
+     "count": 56,
+     "docs": 36,
+     "sources": {
+      "maxifoot.fr": 13,
+      "franceinfo.fr": 12,
+      "madeinfoot.ouest-france.fr": 10,
+      "lefigaro.fr": 7,
+      "rmcsport.bfmtv.com": 7,
+      "20minutes.fr": 3,
+      "onzemondial.com": 2,
+      "footmercato.net": 1,
+      "le10sport.com": 1
+     },
+     "examples": [
+      "qu'il était en difficulté depuis quelques minutes . Un coup de canon de Höjbjerg comme",
+      "donne l'avantage aux siens à dix minutes du terme (2-1, 80e). Les Rennais auraient même",
+      "gagner ce match, il reste 5 minutes , on est chez nous on doit esayer"
+     ]
+    },
+    {
+     "term": "prolongation(s)",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "rmcsport.bfmtv.com": 1,
+      "onzemondial.com": 1
+     },
+     "examples": [
+      "démarrage de la saison avec une prolongation jusqu'en 2028 signée début août dans la lignée",
+      "TV : la LFP joue les prolongations , les clubs de Ligue 1 et Ligue"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "anglicisms_other",
+   "variants": [
+    {
+     "term": "leader",
+     "count": 9,
+     "docs": 8,
+     "sources": {
+      "franceinfo.fr": 5,
+      "lefigaro.fr": 1,
+      "onzemondial.com": 1,
+      "madeinfoot.ouest-france.fr": 1,
+      "20minutes.fr": 1
+     },
+     "examples": [
+      "reste incroyablement serrée derrière son inaccessible leader , et que tout sera remis en jeu",
+      "auront fort à faire face au leader du championnat. Troisièmes avec 24 points, à égalité",
+      "tenu toutes ses promesses. L'AS Monaco, leader , se déplaçait sur la pelouse de Brighton"
+     ]
+    },
+    {
+     "term": "pressing",
+     "count": 7,
+     "docs": 7,
+     "sources": {
+      "franceinfo.fr": 3,
+      "maxifoot.fr": 2,
+      "le10sport.com": 1,
+      "rmcsport.bfmtv.com": 1
+     },
+     "examples": [
+      "autres occasions franches. Utile dans le pressing et les appels de balle, mais il a",
+      "On a fait pas mal de pressing , on a marqué, on n'est pas passé",
+      "une énorme occasion sur un bon pressing d'Abdelli, mais Gouiri perdait son duel face à"
+     ]
+    },
+    {
+     "term": "big match",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "goal-average / goal average",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "game (anglicism)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "turnover",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "madeinfoot.ouest-france.fr": 1
+     },
+     "examples": [
+      "ce match et aussi sur le turnover qu'il y a eu à l'heure de jeu"
+     ]
+    },
+    {
+     "term": "playmaker",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "box-to-box",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "one-to-one / face-à-face",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "sparring-partner",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "supersub/joker",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "lefigaro.fr": 1
+     },
+     "examples": [
+      "scène. Sur le flanc gauche, le joker monégasque bataille avec Marius Louër, le ballon comme"
+     ]
+    },
+    {
+     "term": "money time",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "remontada",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "mercato",
+     "count": 13,
+     "docs": 11,
+     "sources": {
+      "le10sport.com": 9,
+      "rmcsport.bfmtv.com": 1,
+      "footmercato.net": 1,
+      "onzemondial.com": 1,
+      "franceinfo.fr": 1
+     },
+     "examples": [
+      "qui a eu pour conséquence un mercato sans recrue. Une première dans l'histoire du club",
+      "de grâce est terminé. Selon Foot Mercato , une fracture serait apparue dans le vestiaire",
+      "suivre en direct commenté sur Foot Mercato à partir de 21h.Pour ce match, Fabian Hürzeler"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "regional_markers",
+   "variants": [
+    {
+     "term": "septante/nonante (BE/CH)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "Pro League / Jupiler (BE)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "Super League (CH)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "soccer (CA)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "pointage (CA)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "lancer(s) (CA shots)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "blanchissage (CA)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "supporteur (CA/official)",
+     "count": 3,
+     "docs": 3,
+     "sources": {
+      "20minutes.fr": 3
+     },
+     "examples": [
+      "qui redonne de l'optimisme à ses supporteurs . Derniers du classement, les Normands ont créé"
+     ]
+    }
+   ]
+  }
+ ],
+ "decimal": {
+  "comma": {
+   "count": 9,
+   "examples": [
+    "millions d'euros nets en moyenne, soit 2,5 fois plus que ce qu'on a aujourd'hui »,",
+    "17e à 2e en 8 journées, 2,6 points par match, la remontée hallucinante de l'OM",
+    "21 points en huit matchs soit 2,6 points par match depuis la 6e journée. Un"
+   ]
+  },
+  "point": {
+   "count": 16,
+   "examples": [
+    "% 44 % expected GOALS (xG) 1.92 0.86 PASSES (réussies %) 594 (88 %) 467",
+    "44 % expected GOALS (xG) 1.92 0.86 PASSES (réussies %) 594 (88 %) 467 (84",
+    "% 34 % expected GOALS (xG) 1.59 1.35 PASSES (réussies %) 694 (88 %) 353"
+   ]
+  }
+ },
+ "percent": {
+  "space": {
+   "count": 34,
+   "examples": [
+    "même une occasion à saisir. Avec 72 % de possession et 17 tirs, les Parisiens",
+    "« parce qu'on est acteurs à 100 % », ses passages à l'OM, à la",
+    "pas. Marseille - Nice POSSESSION (%) 56 % 44 % expected GOALS (xG) 1.92 0.86"
+   ],
+   "regular_space": 33,
+   "nbsp_u00a0": 1,
+   "narrow_nbsp_u202f": 0
+  },
+  "nospace": {
+   "count": 14,
+   "examples": [
+    "les infos parce que déjà, c'est 90% faux. En plus, ça ne m'intéresse pas. Avez-vous",
+    "Si on n'est pas tous à 200% avec la direction et les joueurs et le",
+    "ses préceptes avec une possession de 52% (qui a baissé en seconde période) et une"
+   ]
+  },
+  "pour_cent_words": 0
+ },
+ "thousands": {
+  "comma": 0,
+  "point": 3,
+  "space": 3,
+  "space_regular": 2,
+  "space_nbsp_u00a0": 1,
+  "space_narrow_nbsp_u202f": 0,
+  "none_5plus_digits": 0
+ },
+ "betting": [
+  {
+   "term": "pari / paris (bet, lowercase not followed by city/club)",
+   "count": 6,
+   "docs": 3
+  },
+  {
+   "term": "paris sportifs",
+   "count": 0,
+   "docs": 0
+  },
+  {
+   "term": "parier / parieur",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "term": "pronostic(s)",
+   "count": 0,
+   "docs": 0
+  },
+  {
+   "term": "pronostiquer",
+   "count": 28,
+   "docs": 14
+  },
+  {
+   "term": "cote(s) (odds)",
+   "count": 1,
+   "docs": 1
+  },
+  {
+   "term": "bookmaker(s)",
+   "count": 0,
+   "docs": 0
+  },
+  {
+   "term": "mise(s) / miser",
+   "count": 0,
+   "docs": 0
+  },
+  {
+   "term": "bonus / freebet",
+   "count": 0,
+   "docs": 0
+  },
+  {
+   "term": "operator brands",
+   "count": 6,
+   "docs": 3
+  },
+  {
+   "term": "jeu d'argent / jouer comporte des risques",
+   "count": 6,
+   "docs": 3
+  }
+ ],
+ "discovered": [
+  {
+   "ngram": "journée de ligue",
+   "count": 51,
+   "docs": 48
+  },
+  {
+   "ngram": "journée de ligue 1",
+   "count": 35,
+   "docs": 32
+  },
+  {
+   "ngram": "13e journée",
+   "count": 20,
+   "docs": 18
+  },
+  {
+   "ngram": "match nul",
+   "count": 20,
+   "docs": 17
+  },
+  {
+   "ngram": "13e journée de ligue",
+   "count": 16,
+   "docs": 16
+  },
+  {
+   "ngram": "6e journée",
+   "count": 15,
+   "docs": 12
+  },
+  {
+   "ngram": "11e journée",
+   "count": 11,
+   "docs": 10
+  },
+  {
+   "ngram": "victoire contre",
+   "count": 10,
+   "docs": 10
+  },
+  {
+   "ngram": "journée de ligue europa",
+   "count": 9,
+   "docs": 9
+  },
+  {
+   "ngram": "meilleur buteur",
+   "count": 9,
+   "docs": 8
+  },
+  {
+   "ngram": "goals xg",
+   "count": 8,
+   "docs": 8
+  },
+  {
+   "ngram": "tirs cadrés",
+   "count": 8,
+   "docs": 8
+  },
+  {
+   "ngram": "corners joues",
+   "count": 8,
+   "docs": 8
+  },
+  {
+   "ngram": "fautes subies",
+   "count": 8,
+   "docs": 8
+  },
+  {
+   "ngram": "expected goals xg",
+   "count": 8,
+   "docs": 8
+  },
+  {
+   "ngram": "match entre",
+   "count": 7,
+   "docs": 7
+  },
+  {
+   "ngram": "6e journée de ligue",
+   "count": 7,
+   "docs": 7
+  },
+  {
+   "ngram": "fin de match",
+   "count": 7,
+   "docs": 7
+  },
+  {
+   "ngram": "trois points",
+   "count": 9,
+   "docs": 6
+  },
+  {
+   "ngram": "deux matchs",
+   "count": 8,
+   "docs": 6
+  },
+  {
+   "ngram": "victoire consécutive",
+   "count": 6,
+   "docs": 6
+  },
+  {
+   "ngram": "premier match",
+   "count": 6,
+   "docs": 6
+  },
+  {
+   "ngram": "défaite contre",
+   "count": 6,
+   "docs": 6
+  },
+  {
+   "ngram": "sixième journée",
+   "count": 6,
+   "docs": 6
+  },
+  {
+   "ngram": "après la défaite",
+   "count": 6,
+   "docs": 6
+  },
+  {
+   "ngram": "sans victoire",
+   "count": 6,
+   "docs": 6
+  },
+  {
+   "ngram": "deux buts",
+   "count": 6,
+   "docs": 6
+  },
+  {
+   "ngram": "11e journée de ligue",
+   "count": 6,
+   "docs": 6
+  },
+  {
+   "ngram": "9 points",
+   "count": 6,
+   "docs": 5
+  },
+  {
+   "ngram": "place du classement",
+   "count": 6,
+   "docs": 5
+  },
+  {
+   "ngram": "premier but",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "14e journée",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "match nul contre",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "après la victoire",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "journée de la phase",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "xg 1",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "goals xg 1",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "expected goals xg 1",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "match face",
+   "count": 6,
+   "docs": 4
+  },
+  {
+   "ngram": "première victoire",
+   "count": 6,
+   "docs": 4
+  },
+  {
+   "ngram": "deux victoires",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "24 points",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "c'est un match",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "matchs consécutifs",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "d'une frappe",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "deux points",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "14e journée de ligue",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "gros match",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "matchs sans",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "victoire face",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "7 points",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "lors de la victoire",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "début de match",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "match contre",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "deuxième but",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "non cadrée",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "tir non",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "non cadré",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "tir non cadré",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "3 corners",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "3 corners joues",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "classement après",
+   "count": 4,
+   "docs": 3
+  },
+  {
+   "ngram": "cas de victoire",
+   "count": 4,
+   "docs": 3
+  },
+  {
+   "ngram": "deux journées",
+   "count": 4,
+   "docs": 3
+  },
+  {
+   "ngram": "journées de la fin",
+   "count": 4,
+   "docs": 3
+  },
+  {
+   "ngram": "journée de la ligue",
+   "count": 4,
+   "docs": 3
+  },
+  {
+   "ngram": "victoire de la saison",
+   "count": 4,
+   "docs": 3
+  },
+  {
+   "ngram": "dernière journée",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "23 points",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "8 points",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "classement complet",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "superbe frappe",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "12 points",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "17 points",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "place au classement",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "gagner ce match",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "9 buts",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "20 points",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "point d'avance",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "d'un match",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "position de hors-jeu",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "fin de série",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "but de la victoire",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "dernier match",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "quatre matchs",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "classement de la ligue",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "frappe croisée",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "sixième journée de ligue",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "d'un but",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "victoire contre strasbourg",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "3 points",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "points au compteur",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "l'issue du match",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "matchs sans victoire",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "6ème journée",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "journée de phase",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "cinq victoires",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "domicile face",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "trois buts",
+   "count": 3,
+   "docs": 3
+  },
+  {
+   "ngram": "match de ligue",
+   "count": 3,
+   "docs": 3
+  }
+ ],
+ "notes": {
+  "auto_feed_lines_dropped": 0,
+  "boilerplate_lines_dropped": 643,
+  "feed_rule": "lines starting with a minute mark (e.g. 45', 90e+3 :) and live/direct/video URLs excluded"
+ },
+ "note": "Draft for a native speaker. Counts from public articles of local sports writers (robots.txt respected); only frequencies and snippets of at most 15 words are kept, the texts are not stored here or published."
+}

@@ -1,0 +1,4068 @@
+{
+ "locale": "en-GB",
+ "built": "2026-12-11",
+ "sources": {
+  "bbc.co.uk": 18,
+  "dailymail.co.uk": 18,
+  "football365.com": 18,
+  "goal.com": 18,
+  "independent.co.uk": 18,
+  "mirror.co.uk": 18,
+  "skysports.com": 14,
+  "standard.co.uk": 17
+ },
+ "articles": 139,
+ "words": 100900,
+ "cleaning": {
+  "duplicate_lines_removed": 0,
+  "boilerplate_lines_removed": 22,
+  "minute_by_minute_lines_removed": 0,
+  "cross_doc_repeated_lines_removed": 241,
+  "method": "line dedup; boilerplate regex (subscribe/newsletter/age gate/betting promo/cookies); lines starting with a minute marker (67' / 67 min) treated as auto live feed and excluded; live-blog URLs (/live/, -live-) never fetched"
+ },
+ "concepts": [
+  {
+   "concept": "football / soccer",
+   "variants": [
+    {
+     "term": "football",
+     "count": 175,
+     "docs": 74,
+     "sources": {
+      "bbc.co.uk": 17,
+      "dailymail.co.uk": 33,
+      "football365.com": 36,
+      "goal.com": 16,
+      "independent.co.uk": 11,
+      "mirror.co.uk": 41,
+      "skysports.com": 20,
+      "standard.co.uk": 1
+     },
+     "examples": [
+      "BBC Sport revealed last week that football video support (FVS) was to be used for",
+      "for January The inside story of football's 'ultimate bromance' between Cole Palmer and Morgan Rogers",
+      "reportedly ‘unlikely’ to replace ex-director of football Jason Wilcox before the end of the January"
+     ]
+    },
+    {
+     "term": "footballer(s)",
+     "count": 9,
+     "docs": 7,
+     "sources": {
+      "bbc.co.uk": 3,
+      "football365.com": 4,
+      "goal.com": 1,
+      "mirror.co.uk": 1
+     },
+     "examples": [
+      "identity has been that of a footballer. But now I want to, and it feels",
+      "City have acquired some incredibly talented footballers, especially in attack with several danger men capable",
+      "the boundaries of where former professional footballers are expected to go. By engaging with local"
+     ]
+    },
+    {
+     "term": "soccer",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "match",
+   "variants": [
+    {
+     "term": "game(s)",
+     "count": 366,
+     "docs": 94,
+     "sources": {
+      "bbc.co.uk": 36,
+      "dailymail.co.uk": 51,
+      "football365.com": 84,
+      "goal.com": 33,
+      "independent.co.uk": 13,
+      "mirror.co.uk": 44,
+      "skysports.com": 86,
+      "standard.co.uk": 19
+     },
+     "examples": [
+      "the media before Thursday's Europa League game against AC Milan at San Siro (kick-off 20:00",
+      "won late penalty to clinch the game. BENJAMIN NYGREN - 5: Clever pass to find",
+      "four goals in 14 Premier League games for Brentford this season. 1) Antonio Nusa The"
+     ]
+    },
+    {
+     "term": "match(es)",
+     "count": 194,
+     "docs": 84,
+     "sources": {
+      "bbc.co.uk": 27,
+      "dailymail.co.uk": 22,
+      "football365.com": 30,
+      "goal.com": 40,
+      "independent.co.uk": 21,
+      "mirror.co.uk": 7,
+      "skysports.com": 25,
+      "standard.co.uk": 22
+     },
+     "examples": [
+      "the Championship, and results from Wednesday's matches could see them fall into the bottom three",
+      "The Cherries had come into the match with the hope of becoming the first side",
+      "just six goal contributions in 17 matches for Madrid this season and has been outshone"
+     ]
+    },
+    {
+     "term": "fixture(s)",
+     "count": 50,
+     "docs": 30,
+     "sources": {
+      "bbc.co.uk": 2,
+      "dailymail.co.uk": 2,
+      "football365.com": 5,
+      "goal.com": 5,
+      "independent.co.uk": 11,
+      "mirror.co.uk": 3,
+      "skysports.com": 20,
+      "standard.co.uk": 2
+     },
+     "examples": [
+      "as a turning point? City's next fixture is at West Ham on Saturday and while",
+      "throwing him into such a massive fixture at just 18 years of age, and boy,",
+      "radar, largely due to a flattering fixture list and out-of-character good defensive record. But only"
+     ]
+    },
+    {
+     "term": "derby/derbies",
+     "count": 43,
+     "docs": 20,
+     "sources": {
+      "bbc.co.uk": 4,
+      "dailymail.co.uk": 6,
+      "football365.com": 9,
+      "independent.co.uk": 8,
+      "mirror.co.uk": 11,
+      "standard.co.uk": 5
+     },
+     "examples": [
+      "Let's wait.\" He described Sunday's Tyne-Wear derby win over rivals Newcastle as \"important for different",
+      "Newcastle host Sunderland in the Tyne-Wear derby before Tottenham take on Arsenal in the north",
+      "his disastrous performance during the Tyne-Wear derby between Newcastle United and Sunderland at St James’"
+     ]
+    },
+    {
+     "term": "clash(es)",
+     "count": 21,
+     "docs": 16,
+     "sources": {
+      "bbc.co.uk": 1,
+      "dailymail.co.uk": 2,
+      "football365.com": 1,
+      "goal.com": 5,
+      "independent.co.uk": 3,
+      "mirror.co.uk": 3,
+      "skysports.com": 2,
+      "standard.co.uk": 4
+     },
+     "examples": [
+      "than the Black Cats' Europa League clash, he responded: \"We want to respect both games.",
+      "the weekend for Palace. A bottom-of-the-table clash against Manchester United . Another opportunity to turn",
+      "else are we to label a clash between bottom and second-bottom featuring two teams absolutely"
+     ]
+    },
+    {
+     "term": "meeting(s)",
+     "count": 21,
+     "docs": 12,
+     "sources": {
+      "bbc.co.uk": 1,
+      "football365.com": 1,
+      "independent.co.uk": 5,
+      "mirror.co.uk": 9,
+      "skysports.com": 5
+     },
+     "examples": [
+      "stakeholders, most recently at our all-club meeting in October, where the decision to proceed with",
+      "has revealed FC Barcelona’s stance on meeting demands to sign Manchester City star Erling Haaland.",
+      "of guilty verdict Burnham ‘had 14 meetings with Man City executives while serving as Manchester"
+     ]
+    },
+    {
+     "term": "tie(s) [cup tie]",
+     "count": 18,
+     "docs": 8,
+     "sources": {
+      "bbc.co.uk": 2,
+      "football365.com": 6,
+      "independent.co.uk": 8,
+      "mirror.co.uk": 1,
+      "skysports.com": 1
+     },
+     "examples": [
+      "used for all 15 EFL Trophy ties from the last 16 in January to the",
+      "handed a difficult FA Cup third-round tie . They are undeniably on an unfortunate run",
+      "the Spain v France Nations League tie, plus North Macedonia and Armenia. Northern Ireland, who"
+     ]
+    },
+    {
+     "term": "contest(s)",
+     "count": 11,
+     "docs": 11,
+     "sources": {
+      "dailymail.co.uk": 2,
+      "football365.com": 1,
+      "goal.com": 6,
+      "independent.co.uk": 1,
+      "standard.co.uk": 1
+     },
+     "examples": [
+      "second half was a more even contest. Still, the better chances belonged to the home",
+      "manager, Arsenal found themselves in a contest worthy of this fixture. It was good to",
+      "net just two minutes into the contest. The second half saw the floodgates open as"
+     ]
+    },
+    {
+     "term": "encounter(s)",
+     "count": 8,
+     "docs": 8,
+     "sources": {
+      "dailymail.co.uk": 1,
+      "goal.com": 3,
+      "independent.co.uk": 3,
+      "standard.co.uk": 1
+     },
+     "examples": [
+      "at times by Gyokeres. A physical encounter he didn’t enjoy. Arsenal targeted him. Calm on",
+      "system led by Ryan Gravenberch. This encounter promises to be a tactical chess match between",
+      "breaking financial rules , Maresca may encounter problems in his new relationship, he remains proud"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "round / matchday",
+   "variants": [
+    {
+     "term": "weekend",
+     "count": 49,
+     "docs": 33,
+     "sources": {
+      "bbc.co.uk": 7,
+      "dailymail.co.uk": 2,
+      "football365.com": 21,
+      "goal.com": 1,
+      "independent.co.uk": 3,
+      "mirror.co.uk": 2,
+      "skysports.com": 2,
+      "standard.co.uk": 11
+     },
+     "examples": [
+      "up of going home at the weekend angry at myself. \"I have played a part",
+      "teams. So it's on to the weekend for Palace. A bottom-of-the-table clash against Manchester United",
+      "1-1 draw against Tottenham at the weekend. He started v Real Madrid but looked out"
+     ]
+    },
+    {
+     "term": "round(s)",
+     "count": 27,
+     "docs": 18,
+     "sources": {
+      "bbc.co.uk": 5,
+      "dailymail.co.uk": 3,
+      "football365.com": 6,
+      "independent.co.uk": 7,
+      "skysports.com": 4,
+      "standard.co.uk": 2
+     },
+     "examples": [
+      "Premier League and the other [way round].\" The Sunderland boss believes Wilson Isidor is \"getting",
+      "mind me saying this, he came round on Saturday after the game (against Brentford) and",
+      "money for Bournemouth to even get round the negotiating table. TEAMtalk suggest the south coast"
+     ]
+    },
+    {
+     "term": "matchday",
+     "count": 10,
+     "docs": 9,
+     "sources": {
+      "bbc.co.uk": 1,
+      "dailymail.co.uk": 1,
+      "football365.com": 2,
+      "independent.co.uk": 1,
+      "skysports.com": 2,
+      "standard.co.uk": 3
+     },
+     "examples": [
+      "11 of Everton's 14 Premier League matchday squads this season. \"I don't think Braiden Graham",
+      "across a Champions League group/league phase matchday for the first time since MD4 of 2014-15.",
+      "Tickner identified from one glance at matchday 15, everything is arse about tit. Liverpool versus"
+     ]
+    },
+    {
+     "term": "matchweek",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "football365.com": 1,
+      "skysports.com": 1
+     },
+     "examples": [
+      "explanation for Our League’s first winless match week in the Champions League since 2014. And",
+      "the Premier League teams won in matchweek six of the Champions League, which leaves Liverpool"
+     ]
+    },
+    {
+     "term": "gameweek",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "bbc.co.uk": 1
+     },
+     "examples": [
+      "on the BBC It's time for gameweek 15 of Premier League action, and while it's"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "goal (noun)",
+   "variants": [
+    {
+     "term": "goal(s)",
+     "count": 330,
+     "docs": 79,
+     "sources": {
+      "bbc.co.uk": 30,
+      "dailymail.co.uk": 41,
+      "football365.com": 56,
+      "goal.com": 55,
+      "independent.co.uk": 19,
+      "mirror.co.uk": 63,
+      "skysports.com": 44,
+      "standard.co.uk": 22
+     },
+     "examples": [
+      "promotion-chasing Blues, with Luca Kjerrumgaard's 79th-minute goal securing a valuable point. Watford remain 20th in",
+      "Had no chance with the opening goal. Passed the ball straight to Ewandro for the",
+      "people. Tzolis has made just one goal contribution in the Premier League – an assist"
+     ]
+    },
+    {
+     "term": "winner",
+     "count": 55,
+     "docs": 37,
+     "sources": {
+      "bbc.co.uk": 3,
+      "dailymail.co.uk": 8,
+      "football365.com": 17,
+      "goal.com": 3,
+      "independent.co.uk": 10,
+      "mirror.co.uk": 6,
+      "skysports.com": 5,
+      "standard.co.uk": 3
+     },
+     "examples": [
+      "to Chicago Fire. 2022 Ballon d'Or winner Karim Benzema is next in line in fourth",
+      "produced a curling effort for their winner. There may come a point in the season",
+      "Queens Park Rangers 2. Premier League winners. Written in this way, the emotion, exhilaration and"
+     ]
+    },
+    {
+     "term": "header",
+     "count": 46,
+     "docs": 22,
+     "sources": {
+      "bbc.co.uk": 1,
+      "dailymail.co.uk": 12,
+      "football365.com": 6,
+      "goal.com": 7,
+      "independent.co.uk": 10,
+      "mirror.co.uk": 4,
+      "standard.co.uk": 6
+     },
+     "examples": [
+      "performance and scored with a good header for Arsenal's second goal. 7 Bruno Guimaraes (on",
+      "stages. CAMERON CARTER-VICKERS - 6: Weak header clear just before the opener. Improved when more",
+      "at right-back. Lewis Miley sent a header just past the post in the 34th minute,"
+     ]
+    },
+    {
+     "term": "finish",
+     "count": 41,
+     "docs": 29,
+     "sources": {
+      "bbc.co.uk": 3,
+      "dailymail.co.uk": 11,
+      "football365.com": 7,
+      "goal.com": 7,
+      "independent.co.uk": 8,
+      "skysports.com": 4,
+      "standard.co.uk": 1
+     },
+     "examples": [
+      "Showed his class with a superb finish. Was influential whenever Liverpool moved up the pitch.",
+      "sacrifice their attempt at a decent finish in Europe to fight for survival in the",
+      "Gary Neville is “certain” Tottenham will finish within the Premier League top four, as Ian"
+     ]
+    },
+    {
+     "term": "equaliser",
+     "count": 35,
+     "docs": 22,
+     "sources": {
+      "bbc.co.uk": 1,
+      "dailymail.co.uk": 6,
+      "football365.com": 4,
+      "goal.com": 12,
+      "independent.co.uk": 6,
+      "mirror.co.uk": 4,
+      "skysports.com": 1,
+      "standard.co.uk": 1
+     },
+     "examples": [
+      "on. Had no chance for Porto's equaliser but should perhaps have done better for the",
+      "6 .5 : Minimal service before equalising. Pops up time and time again to save",
+      "in the game and finding an equaliser, but they now have one clean sheet in"
+     ]
+    },
+    {
+     "term": "strike(s)",
+     "count": 28,
+     "docs": 19,
+     "sources": {
+      "dailymail.co.uk": 8,
+      "football365.com": 3,
+      "goal.com": 10,
+      "independent.co.uk": 3,
+      "mirror.co.uk": 3,
+      "skysports.com": 1
+     },
+     "examples": [
+      "the force of old. Had one strike well saved just before half-time. YANG HYUN-JUN -",
+      "Martinez was a no-brainer. Cunha’s first strike after eight minutes was the earliest goal United",
+      "League group stage. Despite a late strike from Joshua Zirkzee, Michael Carrick's side were outclassed"
+     ]
+    },
+    {
+     "term": "opener",
+     "count": 15,
+     "docs": 12,
+     "sources": {
+      "dailymail.co.uk": 4,
+      "football365.com": 1,
+      "goal.com": 1,
+      "independent.co.uk": 2,
+      "mirror.co.uk": 2,
+      "skysports.com": 1,
+      "standard.co.uk": 4
+     },
+     "examples": [
+      "Weak header clear just before the opener. Improved when more aggressive in his tackling and",
+      "Fermin Lopez heading home a deserved opener not long before the interval. Man City did",
+      "could do little about Nmecha’s close-range opener in the 32nd minute, where he was left"
+     ]
+    },
+    {
+     "term": "hat-trick",
+     "count": 9,
+     "docs": 8,
+     "sources": {
+      "dailymail.co.uk": 3,
+      "goal.com": 3,
+      "skysports.com": 2,
+      "standard.co.uk": 1
+     },
+     "examples": [
+      "and so nearly bag a late hat-trick were it not for a crucial block by",
+      "Manchester City defence with a sensational hat-trick that sent shockwaves through European football. That performance",
+      "opened the scoring. Ebnoutalib scored a hat-trick in a 5-2 win. Bundesliga: Table | Fixtures"
+     ]
+    },
+    {
+     "term": "consolation",
+     "count": 5,
+     "docs": 5,
+     "sources": {
+      "dailymail.co.uk": 1,
+      "football365.com": 1,
+      "goal.com": 2,
+      "skysports.com": 1
+     },
+     "examples": [
+      "were unlikely to have offered much consolation. It’s a good job that the 25-year-old plainly",
+      "yes, it’s tough; that is no consolation to anyone.” Man Utd: Striker transfer given green",
+      "showed clinical instincts to score a consolation goal in the 91st minute. His holdup play"
+     ]
+    },
+    {
+     "term": "brace",
+     "count": 4,
+     "docs": 4,
+     "sources": {
+      "football365.com": 1,
+      "goal.com": 1,
+      "mirror.co.uk": 1,
+      "standard.co.uk": 1
+     },
+     "examples": [
+      "think fans really do need to brace themselves for the sh*tfight of all sh*tfights this",
+      "spirited attacking display. Kylian Mbappé's early brace and a clinical first-half blitz from the visitors",
+      "with Kylian Mbappe scoring a devastating brace. The second of Mbappe’s goals came after a"
+     ]
+    },
+    {
+     "term": "own goal",
+     "count": 4,
+     "docs": 2,
+     "sources": {
+      "goal.com": 4
+     },
+     "examples": [
+      "and past Simon Mignolet for an own goal. At 2-2, the air seemed to leave"
+     ]
+    },
+    {
+     "term": "tap-in",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "dailymail.co.uk": 1
+     },
+     "examples": [
+      "and Verbruggen to deny Florian Balugan tap-ins. Ferdi Kadioglu and Chema Andres made some saving"
+     ]
+    },
+    {
+     "term": "equalizer",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "goal (scoring verbs)",
+   "variants": [
+    {
+     "term": "score/scored/scoring",
+     "count": 162,
+     "docs": 68,
+     "sources": {
+      "bbc.co.uk": 13,
+      "dailymail.co.uk": 23,
+      "football365.com": 30,
+      "goal.com": 17,
+      "independent.co.uk": 14,
+      "mirror.co.uk": 21,
+      "skysports.com": 29,
+      "standard.co.uk": 15
+     },
+     "examples": [
+      "as they go in on Final Score. You can get live score updates on your",
+      "in pre-season. The French forward, who scored 13 goals last season, opened his account on",
+      "even a Treble. That guy will score lots of goals.” He’s literally just doing some"
+     ]
+    },
+    {
+     "term": "net/netted/netting",
+     "count": 32,
+     "docs": 27,
+     "sources": {
+      "bbc.co.uk": 2,
+      "dailymail.co.uk": 7,
+      "football365.com": 3,
+      "goal.com": 7,
+      "independent.co.uk": 5,
+      "mirror.co.uk": 5,
+      "standard.co.uk": 3
+     },
+     "examples": [
+      "virtually throwing the ball into the net with when 3-2 down, brought an escalation in",
+      "and put another into the side netting. Georginio Rutter drew a strong save from Lukas",
+      "suddenly and incomprehensibly shat themselves in net or defence. That is undeniable progress. That it"
+     ]
+    },
+    {
+     "term": "struck",
+     "count": 18,
+     "docs": 14,
+     "sources": {
+      "dailymail.co.uk": 5,
+      "goal.com": 2,
+      "independent.co.uk": 6,
+      "mirror.co.uk": 2,
+      "skysports.com": 2,
+      "standard.co.uk": 1
+     },
+     "examples": [
+      "first equaliser after Patrik Hrosovsky had struck the inside of the post. Amine Adli put",
+      "of German composure, stepped up and struck the ball past Hans van Breukelen. The Volksparkstadion",
+      "that wild two-minute spell when Diop struck to rob them of a win they will"
+     ]
+    },
+    {
+     "term": "converted",
+     "count": 10,
+     "docs": 10,
+     "sources": {
+      "dailymail.co.uk": 4,
+      "football365.com": 1,
+      "goal.com": 3,
+      "independent.co.uk": 1,
+      "skysports.com": 1
+     },
+     "examples": [
+      "and Szmyt got back up and converted the penalty to give his side the lead.",
+      "post from Palmer that Emmanuel Emegha converted. “The only reason we didn’t concede three more",
+      "back into the game. Viktor Gyökeres converted a 38th-minute header to keep hope alive. However,"
+     ]
+    },
+    {
+     "term": "headed home/in",
+     "count": 6,
+     "docs": 6,
+     "sources": {
+      "football365.com": 1,
+      "goal.com": 1,
+      "independent.co.uk": 1,
+      "mirror.co.uk": 1,
+      "skysports.com": 1,
+      "standard.co.uk": 1
+     },
+     "examples": [
+      "precision en route to Fermin Lopez heading home a deserved opener not long before the",
+      "not enough to prevent Andersen from heading home the fourth goal for the visitors. The",
+      "from substitute Jean-Philippe Mateta’s cross and heading home emphatically from distance. Takehiro Tomiyasu also made"
+     ]
+    },
+    {
+     "term": "found the net",
+     "count": 3,
+     "docs": 3,
+     "sources": {
+      "dailymail.co.uk": 1,
+      "goal.com": 1,
+      "independent.co.uk": 1
+     },
+     "examples": [
+      "thankful.’ On his long spell without finding the net, Hogh added: 'It’s part of football",
+      "the opening whistle, with Nico Paz finding the net just two minutes into the contest.",
+      "four consecutive Premier League games without finding the net. Ayari's finish in particular, not long"
+     ]
+    },
+    {
+     "term": "on the scoresheet",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "football365.com": 1,
+      "goal.com": 1
+     },
+     "examples": [
+      "the second half into further comfort on the scoresheet. This Arsenal team is not a",
+      "and Provstgaard and failed to get on the scoresheet despite Portugal's 55% possession. Came on"
+     ]
+    },
+    {
+     "term": "slotted",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "goal.com": 2
+     },
+     "examples": [
+      "seemed to suspend time itself before slotting into the Kop end. It was the tactical"
+     ]
+    },
+    {
+     "term": "fired",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "mirror.co.uk": 1,
+      "skysports.com": 1
+     },
+     "examples": [
+      "back a cross for Diomande who fired in just as Rice got there. The stadium",
+      "a foul on Fernandez which Naderi fires home. 62: PENALTY! Rangers awarded another penalty after"
+     ]
+    },
+    {
+     "term": "bagged",
+     "count": 2,
+     "docs": 1,
+     "sources": {
+      "dailymail.co.uk": 2
+     },
+     "examples": [
+      "a reasonable debut campaign with Porto, bagging seven goals in all competitions, and is now"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "result: win / defeat",
+   "variants": [
+    {
+     "term": "win(s)/won",
+     "count": 264,
+     "docs": 91,
+     "sources": {
+      "bbc.co.uk": 17,
+      "dailymail.co.uk": 56,
+      "football365.com": 62,
+      "goal.com": 22,
+      "independent.co.uk": 25,
+      "mirror.co.uk": 33,
+      "skysports.com": 36,
+      "standard.co.uk": 13
+     },
+     "examples": [
+      "wait.\" He described Sunday's Tyne-Wear derby win over rivals Newcastle as \"important for different reasons\",",
+      "Goal seemed to boost confidence and won late penalty to clinch the game. BENJAMIN NYGREN",
+      "they’d have a good chance to win the Champions League or even a Treble. That"
+     ]
+    },
+    {
+     "term": "defeat(s)",
+     "count": 76,
+     "docs": 48,
+     "sources": {
+      "bbc.co.uk": 9,
+      "dailymail.co.uk": 5,
+      "football365.com": 16,
+      "goal.com": 10,
+      "independent.co.uk": 8,
+      "mirror.co.uk": 7,
+      "skysports.com": 11,
+      "standard.co.uk": 10
+     },
+     "examples": [
+      "have played a part in the defeats too, but I never grew up to be",
+      "off the bench in a 2-0 defeat by Chelsea in October. However, his display was",
+      "‘inept’ Man Utd pair after Brighton defeat – ‘This isn’t 5-a-side’ Jamie Redknapp ripped into"
+     ]
+    },
+    {
+     "term": "beat(en)",
+     "count": 70,
+     "docs": 45,
+     "sources": {
+      "bbc.co.uk": 1,
+      "dailymail.co.uk": 8,
+      "football365.com": 15,
+      "goal.com": 17,
+      "independent.co.uk": 11,
+      "mirror.co.uk": 5,
+      "skysports.com": 7,
+      "standard.co.uk": 6
+     },
+     "examples": [
+      "monitor his heart and prevent irregular beats. And after he collapsed during Denmark's friendly with",
+      "bombs and going from 'starstruck' to beating the Premier League's best 'He's drunk on his",
+      "Dedic torn to shreds as Sunderland beat Newcastle Pundits Chris Sutton and Jamie Redknapp have"
+     ]
+    },
+    {
+     "term": "lost/lose",
+     "count": 65,
+     "docs": 38,
+     "sources": {
+      "bbc.co.uk": 8,
+      "dailymail.co.uk": 10,
+      "football365.com": 18,
+      "goal.com": 2,
+      "independent.co.uk": 7,
+      "mirror.co.uk": 9,
+      "skysports.com": 9,
+      "standard.co.uk": 2
+     },
+     "examples": [
+      "keep it; if not, it is lost. The manager will signal their intention by rotating",
+      "- 5.5 : His team looked lost in the first 20 minutes but showed huge",
+      "ultimately to blame for his side losing. On co-commentary for Sky Sports , Sutton gave"
+     ]
+    },
+    {
+     "term": "victory",
+     "count": 53,
+     "docs": 40,
+     "sources": {
+      "dailymail.co.uk": 8,
+      "football365.com": 10,
+      "goal.com": 11,
+      "independent.co.uk": 7,
+      "mirror.co.uk": 6,
+      "skysports.com": 9,
+      "standard.co.uk": 2
+     },
+     "examples": [
+      "spoil their Italian party with dominant victory, writes MATT BARLOW Prince William thanks Anthony Joshua",
+      "right-footed shot. Sunderland saw out the victory to pick up three points in the Tyne-Wear",
+      "nightmare as Nico Paz inspires stunning victory | SITEBRAND UK Manchester United suffered a bruising"
+     ]
+    },
+    {
+     "term": "loss(es)",
+     "count": 23,
+     "docs": 20,
+     "sources": {
+      "bbc.co.uk": 2,
+      "dailymail.co.uk": 2,
+      "football365.com": 4,
+      "goal.com": 1,
+      "independent.co.uk": 1,
+      "mirror.co.uk": 6,
+      "skysports.com": 3,
+      "standard.co.uk": 4
+     },
+     "examples": [
+      "view: Sacking Skubala would be a loss of face for Bristol City Losing 4-2 against",
+      "coach on the heels of deep losses to Brentford and Liverpool. The Red Devils' 3-1",
+      "head coach Xabi Alonso after their loss to Brentford. Redknapp rips into ‘inept’ Man Utd"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "draw / tie",
+   "variants": [
+    {
+     "term": "draw/drew/drawn",
+     "count": 96,
+     "docs": 44,
+     "sources": {
+      "bbc.co.uk": 5,
+      "dailymail.co.uk": 10,
+      "football365.com": 30,
+      "goal.com": 10,
+      "independent.co.uk": 18,
+      "mirror.co.uk": 10,
+      "skysports.com": 9,
+      "standard.co.uk": 4
+     },
+     "examples": [
+      "from 2-0 and 3-2 down to draw 3-3 at promotion-chasing Blues, with Luca Kjerrumgaard's 79th-minute",
+      "let another lead slip in 2-2 draw Bournemouth were dealt a reminder of the realities",
+      "off the bench in the 1-1 draw against Tottenham at the weekend. He started v"
+     ]
+    },
+    {
+     "term": "stalemate",
+     "count": 3,
+     "docs": 2,
+     "sources": {
+      "goal.com": 2,
+      "mirror.co.uk": 1
+     },
+     "examples": [
+      "Jürgen Klopp’s experimental debut ends in stalemate | SITEBRAND UK Xavi Hernández and Jürgen Klopp",
+      "North London derby was their fourth stalemate in a row - which has seen the"
+     ]
+    },
+    {
+     "term": "tied",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "skysports.com": 1
+     },
+     "examples": [
+      "amid that chaos, Villa have now tied down their most important asset. The history was"
+     ]
+    },
+    {
+     "term": "share(d) the spoils",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "goal.com": 1
+     },
+     "examples": [
+      "the visitors. While the 1-1 scoreline shared the spoils in League A Group 2, the"
+     ]
+    },
+    {
+     "term": "point apiece",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "nil / zero",
+   "variants": [
+    {
+     "term": "goalless",
+     "count": 3,
+     "docs": 3,
+     "sources": {
+      "dailymail.co.uk": 1,
+      "goal.com": 1,
+      "independent.co.uk": 1
+     },
+     "examples": [
+      "league games without one, and back-to-back goalless draws, had set an unfair narrative rolling about",
+      "increasingly frustrated as the game remained goalless at the break. The breakthrough finally arrived in",
+      "saw their ambitions dented by a goalless draw in Italy. Villarreal maintained their pursuit of"
+     ]
+    },
+    {
+     "term": "scoreless",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "goal.com": 1
+     },
+     "examples": [
+      "a resolute West London block. A scoreless first half gave way to a chaotic second"
+     ]
+    },
+    {
+     "term": "0-0",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "bbc.co.uk": 1
+     },
+     "examples": [
+      "chances, we go in [at half-time] 0-0 and we have to keep going but in"
+     ]
+    },
+    {
+     "term": "nil",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "zero",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "both teams score",
+   "variants": [
+    {
+     "term": "both teams to score",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "BTTS",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "both teams/sides scored",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "over / under line",
+   "variants": [
+    {
+     "term": "N or more goals",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "bbc.co.uk": 1,
+      "skysports.com": 1
+     },
+     "examples": [
+      "competition. Only 12 players have scored 50 or more goals in the tournament's history, with",
+      "game. First time Arsenal have conceded three or more goals in the first half of"
+     ]
+    },
+    {
+     "term": "over N.5 goals",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "under N.5 goals",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "more than N goals",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "fewer than N goals",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "at least N goals",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "corner",
+   "variants": [
+    {
+     "term": "corner(s)",
+     "count": 61,
+     "docs": 27,
+     "sources": {
+      "bbc.co.uk": 2,
+      "dailymail.co.uk": 14,
+      "football365.com": 3,
+      "goal.com": 8,
+      "independent.co.uk": 8,
+      "mirror.co.uk": 12,
+      "skysports.com": 4,
+      "standard.co.uk": 10
+     },
+     "examples": [
+      "Yoro. Referee Rob Jones awarded a corner, but the United defender only made contact with",
+      "took and scored from the same corner. The forward exchanged a pair of one-twos with",
+      "complained about being blocked at the corner from which Caicedo scored, while Estevao showed the"
+     ]
+    },
+    {
+     "term": "corner kick(s)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "cards",
+   "variants": [
+    {
+     "term": "red card(s)",
+     "count": 27,
+     "docs": 11,
+     "sources": {
+      "bbc.co.uk": 10,
+      "dailymail.co.uk": 2,
+      "football365.com": 6,
+      "independent.co.uk": 1,
+      "mirror.co.uk": 1,
+      "skysports.com": 7
+     },
+     "examples": [
+      "that of VAR: goals, penalty kicks, red cards and cases of mistaken identity. The EFL",
+      "in a second booking and a red card for the Hibs man. ‘I thought there",
+      "gave his immediate reaction to Dedic’s red card, saying: “What an idiot. Daft from Dedic."
+     ]
+    },
+    {
+     "term": "yellow card(s)",
+     "count": 25,
+     "docs": 10,
+     "sources": {
+      "bbc.co.uk": 14,
+      "dailymail.co.uk": 2,
+      "football365.com": 1,
+      "goal.com": 8
+     },
+     "examples": [
+      "rule? Who is close to a yellow-card suspension in Champions League?",
+      "don’t understand why that isn’t a yellow card and therefore a red card. So I’m",
+      "the spot before showing Dedic the yellow card. Lukas Hornicek got a strong hand to"
+     ]
+    },
+    {
+     "term": "booked",
+     "count": 13,
+     "docs": 10,
+     "sources": {
+      "bbc.co.uk": 3,
+      "dailymail.co.uk": 2,
+      "football365.com": 1,
+      "goal.com": 2,
+      "mirror.co.uk": 1,
+      "standard.co.uk": 4
+     },
+     "examples": [
+      "5:0 that Yoro should have been booked. The panel \"unanimously felt that his challenge made",
+      "save Celtic's skin. Worked very hard. Booked. SUBSTITUTIONS : Tounekti (Jota 67), Sorensen (Oxlade-Chamberlain 68),",
+      "in as many appearances and was booked for his celebration. There will be calls for"
+     ]
+    },
+    {
+     "term": "booking(s)",
+     "count": 11,
+     "docs": 8,
+     "sources": {
+      "bbc.co.uk": 2,
+      "dailymail.co.uk": 4,
+      "football365.com": 2,
+      "independent.co.uk": 1,
+      "mirror.co.uk": 1,
+      "skysports.com": 1
+     },
+     "examples": [
+      "players this season to receive four bookings. It means the duo will miss the first",
+      "Thursday, with the old club captain booking a table for eight which included ex-members of",
+      "the area – while on a booking highlighting an attitude and application Liverpool need more"
+     ]
+    },
+    {
+     "term": "sent off",
+     "count": 9,
+     "docs": 8,
+     "sources": {
+      "bbc.co.uk": 2,
+      "dailymail.co.uk": 1,
+      "independent.co.uk": 2,
+      "skysports.com": 2,
+      "standard.co.uk": 2
+     },
+     "examples": [
+      "Utd news: Yoro should have been sent off in defeat to Brentford The Premier League's",
+      "not substituting Penrice before he was sent off – giving Hibs hope of an unlikely",
+      "twice for the visitors before being sent off alongside AEK’s Lazaros Rota, with substitute Zini"
+     ]
+    },
+    {
+     "term": "second yellow",
+     "count": 8,
+     "docs": 5,
+     "sources": {
+      "bbc.co.uk": 1,
+      "dailymail.co.uk": 3,
+      "football365.com": 3,
+      "independent.co.uk": 1
+     },
+     "examples": [
+      "to Brentford - and received a second yellow card. United were already trailing 2-0 in",
+      "that point, Penrice wasn’t shown a second yellow, but he was given his marching orders",
+      "a penalty before picking up a second yellow card as Sunderland beat their fierce rivals"
+     ]
+    },
+    {
+     "term": "card(s) (bare)",
+     "count": 5,
+     "docs": 4,
+     "sources": {
+      "bbc.co.uk": 2,
+      "football365.com": 2,
+      "independent.co.uk": 1
+     },
+     "examples": [
+      "the air and handing a review card to the fourth official. The referee will then",
+      "before picking up a second yellow card as Sunderland beat their fierce rivals 1-0 away",
+      "as he received a second yellow card for a late lunge on a Sunderland opponent."
+     ]
+    },
+    {
+     "term": "dismissed/dismissal",
+     "count": 4,
+     "docs": 4,
+     "sources": {
+      "independent.co.uk": 2,
+      "mirror.co.uk": 1,
+      "skysports.com": 1
+     },
+     "examples": [
+      "over Sabah, who had Junior Almeida dismissed deep into stoppage time. In Norway, Viking recorded",
+      "caution and was at risk of dismissal before being substituted. 5. Fernandez: Struck the woodwork",
+      "departure both before and after Carrick's dismissal. United search continues amid growing fan tensions United's"
+     ]
+    },
+    {
+     "term": "cautioned/caution",
+     "count": 4,
+     "docs": 4,
+     "sources": {
+      "bbc.co.uk": 1,
+      "independent.co.uk": 1,
+      "mirror.co.uk": 1,
+      "skysports.com": 1
+     },
+     "examples": [
+      "it should have been a second caution \"principally as it denied an obvious goalscoring opportunity",
+      "fixture called off. Protest organisers RetroReds1878 cautioned that it \"is not the end of this",
+      "never fully recovered from an early caution and was at risk of dismissal before being"
+     ]
+    },
+    {
+     "term": "sending-off",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "football365.com": 1
+     },
+     "examples": [
+      "replacing edges ever closer. Bradley Barcola’s sending-off was most memorable for his frustrated reaction, but"
+     ]
+    },
+    {
+     "term": "ten-man/10-man",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "dailymail.co.uk": 1
+     },
+     "examples": [
+      "in injury time through Owen Elding, ten-man Rangers held on for the 2-1 win which"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "goalkeeper",
+   "variants": [
+    {
+     "term": "keeper(s)",
+     "count": 15,
+     "docs": 11,
+     "sources": {
+      "bbc.co.uk": 1,
+      "dailymail.co.uk": 6,
+      "football365.com": 3,
+      "goal.com": 1,
+      "mirror.co.uk": 4
+     },
+     "examples": [
+      "Liverpool players rated Alisson: The Brazil keeper hardly needed to make a save all game",
+      "- who else? - only for keeper Sam Johnstone to gift the Cypriots their second.",
+      "week. You could argue the Ipswich keeper should’ve saved his second one on Saturday. But"
+     ]
+    },
+    {
+     "term": "goalkeeper(s)",
+     "count": 13,
+     "docs": 13,
+     "sources": {
+      "bbc.co.uk": 2,
+      "dailymail.co.uk": 1,
+      "football365.com": 1,
+      "goal.com": 3,
+      "independent.co.uk": 4,
+      "skysports.com": 1,
+      "standard.co.uk": 1
+     },
+     "examples": [
+      "reverse, not helped by another calamitous goalkeeper error with recalled Sam Tickle virtually throwing the",
+      "interview after his 'liars' accusation Chelsea goalkeeper Emiliano Martinez has been left with egg on",
+      "got a perfect defence, a great goalkeeper, they’ve got a very good midfield. They sustain"
+     ]
+    },
+    {
+     "term": "shot-stopper(s)",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "goal.com": 1,
+      "standard.co.uk": 1
+     },
+     "examples": [
+      "night to forget for the Porto shot-stopper, who was beaten four times despite Denmark only",
+      "only for the former Aston Villa shot-stopper to respond via his Instagram story. He reposted"
+     ]
+    },
+    {
+     "term": "stopper",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "goal.com": 2
+     },
+     "examples": [
+      "a late, dramatic result. The Brighton stopper had a surprisingly quiet night given the stature"
+     ]
+    },
+    {
+     "term": "goalkeeping",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "goal.com": 1
+     },
+     "examples": [
+      "any lingering debate over the German goalkeeping hierarchy. It was a night to forget for"
+     ]
+    },
+    {
+     "term": "goalie(s)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "pitch",
+   "variants": [
+    {
+     "term": "pitch(es)",
+     "count": 54,
+     "docs": 38,
+     "sources": {
+      "bbc.co.uk": 2,
+      "dailymail.co.uk": 13,
+      "football365.com": 3,
+      "goal.com": 13,
+      "independent.co.uk": 5,
+      "mirror.co.uk": 5,
+      "skysports.com": 8,
+      "standard.co.uk": 5
+     },
+     "examples": [
+      "influential whenever Liverpool moved up the pitch. 7 Bradley Barcola: Full of energy but should",
+      "Vulnerable when caught high up the pitch. Routinely fails to convince at this level. Header",
+      "things I’ve seen on a football pitch in many a year. “I can’t believe he’s"
+     ]
+    },
+    {
+     "term": "field",
+     "count": 7,
+     "docs": 6,
+     "sources": {
+      "bbc.co.uk": 2,
+      "football365.com": 3,
+      "independent.co.uk": 1,
+      "skysports.com": 1
+     },
+     "examples": [
+      "every goal, including a goal disallowed on-field, the fourth official will undertake a routine check",
+      "and staff unaware of what their on-field performances will actually mean by the end of",
+      "Brooks’ decision, should have recommended an on-field review. City complained to officiating body Pro Ref"
+     ]
+    },
+    {
+     "term": "surface",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "skysports.com": 1
+     },
+     "examples": [
+      "will get any easier. On the surface, Iraola has managed to get Liverpool to adapt"
+     ]
+    },
+    {
+     "term": "turf",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "penalty",
+   "variants": [
+    {
+     "term": "penalty/penalties",
+     "count": 87,
+     "docs": 38,
+     "sources": {
+      "bbc.co.uk": 2,
+      "dailymail.co.uk": 14,
+      "football365.com": 14,
+      "goal.com": 11,
+      "independent.co.uk": 13,
+      "mirror.co.uk": 3,
+      "skysports.com": 23,
+      "standard.co.uk": 7
+     },
+     "examples": [
+      "incidents mirror that of VAR: goals, penalty kicks, red cards and cases of mistaken identity.",
+      "to boost confidence and won late penalty to clinch the game. BENJAMIN NYGREN - 5:",
+      "Park. Dedic first gave away a penalty before picking up a second yellow card as"
+     ]
+    },
+    {
+     "term": "spot-kick(s)",
+     "count": 7,
+     "docs": 7,
+     "sources": {
+      "bbc.co.uk": 1,
+      "dailymail.co.uk": 1,
+      "independent.co.uk": 3,
+      "skysports.com": 1,
+      "standard.co.uk": 1
+     },
+     "examples": [
+      "Brentford should have been awarded a spot-kick. In addition, the panel voted 5:0 that Yoro",
+      "visitors were awarded a debatable second spot-kick after the break when Callum Wright impeded Djeidi",
+      "1-1 draw. Kevin De Bruyne’s late spot-kick proved decisive as Napoli edged Club Brugge 2-1,"
+     ]
+    },
+    {
+     "term": "shootout",
+     "count": 3,
+     "docs": 3,
+     "sources": {
+      "dailymail.co.uk": 1,
+      "skysports.com": 1,
+      "standard.co.uk": 1
+     },
+     "examples": [
+      "behaviour during Argentina's World Cup penalty shootout win against Les Bleus when he danced provocatively",
+      "to stay alert after a police shootout near their hotel in Durban. Opener Emilio Gay",
+      "knocked out in the fourth round shootout. Morgan Rogers and Cody Gakpo’s penalties in regulation"
+     ]
+    },
+    {
+     "term": "from the spot",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "football365.com": 1
+     },
+     "examples": [
+      "celebrating madly as Asamoah Gyan missed from the spot (no I am NOT over it!)."
+     ]
+    },
+    {
+     "term": "pen(s)",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "dailymail.co.uk": 1
+     },
+     "examples": [
+      "League dropped? Newcastle 0-1 Sunderland (Hume PEN 45+5')"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "offside",
+   "variants": [
+    {
+     "term": "offside(s)",
+     "count": 6,
+     "docs": 5,
+     "sources": {
+      "dailymail.co.uk": 1,
+      "football365.com": 2,
+      "goal.com": 2,
+      "independent.co.uk": 1
+     },
+     "examples": [
+      "Brighton’s drought still parched, flagging for offside, before VAR got involved for once for good.",
+      "half an hour Emegha scored one offside goal, forced a fine Alisson save, scored his",
+      "deny Kai Havertz a penalty for offside added to the tension, leaving Mikel Arteta and"
+     ]
+    },
+    {
+     "term": "onside",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "independent.co.uk": 1
+     },
+     "examples": [
+      "VAR ruled Osman had kept himself onside. Another lovely Brighton passing move then saw Rutter"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "coach / manager",
+   "variants": [
+    {
+     "term": "manager(s)",
+     "count": 92,
+     "docs": 51,
+     "sources": {
+      "bbc.co.uk": 9,
+      "dailymail.co.uk": 15,
+      "football365.com": 20,
+      "goal.com": 7,
+      "independent.co.uk": 17,
+      "mirror.co.uk": 9,
+      "skysports.com": 12,
+      "standard.co.uk": 3
+     },
+     "examples": [
+      "VAR-style manager challenges to be trialled in Jersey Mike's Trophy",
+      "McCowan (Nygren 79), Hogh (Duran 82). MANAGER: MARTIN O'NEILL - 5.5 : His team looked",
+      "experienced professional will depend on the manager, but it is looking like a figure of"
+     ]
+    },
+    {
+     "term": "boss(es)",
+     "count": 43,
+     "docs": 25,
+     "sources": {
+      "bbc.co.uk": 5,
+      "dailymail.co.uk": 11,
+      "football365.com": 10,
+      "goal.com": 1,
+      "independent.co.uk": 2,
+      "mirror.co.uk": 5,
+      "skysports.com": 6,
+      "standard.co.uk": 3
+     },
+     "examples": [
+      "conference: AC Milan v Sunderland Sunderland boss Regis le Bris has been speaking to the",
+      "acrimonious Chelsea exit as Man City boss reveals explosive fallout with Stamford Bridge bosses was",
+      "has been backed by his Brazil boss Carlo Ancelotti. He’s still only young and by"
+     ]
+    },
+    {
+     "term": "coach(es)",
+     "count": 40,
+     "docs": 25,
+     "sources": {
+      "bbc.co.uk": 2,
+      "dailymail.co.uk": 3,
+      "football365.com": 5,
+      "goal.com": 7,
+      "independent.co.uk": 8,
+      "mirror.co.uk": 7,
+      "skysports.com": 7,
+      "standard.co.uk": 1
+     },
+     "examples": [
+      "effectively puts the onus on the coach. \"That's something which we might continue to learn",
+      "Steve Holland, who served as assistant coach to Carrick, and first-team coach Jonathan Woodgate. Not",
+      "confidence as, okay, it’s a new coach, maybe I play more. Like this is very"
+     ]
+    },
+    {
+     "term": "head coach",
+     "count": 18,
+     "docs": 14,
+     "sources": {
+      "bbc.co.uk": 1,
+      "dailymail.co.uk": 1,
+      "football365.com": 4,
+      "goal.com": 1,
+      "independent.co.uk": 1,
+      "skysports.com": 5,
+      "standard.co.uk": 5
+     },
+     "examples": [
+      "the 78th minute, and the Baggies head coach James Morrison says it is a big",
+      "their first win under their new head coach on the heels of deep losses to",
+      "chief executive Omar Berrada and new head coach Mauricio Pochettino – to decide which players"
+     ]
+    },
+    {
+     "term": "managerial",
+     "count": 10,
+     "docs": 8,
+     "sources": {
+      "dailymail.co.uk": 3,
+      "goal.com": 4,
+      "independent.co.uk": 1,
+      "mirror.co.uk": 1,
+      "skysports.com": 1
+     },
+     "examples": [
+      "the Championship with a blur of managerial changes and international transfer activity. 'I see no",
+      "affair where the dawning of new managerial eras takes centre stage under the bright lights",
+      "of the club’s liabilities for Mancini’s managerial remuneration.” There is also a detail mentioned that"
+     ]
+    },
+    {
+     "term": "gaffer",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "team",
+   "variants": [
+    {
+     "term": "club(s)",
+     "count": 309,
+     "docs": 80,
+     "sources": {
+      "bbc.co.uk": 16,
+      "dailymail.co.uk": 52,
+      "football365.com": 60,
+      "goal.com": 18,
+      "independent.co.uk": 37,
+      "mirror.co.uk": 48,
+      "skysports.com": 68,
+      "standard.co.uk": 10
+     },
+     "examples": [
+      "a \"feel-good factor\" back to the club. Edward Iordanescu's side came back from 2-0 and",
+      "spell on the sidelines but the club are hopeful he can return before the end",
+      "the summer has left the London club short on the left wing and they are"
+     ]
+    },
+    {
+     "term": "team(s)",
+     "count": 264,
+     "docs": 90,
+     "sources": {
+      "bbc.co.uk": 20,
+      "dailymail.co.uk": 40,
+      "football365.com": 66,
+      "goal.com": 25,
+      "independent.co.uk": 11,
+      "mirror.co.uk": 32,
+      "skysports.com": 51,
+      "standard.co.uk": 19
+     },
+     "examples": [
+      "confirmed there is \"nothing new\" regarding team news for Thursday's match, but added: \"For the",
+      "a play-off spot... CELTIC (4-2-3-1) - TEAM AVERAGE: 4.6 SAM JOHNSTONE - 2: Had no",
+      "Liverpool on track: revisiting every PL team’s season-long target * Erling Haaland: Fresh claim on"
+     ]
+    },
+    {
+     "term": "side(s)",
+     "count": 172,
+     "docs": 77,
+     "sources": {
+      "bbc.co.uk": 7,
+      "dailymail.co.uk": 29,
+      "football365.com": 30,
+      "goal.com": 30,
+      "independent.co.uk": 16,
+      "mirror.co.uk": 19,
+      "skysports.com": 30,
+      "standard.co.uk": 11
+     },
+     "examples": [
+      "back to the club. Edward Iordanescu's side came back from 2-0 and 3-2 down to",
+      "European stage as a heavily rotated side saw their perfect start come to an end.",
+      "and Liverpool fans seeing their respective sides handed tougher ties than City. Could seemingly be"
+     ]
+    },
+    {
+     "term": "squad(s)",
+     "count": 39,
+     "docs": 24,
+     "sources": {
+      "bbc.co.uk": 2,
+      "dailymail.co.uk": 6,
+      "football365.com": 9,
+      "goal.com": 4,
+      "independent.co.uk": 4,
+      "mirror.co.uk": 3,
+      "skysports.com": 2,
+      "standard.co.uk": 9
+     },
+     "examples": [
+      "of Everton's 14 Premier League matchday squads this season. \"I don't think Braiden Graham is",
+      "as part of a glittering young squad that included the likes of Jude Bellingham and",
+      "heavy points deduction potentially leaves the squad powerless to prevent relegation to the Championship. READ:"
+     ]
+    },
+    {
+     "term": "XI",
+     "count": 21,
+     "docs": 12,
+     "sources": {
+      "football365.com": 9,
+      "goal.com": 3,
+      "skysports.com": 1,
+      "standard.co.uk": 8
+     },
+     "examples": [
+      "Newcastle ‘lunatic’ in Prem weekend’s worst XI Sunderland’s new favourite Geordie is joined in the",
+      "of Karl in the German starting XI represents the dawning of a new generation for",
+      "surely come back into the starting XI after replacing Konsa at half-time on Wednesday. But"
+     ]
+    },
+    {
+     "term": "outfit(s)",
+     "count": 5,
+     "docs": 5,
+     "sources": {
+      "dailymail.co.uk": 1,
+      "football365.com": 2,
+      "goal.com": 1,
+      "mirror.co.uk": 1
+     },
+     "examples": [
+      "Palmer headed to the Stamford Bridge outfit. Throughout their careers, Rogers and Palmer have provided",
+      "City into a much more functioning outfit, but several variables will surely mean that this",
+      "were outclassed by Cesc Fabregas' clinical outfit. Manchester United’s European campaign hit a significant stumbling"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "home / away",
+   "variants": [
+    {
+     "term": "away (other)",
+     "count": 75,
+     "docs": 48,
+     "sources": {
+      "bbc.co.uk": 3,
+      "dailymail.co.uk": 20,
+      "football365.com": 17,
+      "goal.com": 3,
+      "independent.co.uk": 11,
+      "mirror.co.uk": 9,
+      "skysports.com": 7,
+      "standard.co.uk": 5
+     },
+     "examples": [
+      "have produced a solitary point. The away form, which was key to their mid-table position,",
+      "realised he's a little bit further away than we hoped. But we also expected that,",
+      "St James’ Park. Dedic first gave away a penalty before picking up a second yellow"
+     ]
+    },
+    {
+     "term": "home (other)",
+     "count": 67,
+     "docs": 38,
+     "sources": {
+      "bbc.co.uk": 3,
+      "dailymail.co.uk": 11,
+      "football365.com": 4,
+      "goal.com": 9,
+      "independent.co.uk": 13,
+      "mirror.co.uk": 10,
+      "skysports.com": 11,
+      "standard.co.uk": 6
+     },
+     "examples": [
+      "nothing, I'm fed up of going home at the weekend angry at myself. \"I have",
+      "Superb delivery for Yang to head home for 2-2. ALEX OXLADE-CHAMBERLAIN - 3: Dreadful passing.",
+      "en route to Fermin Lopez heading home a deserved opener not long before the interval."
+     ]
+    },
+    {
+     "term": "visitors",
+     "count": 32,
+     "docs": 22,
+     "sources": {
+      "dailymail.co.uk": 5,
+      "football365.com": 1,
+      "goal.com": 9,
+      "independent.co.uk": 7,
+      "mirror.co.uk": 1,
+      "skysports.com": 3,
+      "standard.co.uk": 6
+     },
+     "examples": [
+      "mood, however, shifted when their Czech visitors levelled in the opening minute of the second",
+      "and a far clearer gameplan than visitors who, for the majority of the match, looked",
+      "and tactically more cohesive than the visitors. Pellegrini, however, is a man of adjustments. Recognising"
+     ]
+    },
+    {
+     "term": "hosts",
+     "count": 28,
+     "docs": 19,
+     "sources": {
+      "football365.com": 4,
+      "goal.com": 8,
+      "independent.co.uk": 9,
+      "mirror.co.uk": 2,
+      "skysports.com": 1,
+      "standard.co.uk": 4
+     },
+     "examples": [
+      "from bad to worse for the hosts before the interval when Dedic ridiculously slid in",
+      "reshuffle. The second period saw the hosts ramp up the intensity, peppering the German goal",
+      "tap into an unguarded net. The hosts responded to conceding the first home goal in"
+     ]
+    },
+    {
+     "term": "at home",
+     "count": 24,
+     "docs": 17,
+     "sources": {
+      "bbc.co.uk": 1,
+      "dailymail.co.uk": 2,
+      "football365.com": 2,
+      "goal.com": 2,
+      "independent.co.uk": 6,
+      "mirror.co.uk": 5,
+      "skysports.com": 4,
+      "standard.co.uk": 2
+     },
+     "examples": [
+      "smart speaker, so if you're busy at home you don't need to miss a moment.",
+      "should’ve seen her! We opened champagne at home,' he grinned. Fans and even the hierarchy",
+      "most uniquely Moyesian, result. A draw at home to winnable opponents when the opportunity to"
+     ]
+    },
+    {
+     "term": "away from home",
+     "count": 3,
+     "docs": 3,
+     "sources": {
+      "dailymail.co.uk": 1,
+      "football365.com": 1,
+      "goal.com": 1
+     },
+     "examples": [
+      "you have to go and win away from home and things like this here, perhaps",
+      "Sunderland beat their fierce rivals 1-0 away from home. Newcastle enjoyed a strong start as",
+      "anticipated. Tottenham, often accused of fragility away from home against the 'Big Four', were clinical."
+     ]
+    },
+    {
+     "term": "home side/team",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "dailymail.co.uk": 2
+     },
+     "examples": [
+      "Wojtuszek dragged an effort wide. The home side pressed high and caused their visitors plenty"
+     ]
+    },
+    {
+     "term": "on the road",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "on their travels",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "fans",
+   "variants": [
+    {
+     "term": "fans/fan",
+     "count": 100,
+     "docs": 48,
+     "sources": {
+      "bbc.co.uk": 12,
+      "dailymail.co.uk": 14,
+      "football365.com": 31,
+      "goal.com": 3,
+      "independent.co.uk": 14,
+      "mirror.co.uk": 9,
+      "skysports.com": 12,
+      "standard.co.uk": 5
+     },
+     "examples": [
+      "Fan's view: Sacking Skubala would be a loss of",
+      "much of the game as 1,000 fans watched on in the snow. In the last",
+      "young/exciting Greek winger Christos Tzolis. Maths fans will spot that’s not the same number of"
+     ]
+    },
+    {
+     "term": "supporters",
+     "count": 37,
+     "docs": 22,
+     "sources": {
+      "bbc.co.uk": 7,
+      "dailymail.co.uk": 3,
+      "football365.com": 7,
+      "independent.co.uk": 9,
+      "mirror.co.uk": 3,
+      "skysports.com": 6,
+      "standard.co.uk": 2
+     },
+     "examples": [
+      "trip to QPR. \"To give them [supporters] something back is huge. I just want to",
+      "the night with the jubilant Rangers supporters. Before the Hibs keeper could consider retrieving the",
+      "Manchester City have brought upon their supporters and the rest of the Premier League, you"
+     ]
+    },
+    {
+     "term": "crowd(s)",
+     "count": 8,
+     "docs": 8,
+     "sources": {
+      "goal.com": 3,
+      "mirror.co.uk": 1,
+      "skysports.com": 1,
+      "standard.co.uk": 3
+     },
+     "examples": [
+      "leaving Mikel Arteta and the home crowd increasingly frustrated as the game remained goalless at",
+      "were preparing a third attempt, the crowd voiced their displeasure with the team then changing",
+      "B team, who draw an average crowd of 1,488, in Group 2 of Spain's Primera"
+     ]
+    },
+    {
+     "term": "fanbase",
+     "count": 5,
+     "docs": 4,
+     "sources": {
+      "football365.com": 3,
+      "skysports.com": 2
+     },
+     "examples": [
+      "is perhaps the single most obvious fanbase-transcending shared-experience moment in Premier League history. We can",
+      "Zaragoza, as a club, with its fanbase, undoubtedly deserves to be in the first division,\""
+     ]
+    },
+    {
+     "term": "away end",
+     "count": 4,
+     "docs": 3,
+     "sources": {
+      "dailymail.co.uk": 1,
+      "mirror.co.uk": 3
+     },
+     "examples": [
+      "There was an anxiety around the away end in north-east Poland for much of the",
+      "ball into the far corner. The away end went crazy. Fulham were playing the better"
+     ]
+    },
+    {
+     "term": "faithful",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "independent.co.uk": 1
+     },
+     "examples": [
+      "with some of the Stamford Bridge faithful, partly for walking out. The sense was that"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "referee",
+   "variants": [
+    {
+     "term": "VAR",
+     "count": 47,
+     "docs": 15,
+     "sources": {
+      "bbc.co.uk": 10,
+      "dailymail.co.uk": 3,
+      "football365.com": 14,
+      "goal.com": 2,
+      "independent.co.uk": 7,
+      "mirror.co.uk": 5,
+      "skysports.com": 6
+     },
+     "examples": [
+      "VAR-style manager challenges to be trialled in Jersey Mike's",
+      "freezing Palace fans pleaded for a VAR decision to go their way. It didn't. And",
+      "Dedic hauled to the ground. The VAR found no conclusive evidence that the ball was"
+     ]
+    },
+    {
+     "term": "referee(s)",
+     "count": 28,
+     "docs": 17,
+     "sources": {
+      "bbc.co.uk": 6,
+      "dailymail.co.uk": 5,
+      "football365.com": 3,
+      "goal.com": 3,
+      "independent.co.uk": 4,
+      "mirror.co.uk": 4,
+      "skysports.com": 2,
+      "standard.co.uk": 1
+     },
+     "examples": [
+      "referee which allows managers to challenge referees' decisions will be piloted in this season's Jersey",
+      "74), Montnor (Mayambela 77). Booked: Balkovec. REFEREE: MOHAMMED AL HAKIM (Swe) - 6.",
+      "of play when Danso crossed, and referee Paul Tierney then pointed to the spot before"
+     ]
+    },
+    {
+     "term": "official(s)",
+     "count": 20,
+     "docs": 14,
+     "sources": {
+      "bbc.co.uk": 2,
+      "dailymail.co.uk": 2,
+      "football365.com": 6,
+      "goal.com": 1,
+      "independent.co.uk": 1,
+      "mirror.co.uk": 4,
+      "skysports.com": 3,
+      "standard.co.uk": 1
+     },
+     "examples": [
+      "different technologies available to support match officials and enhance decision-making, while still preserving the things",
+      "a splitting through ball. Even the officials appeared keen to keep Brighton’s drought still parched,",
+      "again appointed a former Manchester City official, this time bringing in Ciaran Carney-Hughes, according to"
+     ]
+    },
+    {
+     "term": "ref",
+     "count": 5,
+     "docs": 3,
+     "sources": {
+      "dailymail.co.uk": 1,
+      "football365.com": 3,
+      "independent.co.uk": 1
+     },
+     "examples": [
+      "lacked. ‘Yes, but arguing with the ref can also get you a yellow card so",
+      "from the free kick and the ref blows up for full time as soon as",
+      "City complained to officiating body Pro Ref about the decision and other incidents during the"
+     ]
+    },
+    {
+     "term": "assistant referee",
+     "count": 3,
+     "docs": 3,
+     "sources": {
+      "bbc.co.uk": 1,
+      "dailymail.co.uk": 1,
+      "independent.co.uk": 1
+     },
+     "examples": [
+      "Trophy A variation of the video assistant referee which allows managers to challenge referees' decisions",
+      "Yates had previously worked as an assistant referee in the football league. He was also",
+      "A potential alternative to the Video Assistant Referee ( VAR ) system, which enables managers"
+     ]
+    },
+    {
+     "term": "fourth official",
+     "count": 2,
+     "docs": 1,
+     "sources": {
+      "bbc.co.uk": 2
+     },
+     "examples": [
+      "handing a review card to the fourth official. The referee will then use the recognised"
+     ]
+    },
+    {
+     "term": "linesman/linesmen",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "shots / on target",
+   "variants": [
+    {
+     "term": "chance(s)",
+     "count": 80,
+     "docs": 52,
+     "sources": {
+      "bbc.co.uk": 11,
+      "dailymail.co.uk": 15,
+      "football365.com": 17,
+      "goal.com": 5,
+      "independent.co.uk": 9,
+      "mirror.co.uk": 11,
+      "skysports.com": 10,
+      "standard.co.uk": 2
+     },
+     "examples": [
+      "after Championship clubs turned down the chance to introduce FVS fully. \"I believe we have",
+      "SAM JOHNSTONE - 2: Had no chance with the opening goal. Passed the ball straight",
+      "around three signings to boost their chances of avoiding relegation. New ‘central figure’ to lead"
+     ]
+    },
+    {
+     "term": "shot(s)",
+     "count": 68,
+     "docs": 34,
+     "sources": {
+      "dailymail.co.uk": 7,
+      "football365.com": 8,
+      "goal.com": 21,
+      "independent.co.uk": 18,
+      "mirror.co.uk": 9,
+      "skysports.com": 3,
+      "standard.co.uk": 2
+     },
+     "examples": [
+      "in recent weeks. He had another shot saved at the start of the second half.",
+      "but Roefs palmed away his right-footed shot. Sunderland saw out the victory to pick up",
+      "55% possession and a staggering 22 shots, the Oranje found themselves trailing at the interval."
+     ]
+    },
+    {
+     "term": "effort(s)",
+     "count": 34,
+     "docs": 24,
+     "sources": {
+      "bbc.co.uk": 2,
+      "dailymail.co.uk": 10,
+      "football365.com": 3,
+      "goal.com": 7,
+      "independent.co.uk": 5,
+      "mirror.co.uk": 4,
+      "skysports.com": 1,
+      "standard.co.uk": 2
+     },
+     "examples": [
+      "7 Lewis Koumas: Didn't lack in effort but missed a big chance in the first",
+      "5.5: Had a couple of long-range efforts and tried to take on his man but",
+      "body through an hour or more’s effort to create defence-opening triangles. 9. Roberto De Zerbi"
+     ]
+    },
+    {
+     "term": "attempt(s)",
+     "count": 22,
+     "docs": 20,
+     "sources": {
+      "bbc.co.uk": 1,
+      "dailymail.co.uk": 4,
+      "football365.com": 3,
+      "goal.com": 4,
+      "independent.co.uk": 6,
+      "mirror.co.uk": 3,
+      "skysports.com": 1
+     },
+     "examples": [
+      "goalscoring opportunity (albeit with a genuine attempt to win the ball)\". The France defender was",
+      "Crystal Palace have to sacrifice their attempt at a decent finish in Europe to fight",
+      "utmost professional disrespect to the Dutchman’s attempts to shepherd him out wide in the closing"
+     ]
+    },
+    {
+     "term": "xG",
+     "count": 14,
+     "docs": 10,
+     "sources": {
+      "football365.com": 1,
+      "goal.com": 11,
+      "independent.co.uk": 1,
+      "mirror.co.uk": 1
+     },
+     "examples": [
+      "every metric (goals scored & conceded, xG, shots faced, goal difference) we’re statistically worse than",
+      "evidenced by the 2.04 Expected Goals (xG) conceded to the Italian side. His 13 crosses",
+      "the bar twice and having an xG of 2.39. “We had 28 shots,” said Leipzig"
+     ]
+    },
+    {
+     "term": "shots on target",
+     "count": 10,
+     "docs": 6,
+     "sources": {
+      "goal.com": 9,
+      "skysports.com": 1
+     },
+     "examples": [
+      "a failure to convert their four shots on target into meaningful pressure until the final",
+      "Gunners failed to have a single shot on target in the second half. Bellingham revealing"
+     ]
+    },
+    {
+     "term": "big chance(s)",
+     "count": 5,
+     "docs": 5,
+     "sources": {
+      "bbc.co.uk": 1,
+      "dailymail.co.uk": 1,
+      "goal.com": 1,
+      "mirror.co.uk": 1,
+      "skysports.com": 1
+     },
+     "examples": [
+      "lack in effort but missed a big chance in the first half, though the ball",
+      "there was drama, with plenty of big chances, predominantly for Tottenham. These highlights are well",
+      "75 accurate passes and created one big chance, including providing the assist for Gyokeres' goal."
+     ]
+    },
+    {
+     "term": "expected goals",
+     "count": 4,
+     "docs": 4,
+     "sources": {
+      "goal.com": 4
+     },
+     "examples": [
+      "lacked synergy, evidenced by the 2.04 Expected Goals (xG) conceded to the Italian side. His"
+     ]
+    },
+    {
+     "term": "on target",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "possession",
+   "variants": [
+    {
+     "term": "possession",
+     "count": 26,
+     "docs": 20,
+     "sources": {
+      "bbc.co.uk": 1,
+      "dailymail.co.uk": 2,
+      "football365.com": 2,
+      "goal.com": 14,
+      "independent.co.uk": 3,
+      "mirror.co.uk": 3,
+      "skysports.com": 1
+     },
+     "examples": [
+      "contract and was consistently assured in possession. Nearly got an assist when he played Barcola",
+      "McGREGOR - 4 : Sloppy in possession. Celtic skipper just doesn’t look the force of",
+      "Jeremy Jacquet was substandard, caught in possession twice as Liverpool tried to pass out against"
+     ]
+    },
+    {
+     "term": "of the ball",
+     "count": 10,
+     "docs": 8,
+     "sources": {
+      "football365.com": 2,
+      "goal.com": 3,
+      "independent.co.uk": 1,
+      "skysports.com": 3,
+      "standard.co.uk": 1
+     },
+     "examples": [
+      "three times as many shots, more of the ball and a far clearer gameplan than",
+      "The Gunners dominated 67 per cent of the ball and fired off 21 shots, yet",
+      "awarded a spot-kick for Gyokeres’ block of the ball with his arm, saying that Brooks"
+     ]
+    },
+    {
+     "term": "ball retention",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "goal.com": 2
+     },
+     "examples": [
+      "adjustments. Recognising the need for more ball retention and central creativity, he turned to James"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "fouls",
+   "variants": [
+    {
+     "term": "foul(s)",
+     "count": 10,
+     "docs": 7,
+     "sources": {
+      "dailymail.co.uk": 2,
+      "football365.com": 2,
+      "goal.com": 1,
+      "independent.co.uk": 2,
+      "mirror.co.uk": 1,
+      "skysports.com": 1,
+      "standard.co.uk": 1
+     },
+     "examples": [
+      "thankfully we got there.’ While Wright’s foul on Gassama looked slight, the Rangers manager felt",
+      "2 years, no red cards, every foul ignored. The latest match against City is one",
+      "the 69th minute for a cynical foul to stop a breakaway. He lacked the final"
+     ]
+    },
+    {
+     "term": "fouled/fouling",
+     "count": 4,
+     "docs": 4,
+     "sources": {
+      "goal.com": 2,
+      "independent.co.uk": 1,
+      "skysports.com": 1
+     },
+     "examples": [
+      "that prioritised ball retention and tactical fouling to stop counters. Rice provided the necessary screen",
+      "Trai Hume penalty after Amar Dedic fouled Wilson Isidor in the area. The spot-kick was",
+      "for a second bookable offence after fouling Thibault Klidje, and the post-match furore over the"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "set-piece / free-kick",
+   "variants": [
+    {
+     "term": "set-piece(s)",
+     "count": 15,
+     "docs": 11,
+     "sources": {
+      "dailymail.co.uk": 3,
+      "football365.com": 1,
+      "goal.com": 4,
+      "independent.co.uk": 1,
+      "mirror.co.uk": 4,
+      "skysports.com": 2
+     },
+     "examples": [
+      "comfort for Arsenal. Arsenal love a set piece, we all know that. It felt like",
+      "Arsenal, stomping all before them from set-pieces. A goal scored by Gabriel from a Declan",
+      "his aerial dominance during Hull's rare set-piece opportunities provided a safety net for the Gunners."
+     ]
+    },
+    {
+     "term": "free-kick(s)",
+     "count": 8,
+     "docs": 6,
+     "sources": {
+      "bbc.co.uk": 1,
+      "football365.com": 4,
+      "mirror.co.uk": 1,
+      "skysports.com": 2
+     },
+     "examples": [
+      "at times and gave away soft free-kicks. 5 Piero Hincapie: An erratic performance. 4 Declan",
+      "of what he offers as a free-kick taker first and midfielder second. Alexis Mac Allister",
+      "brought the house down with two free kicks to beat Real Madrid. This time, Mbappe"
+     ]
+    },
+    {
+     "term": "dead-ball",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "mirror.co.uk": 1
+     },
+     "examples": [
+      "a record amount of goals from dead ball situations last term. On one occasion, after"
+     ]
+    },
+    {
+     "term": "throw-in(s)",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "skysports.com": 1
+     },
+     "examples": [
+      "that Arsenal conceded from their own throw-in, despite the team training that exact move that"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "clean sheet",
+   "variants": [
+    {
+     "term": "clean sheet(s)",
+     "count": 4,
+     "docs": 4,
+     "sources": {
+      "football365.com": 1,
+      "goal.com": 2,
+      "skysports.com": 1
+     },
+     "examples": [
+      "equaliser, but they now have one clean sheet in 14 matches and remain wide open",
+      "well, but the lack of a clean sheet remains a blemish on a night where",
+      "Arsenal have failed to keep a clean sheet during their six-game winless run. The resilience"
+     ]
+    },
+    {
+     "term": "kept out",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "independent.co.uk": 1,
+      "standard.co.uk": 1
+     },
+     "examples": [
+      "but the Ecuadorian’s close-range header was kept out by Maignan. A goal then might have",
+      "from a nebulous patella problem which kept him out for 18 months. He has made"
+     ]
+    },
+    {
+     "term": "shutout(s)",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "skysports.com": 1
+     },
+     "examples": [
+      "run. The resilience which saw them shut out Liverpool at Anfield at the start of"
+     ]
+    },
+    {
+     "term": "without conceding",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "independent.co.uk": 1
+     },
+     "examples": [
+      "United had made it so far without conceding, the goal they scored was a classy"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "streak / unbeaten / form",
+   "variants": [
+    {
+     "term": "form",
+     "count": 43,
+     "docs": 35,
+     "sources": {
+      "bbc.co.uk": 7,
+      "dailymail.co.uk": 2,
+      "football365.com": 7,
+      "goal.com": 6,
+      "independent.co.uk": 7,
+      "mirror.co.uk": 6,
+      "skysports.com": 3,
+      "standard.co.uk": 5
+     },
+     "examples": [
+      "Boss issued the ultimatum that home form must improve, the two subsequent games at Ashton",
+      "of amid a dire run of form which left Man United mired in the relegation",
+      "never actually existed in any legitimate form in the first place. Some relatively strong form"
+     ]
+    },
+    {
+     "term": "without a win",
+     "count": 12,
+     "docs": 6,
+     "sources": {
+      "football365.com": 2,
+      "independent.co.uk": 1,
+      "mirror.co.uk": 8,
+      "skysports.com": 1
+     },
+     "examples": [
+      "victory would extend their all-competition run without a win to five and make it four",
+      "slipped to a third consecutive match without a win - having previously enjoyed an 11-match",
+      "time Arsenal have gone six games without a win in the Arteta era. Just months"
+     ]
+    },
+    {
+     "term": "unbeaten",
+     "count": 10,
+     "docs": 9,
+     "sources": {
+      "dailymail.co.uk": 2,
+      "football365.com": 2,
+      "independent.co.uk": 1,
+      "skysports.com": 4,
+      "standard.co.uk": 1
+     },
+     "examples": [
+      "Rangers as leaders go 17 matches unbeaten DEREK McINNES saluted the character of his Rangers",
+      "metaphor. It’s 10 Premier League games unbeaten, with six draws which feels about right. But",
+      "the knockout phase, though they remain unbeaten in 16 European home fixtures - a streak"
+     ]
+    },
+    {
+     "term": "winless run",
+     "count": 7,
+     "docs": 6,
+     "sources": {
+      "mirror.co.uk": 4,
+      "skysports.com": 2,
+      "standard.co.uk": 1
+     },
+     "examples": [
+      "match since October 1963 as their winless run extended to six games. Anger inside the",
+      "a clean sheet during their six-game winless run. The resilience which saw them shut out",
+      "as they look to snap a winless run on Monday. Tel, meanwhile, has not featured"
+     ]
+    },
+    {
+     "term": "unbeaten run",
+     "count": 6,
+     "docs": 5,
+     "sources": {
+      "dailymail.co.uk": 3,
+      "football365.com": 1,
+      "skysports.com": 2
+     },
+     "examples": [
+      "the Premiership table by extending their unbeaten run in all competitions to 17 matches. Deservedly",
+      "home and away last season. Their unbeaten run in this fixture has extended to nine",
+      "win over Hamburg that started this unbeaten run, but it was their showing together in"
+     ]
+    },
+    {
+     "term": "streak(s)",
+     "count": 6,
+     "docs": 6,
+     "sources": {
+      "football365.com": 1,
+      "goal.com": 2,
+      "independent.co.uk": 2,
+      "skysports.com": 1
+     },
+     "examples": [
+      "not lost in two months, a streak that extends to 11 games. Mark Robins’ Stoke",
+      "Brendan Rodgers, were riding a ten-match winning streak, playing a high-intensity, vertical style of football",
+      "- having previously enjoyed an 11-match winning streak - following goals from Christophe Kabonga, Filip"
+     ]
+    },
+    {
+     "term": "winless",
+     "count": 4,
+     "docs": 3,
+     "sources": {
+      "football365.com": 3,
+      "skysports.com": 1
+     },
+     "examples": [
+      "only explanation for Our League’s first winless match week in the Champions League since 2014.",
+      "got the sack for a seven-game winless streak. Arteta is nowhere near that situation Emery"
+     ]
+    },
+    {
+     "term": "run of N",
+     "count": 4,
+     "docs": 3,
+     "sources": {
+      "independent.co.uk": 1,
+      "skysports.com": 3
+     },
+     "examples": [
+      "goals. Even as they ended a run of six straight away defeats in the Champions",
+      "of the Bundesliga and on a run of three wins from four in the Champions"
+     ]
+    },
+    {
+     "term": "winning run",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "dailymail.co.uk": 1
+     },
+     "examples": [
+      "ourselves in terms of keeping the winning run going. ‘Fifteen wins and two draws is"
+     ]
+    },
+    {
+     "term": "losing run",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "average / per game",
+   "variants": [
+    {
+     "term": "average(s)/averaging",
+     "count": 4,
+     "docs": 4,
+     "sources": {
+      "bbc.co.uk": 1,
+      "dailymail.co.uk": 1,
+      "football365.com": 1,
+      "skysports.com": 1
+     },
+     "examples": [
+      "League goals. The Manchester City striker averaged just over one goal per game in order",
+      "play-off spot... CELTIC (4-2-3-1) - TEAM AVERAGE: 4.6 SAM JOHNSTONE - 2: Had no chance",
+      "the side, our midfield is bang average , how the flying f#ck are we 6"
+     ]
+    },
+    {
+     "term": "per game",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "bbc.co.uk": 2
+     },
+     "examples": [
+      "Each manager is allowed two reviews per game. If a review is successful, they keep"
+     ]
+    },
+    {
+     "term": "per match",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "independent.co.uk": 1
+     },
+     "examples": [
+      "setup, managers are allocated two challenges per match for reviewable incidents. In contrast to VAR,"
+     ]
+    },
+    {
+     "term": "on average",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "skysports.com": 1
+     },
+     "examples": [
+      "of their shots is the lowest, on average, of any side in the top six."
+     ]
+    },
+    {
+     "term": "per 90",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "a game (rate)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "in the last N games",
+   "variants": [
+    {
+     "term": "last N games",
+     "count": 5,
+     "docs": 5,
+     "sources": {
+      "dailymail.co.uk": 1,
+      "football365.com": 2,
+      "skysports.com": 1,
+      "standard.co.uk": 1
+     },
+     "examples": [
+      "had at least found in their last two games had deserted them. But the Frenchman",
+      "Everton have won four of their last 21 games. Yes, there have been more draws",
+      "16 to needing results from their last two games to be certain of avoiding the"
+     ]
+    },
+    {
+     "term": "last N fixtures",
+     "count": 3,
+     "docs": 3,
+     "sources": {
+      "independent.co.uk": 1,
+      "mirror.co.uk": 2
+     },
+     "examples": [
+      "their ninth league win in their last 10 fixtures against fierce rivals Newcastle.",
+      "having lost just two of their last six fixtures. They currently sit two points from"
+     ]
+    },
+    {
+     "term": "last N matches",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "standard.co.uk": 2
+     },
+     "examples": [
+      "Jakirovic’s side are unbeaten in their last four matches, which has seen them up to"
+     ]
+    },
+    {
+     "term": "last N meetings",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "skysports.com": 1
+     },
+     "examples": [
+      "work after losing three of the last four meetings. Speaking of final throw-backs, matchday eight"
+     ]
+    },
+    {
+     "term": "last N outings",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "last N appearances",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "last N (other)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "table / standings",
+   "variants": [
+    {
+     "term": "points/point",
+     "count": 170,
+     "docs": 68,
+     "sources": {
+      "bbc.co.uk": 21,
+      "dailymail.co.uk": 17,
+      "football365.com": 59,
+      "goal.com": 20,
+      "independent.co.uk": 15,
+      "mirror.co.uk": 15,
+      "skysports.com": 19,
+      "standard.co.uk": 4
+     },
+     "examples": [
+      "at Birmingham City can be turning point, says Mattie Pollock Watford captain Mattie Pollock hopes",
+      "their winner. There may come a point in the season when Crystal Palace have to",
+      "there? Isn’t that kind of the point? We’ve all lived through Manchester City’s rise and"
+     ]
+    },
+    {
+     "term": "table(s)",
+     "count": 33,
+     "docs": 24,
+     "sources": {
+      "bbc.co.uk": 5,
+      "dailymail.co.uk": 6,
+      "football365.com": 13,
+      "goal.com": 1,
+      "mirror.co.uk": 1,
+      "skysports.com": 7
+     },
+     "examples": [
+      "form, which was key to their mid-table position, has also taken a turn for the",
+      "to the weekend for Palace. A bottom-of-the-table clash against Manchester United . Another opportunity to",
+      "to even get round the negotiating table. TEAMtalk suggest the south coast club had no"
+     ]
+    },
+    {
+     "term": "play-offs",
+     "count": 15,
+     "docs": 5,
+     "sources": {
+      "dailymail.co.uk": 3,
+      "football365.com": 1,
+      "skysports.com": 11
+     },
+     "examples": [
+      "to inch closer to clinching a play-off spot... CELTIC (4-2-3-1) - TEAM AVERAGE: 4.6 SAM",
+      "v Hull has strong Third Division Play-Off final energy on paper. For this to be",
+      "Champions League last 16 qualification and play-offs: What Arsenal, Liverpool, Villa, Man City and Man"
+     ]
+    },
+    {
+     "term": "league table",
+     "count": 9,
+     "docs": 8,
+     "sources": {
+      "bbc.co.uk": 1,
+      "dailymail.co.uk": 2,
+      "football365.com": 1,
+      "goal.com": 1,
+      "independent.co.uk": 1,
+      "mirror.co.uk": 1,
+      "standard.co.uk": 2
+     },
+     "examples": [
+      "League and start climbing the Premier League table under new boss Pochettino. \"He has had",
+      "their luxurious position in the Europa League table giving Marco Rose the freedom to shake",
+      "'can't run' midfielder topping weirdest Premier League table ever Arsenal are going to walk this"
+     ]
+    },
+    {
+     "term": "top four/five",
+     "count": 9,
+     "docs": 7,
+     "sources": {
+      "football365.com": 5,
+      "skysports.com": 4
+     },
+     "examples": [
+      "will finish within the Premier League top four, as Ian Wright feels Luca Williams-Barnett being",
+      "connect us even more to the top five. If we keep up the intensity, keep"
+     ]
+    },
+    {
+     "term": "standings",
+     "count": 7,
+     "docs": 7,
+     "sources": {
+      "dailymail.co.uk": 1,
+      "football365.com": 1,
+      "independent.co.uk": 2,
+      "skysports.com": 3
+     },
+     "examples": [
+      "Madrid top of the league phase standings with a perfect record of six straight wins.",
+      "impacted their domestic or Champions League standings, they just don’t look very Arsenal right now.",
+      "chance to move top of the standings, at the expense of visitors who had won"
+     ]
+    },
+    {
+     "term": "relegation zone",
+     "count": 7,
+     "docs": 7,
+     "sources": {
+      "dailymail.co.uk": 1,
+      "football365.com": 4,
+      "independent.co.uk": 1,
+      "skysports.com": 1
+     },
+     "examples": [
+      "left Man United mired in the relegation zone, with Mauricio Pochettino stepping into his role",
+      "United sitting in the Premier League relegation zone after 14 matches. READ: Glazers out: 10",
+      "are now only still in the relegation zone on goal difference behind Ipswich Town. It"
+     ]
+    },
+    {
+     "term": "bottom three",
+     "count": 5,
+     "docs": 4,
+     "sources": {
+      "bbc.co.uk": 2,
+      "football365.com": 2,
+      "mirror.co.uk": 1
+     },
+     "examples": [
+      "could see them fall into the bottom three ahead of Saturday's trip to QPR. \"To",
+      "points separate the Tigers from the bottom three. On another note, Bournemouth v Hull has",
+      "United, who currently sit in the bottom three. Mikel Arteta's side will be hot favourites"
+     ]
+    },
+    {
+     "term": "goal difference",
+     "count": 4,
+     "docs": 4,
+     "sources": {
+      "football365.com": 2,
+      "independent.co.uk": 1,
+      "skysports.com": 1
+     },
+     "examples": [
+      "only behind 17th-placed Ipswich Town on goal difference. Newcastle, meanwhile, remain on 19 points from",
+      "still in the relegation zone on goal difference behind Ipswich Town. It was their ninth",
+      "in the last 16 only by goal difference, and sit just two points off Como"
+     ]
+    },
+    {
+     "term": "drop zone",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "half-time / full-time",
+   "variants": [
+    {
+     "term": "first/second half",
+     "count": 88,
+     "docs": 44,
+     "sources": {
+      "bbc.co.uk": 5,
+      "dailymail.co.uk": 17,
+      "football365.com": 9,
+      "goal.com": 21,
+      "independent.co.uk": 3,
+      "mirror.co.uk": 9,
+      "skysports.com": 11,
+      "standard.co.uk": 13
+     },
+     "examples": [
+      "Koumas a better ball in the first half. Did really well to assist Wirtz and",
+      "his man but faded in the second half and needs more minutes. CAMILO DURA N",
+      "depth. The busy nature of the second half of the season suggests Arsenal will need"
+     ]
+    },
+    {
+     "term": "half-time",
+     "count": 41,
+     "docs": 22,
+     "sources": {
+      "bbc.co.uk": 3,
+      "dailymail.co.uk": 8,
+      "football365.com": 2,
+      "goal.com": 16,
+      "independent.co.uk": 3,
+      "mirror.co.uk": 4,
+      "skysports.com": 2,
+      "standard.co.uk": 3
+     },
+     "examples": [
+      "rolled in Madrid's third. Replaced at half-time. 4 Gabriel Magalhaes: Was too tight to the",
+      "1-1. Hit the bar just before half-time. Superb delivery for Yang to head home for",
+      "is wild.” In the studio at half-time, Redknapp added: “This is one of the most"
+     ]
+    },
+    {
+     "term": "break (the)",
+     "count": 12,
+     "docs": 12,
+     "sources": {
+      "dailymail.co.uk": 2,
+      "football365.com": 1,
+      "goal.com": 2,
+      "independent.co.uk": 2,
+      "mirror.co.uk": 1,
+      "skysports.com": 1,
+      "standard.co.uk": 3
+     },
+     "examples": [
+      "the Cherries were regularly caught on the break, not least when Christophe Kabongo rolled in",
+      "up a second yellow card. After the break, Joe Willock saw an ingenious flick saved",
+      "Como midfield and was substituted at the break for Carlos Baleba as Carrick attempted to"
+     ]
+    },
+    {
+     "term": "interval",
+     "count": 8,
+     "docs": 8,
+     "sources": {
+      "football365.com": 2,
+      "goal.com": 3,
+      "independent.co.uk": 2,
+      "mirror.co.uk": 1
+     },
+     "examples": [
+      "worse for the hosts before the interval when Dedic ridiculously slid in to catch Chemsdine",
+      "Oranje found themselves trailing at the interval. Felix Nmecha breached the Dutch resolve in the",
+      "Bris' side held firm after the interval, the early damage proved decisive. The French manager"
+     ]
+    },
+    {
+     "term": "half time",
+     "count": 5,
+     "docs": 4,
+     "sources": {
+      "dailymail.co.uk": 1,
+      "mirror.co.uk": 3,
+      "skysports.com": 1
+     },
+     "examples": [
+      "to make it 2-2 just after half time. ‘And I thought the second half, despite",
+      "he made a treble change at half time to try and change the tide. And",
+      "close range on the stroke of half time to land a hammer blow on Arsenal's"
+     ]
+    },
+    {
+     "term": "full-time",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "mirror.co.uk": 1,
+      "skysports.com": 1
+     },
+     "examples": [
+      "He also responded to the club's full-time post with a fire emoji following their victory",
+      "of her taking on the role full-time, but insisted her focus remains on the task"
+     ]
+    },
+    {
+     "term": "full time",
+     "count": 2,
+     "docs": 1,
+     "sources": {
+      "football365.com": 2
+     },
+     "examples": [
+      "and the ref blows up for full time as soon as he kicks it! I"
+     ]
+    },
+    {
+     "term": "halftime",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "stoppage time",
+   "variants": [
+    {
+     "term": "stoppage time",
+     "count": 20,
+     "docs": 18,
+     "sources": {
+      "dailymail.co.uk": 3,
+      "football365.com": 2,
+      "goal.com": 8,
+      "independent.co.uk": 2,
+      "mirror.co.uk": 2,
+      "skysports.com": 1,
+      "standard.co.uk": 2
+     },
+     "examples": [
+      "De Cuyper had a chance in stoppage time to win it. Had they done so,",
+      "to take the lead in first-half stoppage time. Kevin Danso crossed for Wilson Isidor, whom",
+      "Jaka Ramon added a fourth. A stoppage-time goal from substitute Joshua Zirkzee provided the only"
+     ]
+    },
+    {
+     "term": "injury time",
+     "count": 6,
+     "docs": 6,
+     "sources": {
+      "dailymail.co.uk": 1,
+      "football365.com": 1,
+      "independent.co.uk": 3,
+      "mirror.co.uk": 1
+     },
+     "examples": [
+      "high. While Hibs did net in injury time through Owen Elding, ten-man Rangers held on",
+      "fell to Lewis Hall in second-half injury time, but Roefs palmed away his right-footed shot.",
+      "City should have been awarded an injury-time penalty for Viktor Gyokeres’ handball and that the"
+     ]
+    },
+    {
+     "term": "added time",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "football365.com": 1,
+      "independent.co.uk": 1
+     },
+     "examples": [
+      "each for different reasons. Overturning an added-time deficit to beat Palace gave the Blues a",
+      "well for Nilson Angulo in first-half added time, but the Ecuadorian’s close-range header was kept"
+     ]
+    },
+    {
+     "term": "minutes added on",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "dailymail.co.uk": 1
+     },
+     "examples": [
+      "stands that proposal up. The commission added on Soriano: ‘We formed the view that, while"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "assist",
+   "variants": [
+    {
+     "term": "assist(s)",
+     "count": 30,
+     "docs": 17,
+     "sources": {
+      "bbc.co.uk": 4,
+      "dailymail.co.uk": 1,
+      "football365.com": 9,
+      "goal.com": 8,
+      "independent.co.uk": 1,
+      "mirror.co.uk": 4,
+      "skysports.com": 3
+     },
+     "examples": [
+      "assured in possession. Nearly got an assist when he played Barcola through. 7 Rio Ngumoha:",
+      "mid-October, while he also has five assists in that time. Everything we knew he could",
+      "in the Premier League – an assist back in August – and did not make"
+     ]
+    },
+    {
+     "term": "set up",
+     "count": 11,
+     "docs": 9,
+     "sources": {
+      "dailymail.co.uk": 5,
+      "goal.com": 1,
+      "independent.co.uk": 2,
+      "mirror.co.uk": 2,
+      "skysports.com": 1
+     },
+     "examples": [
+      "would soon burst into life and set up Eddie Nketiah to equalise with an impressive",
+      "resilience; Harry Kane turned architect to set up Alphonso Davies for a fine equaliser before",
+      "Milan’s third goal three minutes later, set up by Omari Hutchinson following a blunder by"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "kit / uniform",
+   "variants": [
+    {
+     "term": "shirt(s)",
+     "count": 16,
+     "docs": 12,
+     "sources": {
+      "bbc.co.uk": 1,
+      "goal.com": 9,
+      "independent.co.uk": 1,
+      "mirror.co.uk": 1,
+      "skysports.com": 3,
+      "standard.co.uk": 1
+     },
+     "examples": [
+      "early booking for pulling a Porto shirt and didn't cover himself in glory when he",
+      "brilliance to bypass the ten Hull shirts in the box, their captain delivered in the",
+      "an expert witness valuing unsigned personalised shirts at £579 when the club's website sold them"
+     ]
+    },
+    {
+     "term": "jersey(s)",
+     "count": 4,
+     "docs": 2,
+     "sources": {
+      "bbc.co.uk": 2,
+      "mirror.co.uk": 2
+     },
+     "examples": [
+      "manager challenges to be trialled in Jersey Mike's Trophy A variation of the video assistant",
+      "used by the EFL in the Jersey Mike’s Trophy, handing managers the chance to challenge"
+     ]
+    },
+    {
+     "term": "kit(s)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "uniform(s)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "strip",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "dressing room",
+   "variants": [
+    {
+     "term": "dressing room",
+     "count": 4,
+     "docs": 4,
+     "sources": {
+      "dailymail.co.uk": 2,
+      "goal.com": 1,
+      "skysports.com": 1
+     },
+     "examples": [
+      "have gone down well in the dressing rooms of his era. He still laughs at",
+      "heart-related procedure is immense for the dressing room. Health scares of this nature are always",
+      "that having positive leaders in the dressing room, people with personality, who command respect and"
+     ]
+    },
+    {
+     "term": "changing room",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "locker room",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "spelling -our / -or",
+   "variants": [
+    {
+     "term": "-our forms",
+     "count": 41,
+     "docs": 31,
+     "sources": {
+      "bbc.co.uk": 3,
+      "dailymail.co.uk": 8,
+      "football365.com": 11,
+      "goal.com": 7,
+      "independent.co.uk": 4,
+      "mirror.co.uk": 3,
+      "skysports.com": 4,
+      "standard.co.uk": 1
+     },
+     "examples": [
+      "did not happen and although the rumour mill was gathering pace on Sunday, there was",
+      "Hotel cut short due to rowdy behaviour. While no arrests were made, Palmer allegedly whisked",
+      "Kenan Yildiz The source of this rumour is the Daily Mirror so take that with"
+     ]
+    },
+    {
+     "term": "-or forms",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "spelling -ise / -ize",
+   "variants": [
+    {
+     "term": "-ise forms",
+     "count": 53,
+     "docs": 35,
+     "sources": {
+      "bbc.co.uk": 2,
+      "dailymail.co.uk": 13,
+      "football365.com": 9,
+      "goal.com": 13,
+      "independent.co.uk": 6,
+      "mirror.co.uk": 6,
+      "skysports.com": 4
+     },
+     "examples": [
+      "The referee will then use the recognised television signal to indicate that a review is",
+      "underwhelming that Norgaard felt obliged to apologise that he was not yet fit enough to",
+      "long enough for the substitutes to maximise their impact, which two did with goals off"
+     ]
+    },
+    {
+     "term": "-ize forms",
+     "count": 7,
+     "docs": 4,
+     "sources": {
+      "goal.com": 7
+     },
+     "examples": [
+      "growing questions regarding his side's defensive organization and psychological resilience. A difficult evening for the"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "spelling centre / center",
+   "variants": [
+    {
+     "term": "centre",
+     "count": 31,
+     "docs": 26,
+     "sources": {
+      "bbc.co.uk": 1,
+      "dailymail.co.uk": 5,
+      "football365.com": 7,
+      "goal.com": 6,
+      "independent.co.uk": 1,
+      "mirror.co.uk": 1,
+      "skysports.com": 6,
+      "standard.co.uk": 4
+     },
+     "examples": [
+      "van Dijk, the Uruguayan started at centre-back and showed his versatility - but part of",
+      "visitors plenty of perhaps unexpected issues. Centre-back Apostolos Konstantopoulos went close with a header. Sow",
+      "bit more spontaneity in those positions, centre forward and left wing, and obviously if they"
+     ]
+    },
+    {
+     "term": "center",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "goal.com": 1
+     },
+     "examples": [
+      "returned to the SSC Napoli Training Center and performed a personalized session in the gym.\""
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "spelling defence / defense",
+   "variants": [
+    {
+     "term": "defence",
+     "count": 47,
+     "docs": 31,
+     "sources": {
+      "bbc.co.uk": 3,
+      "dailymail.co.uk": 2,
+      "football365.com": 16,
+      "goal.com": 11,
+      "independent.co.uk": 4,
+      "mirror.co.uk": 4,
+      "skysports.com": 2,
+      "standard.co.uk": 5
+     },
+     "examples": [
+      "versatility - but part of a defence that did not cover themselves in glory. 5",
+      "Meanwhile, Rogers recently launched a staunch defence of Palmer when his commitment to England was",
+      "kids “So they’ve got a perfect defence, a great goalkeeper, they’ve got a very good"
+     ]
+    },
+    {
+     "term": "offence",
+     "count": 6,
+     "docs": 4,
+     "sources": {
+      "bbc.co.uk": 3,
+      "dailymail.co.uk": 2,
+      "skysports.com": 1
+     },
+     "examples": [
+      "available footage to identify any attacking offences in the build-up. \"These checks do not count",
+      "24 facing charges relating to alleged offences taking place between January 20 and December 9,",
+      "sent off for a second bookable offence after fouling Thibault Klidje, and the post-match furore"
+     ]
+    },
+    {
+     "term": "defense",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "offense",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "spelling other",
+   "variants": [
+    {
+     "term": "travelled/travelling",
+     "count": 7,
+     "docs": 7,
+     "sources": {
+      "dailymail.co.uk": 2,
+      "independent.co.uk": 2,
+      "skysports.com": 1,
+      "standard.co.uk": 2
+     },
+     "examples": [
+      "decision and appendices eight days before travelling to Hong Kong and South Korea for their",
+      "and dampening the spirits of the travelling supporters. Although Regis Le Bris' side held firm",
+      "our team more than ever.\" Their travelling fans have packed out tiny away ends across"
+     ]
+    },
+    {
+     "term": "programme",
+     "count": 4,
+     "docs": 3,
+     "sources": {
+      "dailymail.co.uk": 2,
+      "mirror.co.uk": 2
+     },
+     "examples": [
+      "as part of Watford’s 10-week recovery programme offering activity, advice and support. It is part",
+      "the EFL clubs driving their community programmes. From my childhood, grassroots and the community was"
+     ]
+    },
+    {
+     "term": "cancelled",
+     "count": 4,
+     "docs": 4,
+     "sources": {
+      "dailymail.co.uk": 1,
+      "independent.co.uk": 2,
+      "standard.co.uk": 1
+     },
+     "examples": [
+      "in Milan about school nativity plays cancelled because key cast members had abandoned the Christmas",
+      "eight. Erling Haaland’s 73rd-minute equaliser had cancelled out Fermin Lopez’s first-half opener, but the Brazilian",
+      "Strand Larsen scored a 16th-minute opener, cancelled out by Ousmane Sow’s header six minutes later."
+     ]
+    },
+    {
+     "term": "meter(s)",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "football365.com": 1,
+      "mirror.co.uk": 1
+     },
+     "examples": [
+      "At the other end of the miles-on-the-clock-meter, Andy Robertson’s cross for Mohamed Kudus’ wondergoal was",
+      "League One and League Two. The meter has been running since the opening weekend, with"
+     ]
+    },
+    {
+     "term": "program",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "goal.com": 1
+     },
+     "examples": [
+      "training facilities to begin his rehabilitation program. The Scotland international has been sidelined recently following"
+     ]
+    },
+    {
+     "term": "traveled/traveling",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "goal.com": 1
+     },
+     "examples": [
+      "life under Xavi Hernandez, while Germany’s traveling fans are eager to see how the squad"
+     ]
+    },
+    {
+     "term": "canceled",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "metre(s)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  }
+ ],
+ "decimal": {
+  "comma": {
+   "count": 0,
+   "examples": []
+  },
+  "point": {
+   "count": 17,
+   "examples": [
+    "spot... CELTIC (4-2-3-1) - TEAM AVERAGE: 4.6 SAM JOHNSTONE - 2: Had no chance with",
+    "second. Unforgivable blunder. COLBY DONOVAN - 6.5: Montnor troubled him on a regular basis but",
+    "just before half-time. YANG HYUN-JUN - 7.5: Crashed home a header for 2-2 at the"
+   ]
+  }
+ },
+ "percent": {
+  "space": {
+   "count": 0,
+   "examples": []
+  },
+  "nospace": {
+   "count": 11,
+   "examples": [
+    "6 points clear , having won 75% of their games. Only 2 other teams are",
+    "2 other teams are above a 50% win rate this season. The points gap between",
+    "ten men 0-4!) Viktor Gyokeres would ‘100%’ leave Arsenal on one condition amid fresh claim"
+   ]
+  },
+  "words_per_cent": {
+   "count": 6,
+   "examples": [
+    "Saturday. The weather forecast gives an 80 per cent chance of rain.",
+    "output and stamina, ensuring he is 100 percent fit before returning to the pitch is",
+    "Hull City side. The Gunners dominated 67 per cent of the ball and fired off"
+   ]
+  }
+ },
+ "thousands": {
+  "comma": 22,
+  "point": 1,
+  "space": 0
+ },
+ "scoreline": {
+  "hyphen": 224,
+  "en_dash": 0,
+  "examples_en_dash": []
+ },
+ "time": {
+  "am_pm": {
+   "count": 24,
+   "examples": [
+    "his own publicity': How Cole Palmer's 5am Mayfair bust-up has added to insiders' fears Chelsea",
+    "Rogers, the biggest takeaway from the 5am drama wasn't the row itself - it was",
+    "like the video was changed at 1:52pm. The BBC article had only gone up about"
+   ]
+  },
+  "24h": {
+   "count": 18,
+   "examples": [
+    "AC Milan at San Siro (kick-off 20:00 GMT). Here are the key lines from his",
+    "– meet in an unusual Sunday 19:00 kick-off slot ; the match of huge importance",
+    "UK. Crystal Palace v Manchester United (19:00) Match of the Day will bring you all"
+   ]
+  }
+ },
+ "money_millions": {
+  "count": 77,
+  "examples": [
+   "disguise secret funding of more than £830m. Manchester City deny any wrongdoing and have appealed",
+   "is their argument Man City spent £420m on players after learning of charges verdict Published",
+   "4 days ago Man City spent £420m on players after learning of charges verdict"
+  ]
+ },
+ "betting": [
+  {
+   "term": "prediction",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "term": "bet",
+   "count": 3,
+   "docs": 2
+  },
+  {
+   "term": "tips",
+   "count": 2,
+   "docs": 2
+  },
+  {
+   "term": "odds",
+   "count": 1,
+   "docs": 1
+  },
+  {
+   "term": "stake",
+   "count": 1,
+   "docs": 1
+  },
+  {
+   "term": "bet365",
+   "count": 1,
+   "docs": 1
+  },
+  {
+   "term": "sky bet",
+   "count": 1,
+   "docs": 1
+  },
+  {
+   "term": "betfair",
+   "count": 1,
+   "docs": 1
+  }
+ ],
+ "discovered": [
+  {
+   "ngram": "premier league",
+   "count": 207,
+   "docs": 78
+  },
+  {
+   "ngram": "Nth minute",
+   "count": 123,
+   "docs": 27
+  },
+  {
+   "ngram": "champions league",
+   "count": 118,
+   "docs": 51
+  },
+  {
+   "ngram": "N minutes",
+   "count": 65,
+   "docs": 44
+  },
+  {
+   "ngram": "second half",
+   "count": 46,
+   "docs": 31
+  },
+  {
+   "ngram": "first half",
+   "count": 42,
+   "docs": 24
+  },
+  {
+   "ngram": "transfer window",
+   "count": 34,
+   "docs": 18
+  },
+  {
+   "ngram": "N-N defeat",
+   "count": 24,
+   "docs": 23
+  },
+  {
+   "ngram": "N-N draw",
+   "count": 24,
+   "docs": 17
+  },
+  {
+   "ngram": "europa league",
+   "count": 23,
+   "docs": 15
+  },
+  {
+   "ngram": "last season",
+   "count": 23,
+   "docs": 18
+  },
+  {
+   "ngram": "red card",
+   "count": 21,
+   "docs": 9
+  },
+  {
+   "ngram": "january transfer window",
+   "count": 20,
+   "docs": 8
+  },
+  {
+   "ngram": "yellow card",
+   "count": 18,
+   "docs": 10
+  },
+  {
+   "ngram": "N games",
+   "count": 16,
+   "docs": 15
+  },
+  {
+   "ngram": "N-N win",
+   "count": 16,
+   "docs": 15
+  },
+  {
+   "ngram": "league phase",
+   "count": 15,
+   "docs": 7
+  },
+  {
+   "ngram": "N goals",
+   "count": 15,
+   "docs": 12
+  },
+  {
+   "ngram": "top eight",
+   "count": 15,
+   "docs": 5
+  },
+  {
+   "ngram": "N points",
+   "count": 14,
+   "docs": 8
+  },
+  {
+   "ngram": "nations league",
+   "count": 13,
+   "docs": 6
+  },
+  {
+   "ngram": "three points",
+   "count": 12,
+   "docs": 12
+  },
+  {
+   "ngram": "games without",
+   "count": 12,
+   "docs": 10
+  },
+  {
+   "ngram": "red devils",
+   "count": 12,
+   "docs": 8
+  },
+  {
+   "ngram": "without a win",
+   "count": 12,
+   "docs": 6
+  },
+  {
+   "ngram": "premier league's",
+   "count": 11,
+   "docs": 9
+  },
+  {
+   "ngram": "minutes later",
+   "count": 11,
+   "docs": 10
+  },
+  {
+   "ngram": "match against",
+   "count": 10,
+   "docs": 9
+  },
+  {
+   "ngram": "conference league",
+   "count": 10,
+   "docs": 7
+  },
+  {
+   "ngram": "first goal",
+   "count": 10,
+   "docs": 8
+  },
+  {
+   "ngram": "four goals",
+   "count": 10,
+   "docs": 8
+  },
+  {
+   "ngram": "premier league games",
+   "count": 10,
+   "docs": 10
+  },
+  {
+   "ngram": "N premier league",
+   "count": 9,
+   "docs": 9
+  },
+  {
+   "ngram": "second goal",
+   "count": 9,
+   "docs": 8
+  },
+  {
+   "ngram": "league table",
+   "count": 9,
+   "docs": 8
+  },
+  {
+   "ngram": "six games",
+   "count": 9,
+   "docs": 8
+  },
+  {
+   "ngram": "four minutes",
+   "count": 9,
+   "docs": 8
+  },
+  {
+   "ngram": "league winners",
+   "count": 9,
+   "docs": 8
+  },
+  {
+   "ngram": "points clear",
+   "count": 9,
+   "docs": 4
+  },
+  {
+   "ngram": "game against",
+   "count": 8,
+   "docs": 7
+  },
+  {
+   "ngram": "second yellow",
+   "count": 8,
+   "docs": 5
+  },
+  {
+   "ngram": "league goals",
+   "count": 8,
+   "docs": 4
+  },
+  {
+   "ngram": "five games",
+   "count": 8,
+   "docs": 6
+  },
+  {
+   "ngram": "first N minutes",
+   "count": 8,
+   "docs": 6
+  },
+  {
+   "ngram": "five minutes",
+   "count": 8,
+   "docs": 7
+  },
+  {
+   "ngram": "jamie redknapp",
+   "count": 8,
+   "docs": 2
+  },
+  {
+   "ngram": "N shots",
+   "count": 8,
+   "docs": 6
+  },
+  {
+   "ngram": "games with no contract",
+   "count": 8,
+   "docs": 8
+  },
+  {
+   "ngram": "fixtures scores",
+   "count": 8,
+   "docs": 4
+  },
+  {
+   "ngram": "league match",
+   "count": 7,
+   "docs": 6
+  },
+  {
+   "ngram": "premier league table",
+   "count": 7,
+   "docs": 7
+  },
+  {
+   "ngram": "scored N goals",
+   "count": 7,
+   "docs": 6
+  },
+  {
+   "ngram": "N matches",
+   "count": 7,
+   "docs": 5
+  },
+  {
+   "ngram": "shots on target",
+   "count": 7,
+   "docs": 5
+  },
+  {
+   "ngram": "penalty area",
+   "count": 7,
+   "docs": 7
+  },
+  {
+   "ngram": "second period",
+   "count": 7,
+   "docs": 6
+  },
+  {
+   "ngram": "winless run",
+   "count": 7,
+   "docs": 6
+  },
+  {
+   "ngram": "games live on your",
+   "count": 7,
+   "docs": 7
+  },
+  {
+   "ngram": "turning point",
+   "count": 6,
+   "docs": 6
+  },
+  {
+   "ngram": "three games",
+   "count": 6,
+   "docs": 5
+  },
+  {
+   "ngram": "premier league champions",
+   "count": 6,
+   "docs": 5
+  },
+  {
+   "ngram": "league campaign",
+   "count": 6,
+   "docs": 5
+  },
+  {
+   "ngram": "N champions league",
+   "count": 6,
+   "docs": 3
+  },
+  {
+   "ngram": "league cup",
+   "count": 6,
+   "docs": 5
+  },
+  {
+   "ngram": "point of view",
+   "count": 6,
+   "docs": 3
+  },
+  {
+   "ngram": "opening goal",
+   "count": 6,
+   "docs": 6
+  },
+  {
+   "ngram": "unbeaten run",
+   "count": 6,
+   "docs": 5
+  },
+  {
+   "ngram": "draw against",
+   "count": 6,
+   "docs": 6
+  },
+  {
+   "ngram": "league history",
+   "count": 6,
+   "docs": 5
+  },
+  {
+   "ngram": "front of goal",
+   "count": 6,
+   "docs": 6
+  },
+  {
+   "ngram": "games without a win",
+   "count": 6,
+   "docs": 5
+  },
+  {
+   "ngram": "N possession",
+   "count": 6,
+   "docs": 5
+  },
+  {
+   "ngram": "N xg",
+   "count": 6,
+   "docs": 4
+  },
+  {
+   "ngram": "far corner",
+   "count": 6,
+   "docs": 5
+  },
+  {
+   "ngram": "opened the scoring",
+   "count": 6,
+   "docs": 6
+  },
+  {
+   "ngram": "goals in the first",
+   "count": 6,
+   "docs": 3
+  },
+  {
+   "ngram": "bottom three",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "league match against",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "top flight",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "take place",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "red cards",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "premier league rules",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "six matches",
+   "count": 5,
+   "docs": 3
+  },
+  {
+   "ngram": "bottom corner",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "four points",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "nine points",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "N per cent",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "late winner",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "first season",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "half time",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "left wing",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "premier league winners",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "top of the premier",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "premier league title",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "ten minutes",
+   "count": 5,
+   "docs": 3
+  },
+  {
+   "ngram": "unwanted record",
+   "count": 5,
+   "docs": 3
+  },
+  {
+   "ngram": "six goals",
+   "count": 5,
+   "docs": 3
+  },
+  {
+   "ngram": "card in the Nth",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "focal point",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "low shot",
+   "count": 5,
+   "docs": 4
+  }
+ ],
+ "note": "Draft for a native speaker. Counts from public articles of local sports writers (robots.txt respected); only frequencies and snippets of at most 15 words are kept, the texts are not stored here or published."
+}

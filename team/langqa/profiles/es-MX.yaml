@@ -32,7 +32,7 @@ variant_markers:
   - {re: "c[oó]rners?", use: "tiro(s) de esquina (corpus 11.12: 28 de 28 en texto de autor, córner 0)", severity: major, glossary: pending}
   - {re: "ambos marcan|ambos equipos marcan|marcan ambos|ambos anotan", use: "descriptivo: «los dos equipos anotaron» (corpus 11.12: ni «ambos marcan» ni «ambos anotan» en crónicas)", severity: major, glossary: pending}
   - {re: "saques? de esquina", use: "tiro(s) de esquina", severity: minor, glossary: pending}
-  - {re: "pen[aá]ltis?|penalty", use: "penal", severity: major}
+  - {re: "pen[aá]ltis?|penalty", use: "penal (corpus 11.12: penal 47, penalti 20 — minor)", severity: minor}
   - {re: "coger|cogió|cogen", use: "tomar / agarrar (en México «coger» es vulgar)", severity: critical}
   - {re: "vosotros|vuestr[oa]s?|os (?=[a-z]+[aá]is\\b)", use: "ustedes", severity: major}
   - {re: "[a-zñ]+(áis|éis)", use: "forma de vosotros: usar ustedes", severity: major}

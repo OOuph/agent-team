@@ -1,0 +1,4103 @@
+{
+ "locale": "es-ES",
+ "built": "2026-12-11",
+ "sources": {
+  "marca.com": 20,
+  "mundodeportivo.com": 20,
+  "elmundo.es": 20,
+  "estadiodeportivo.com": 20,
+  "cadenaser.com": 20,
+  "elpais.com": 17,
+  "as.com": 15,
+  "relevo.com": 15,
+  "cope.es": 14,
+  "abc.es": 13,
+  "eldesmarque.com": 13
+ },
+ "articles": 187,
+ "words": 106318,
+ "concepts": [
+  {
+   "concept": "corner",
+   "variants": [
+    {
+     "term": "saque de esquina",
+     "count": 11,
+     "docs": 11,
+     "sources": {
+      "cope.es": 1,
+      "cadenaser.com": 1,
+      "relevo.com": 1,
+      "estadiodeportivo.com": 5,
+      "elpais.com": 2,
+      "mundodeportivo.com": 1
+     },
+     "examples": [
+      "un disparo de Dione rechazado a saque de esquina por Guille Ponce. Con el partido",
+      "Bellingham aprovechó un rechace tras un saque de esquina para establecer el definitivo 2-4. El",
+      "segunda amarilla claramente errónea y un saque de esquina concedido por error , si la"
+     ]
+    },
+    {
+     "term": "tiro de esquina [LatAm]",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "relevo.com": 1
+     },
+     "examples": [
+      "El primer tanto llegó en un tiro de esquina y el segundo en una jugada"
+     ]
+    },
+    {
+     "term": "córner (accent)",
+     "count": 17,
+     "docs": 16,
+     "sources": {
+      "abc.es": 1,
+      "estadiodeportivo.com": 4,
+      "elpais.com": 2,
+      "elmundo.es": 3,
+      "cadenaser.com": 3,
+      "mundodeportivo.com": 3,
+      "marca.com": 1
+     },
+     "examples": [
+      "4-1 a la salida de un córner botado por el propio Terrats, celebrándolo con la",
+      "tiempo de reaccionar para despejar a córner el rechace y evitar que el Celta pudiera",
+      "segundo fue una auténtica genialidad. Un córner que estuvo a punto de convertirse en gol"
+     ]
+    },
+    {
+     "term": "corner (no accent)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "esquina (bare)",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "cope.es": 1
+     },
+     "examples": [
+      "que iba a colocarse en la esquina derecha de la bandera, ha acabado situado en"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "cards",
+   "variants": [
+    {
+     "term": "tarjeta amarilla",
+     "count": 6,
+     "docs": 6,
+     "sources": {
+      "cope.es": 1,
+      "as.com": 1,
+      "estadiodeportivo.com": 3,
+      "elmundo.es": 1
+     },
+     "examples": [
+      "a Dione (min. 72) y sacó tarjeta amarilla a Mayans (min. 45+2), Pesquer (min. 82)",
+      "de sanción tras recibir la quinta tarjeta amarilla ante Osasuna. ¡Lleva el deporte contigo! Descárgala",
+      "directa a Dione (72') y sacó tarjeta amarilla a Mayans, Pesquer y Ïu Martínez. Incidencias:"
+     ]
+    },
+    {
+     "term": "tarjeta roja",
+     "count": 3,
+     "docs": 3,
+     "sources": {
+      "relevo.com": 1,
+      "abc.es": 1,
+      "cadenaser.com": 1
+     },
+     "examples": [
+      "intervenir en cuatro situaciones: goles, penaltis, tarjetas rojas directas y confusiones de identidad, cuando el",
+      "blanco Aurélien Tchouaméni fue expulsado con tarjeta roja directa tras una entrada con fuerza excesiva",
+      "Butez. El partido terminó con una tarjeta roja perdonada al propio Bernal gracias a una"
+     ]
+    },
+    {
+     "term": "doble amarilla",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "segunda amarilla",
+     "count": 5,
+     "docs": 4,
+     "sources": {
+      "relevo.com": 2,
+      "cadenaser.com": 1,
+      "elmundo.es": 1,
+      "estadiodeportivo.com": 1
+     },
+     "examples": [
+      "VAR ya revisa una expulsión por segunda amarilla claramente errónea y un saque de esquina",
+      "de tener el fantasma de la segunda amarilla en dos ocasiones. Los cambios del Manchester",
+      "expulsó al inglés tras sacarle una segunda amarilla por simular un penalti, el martes el"
+     ]
+    },
+    {
+     "term": "roja directa",
+     "count": 7,
+     "docs": 4,
+     "sources": {
+      "cope.es": 2,
+      "relevo.com": 1,
+      "estadiodeportivo.com": 2,
+      "marca.com": 2
+     },
+     "examples": [
+      "Holmes Júnior y decidió mostrar la roja directa al '9' de Senegal. El partido se",
+      "gran incoherencia del protocolo original: una roja directa se podía revisar, pero una expulsión por",
+      "Árbitro: Du Jianxin (China). Expulsó con roja directa a Dione (72') y sacó tarjeta amarilla"
+     ]
+    },
+    {
+     "term": "cartulina",
+     "count": 4,
+     "docs": 3,
+     "sources": {
+      "elmundo.es": 1,
+      "estadiodeportivo.com": 3
+     },
+     "examples": [
+      "barcelonista ya suma cuatro de estas cartulinas en la Liga, con lo que se encuentra",
+      "regalo se llevó Rubén Vargas una cartulina amarilla . No hay dos sin tres, y",
+      "Danjuma. Árbitro: Manuel Jesús Orellana. Mostró cartulina amarilla a Enes Ünal (min. 54) y Terrats"
+     ]
+    },
+    {
+     "term": "tarjeta (bare)",
+     "count": 3,
+     "docs": 3,
+     "sources": {
+      "elmundo.es": 2,
+      "marca.com": 1
+     },
+     "examples": [
+      "muy bronco, con muchas faltas y tarjetas , donde Mbappé y Espí fallaron ante Simón.",
+      "en Champions, la segunda parte trajo tarjetas absurdas para Barrios y Giuliano. Tocaba apagar el",
+      "de que le fuera retirada la tarjeta por el no penalti del Bernabéu. Mourinho movió"
+     ]
+    },
+    {
+     "term": "amonestación",
+     "count": 4,
+     "docs": 3,
+     "sources": {
+      "relevo.com": 1,
+      "elmundo.es": 2,
+      "marca.com": 1
+     },
+     "examples": [
+      "revisar, pero una expulsión por doble amonestación mal señalada no. El cambio corrige ese hueco,",
+      "de un partido por acumulación de amonestaciones . En la Champions, en cambio, su casillero",
+      "y Hugo González. Por acumulación de amonestaciones , tampoco podrá estar el central Yoel Lago."
+     ]
+    },
+    {
+     "term": "amonestado/amonestar",
+     "count": 11,
+     "docs": 11,
+     "sources": {
+      "estadiodeportivo.com": 8,
+      "marca.com": 2,
+      "abc.es": 1
+     },
+     "examples": [
+      "(86') Óskarsson. Árbitro: Aliyar Aghayev (AZE). Amonestó a los locales Turrientes (min. 38) y Sucic",
+      "abajo al comprobar que el turco amonestó a su estrella. Se salvaba el Atlético y",
+      "(85') Pepi. Árbitro: Umut Meler (Turquía). Amonestó con tarjeta amarilla a los locales Kovar (min."
+     ]
+    },
+    {
+     "term": "expulsión",
+     "count": 17,
+     "docs": 13,
+     "sources": {
+      "elpais.com": 3,
+      "elmundo.es": 6,
+      "relevo.com": 3,
+      "estadiodeportivo.com": 1,
+      "as.com": 2,
+      "abc.es": 1,
+      "marca.com": 1
+     },
+     "examples": [
+      "finales con diez jugadores tras la expulsión de Vinícius Júnior. El Elche empató con el",
+      "que minutos antes se jugó la expulsión por un tirón de oreja a Natan. Y,",
+      "se razona un penalti o una expulsión , y algunas polémicas pueden discutirse ya con"
+     ]
+    },
+    {
+     "term": "expulsado/expulsar",
+     "count": 10,
+     "docs": 8,
+     "sources": {
+      "cope.es": 1,
+      "estadiodeportivo.com": 5,
+      "as.com": 1,
+      "abc.es": 1,
+      "elmundo.es": 1,
+      "marca.com": 1
+     },
+     "examples": [
+      "y Dione. Árbitro: Du Jianxin (China). Expulsó con roja directa a Dione (min. 72) y",
+      "y Dione. Árbitro: Du Jianxin (China). Expulsó con roja directa a Dione (72') y sacó",
+      "El Hilali. El defensa blanquiazul fue expulsado , también a instancias del VAR, por un"
+     ]
+    },
+    {
+     "term": "ver la amarilla/roja",
+     "count": 3,
+     "docs": 2,
+     "sources": {
+      "elmundo.es": 2,
+      "abc.es": 1
+     },
+     "examples": [
+      "y a la media hora Tchouaméni vio la roja después de que García Verdura revisara",
+      "Flick se puso demasiado nervioso y vio una amarilla que no hacía ninguna falta. El"
+     ]
+    },
+    {
+     "term": "amarilla/roja (bare noun)",
+     "count": 3,
+     "docs": 3,
+     "sources": {
+      "elmundo.es": 1,
+      "abc.es": 1,
+      "as.com": 1
+     },
+     "examples": [
+      "Al Madrid le costó sobreponerse a la roja , a la inferioridad numérica y al",
+      "José Mourinho, evitó centrarse exclusivamente en la roja a Tchouaméni para apuntar hacia una supuesta",
+      "el Athletic-Real Madrid se avisó de una roja para Tchouameni por una acción de juego"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "goal_verb",
+   "variants": [
+    {
+     "term": "marcar + gol",
+     "count": 36,
+     "docs": 26,
+     "sources": {
+      "marca.com": 8,
+      "cope.es": 1,
+      "relevo.com": 6,
+      "cadenaser.com": 3,
+      "mundodeportivo.com": 7,
+      "elmundo.es": 6,
+      "elpais.com": 2,
+      "abc.es": 1,
+      "eldesmarque.com": 1,
+      "as.com": 1
+     },
+     "examples": [
+      "ellos, suma 383 minutos y ha marcado un gol . Su rendimiento va a más",
+      "384 ocasiones, en las que ha marcado 14 goles y 13 asistencias. Con el Atlético",
+      "en el 13. Después, el Sevilla marcó cinco goles seguidos : Suazo, Fofana, de nuevo"
+     ]
+    },
+    {
+     "term": "anotar + gol",
+     "count": 5,
+     "docs": 5,
+     "sources": {
+      "cope.es": 1,
+      "mundodeportivo.com": 1,
+      "cadenaser.com": 2,
+      "elpais.com": 1
+     },
+     "examples": [
+      "la camiseta realista en 325 ocasiones anotando 52 goles y dando 38 asistencias.",
+      "entre 1,9. El equipo de Pellegrini anotó el triple de goles de los que habría",
+      "en la que fue capaz de anotar los cuatro goles del partido. Un doblete de"
+     ]
+    },
+    {
+     "term": "hacer + gol",
+     "count": 7,
+     "docs": 6,
+     "sources": {
+      "elpais.com": 2,
+      "elmundo.es": 1,
+      "relevo.com": 2,
+      "cadenaser.com": 2
+     },
+     "examples": [
+      "ambos equipos. El Betis, después de hacer seis goles contra el Atlético, no pudo hacer",
+      "cómo su aparición encarrila partidos. Eso hizo momentáneamente el gol hasta que Isco y Fornals",
+      "y le bastaron 17 toques para hacer dos goles , que le llevan a cien"
+     ]
+    },
+    {
+     "term": "conseguir/lograr + gol",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "estadiodeportivo.com": 1
+     },
+     "examples": [
+      "(2-3), remontando un marcador adverso y logrando el gol definitivo por medio de Bryan Linssen"
+     ]
+    },
+    {
+     "term": "firmar + gol/doblete",
+     "count": 4,
+     "docs": 4,
+     "sources": {
+      "mundodeportivo.com": 2,
+      "estadiodeportivo.com": 1,
+      "cadenaser.com": 1
+     },
+     "examples": [
+      "que el delantero del Real Madrid firmó un doblete en la victoria de los de",
+      "mucho más sólido y ordenado. Sancet firma un gol psicológico La presión visitante volvió a",
+      "el error grosero de Radu para firmar su doblete . El guardameta salió tarde, Adeyemi"
+     ]
+    },
+    {
+     "term": "ver puerta",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "abc.es": 1,
+      "elmundo.es": 1
+     },
+     "examples": [
+      "emociones fuertes. El Getafe volvió a ver puerta tras más de 680 minutos para golear",
+      "y ocho meses después, volvió a ver puerta en partido oficial con el Barça. Y"
+     ]
+    },
+    {
+     "term": "abrir el marcador",
+     "count": 8,
+     "docs": 8,
+     "sources": {
+      "elmundo.es": 3,
+      "estadiodeportivo.com": 4,
+      "mundodeportivo.com": 1
+     },
+     "examples": [
+      "El Sardinero. Los locales, pese a abrir el marcador en el primer minuto, llegaron a",
+      "a llevar la iniciativa. Gonçalo Ramos abrió el marcador en el minuto 12 con un",
+      "desde el comienzo. El conjunto ucraniano abrió el marcador muy pronto, en el minuto 4,"
+     ]
+    },
+    {
+     "term": "perforar la portería/red",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "encajar (concede)",
+     "count": 37,
+     "docs": 25,
+     "sources": {
+      "elpais.com": 4,
+      "as.com": 2,
+      "cadenaser.com": 5,
+      "marca.com": 2,
+      "mundodeportivo.com": 10,
+      "relevo.com": 8,
+      "elmundo.es": 3,
+      "abc.es": 2,
+      "estadiodeportivo.com": 1
+     },
+     "examples": [
+      "Ni siquiera en los dos goles encajados . “Ellos hablaron en el campo, lo hicieron",
+      "Cuentan desde el club que ha encajado de pleno con la personalidad y la forma",
+      "Europa, pero anoche quedó retratado tras encajar cuatro goles del Real Madrid en apenas 45"
+     ]
+    },
+    {
+     "term": "marcar (goal context)",
+     "count": 29,
+     "docs": 23,
+     "sources": {
+      "estadiodeportivo.com": 5,
+      "marca.com": 5,
+      "cadenaser.com": 5,
+      "mundodeportivo.com": 5,
+      "elpais.com": 1,
+      "elmundo.es": 4,
+      "relevo.com": 3,
+      "abc.es": 1
+     },
+     "examples": [
+      "una buena acción de Omari Hutchinson, marcó el tercer tanto y estrenó su cuenta goleadora",
+      "completo con la camiseta del Sevilla. Marcó dos tantos, recuperó en la jugada del tercero",
+      "un empate sobre la bocina. Pacho marcó en el minuto 88 con un espectacular cabezazo"
+     ]
+    },
+    {
+     "term": "anotar (goal context)",
+     "count": 6,
+     "docs": 6,
+     "sources": {
+      "elpais.com": 1,
+      "mundodeportivo.com": 3,
+      "elmundo.es": 1,
+      "marca.com": 1
+     },
+     "examples": [
+      "tiempo. Jon Martín, Zajarían y Guedes anotaron los tantos de la victoria para los donostiarras.",
+      "maniobra dentro del área y, posteriormente, anotó el 1-3 tras firmar una gran carrera con",
+      "y, ya en el segundo tiempo, anotando el momentáneo 2-0 con un medido remate que"
+     ]
+    },
+    {
+     "term": "anotar (other uses)",
+     "count": 15,
+     "docs": 13,
+     "sources": {
+      "cope.es": 1,
+      "estadiodeportivo.com": 2,
+      "mundodeportivo.com": 1,
+      "elmundo.es": 4,
+      "abc.es": 2,
+      "as.com": 3,
+      "marca.com": 1,
+      "cadenaser.com": 1
+     },
+     "examples": [
+      "fuera cuando lo más sencillo era anotar . Senegal se estiró algo más y dio",
+      "sus grandes protagonistas. El delantero francés anotó el tercero antes del descanso y volvió a",
+      "13 y 15 disparos, respectivamente, para anotar dos y uno. Algo más normal en lo"
+     ]
+    },
+    {
+     "term": "marcar (other uses)",
+     "count": 79,
+     "docs": 59,
+     "sources": {
+      "elmundo.es": 15,
+      "abc.es": 6,
+      "cope.es": 1,
+      "estadiodeportivo.com": 13,
+      "elpais.com": 12,
+      "relevo.com": 3,
+      "eldesmarque.com": 4,
+      "cadenaser.com": 6,
+      "marca.com": 8,
+      "as.com": 2,
+      "mundodeportivo.com": 9
+     },
+     "examples": [
+      "ha habido, en número de goles marcados y en remontadas. En contundencia goleadora, el Athletic-Racing",
+      "Ávila y encadenar siete partidos sin marcar —la mayor sequía desde la refundación del club",
+      "en el torneo se quedó sin marcar , volvió a demostrar su talento para mantener"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "goal_noun",
+   "variants": [
+    {
+     "term": "gol/goles",
+     "count": 493,
+     "docs": 127,
+     "sources": {
+      "mundodeportivo.com": 36,
+      "relevo.com": 53,
+      "elmundo.es": 73,
+      "abc.es": 12,
+      "estadiodeportivo.com": 65,
+      "cadenaser.com": 80,
+      "cope.es": 11,
+      "marca.com": 49,
+      "elpais.com": 78,
+      "eldesmarque.com": 5,
+      "as.com": 31
+     },
+     "examples": [
+      "y el de Pellegrini empataron sin goles en La Cartuja y se repartieron los puntos.",
+      "Anoeta y el VAR anuló dos goles a Mikel Oyarzabal por fuera de juego. Take",
+      "de la Liga La oda al gol que resultó ser el duelo entre el Atlético"
+     ]
+    },
+    {
+     "term": "golazo",
+     "count": 9,
+     "docs": 8,
+     "sources": {
+      "abc.es": 1,
+      "marca.com": 1,
+      "cadenaser.com": 2,
+      "relevo.com": 2,
+      "mundodeportivo.com": 2,
+      "as.com": 1
+     },
+     "examples": [
+      "un pase de Alfaro con un golazo que heló Anoeta. Entonces apareció Kubo. En el",
+      "exfutbolista francés declaró en 'CBS Sports Golazo ', tras el triunfo del Barça por 2-1",
+      "y Oihan Sancet, que firmó un golazo , pusieron por delante al Athletic en el"
+     ]
+    },
+    {
+     "term": "tanto",
+     "count": 73,
+     "docs": 45,
+     "sources": {
+      "mundodeportivo.com": 6,
+      "abc.es": 3,
+      "estadiodeportivo.com": 21,
+      "cadenaser.com": 8,
+      "elpais.com": 14,
+      "marca.com": 7,
+      "elmundo.es": 10,
+      "relevo.com": 2,
+      "eldesmarque.com": 1,
+      "cope.es": 1
+     },
+     "examples": [
+      "a los de Maresca gracias a los tantos de Fermín y de Raphinha. El PSG,",
+      "le había llevado a sumar solo tres tantos en 65 remates durante sus cuatro compromisos",
+      "un inspirado Lucas Paes, que evitó el tanto local con varias intervenciones de mérito. La"
+     ]
+    },
+    {
+     "term": "diana",
+     "count": 5,
+     "docs": 5,
+     "sources": {
+      "elpais.com": 1,
+      "elmundo.es": 1,
+      "estadiodeportivo.com": 1,
+      "cadenaser.com": 2
+     },
+     "examples": [
+      "al fútbol de 11 goles. Once dianas para un partido en el que los dos",
+      "capaces de acumular entre ambos más dianas que las que tienen en su haber los",
+      "en la Liga F. Con la diana de Laura Pérez, una ex del conjunto nazarí,"
+     ]
+    },
+    {
+     "term": "anotación",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "abc.es": 1
+     },
+     "examples": [
+      "las piernas y con la peor anotación de toda la temporada. Desde el inicio, el"
+     ]
+    },
+    {
+     "term": "autogol / gol en propia puerta",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "doblete/triplete",
+     "count": 35,
+     "docs": 30,
+     "sources": {
+      "abc.es": 2,
+      "estadiodeportivo.com": 7,
+      "cadenaser.com": 5,
+      "elpais.com": 6,
+      "cope.es": 1,
+      "mundodeportivo.com": 6,
+      "as.com": 3,
+      "elmundo.es": 1,
+      "eldesmarque.com": 2,
+      "marca.com": 1,
+      "relevo.com": 1
+     },
+     "examples": [
+      "un 0-2 al Torreense con un doblete de Kubo y un gol de Óskarsson a",
+      "por Takefusa Kubo, autor de un doblete , y culminado por Orri Óskarsson permitió a",
+      "las ocasiones sin acierto, con un doblete de Kubo para poner el 2-2 definitivo. En"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "both_teams_score",
+   "variants": [
+    {
+     "term": "ambos equipos marcan/marcaron",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "marca.com": 1
+     },
+     "examples": [
+      "los 2,56 del conjunto rojiblanco. Entre ambos equipos marcaron 11 tantos, dos veces y media"
+     ]
+    },
+    {
+     "term": "ambos marcan",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "ambos equipos anotan",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "ambos anotan",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "los dos equipos marcan",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "ambos ven puerta",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "over_under",
+   "variants": [
+    {
+     "term": "más de X goles",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "menos de X goles",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "X o más goles",
+     "count": 6,
+     "docs": 2,
+     "sources": {
+      "relevo.com": 5,
+      "elpais.com": 1
+     },
+     "examples": [
+      "es el sexto de LaLiga con cinco o más goles de cada equipo, no se",
+      "historia de La Liga que marca cinco o más goles y pierde. Antes, el 14"
+     ]
+    },
+    {
+     "term": "más de (any)",
+     "count": 44,
+     "docs": 36,
+     "sources": {
+      "as.com": 5,
+      "abc.es": 5,
+      "cadenaser.com": 6,
+      "eldesmarque.com": 5,
+      "elpais.com": 4,
+      "elmundo.es": 4,
+      "estadiodeportivo.com": 2,
+      "marca.com": 6,
+      "relevo.com": 6,
+      "cope.es": 1
+     },
+     "examples": [
+      "La negociación se ha prolongado bastante más de lo que inicialmente preveían los responsables de",
+      "Getafe volvió a ver puerta tras más de 680 minutos para golear al Inter Club",
+      "forma que por el fondo encendió más de lo que estaban los ánimos de la"
+     ]
+    },
+    {
+     "term": "menos de (any)",
+     "count": 7,
+     "docs": 6,
+     "sources": {
+      "elmundo.es": 1,
+      "as.com": 1,
+      "elpais.com": 3,
+      "marca.com": 1,
+      "estadiodeportivo.com": 1
+     },
+     "examples": [
+      "a disposición judicial en Nanterre. El menos de los supuestos implicados, de 15 años, quedó",
+      "cifra más baja de LaLiga y menos de la mitad de la mediana de la",
+      "lesión muscular que lo tuvo poco menos de un mes en la enfermería. “Rodri está"
+     ]
+    },
+    {
+     "term": "por encima de",
+     "count": 12,
+     "docs": 10,
+     "sources": {
+      "as.com": 2,
+      "cadenaser.com": 2,
+      "eldesmarque.com": 4,
+      "elmundo.es": 1,
+      "estadiodeportivo.com": 1,
+      "abc.es": 1,
+      "relevo.com": 1
+     },
+     "examples": [
+      "dispuesto a escucharnos. Anteponía el grupo por encima de todo. Siempre nos pedía intensidad, jugar",
+      "con sangre fría, pica el balón por encima de De Lange. Poco duraron las buenas",
+      "y encontrar la manera de perdurar por encima de circunstancias inexorables o delicadas. Hay jugadores"
+     ]
+    },
+    {
+     "term": "por debajo de",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "match",
+   "variants": [
+    {
+     "term": "partido",
+     "count": 562,
+     "docs": 152,
+     "sources": {
+      "marca.com": 76,
+      "mundodeportivo.com": 35,
+      "relevo.com": 69,
+      "elpais.com": 86,
+      "elmundo.es": 80,
+      "abc.es": 16,
+      "estadiodeportivo.com": 60,
+      "cadenaser.com": 82,
+      "cope.es": 10,
+      "eldesmarque.com": 18,
+      "as.com": 30
+     },
+     "examples": [
+      "equipos que disputan ocho jornadas (cuatro partidos en casa y cuatro a domicilio). Al término",
+      "Manchester City en el otro gran partido de la sexta jornada de la fase liga.",
+      "aseguró que, si gana sus dos partidos ante el Hapoel Beer-Sheva y el Lillestrøm, el"
+     ]
+    },
+    {
+     "term": "encuentro",
+     "count": 166,
+     "docs": 76,
+     "sources": {
+      "elmundo.es": 18,
+      "estadiodeportivo.com": 52,
+      "eldesmarque.com": 8,
+      "marca.com": 19,
+      "elpais.com": 14,
+      "cadenaser.com": 22,
+      "mundodeportivo.com": 11,
+      "as.com": 5,
+      "relevo.com": 7,
+      "cope.es": 4,
+      "abc.es": 6
+     },
+     "examples": [
+      "cerrado en el último suspiro del encuentro , se ha colocado en el liderato de",
+      "los locales darle la vuelta al encuentro . Los de San Sebastián arrancaron con mucha",
+      "uno de los grandes alicientes del encuentro . Además, cuenta con la baja por sanción"
+     ]
+    },
+    {
+     "term": "duelo",
+     "count": 74,
+     "docs": 47,
+     "sources": {
+      "mundodeportivo.com": 3,
+      "elpais.com": 14,
+      "elmundo.es": 25,
+      "eldesmarque.com": 3,
+      "marca.com": 5,
+      "as.com": 4,
+      "abc.es": 3,
+      "estadiodeportivo.com": 4,
+      "relevo.com": 7,
+      "cadenaser.com": 6
+     },
+     "examples": [
+      "Madrid venció al Arsenal en un duelo vibrante en el Emirates Stadium para mantener su",
+      "chocará contra el Valencia, en un duelo en el que los de Simeone buscarán salir",
+      "al gol que resultó ser el duelo entre el Atlético de Madrid y el Betis"
+     ]
+    },
+    {
+     "term": "choque",
+     "count": 24,
+     "docs": 21,
+     "sources": {
+      "elpais.com": 5,
+      "cadenaser.com": 3,
+      "estadiodeportivo.com": 3,
+      "relevo.com": 1,
+      "elmundo.es": 4,
+      "eldesmarque.com": 1,
+      "abc.es": 4,
+      "marca.com": 1,
+      "mundodeportivo.com": 1,
+      "cope.es": 1
+     },
+     "examples": [
+      "de disputar solo el desenlace del choque en Bilbao del pasado domingo por molestias físicas,",
+      "en el centro del campo, el choque llegaba al descanso sin tantos. El inicio de",
+      "haber llegado muy justo Guridi al choque . Duda razonable en ataque El buen momento"
+     ]
+    },
+    {
+     "term": "enfrentamiento",
+     "count": 3,
+     "docs": 3,
+     "sources": {
+      "elmundo.es": 2,
+      "eldesmarque.com": 1
+     },
+     "examples": [
+      "campeonato español no se ve un enfrentamiento con esa épica, pero los ha habido, en",
+      "estuvo marcado por la escenificación del enfrentamiento existente entre la Federación de Peñas Sevillistas ‘San",
+      "días han pasado desde el último enfrentamiento liguero entre el Atlético de Madrid y el"
+     ]
+    },
+    {
+     "term": "derbi",
+     "count": 10,
+     "docs": 8,
+     "sources": {
+      "elpais.com": 3,
+      "relevo.com": 1,
+      "elmundo.es": 1,
+      "estadiodeportivo.com": 3,
+      "as.com": 1,
+      "marca.com": 1
+     },
+     "examples": [
+      "Madrid reaccionó a la derrota del derbi superando al Villarreal en el Bernabéu gracias a",
+      "Ez Abde en el 1-1 del derbi , donde además metió un centro en la",
+      "queda otra que parar. Hasta el derbi con el Espanyol, el equipo tendrá que acostumbrarse"
+     ]
+    },
+    {
+     "term": "juego",
+     "count": 106,
+     "docs": 63,
+     "sources": {
+      "as.com": 19,
+      "relevo.com": 10,
+      "elpais.com": 23,
+      "abc.es": 7,
+      "estadiodeportivo.com": 8,
+      "cadenaser.com": 6,
+      "cope.es": 5,
+      "elmundo.es": 16,
+      "marca.com": 6,
+      "eldesmarque.com": 1,
+      "mundodeportivo.com": 5
+     },
+     "examples": [
+      "el deporte! Descubre la sección de Juegos de AS y disfruta de retos entretenidos que,",
+      "a Mikel Oyarzabal por fuera de juego . Take Kubo igualó con dos goles casi",
+      "que no le hacen justicia al juego que han mostrado en la cancha. El Levante"
+     ]
+    },
+    {
+     "term": "compromiso",
+     "count": 16,
+     "docs": 14,
+     "sources": {
+      "abc.es": 1,
+      "estadiodeportivo.com": 4,
+      "mundodeportivo.com": 1,
+      "as.com": 1,
+      "elmundo.es": 1,
+      "cadenaser.com": 1,
+      "relevo.com": 1,
+      "cope.es": 2,
+      "eldesmarque.com": 3,
+      "marca.com": 1
+     },
+     "examples": [
+      "en 65 remates durante sus cuatro compromisos europeos previos. Con apenas quince futbolistas disponibles para",
+      "tendrá que ganar sus dos últimos compromisos , ante el Hapoel Beer-Sheva y el Lillestrom,",
+      "doblete de Rubén Vargas. Entre ambos compromisos goleó al Atlético Paso (1-8) en Copa. Si"
+     ]
+    },
+    {
+     "term": "cotejo",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "round",
+   "variants": [
+    {
+     "term": "jornada",
+     "count": 172,
+     "docs": 87,
+     "sources": {
+      "marca.com": 20,
+      "as.com": 12,
+      "mundodeportivo.com": 24,
+      "elpais.com": 19,
+      "abc.es": 12,
+      "estadiodeportivo.com": 44,
+      "cadenaser.com": 12,
+      "eldesmarque.com": 4,
+      "relevo.com": 19,
+      "cope.es": 4,
+      "elmundo.es": 2
+     },
+     "examples": [
+      "con 36 equipos que disputan ocho jornadas (cuatro partidos en casa y cuatro a domicilio).",
+      "casillero de triunfos en la pasada jornada ante el Lens. Se pone fin así a",
+      "otro gran partido de la sexta jornada de la fase liga. Los azulgranas vencieron 2-1"
+     ]
+    },
+    {
+     "term": "fecha (round sense) [LatAm]",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "ronda",
+     "count": 10,
+     "docs": 9,
+     "sources": {
+      "mundodeportivo.com": 1,
+      "relevo.com": 1,
+      "abc.es": 1,
+      "marca.com": 1,
+      "estadiodeportivo.com": 5,
+      "as.com": 1
+     },
+     "examples": [
+      "este formato, el Madrid esquivará la ronda de dieciseisavos de final. El equipo de José",
+      "el Celta estará en la siguiente ronda . #OMCelta ⋄ #EuropaLeague https://t.co/DGU7m7kCY3 En el Coliseum,",
+      "si quiere clasificarse para la siguiente ronda En el turno de noche, en Anoeta, la"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "goalkeeper",
+   "variants": [
+    {
+     "term": "portero",
+     "count": 45,
+     "docs": 20,
+     "sources": {
+      "cope.es": 8,
+      "estadiodeportivo.com": 17,
+      "mundodeportivo.com": 5,
+      "elmundo.es": 4,
+      "eldesmarque.com": 6,
+      "marca.com": 1,
+      "elpais.com": 3,
+      "cadenaser.com": 1
+     },
+     "examples": [
+      "de penaltis, en la que el portero del Real Madrid Guille Ponce volvió a ser",
+      "con un doble remate que el portero desvió primero al poste y después al larguero.",
+      "liga de la Champions League. El portero del Barcelona fue capital en el triunfo del"
+     ]
+    },
+    {
+     "term": "guardameta",
+     "count": 15,
+     "docs": 10,
+     "sources": {
+      "abc.es": 2,
+      "estadiodeportivo.com": 7,
+      "elmundo.es": 1,
+      "eldesmarque.com": 3,
+      "cadenaser.com": 2
+     },
+     "examples": [
+      "tuvo premio. Después de que el guardameta celeste salvara a bocajarro un remate de Egan-Riley,",
+      "le escapó de las manos al guardameta brasileño y, apenas dos minutos después, volvió a",
+      "desde larga distancia que sorprendió al guardameta visitante. El tanto dio confianza a los italianos,"
+     ]
+    },
+    {
+     "term": "cancerbero",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "meta (keeper)",
+     "count": 6,
+     "docs": 5,
+     "sources": {
+      "cadenaser.com": 2,
+      "mundodeportivo.com": 2,
+      "elpais.com": 1,
+      "marca.com": 1
+     },
+     "examples": [
+      "se le colaba entre las manos al meta luso y se deslizaba al interior de",
+      "tercio, dejando a Oyarzabal solo ante el meta rival. El de Eibar optó por intentar",
+      "gallego, únicamente reducido por Joan García. El meta rechazó con el pecho un remate de"
+     ]
+    },
+    {
+     "term": "arquero [LatAm]",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "elpais.com": 1,
+      "estadiodeportivo.com": 1
+     },
+     "examples": [
+      "el cuerpo a cuerpo con el arquero , y después sacó un cabezazo en el",
+      "de Madrid\" Soria siguió señalando al arquero del Atlético de Madrid, a quien cataloga como"
+     ]
+    },
+    {
+     "term": "golero/guardavallas [LatAm]",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "pitch",
+   "variants": [
+    {
+     "term": "campo",
+     "count": 97,
+     "docs": 52,
+     "sources": {
+      "cope.es": 2,
+      "relevo.com": 21,
+      "elpais.com": 15,
+      "cadenaser.com": 10,
+      "as.com": 11,
+      "elmundo.es": 13,
+      "estadiodeportivo.com": 12,
+      "marca.com": 9,
+      "mundodeportivo.com": 2,
+      "eldesmarque.com": 2
+     },
+     "examples": [
+      "actitud y un despliegue sobre el campo que obligó a resguardarse a su rival. Con",
+      "La derrota por 6-1 en el campo del Sevilla, el lunes 7 de diciembre, terminó",
+      "goles encajados. “Ellos hablaron en el campo , lo hicieron todo bien. Un trabajo espectacular,"
+     ]
+    },
+    {
+     "term": "terreno de juego",
+     "count": 11,
+     "docs": 9,
+     "sources": {
+      "cope.es": 2,
+      "estadiodeportivo.com": 3,
+      "eldesmarque.com": 1,
+      "abc.es": 2,
+      "as.com": 1,
+      "marca.com": 1,
+      "cadenaser.com": 1
+     },
+     "examples": [
+      "nueva grada será más cercana al terreno de juego , siendo una grada continua. Además,",
+      "Betis El equipo verdiblanco saltó al terreno de juego con alguna rotación pero un equipo",
+      "volver a sentirse importante en el terreno de juego . El Deportivo de A Coruña"
+     ]
+    },
+    {
+     "term": "césped",
+     "count": 16,
+     "docs": 15,
+     "sources": {
+      "as.com": 2,
+      "relevo.com": 2,
+      "cadenaser.com": 2,
+      "estadiodeportivo.com": 4,
+      "elpais.com": 1,
+      "mundodeportivo.com": 2,
+      "elmundo.es": 3
+     },
+     "examples": [
+      "gestos muy poco edificantes sobre el césped y la sensación de que el técnico había",
+      "Sudamérica para formar árbitros. Sobre el césped habrá tres árbitros de África oriental. A Artan",
+      "por el lanzamiento de objetos al césped desde la grada local, en plena protesta contra"
+     ]
+    },
+    {
+     "term": "estadio",
+     "count": 55,
+     "docs": 32,
+     "sources": {
+      "elmundo.es": 1,
+      "eldesmarque.com": 4,
+      "marca.com": 7,
+      "relevo.com": 18,
+      "estadiodeportivo.com": 12,
+      "mundodeportivo.com": 3,
+      "cope.es": 6,
+      "cadenaser.com": 4
+     },
+     "examples": [
+      "En septiembre de 1951 en el estadio de Torrero, un Zaragoza recién ascendido y el",
+      "un partido muy interesante en el Estadio de La Cartuja. El Real Betis Balompié recibe",
+      "es un lujo competir en estos estadios , en esta competición y yo estoy feliz"
+     ]
+    },
+    {
+     "term": "cancha [LatAm]",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "elpais.com": 1
+     },
+     "examples": [
+      "juego que han mostrado en la cancha . El Levante enfrenta a un Alavés que"
+     ]
+    },
+    {
+     "term": "pasto/grama [LatAm]",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "penalty",
+   "variants": [
+    {
+     "term": "tanda de penaltis",
+     "count": 7,
+     "docs": 3,
+     "sources": {
+      "cope.es": 3,
+      "estadiodeportivo.com": 3,
+      "relevo.com": 1
+     },
+     "examples": [
+      "España tumba a Senegal en la tanda de penaltis y jugará la final del Mundial",
+      "de eliminar a Senegal en la tanda de penaltis (4-2), tras el empate a cero",
+      "final y ganó 4-3 en la tanda de penaltis . Los jugadores completaron el miércoles"
+     ]
+    },
+    {
+     "term": "penalti/penaltis",
+     "count": 84,
+     "docs": 47,
+     "sources": {
+      "relevo.com": 12,
+      "abc.es": 5,
+      "cope.es": 1,
+      "estadiodeportivo.com": 21,
+      "cadenaser.com": 4,
+      "elmundo.es": 11,
+      "elpais.com": 9,
+      "as.com": 13,
+      "eldesmarque.com": 1,
+      "marca.com": 3,
+      "mundodeportivo.com": 4
+     },
+     "examples": [
+      "el Velódromo, Borja Iglesias falló un penalti antes del descanso. Hugo Álvarez puso el 0-1",
+      "pero De Lange le adivinó el penalti a Borja Iglesias. Poco después, el propio Durán",
+      "el área pequeña. Pero en los penaltis -no hay prórroga en este campeonato-, no fue"
+     ]
+    },
+    {
+     "term": "penalty/penaltys",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "pena máxima",
+     "count": 11,
+     "docs": 8,
+     "sources": {
+      "estadiodeportivo.com": 4,
+      "cadenaser.com": 3,
+      "mundodeportivo.com": 1,
+      "as.com": 3
+     },
+     "examples": [
+      "asumió la responsabilidad y transformó la pena máxima en el minuto 89. El empate del",
+      "Celta, porque el colegiado señaló la pena máxima y, desde los once metros, Paixão batía",
+      "este, revisando la acción, señaló la pena máxima . Desde los once metros, Grimaldo no"
+     ]
+    },
+    {
+     "term": "penal/penales [LatAm] (football sense: un/el/del/al/los penal)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "offside",
+   "variants": [
+    {
+     "term": "fuera de juego",
+     "count": 23,
+     "docs": 12,
+     "sources": {
+      "relevo.com": 7,
+      "abc.es": 1,
+      "estadiodeportivo.com": 1,
+      "cadenaser.com": 1,
+      "elmundo.es": 2,
+      "elpais.com": 2,
+      "mundodeportivo.com": 4,
+      "as.com": 5
+     },
+     "examples": [
+      "dos goles a Mikel Oyarzabal por fuera de juego . Take Kubo igualó con dos",
+      "Zakharyan, pero el ruso estaba en fuera de juego Óskarsson y Sucic entraron tras el",
+      "aunque la acción fue invalidada por fuera de juego de Zakharyan. Poco después, otro tanto"
+     ]
+    },
+    {
+     "term": "posición antirreglamentaria",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "mundodeportivo.com": 1
+     },
+     "examples": [
+      "embargo, el línea, acertadamente, señaló la posición antirreglamentaria . El segundo se dio en el"
+     ]
+    },
+    {
+     "term": "posición adelantada",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "offside",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "fuera de lugar [LatAm]",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "coach",
+   "variants": [
+    {
+     "term": "entrenador",
+     "count": 100,
+     "docs": 45,
+     "sources": {
+      "as.com": 19,
+      "elpais.com": 10,
+      "relevo.com": 12,
+      "eldesmarque.com": 10,
+      "mundodeportivo.com": 5,
+      "elmundo.es": 14,
+      "estadiodeportivo.com": 8,
+      "cadenaser.com": 6,
+      "marca.com": 7,
+      "cope.es": 8,
+      "abc.es": 1
+     },
+     "examples": [
+      "de negociaciones con el representante del entrenador y miembros de su entorno. Funes, que tenía",
+      "y que acaba de cesar al entrenador que los regresó a Primera, Juanfran Funes. Los",
+      "la salida de Juanfran Funes como entrenador del primer equipo. El club y el técnico"
+     ]
+    },
+    {
+     "term": "técnico",
+     "count": 102,
+     "docs": 69,
+     "sources": {
+      "as.com": 16,
+      "relevo.com": 11,
+      "abc.es": 3,
+      "estadiodeportivo.com": 20,
+      "elpais.com": 13,
+      "marca.com": 4,
+      "mundodeportivo.com": 4,
+      "elmundo.es": 18,
+      "eldesmarque.com": 3,
+      "cope.es": 5,
+      "cadenaser.com": 5
+     },
+     "examples": [
+      "club blanquiazul, que decidió prescindir del técnico lojeño tras la dura derrota del Sánchez-Pizjuán (6-1),",
+      "Giráldez en rueda de prensa. El técnico aseguró que, si gana sus dos partidos ante",
+      "clima hostil desde el inicio, el técnico alicantino recuperó la defensa de cuatro con un"
+     ]
+    },
+    {
+     "term": "míster",
+     "count": 9,
+     "docs": 9,
+     "sources": {
+      "marca.com": 3,
+      "as.com": 1,
+      "estadiodeportivo.com": 4,
+      "relevo.com": 1
+     },
+     "examples": [
+      "Coliseum el 1 de noviembre. El míster no afloja y pide máxima intensidad ante cualquier",
+      "bueno. Está muy preparado. Fue un míster que sacó lo mejor de mí”, recuerda Yanire,",
+      "en la vanguardia. No obstante, el míster no descartó que partiera de inicio en solitario."
+     ]
+    },
+    {
+     "term": "preparador",
+     "count": 4,
+     "docs": 4,
+     "sources": {
+      "elpais.com": 2,
+      "estadiodeportivo.com": 1,
+      "cope.es": 1
+     },
+     "examples": [
+      "era por motivos físicos”, justificó el preparador luso. Así que Vinicius se quedó a cero.",
+      "está disponible, por lo que el preparador sevillista tiene la posibilidad de repetir equipo, lo",
+      "veremos cuántos minutos disputa”, reveló el preparador azulgrana en la rueda de prensa previa al"
+     ]
+    },
+    {
+     "term": "director técnico [LatAm]",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "DT [LatAm]",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "estratega/timonel",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "team",
+   "variants": [
+    {
+     "term": "equipo",
+     "count": 494,
+     "docs": 145,
+     "sources": {
+      "marca.com": 71,
+      "as.com": 53,
+      "mundodeportivo.com": 40,
+      "relevo.com": 49,
+      "elpais.com": 61,
+      "elmundo.es": 47,
+      "abc.es": 15,
+      "estadiodeportivo.com": 50,
+      "cadenaser.com": 58,
+      "eldesmarque.com": 32,
+      "cope.es": 18
+     },
+     "examples": [
+      "una clasificación general única con 36 equipos que disputan ocho jornadas (cuatro partidos en casa",
+      "trabajando con la plantilla del primer equipo y preparando la visita del FC Barcelona mientras",
+      "Champions y convertirse en el primer equipo en clasificarse matemáticamente entre los ocho primeros. Por"
+     ]
+    },
+    {
+     "term": "conjunto",
+     "count": 114,
+     "docs": 51,
+     "sources": {
+      "estadiodeportivo.com": 32,
+      "cadenaser.com": 17,
+      "cope.es": 5,
+      "marca.com": 19,
+      "mundodeportivo.com": 4,
+      "abc.es": 5,
+      "as.com": 15,
+      "eldesmarque.com": 5,
+      "elpais.com": 9,
+      "elmundo.es": 3
+     },
+     "examples": [
+      "jornada de la Europa League. El conjunto donostiarra llegó a verse dos goles por debajo",
+      "evidente su superioridad ante el modesto conjunto portugués en la primera mitad. Se coronó Paes,",
+      "encarrilado desde los primeros minutos. El conjunto italiano salió decidido a imponer su superioridad y"
+     ]
+    },
+    {
+     "term": "club",
+     "count": 168,
+     "docs": 68,
+     "sources": {
+      "marca.com": 8,
+      "as.com": 20,
+      "relevo.com": 22,
+      "abc.es": 29,
+      "mundodeportivo.com": 3,
+      "cope.es": 17,
+      "eldesmarque.com": 33,
+      "elpais.com": 4,
+      "elmundo.es": 13,
+      "cadenaser.com": 11,
+      "estadiodeportivo.com": 8
+     },
+     "examples": [
+      "torneo como el recorrido de cada club en las eliminatorias. El Celta, se coloca en",
+      "Funes en el Málaga CF. El club blanquiazul, que decidió prescindir del técnico lojeño tras",
+      "el Getafe goleó 4-1 al Inter Club d’Escaldes. La Real perdía 0-2 en Anoeta y"
+     ]
+    },
+    {
+     "term": "plantilla",
+     "count": 25,
+     "docs": 19,
+     "sources": {
+      "as.com": 7,
+      "marca.com": 2,
+      "relevo.com": 3,
+      "estadiodeportivo.com": 2,
+      "elpais.com": 2,
+      "elmundo.es": 4,
+      "eldesmarque.com": 2,
+      "abc.es": 2,
+      "mundodeportivo.com": 1
+     },
+     "examples": [
+      "ya dos días trabajando con la plantilla del primer equipo y preparando la visita del",
+      "que se asentase en la primera plantilla y en las últimas semanas le ha tomado",
+      "filial y conoce bien a la plantilla . Su estreno será ante el FC Barcelona"
+     ]
+    },
+    {
+     "term": "once (inicial/titular)",
+     "count": 23,
+     "docs": 17,
+     "sources": {
+      "abc.es": 1,
+      "eldesmarque.com": 3,
+      "elpais.com": 4,
+      "marca.com": 4,
+      "as.com": 2,
+      "estadiodeportivo.com": 1,
+      "mundodeportivo.com": 5,
+      "relevo.com": 1,
+      "elmundo.es": 1,
+      "cadenaser.com": 1
+     },
+     "examples": [
+      "recuperó la defensa de cuatro con un once reconocible y volcó a su equipo desde",
+      "Zamora en Copa. Así, el posible once titular del Real Betis será el formado por",
+      "vía libre a su inclusión en el once en una noche en la que se"
+     ]
+    },
+    {
+     "term": "bloque",
+     "count": 7,
+     "docs": 6,
+     "sources": {
+      "as.com": 2,
+      "cadenaser.com": 1,
+      "mundodeportivo.com": 2,
+      "relevo.com": 2
+     },
+     "examples": [
+      "Lo más importante es ser un bloque fuerte. Encajas gol o metes gol, no cambia",
+      "Real Madrid que se mantenía en bloque bajo y de manera muy sólida en defensa.",
+      "sorprendida por la presión rival en bloque medio-alto en los instantes iniciales, logró hilvanar las"
+     ]
+    },
+    {
+     "term": "escuadra",
+     "count": 15,
+     "docs": 11,
+     "sources": {
+      "abc.es": 2,
+      "estadiodeportivo.com": 3,
+      "elpais.com": 4,
+      "elmundo.es": 3,
+      "cadenaser.com": 1,
+      "mundodeportivo.com": 2
+     },
+     "examples": [
+      "la derecha se coló por la escuadra para cortar una sequía de más de 680",
+      "con un magnífico disparo a la escuadra . El Celtic rescata una victoria agónica ante",
+      "Javier Aguirre al frente de la escuadra che. Angustioso empate del Levante ante un Sevilla"
+     ]
+    },
+    {
+     "term": "plantel [LatAm]",
+     "count": 3,
+     "docs": 3,
+     "sources": {
+      "elpais.com": 2,
+      "estadiodeportivo.com": 1
+     },
+     "examples": [
+      "a los errores individuales de un plantel dependiente del timing de Pedri. El Deportivo no",
+      "la última jornada de trabajo del plantel nervionense y qué sensaciones tenía Luis García Plaza",
+      "no había manera de reconocer al plantel barcelonista, muy distraído y desorientado, únicamente redimido por"
+     ]
+    },
+    {
+     "term": "cuadro",
+     "count": 13,
+     "docs": 13,
+     "sources": {
+      "cope.es": 1,
+      "mundodeportivo.com": 3,
+      "estadiodeportivo.com": 3,
+      "elpais.com": 1,
+      "elmundo.es": 1,
+      "abc.es": 1,
+      "eldesmarque.com": 1,
+      "as.com": 1,
+      "marca.com": 1
+     },
+     "examples": [
+      "para abalanzarse sobre el área del cuadro africano, que revivió lo ocurrido en cuartos de",
+      "enero irán por lados distintos del cuadro y disputarán la vuelta en casa en todas",
+      "asistencia que mantienen con vida al cuadro azulón en la Conference League, poniendo fin a"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "home_away",
+   "variants": [
+    {
+     "term": "en casa",
+     "count": 43,
+     "docs": 24,
+     "sources": {
+      "marca.com": 5,
+      "mundodeportivo.com": 5,
+      "elpais.com": 6,
+      "elmundo.es": 3,
+      "abc.es": 2,
+      "estadiodeportivo.com": 2,
+      "cadenaser.com": 2,
+      "relevo.com": 16,
+      "eldesmarque.com": 2
+     },
+     "examples": [
+      "que disputan ocho jornadas (cuatro partidos en casa y cuatro a domicilio). Al término de",
+      "del cuadro y disputarán la vuelta en casa en todas las eliminatorias. El Madrid, ya",
+      "jugar el domingo [frente a Osasuna en casa ]. Yo soy un defensor de Vini,"
+     ]
+    },
+    {
+     "term": "fuera de casa / lejos de casa",
+     "count": 13,
+     "docs": 6,
+     "sources": {
+      "estadiodeportivo.com": 1,
+      "relevo.com": 3,
+      "elpais.com": 1,
+      "eldesmarque.com": 5,
+      "elmundo.es": 3
+     },
+     "examples": [
+      "y se llevaron tres puntos importantes fuera de casa . Resultados de la jornada 6",
+      "Betis marca seis goles en Liga fuera de casa . ATM 5-6 BET (FT) –",
+      "en el que anotaba seis goles fuera de casa . Los datos también fueron caprichosos"
+     ]
+    },
+    {
+     "term": "a domicilio",
+     "count": 24,
+     "docs": 15,
+     "sources": {
+      "marca.com": 6,
+      "elpais.com": 2,
+      "elmundo.es": 7,
+      "estadiodeportivo.com": 2,
+      "eldesmarque.com": 4,
+      "abc.es": 1,
+      "relevo.com": 2
+     },
+     "examples": [
+      "(cuatro partidos en casa y cuatro a domicilio ). Al término de esa fase regular,",
+      "el ánimo crecido después de vencer a domicilio al poderoso Arsenal de Mikel Arteta en",
+      "relojero en Neuilly fingiendo una entrega a domicilio . Varios días después, la tienda del"
+     ]
+    },
+    {
+     "term": "como local",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "como visitante",
+     "count": 11,
+     "docs": 7,
+     "sources": {
+      "eldesmarque.com": 1,
+      "relevo.com": 3,
+      "marca.com": 2,
+      "elmundo.es": 3,
+      "cadenaser.com": 2
+     },
+     "examples": [
+      "reto ahora es trasladar esa fortaleza como visitante a uno de los escenarios que peor",
+      "uno de sus últimos seis encuentros como visitante en LaLiga. Solo una vez en toda",
+      "nunca había conseguido marcar seis goles como visitante en un partido de la máxima categoría."
+     ]
+    },
+    {
+     "term": "a domicilio / salida (lejos)",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "de local [LatAm-ish]",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "elmundo.es": 1
+     },
+     "examples": [
+      "más goles como visitante, 17, que de local , 12, aunque ha jugado dos partidos"
+     ]
+    },
+    {
+     "term": "de visita [LatAm]",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "local (bare)",
+     "count": 69,
+     "docs": 31,
+     "sources": {
+      "elmundo.es": 5,
+      "estadiodeportivo.com": 23,
+      "cadenaser.com": 5,
+      "as.com": 1,
+      "elpais.com": 2,
+      "relevo.com": 21,
+      "abc.es": 8,
+      "marca.com": 3,
+      "cope.es": 1
+     },
+     "examples": [
+      "de 1997 en El Sardinero. Los locales , pese a abrir el marcador en el",
+      "por Orri Óskarsson permitió a los locales darle la vuelta al encuentro. Los de San",
+      "minuto 70«. Reaccionó entonces el equipo local , que había dominado las ocasiones sin acierto,"
+     ]
+    },
+    {
+     "term": "visitante (bare)",
+     "count": 42,
+     "docs": 19,
+     "sources": {
+      "abc.es": 4,
+      "estadiodeportivo.com": 22,
+      "cadenaser.com": 2,
+      "cope.es": 1,
+      "eldesmarque.com": 1,
+      "elmundo.es": 4,
+      "relevo.com": 8
+     },
+     "examples": [
+      "de Javi Díaz sostuvieron a los visitantes antes de que Chouaib anotara con la zurda",
+      "minuto 67 llegó el segundo tanto visitante . Abubakari recogió un balón en la frontal",
+      "primera mitad. Se coronó Paes, meta visitante , como el mejor jugador de los lusos,"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "fans",
+   "variants": [
+    {
+     "term": "afición",
+     "count": 32,
+     "docs": 22,
+     "sources": {
+      "eldesmarque.com": 6,
+      "as.com": 6,
+      "cope.es": 1,
+      "mundodeportivo.com": 5,
+      "relevo.com": 3,
+      "elpais.com": 2,
+      "estadiodeportivo.com": 5,
+      "cadenaser.com": 2,
+      "marca.com": 1,
+      "abc.es": 1
+     },
+     "examples": [
+      "jugar ante la que es su afición , aunque sí podrá hacerlo un Sergio Canales",
+      "la llama de la crispación entre afición y propiedad. Javier Solís, director general del Valencia",
+      "sentado bien entre parte de la afición del Atlético de Madrid, que le ha pedido"
+     ]
+    },
+    {
+     "term": "aficionados",
+     "count": 22,
+     "docs": 19,
+     "sources": {
+      "mundodeportivo.com": 1,
+      "elmundo.es": 5,
+      "cadenaser.com": 2,
+      "relevo.com": 6,
+      "eldesmarque.com": 2,
+      "abc.es": 3,
+      "cope.es": 2,
+      "marca.com": 1
+     },
+     "examples": [
+      "encuesta se le realiza a ocho aficionados y los ocho prefieron que siga el técnico",
+      "del técnico era la de muchos aficionados rojiblancos. El encuentro fue emocionante, vibrante y de",
+      "El problema es que la mayoría, aficionados del Atlético, vieron cómo en cinco minutos su"
+     ]
+    },
+    {
+     "term": "hinchas",
+     "count": 3,
+     "docs": 3,
+     "sources": {
+      "eldesmarque.com": 1,
+      "cope.es": 1,
+      "abc.es": 1
+     },
+     "examples": [
+      "las redes sociales por parte de hinchas rojiblancos:",
+      "El primero en fotografiarse con los hinchas que esperaban a la salida del estadio londinense",
+      "como Vini se colocó con estos hinchas y su enseña antes de perderse dentro del"
+     ]
+    },
+    {
+     "term": "seguidores",
+     "count": 3,
+     "docs": 3,
+     "sources": {
+      "mundodeportivo.com": 1,
+      "cope.es": 1,
+      "abc.es": 1
+     },
+     "examples": [
+      "que haya detractores incluso entre los seguidores del Atlético, aunque la mayoría le sigue apoyando",
+      "Benito Villamarín, que podrán estrenar sus seguidores en la temporada 2029-30. Los andaluces han publicado",
+      "con una sonrisa de complicidad con seguidores gunners que le suplicaban fichar por el Arsenal«No"
+     ]
+    },
+    {
+     "term": "grada",
+     "count": 31,
+     "docs": 25,
+     "sources": {
+      "relevo.com": 4,
+      "elmundo.es": 4,
+      "abc.es": 1,
+      "estadiodeportivo.com": 5,
+      "cadenaser.com": 2,
+      "marca.com": 3,
+      "as.com": 3,
+      "cope.es": 2,
+      "mundodeportivo.com": 6,
+      "elpais.com": 1
+     },
+     "examples": [
+      "de prensa las protestas de la grada : «Creo que esa actitud no es la",
+      "Valencia resucitaría para helar a la grada . Moriggi, Ariel Ortega y dos goles del",
+      "la rabia que reconcilió a la grada El triunfo, el primero del Getafe en esta"
+     ]
+    },
+    {
+     "term": "hinchada [LatAm]",
+     "count": 4,
+     "docs": 4,
+     "sources": {
+      "elpais.com": 2,
+      "eldesmarque.com": 1,
+      "mundodeportivo.com": 1
+     },
+     "examples": [
+      "por sus compañeros y por la hinchada del Barça. Gavi enganchó un disparo desde fuera",
+      "por la gran mayoría de la hinchada , aunque sus últimas declaraciones sobre el Real",
+      "a poner 0-2 en Anoeta. La hinchada le hizo saber su cabreo a un equipo"
+     ]
+    },
+    {
+     "term": "fanáticos [LatAm]",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "referee",
+   "variants": [
+    {
+     "term": "árbitro",
+     "count": 65,
+     "docs": 31,
+     "sources": {
+      "estadiodeportivo.com": 15,
+      "cope.es": 2,
+      "relevo.com": 24,
+      "elmundo.es": 10,
+      "elpais.com": 2,
+      "as.com": 4,
+      "cadenaser.com": 1,
+      "abc.es": 3,
+      "eldesmarque.com": 2,
+      "marca.com": 1,
+      "mundodeportivo.com": 1
+     },
+     "examples": [
+      "2-2 (75') Kubo; 3-2 (86') Óskarsson. Árbitro : Aliyar Aghayev (AZE). Amonestó a los locales",
+      "en el minuto 72, cuando el árbitro chino revisó en el VAR un manotazo de",
+      "poco. Apenas cuatro minutos después, el árbitro señaló un penalti muy discutido de Marcos Alonso"
+     ]
+    },
+    {
+     "term": "colegiado",
+     "count": 22,
+     "docs": 17,
+     "sources": {
+      "estadiodeportivo.com": 4,
+      "cadenaser.com": 2,
+      "relevo.com": 1,
+      "elmundo.es": 3,
+      "as.com": 2,
+      "elpais.com": 4,
+      "mundodeportivo.com": 2,
+      "abc.es": 2,
+      "marca.com": 2
+     },
+     "examples": [
+      "una acción con Aguerd y el colegiado señaló penalti. El balón quedó en manos de",
+      "las protestas del Celta, porque el colegiado señaló la pena máxima y, desde los once",
+      "la sala de vídeo cuando el colegiado acude al monitor a revisar una jugada. No"
+     ]
+    },
+    {
+     "term": "trencilla",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "VAR",
+     "count": 56,
+     "docs": 24,
+     "sources": {
+      "relevo.com": 18,
+      "cope.es": 1,
+      "elpais.com": 3,
+      "elmundo.es": 10,
+      "estadiodeportivo.com": 4,
+      "as.com": 16,
+      "cadenaser.com": 2,
+      "marca.com": 1,
+      "mundodeportivo.com": 1
+     },
+     "examples": [
+      "perdía 0-2 en Anoeta y el VAR anuló dos goles a Mikel Oyarzabal por fuera",
+      "el árbitro chino revisó en el VAR un manotazo de Dione a Holmes Júnior y",
+      "culpa del entrenador y también del VAR , ganamos a la Real Sociedad, empatamos con"
+     ]
+    },
+    {
+     "term": "silbante [LatAm]",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "juez central [LatAm]",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "shots",
+   "variants": [
+    {
+     "term": "tiro a puerta",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "elmundo.es": 1,
+      "mundodeportivo.com": 1
+     },
+     "examples": [
+      "sucesión de faltas, con apenas un tiro a puerta para cada equipo y con muchas",
+      "goles una proporción excepcional de sus tiros a puerta ."
+     ]
+    },
+    {
+     "term": "disparo a puerta",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "cadenaser.com": 1
+     },
+     "examples": [
+      "mano. Y entonces, en su primer disparo a puerta , el Torreense firmó una contra"
+     ]
+    },
+    {
+     "term": "remate a puerta",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "mundodeportivo.com": 1
+     },
+     "examples": [
+      "En Eindhoven, el PSV firmó cinco remates a puerta y un valor de goles esperados"
+     ]
+    },
+    {
+     "term": "entre los tres palos",
+     "count": 5,
+     "docs": 5,
+     "sources": {
+      "abc.es": 1,
+      "elpais.com": 1,
+      "mundodeportivo.com": 1,
+      "cadenaser.com": 1,
+      "relevo.com": 1
+     },
+     "examples": [
+      "veinte remates azulones, cinco de ellos entre los tres palos Tras el paso por vestuarios,",
+      "nuevo fútbol, no hubo ningún disparo entre los tres palos de ambos equipos en el",
+      "necesitó hacerlo tanto: acertó nueve veces entre los tres palos y convirtió seis en gol."
+     ]
+    },
+    {
+     "term": "a portería",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "estadiodeportivo.com": 1
+     },
+     "examples": [
+      "letal en la efectividad de cara a portería El Valencia no había hecho absolutamente nada"
+     ]
+    },
+    {
+     "term": "tiro a gol [LatAm]",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "al arco / a marco [LatAm]",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "disparo",
+     "count": 65,
+     "docs": 36,
+     "sources": {
+      "abc.es": 2,
+      "estadiodeportivo.com": 21,
+      "cadenaser.com": 7,
+      "cope.es": 2,
+      "elpais.com": 12,
+      "elmundo.es": 7,
+      "mundodeportivo.com": 9,
+      "relevo.com": 5
+     },
+     "examples": [
+      "por las faltas. Radu atrapó un disparo raso de Harit y Gouiri mandó otro por",
+      "en el minuto 73 con un disparo que se le escapó de las manos al",
+      "Kubo, que probó suerte con un disparo al palo corto y se encontró con el"
+     ]
+    },
+    {
+     "term": "remate",
+     "count": 47,
+     "docs": 29,
+     "sources": {
+      "abc.es": 5,
+      "cope.es": 1,
+      "estadiodeportivo.com": 13,
+      "elpais.com": 9,
+      "elmundo.es": 3,
+      "cadenaser.com": 3,
+      "mundodeportivo.com": 10,
+      "relevo.com": 1,
+      "marca.com": 2
+     },
+     "examples": [
+      "sumar solo tres tantos en 65 remates durante sus cuatro compromisos europeos previos. Con apenas",
+      "la ocasión más clara con un remate de cabeza desde el área pequeña que falló",
+      "a los locales con un gran remate de cabeza. Parecía que el Bournemouth había conseguido"
+     ]
+    },
+    {
+     "term": "tiro (excl. esquina/libre)",
+     "count": 21,
+     "docs": 13,
+     "sources": {
+      "cope.es": 2,
+      "marca.com": 1,
+      "elpais.com": 9,
+      "estadiodeportivo.com": 3,
+      "mundodeportivo.com": 1,
+      "as.com": 1,
+      "elmundo.es": 3,
+      "relevo.com": 1
+     },
+     "examples": [
+      "héroe con una parada decisiva al tiro de Sadio que llevó a que España se",
+      "de 2025 El Villarreal tiene a tiro una de esas estadísticas que reflejan el momento",
+      "Barcelona. No era fácil enganchar el tiro por la falta de automatismos de los puntas"
+     ]
+    },
+    {
+     "term": "ocasión",
+     "count": 101,
+     "docs": 56,
+     "sources": {
+      "abc.es": 4,
+      "estadiodeportivo.com": 19,
+      "cadenaser.com": 17,
+      "cope.es": 5,
+      "marca.com": 15,
+      "mundodeportivo.com": 12,
+      "elpais.com": 4,
+      "elmundo.es": 5,
+      "as.com": 10,
+      "eldesmarque.com": 4,
+      "relevo.com": 6
+     },
+     "examples": [
+      "bocajarro un remate de Egan-Riley, la ocasión más clara del Marsella, Hugo Álvarez recibió un",
+      "completar la remontada. Después de varias ocasiones , el premio llegó en el minuto 86.",
+      "equipo local, que había dominado las ocasiones sin acierto, con un doblete de Kubo para"
+     ]
+    },
+    {
+     "term": "a puerta (other)",
+     "count": 14,
+     "docs": 13,
+     "sources": {
+      "elpais.com": 2,
+      "estadiodeportivo.com": 2,
+      "relevo.com": 3,
+      "mundodeportivo.com": 2,
+      "cadenaser.com": 4,
+      "as.com": 1
+     },
+     "examples": [
+      "resto del choque tuvo que disputarse a puerta cerrada. El Atlético de Madrid cumplió en",
+      "en el estadio Velódromo de Marsella a puerta cerrada por una sanción impuesta por la",
+      "las 18:45 horas en un Vélodrome a puerta cerrada, por una sanción de la UEFA"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "possession",
+   "variants": [
+    {
+     "term": "posesión",
+     "count": 24,
+     "docs": 16,
+     "sources": {
+      "elpais.com": 6,
+      "as.com": 8,
+      "estadiodeportivo.com": 4,
+      "relevo.com": 2,
+      "cadenaser.com": 1,
+      "elmundo.es": 2,
+      "mundodeportivo.com": 1
+     },
+     "examples": [
+      "escuadra local tuvo un 65% la posesión de balón, pero no pudo traducirlo en un",
+      "una cosa es renunciar a la posesión y otra muy distinta es que el centro",
+      "disputaron durante los primeros compases la posesión del partido. No obstante, fue el Como con"
+     ]
+    },
+    {
+     "term": "tener el balón / la pelota",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "as.com": 1,
+      "relevo.com": 1
+     },
+     "examples": [
+      "precisos al tiempo que cada equipo tiene el balón , el medio azulón sigue siendo",
+      "interiores al Barça, que, pese a tener el balón , apenas encontraba huecos para progresar."
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "fouls",
+   "variants": [
+    {
+     "term": "falta(s)",
+     "count": 64,
+     "docs": 41,
+     "sources": {
+      "relevo.com": 8,
+      "abc.es": 9,
+      "cadenaser.com": 8,
+      "elpais.com": 8,
+      "cope.es": 1,
+      "marca.com": 6,
+      "estadiodeportivo.com": 2,
+      "as.com": 4,
+      "elmundo.es": 14,
+      "mundodeportivo.com": 4
+     },
+     "examples": [
+      "Paixão empató de penalti por una falta de Marcos Alonso . El Celta es 32º",
+      "y le mantiene con opciones a falta de una jornada. Para colarse entre los 24",
+      "donostiarra era tan evidente como la falta de acierto. Se impacentaba el público ante un"
+     ]
+    },
+    {
+     "term": "infracción",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "as.com": 1,
+      "abc.es": 1
+     },
+     "examples": [
+      "segundo medio del campeonato que más infracciones comete, solo por detrás del Villarreal. Y si",
+      "la estadística disciplinaria, comparando las 27 infracciones señaladas al Athletic en ese choque frente a"
+     ]
+    },
+    {
+     "term": "falta cometida / cometer",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "clean_sheet",
+   "variants": [
+    {
+     "term": "portería a cero",
+     "count": 4,
+     "docs": 4,
+     "sources": {
+      "elmundo.es": 2,
+      "relevo.com": 1,
+      "cadenaser.com": 1
+     },
+     "examples": [
+      "equipo no pudiera acabar con la portería a cero . \"Salimos enfadados por ese último",
+      "en contra, y no deja la portería a cero desde el 3-0 al Getafe del",
+      "tampoco lograron los suyos dejar la portería a cero , lo cierto es que su"
+     ]
+    },
+    {
+     "term": "dejar/mantener la portería a cero",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "imbatido/imbatibilidad",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "sin encajar",
+     "count": 4,
+     "docs": 3,
+     "sources": {
+      "mundodeportivo.com": 4
+     },
+     "examples": [
+      "Jan Oblak no se pudo marchar sin encajar , otra vez. De hecho es algo"
+     ]
+    },
+    {
+     "term": "valla invicta [LatAm]",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "arco en cero [LatAm]",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "streak_form",
+   "variants": [
+    {
+     "term": "racha",
+     "count": 37,
+     "docs": 23,
+     "sources": {
+      "abc.es": 2,
+      "eldesmarque.com": 4,
+      "marca.com": 13,
+      "estadiodeportivo.com": 3,
+      "relevo.com": 1,
+      "mundodeportivo.com": 8,
+      "elmundo.es": 2,
+      "cadenaser.com": 2,
+      "elpais.com": 1,
+      "as.com": 1
+     },
+     "examples": [
+      "el 74. El empate corta la racha de cinco derrotas seguidas del Celta y le",
+      "para aprovechar de inicio su buena racha goleadora, aunque no parece la opción más probable.",
+      "fácil. Enfrente estará un Sevilla en racha , quinto en la tabla, que encadena cinco"
+     ]
+    },
+    {
+     "term": "invicto",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "mundodeportivo.com": 1
+     },
+     "examples": [
+      "quinto puesto con 11. Ambos siguen invictos a falta de una jornada para cerrar la"
+     ]
+    },
+    {
+     "term": "sin perder",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "marca.com": 1,
+      "mundodeportivo.com": 1
+     },
+     "examples": [
+      "tabla, que encadena cinco partidos seguidos sin perder . La jornada 16 se estrena esta",
+      "histórica racha de once partidos consecutivos sin perder entre liga y Copa, en encuentro que"
+     ]
+    },
+    {
+     "term": "sin ganar",
+     "count": 15,
+     "docs": 15,
+     "sources": {
+      "relevo.com": 2,
+      "elpais.com": 3,
+      "estadiodeportivo.com": 2,
+      "cadenaser.com": 2,
+      "marca.com": 3,
+      "mundodeportivo.com": 3
+     },
+     "examples": [
+      "muy bien porque llevábamos cinco seguidos sin ganar ». Tres goles. Tres puntos. 🧗‍♂️ Aurrera!",
+      "a un débil Málaga, ques sigue sin ganar y que acaba de cesar al entrenador",
+      "es colista y suma 15 jornadas sin ganar . El partido empezó igualado. Rubén Vargas"
+     ]
+    },
+    {
+     "term": "victorias consecutivas / seguidas",
+     "count": 36,
+     "docs": 30,
+     "sources": {
+      "elpais.com": 2,
+      "abc.es": 2,
+      "marca.com": 12,
+      "estadiodeportivo.com": 3,
+      "relevo.com": 5,
+      "eldesmarque.com": 3,
+      "elmundo.es": 3,
+      "cadenaser.com": 3,
+      "mundodeportivo.com": 3
+     },
+     "examples": [
+      "equipos necesitados. La Real encadena cinco derrotas consecutivas mientras que el Getafe no logra dar",
+      "empate corta la racha de cinco derrotas seguidas del Celta y le deja con unos",
+      "de los últimos 14, fueron 10 triunfos seguidos , perdimos contra el Alavés por culpa"
+     ]
+    },
+    {
+     "term": "dinámica",
+     "count": 22,
+     "docs": 15,
+     "sources": {
+      "elpais.com": 4,
+      "marca.com": 7,
+      "relevo.com": 1,
+      "estadiodeportivo.com": 4,
+      "as.com": 2,
+      "cope.es": 1,
+      "eldesmarque.com": 1,
+      "mundodeportivo.com": 1,
+      "cadenaser.com": 1
+     },
+     "examples": [
+      "Simeone buscarán salir de la mala dinámica de resultados. El Sevilla visita a un rival",
+      "temporada en el filial pero en dinámica del primer equipo, la lesión de Miguel Román",
+      "el Martínez Valero. Pese a la dinámica de un punto de los doce últimos, el"
+     ]
+    },
+    {
+     "term": "estado de forma",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "elmundo.es": 1
+     },
+     "examples": [
+      "Los dos puntas han mostrado un estado de forma brillante. Lamine Yamal, no obstante, tendrá"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "average_per_game",
+   "variants": [
+    {
+     "term": "media (average)",
+     "count": 10,
+     "docs": 7,
+     "sources": {
+      "elpais.com": 2,
+      "mundodeportivo.com": 2,
+      "as.com": 2,
+      "elmundo.es": 2,
+      "relevo.com": 2
+     },
+     "examples": [
+      "por Adeyemi. A pesar de cumplir la media de cuatro goles, la fiesta no fue",
+      "oficiales -0,78 por partido- a tres de media en los últimos tres, casi cuatro veces",
+      "de LaLiga, con un 37,5 % de media , y el cuarto que más balones"
+     ]
+    },
+    {
+     "term": "promedio",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "abc.es": 1,
+      "relevo.com": 1
+     },
+     "examples": [
+      "la UEFA este año, arrojan un promedio de 9,625 puntos, lejos de la cabeza Inglaterra,",
+      "avanzados van en la misma línea. Promedia 1.5 remates por partido, con 19 disparos en"
+     ]
+    },
+    {
+     "term": "por partido",
+     "count": 14,
+     "docs": 6,
+     "sources": {
+      "mundodeportivo.com": 2,
+      "as.com": 7,
+      "elmundo.es": 2,
+      "relevo.com": 3
+     },
+     "examples": [
+      "tantos en 18 encuentros oficiales -0,78 por partido - a tres de media en los",
+      "31,7, es decir, nueve pases más por partido que el medio azulón. El mejor de",
+      "que engorda la media de goles por partido , con Fermín obligado a alejarse demasiado"
+     ]
+    },
+    {
+     "term": "por encuentro",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "mundodeportivo.com": 1,
+      "elmundo.es": 1
+     },
+     "examples": [
+      "41 remates, una media de 13,7 por encuentro ; 21 de ellos fueron a puerta.",
+      "blaugrana, que va a cuatro tantos por encuentro con una proyección de 152 goles a"
+     ]
+    },
+    {
+     "term": "por jornada",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "por juego",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "last_n_games",
+   "variants": [
+    {
+     "term": "en los últimos N partidos",
+     "count": 4,
+     "docs": 4,
+     "sources": {
+      "mundodeportivo.com": 2,
+      "cadenaser.com": 1,
+      "elmundo.es": 1
+     },
+     "examples": [
+      "LaLiga? Dos derrotas y un empate en los últimos tres partidos del Atlético de Madrid",
+      "manera desde mayo. Eso sí, dos en los últimos tres encuentros . «Es algo que",
+      "su parte, marcó su segundo gol en los últimos tres partidos , disputó los 90"
+     ]
+    },
+    {
+     "term": "en las últimas N jornadas",
+     "count": 1,
+     "docs": 1,
+     "sources": {
+      "mundodeportivo.com": 1
+     },
+     "examples": [
+      "el único punto que ha sumado en las últimas cinco jornadas . En casa encadena"
+     ]
+    },
+    {
+     "term": "en los últimos N juegos [LatAm]",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    },
+    {
+     "term": "de los últimos N",
+     "count": 3,
+     "docs": 3,
+     "sources": {
+      "elpais.com": 1,
+      "eldesmarque.com": 1,
+      "relevo.com": 1
+     },
+     "examples": [
+      "10 partidos y ganar uno. Pero de los últimos 14 , fueron 10 triunfos seguidos,",
+      "Anselmi tras sumar solo un punto de los últimos 15 y caer en Copa ante",
+      "El @Atleti ha ganado cada uno de sus últimos seis encuentros como visitante en LaLiga."
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "standings",
+   "variants": [
+    {
+     "term": "clasificación",
+     "count": 66,
+     "docs": 42,
+     "sources": {
+      "marca.com": 16,
+      "mundodeportivo.com": 8,
+      "elpais.com": 10,
+      "estadiodeportivo.com": 13,
+      "cadenaser.com": 5,
+      "as.com": 4,
+      "abc.es": 4,
+      "elmundo.es": 2,
+      "cope.es": 3,
+      "eldesmarque.com": 1
+     },
+     "examples": [
+      "Así está la clasificación de la Europa League: la Real Sociedad, en puestos de playoff",
+      "Así queda la clasificación tras el triunfo del Real Madrid: los blancos, a la siguiente",
+      "haciendo las cosas muy bien” La clasificación de Liga angustia al Madrid, pero victorias tan"
+     ]
+    },
+    {
+     "term": "tabla",
+     "count": 23,
+     "docs": 19,
+     "sources": {
+      "marca.com": 5,
+      "elpais.com": 2,
+      "eldesmarque.com": 1,
+      "estadiodeportivo.com": 3,
+      "abc.es": 1,
+      "as.com": 2,
+      "mundodeportivo.com": 4,
+      "relevo.com": 1,
+      "elmundo.es": 2,
+      "cadenaser.com": 2
+     },
+     "examples": [
+      "fase regular, cada puesto en la tabla determina tanto la continuidad en el torneo como",
+      "hacia la parte media de la tabla .",
+      "los últimos años, quinto en la tabla y con la idea de acabar el año"
+     ]
+    },
+    {
+     "term": "puestos de descenso / descenso",
+     "count": 15,
+     "docs": 14,
+     "sources": {
+      "as.com": 4,
+      "eldesmarque.com": 2,
+      "marca.com": 1,
+      "estadiodeportivo.com": 4,
+      "mundodeportivo.com": 3,
+      "cadenaser.com": 1
+     },
+     "examples": [
+      "noviembre de 2025, en puestos de descenso a Primera RFEF, y lo devolvió a Primera",
+      "El Elche CF, en puestos de descenso , ha tenido que destituir a Martín Anselmi",
+      "una victoria le saca momentáneamente del descenso . Para ello, deberá lograr su primera alegría"
+     ]
+    },
+    {
+     "term": "puestos europeos / Champions (plaza)",
+     "count": 3,
+     "docs": 3,
+     "sources": {
+      "marca.com": 2,
+      "cadenaser.com": 1
+     },
+     "examples": [
+      "castellonense en la pelea por las plazas europeas , algo que había quedado muy lejos",
+      "clubes llegaban a Vallecas con los puestos europeos en el punto de mira, y el",
+      "primera vez esta temporada, a los puestos europeos . La Real sabe de sobra que"
+     ]
+    },
+    {
+     "term": "líder/liderato",
+     "count": 46,
+     "docs": 30,
+     "sources": {
+      "elmundo.es": 6,
+      "mundodeportivo.com": 7,
+      "cadenaser.com": 4,
+      "marca.com": 4,
+      "elpais.com": 13,
+      "abc.es": 3,
+      "relevo.com": 4,
+      "estadiodeportivo.com": 3,
+      "as.com": 1,
+      "cope.es": 1
+     },
+     "examples": [
+      "encuentro, se ha colocado en el liderato de los partidos más memorables de la historia",
+      "el Arsenal, los blancos recuperaron el liderato que provisionalmente tomaron los azulgrana el martes después",
+      "definitivo 2-4. El Real Madrid continúa líder de la fase liga de la Champions, mientras"
+     ]
+    },
+    {
+     "term": "colista",
+     "count": 9,
+     "docs": 9,
+     "sources": {
+      "as.com": 3,
+      "elpais.com": 2,
+      "relevo.com": 3,
+      "cope.es": 1
+     },
+     "examples": [
+      "junio de 2028, deja al Málaga colista , con apenas 5 puntos de 45 posibles",
+      "voraz Barça de Flick visita al colista , que aun no conoce la victoria en",
+      "vigente hasta 2028. El equipo es colista de Primera División y no ha ganado ningún"
+     ]
+    },
+    {
+     "term": "tabla de posiciones [LatAm]",
+     "count": 0,
+     "docs": 0,
+     "sources": {},
+     "examples": []
+    }
+   ]
+  },
+  {
+   "concept": "statistic_words",
+   "variants": [
+    {
+     "term": "estadística(s)",
+     "count": 18,
+     "docs": 16,
+     "sources": {
+      "as.com": 2,
+      "marca.com": 1,
+      "elmundo.es": 5,
+      "cadenaser.com": 3,
+      "mundodeportivo.com": 1,
+      "elpais.com": 3,
+      "abc.es": 1,
+      "relevo.com": 2
+     },
+     "examples": [
+      "compañero de fatigas en esta particular estadística , estrenó su casillero de triunfos en la",
+      "tiene a tiro una de esas estadísticas que reflejan el momento de un equipo. Los",
+      "fondo ganó el fútbol. [Narración y estadísticas , 5-6] Se hizo raro iniciar la escalada"
+     ]
+    },
+    {
+     "term": "datos",
+     "count": 32,
+     "docs": 15,
+     "sources": {
+      "relevo.com": 11,
+      "marca.com": 10,
+      "mundodeportivo.com": 3,
+      "as.com": 3,
+      "elpais.com": 3,
+      "elmundo.es": 1,
+      "cadenaser.com": 1
+     },
+     "examples": [
+      "pelearon en la avenida de Eduardo Dato , en Nervión, muy cerca del estadio. Según",
+      "el Madrid rivales más fáciles? Los datos apuntan a que no. El conjunto blanco ha",
+      "decidió desde el principio comparecer con datos para explicar el sistema. Ese balance público ,"
+     ]
+    },
+    {
+     "term": "números/cifras",
+     "count": 30,
+     "docs": 20,
+     "sources": {
+      "marca.com": 5,
+      "relevo.com": 7,
+      "as.com": 7,
+      "elmundo.es": 4,
+      "elpais.com": 1,
+      "eldesmarque.com": 1,
+      "abc.es": 2,
+      "estadiodeportivo.com": 1,
+      "cadenaser.com": 2
+     },
+     "examples": [
+      "alegría en casa, donde registra unas cifras pésimas: un punto de 21 posibles. Contreras avanzó",
+      "los accesos al estadio. No hay cifras oficiales de detenidos , aunque varios ultras quedaron",
+      "15 lesiones. Más allá de los números , que hablan por sí solos, subyacen las"
+     ]
+    },
+    {
+     "term": "porcentaje",
+     "count": 3,
+     "docs": 2,
+     "sources": {
+      "marca.com": 2,
+      "relevo.com": 1
+     },
+     "examples": [
+      "con una efectividad del 46,15%. Un porcentaje que se disparó tras el paso por los",
+      "local, de 0,32 a 0,24. El porcentaje cayó en 41 de esas 63 ligas ."
+     ]
+    },
+    {
+     "term": "efectividad/eficacia",
+     "count": 9,
+     "docs": 7,
+     "sources": {
+      "estadiodeportivo.com": 5,
+      "relevo.com": 1,
+      "marca.com": 2,
+      "elmundo.es": 1
+     },
+     "examples": [
+      "por Rúben Amorim mostró una gran eficacia ofensiva y aprovechó los problemas defensivos de su",
+      "sostiene este nivel físico y esta eficacia en el último tercio durante los próximos meses,",
+      "de la competición. La exhibición de efectividad rematadora del conjunto que dirige Manuel Pellegrini, especialmente"
+     ]
+    },
+    {
+     "term": "goles a favor / en contra",
+     "count": 10,
+     "docs": 9,
+     "sources": {
+      "marca.com": 1,
+      "as.com": 2,
+      "relevo.com": 3,
+      "elpais.com": 1,
+      "elmundo.es": 2,
+      "mundodeportivo.com": 1
+     },
+     "examples": [
+      "18 puntos de 18 posibles, 22 goles a favor y el liderato en solitario. Sin",
+      "el área rival, y sus 8 goles a favor son la cifra más baja de",
+      "ocho partidos de Liga, con 11 goles en contra , y no deja la portería"
+     ]
+    },
+    {
+     "term": "diferencia de goles / goal average",
+     "count": 2,
+     "docs": 2,
+     "sources": {
+      "mundodeportivo.com": 1,
+      "estadiodeportivo.com": 1
+     },
+     "examples": [
+      "El Madrid, con el mismo ‘ goal-average ’ general (+12) del Barça, acabará en casa",
+      "de La Coruña -decimosegundo por peor diferencia de goles - y uno más que el"
+     ]
+    },
+    {
+     "term": "asistencia(s)",
+     "count": 27,
+     "docs": 21,
+     "sources": {
+      "estadiodeportivo.com": 2,
+      "cope.es": 2,
+      "marca.com": 4,
+      "eldesmarque.com": 1,
+      "elmundo.es": 8,
+      "as.com": 3,
+      "elpais.com": 2,
+      "mundodeportivo.com": 1,
+      "relevo.com": 3,
+      "abc.es": 1
+     },
+     "examples": [
+      "empate de cabeza tras una brillante asistencia de Oyarzabal. Con Anoeta volcado con su equipo,",
+      "ha marcado 14 goles y 13 asistencias . Con el Atlético ha levantado 2 trofeos",
+      "franjiverde. Lleva dos goles y una asistencia en lo que va de campeonato. El suizo,"
+     ]
+    },
+    {
+     "term": "xG / goles esperados",
+     "count": 13,
+     "docs": 4,
+     "sources": {
+      "mundodeportivo.com": 2,
+      "as.com": 3,
+      "relevo.com": 1,
+      "marca.com": 7
+     },
+     "examples": [
+      "a puerta y un valor de goles esperados de 1,87, aunque solo marcó una vez.",
+      "el 15º medio de Primera en goles esperados (xG). Solo en regates exitosos se acercan",
+      "descanso el equipo había generado 0,96 goles esperados , tras la reanudación se estiró hasta"
+     ]
+    },
+    {
+     "term": "pichichi",
+     "count": 5,
+     "docs": 5,
+     "sources": {
+      "elpais.com": 2,
+      "elmundo.es": 3
+     },
+     "examples": [
+      "aprovechó para confirmar su condición de Pichichi con dos goles más, que ya suman 21",
+      "espejismo. En el campo estaba el pichichi de esta Liga con un hambre voraz por",
+      "y, con su tercer triplete, al pichichi Raphinha: 18 tantos. La goleada, el acierto de"
+     ]
+    }
+   ]
+  },
+  {
+   "concept": "competition",
+   "variants": [
+    {
+     "term": "LaLiga",
+     "count": 97,
+     "docs": 46,
+     "sources": {
+      "elpais.com": 5,
+      "elmundo.es": 9,
+      "relevo.com": 31,
+      "cope.es": 2,
+      "mundodeportivo.com": 3,
+      "estadiodeportivo.com": 13,
+      "as.com": 10,
+      "marca.com": 12,
+      "abc.es": 2,
+      "cadenaser.com": 10
+     },
+     "examples": [
+      "resultados de los partidos y resumen LaLiga prosigue con su velocidad de crucero y este",
+      "más memorables de la historia de LaLiga . Hace demasiado tiempo que en el campeonato",
+      "en las 15 jornadas disputadas de LaLiga EA Sports . La derrota por 6-1 en"
+     ]
+    },
+    {
+     "term": "La Liga",
+     "count": 11,
+     "docs": 6,
+     "sources": {
+      "elpais.com": 5,
+      "relevo.com": 5,
+      "cadenaser.com": 1
+     },
+     "examples": [
+      "ataque a los idiomas. P. ¿ La Liga F es una liga de referencia? R.",
+      "TERCER equipo de la historia de La Liga que marca 5 o más goles y",
+      "tercer equipo de la historia de La Liga que marca cinco o más goles y"
+     ]
+    },
+    {
+     "term": "Primera (División)",
+     "count": 55,
+     "docs": 26,
+     "sources": {
+      "as.com": 19,
+      "elpais.com": 2,
+      "cope.es": 3,
+      "relevo.com": 13,
+      "eldesmarque.com": 2,
+      "estadiodeportivo.com": 3,
+      "abc.es": 1,
+      "elmundo.es": 2,
+      "marca.com": 5,
+      "cadenaser.com": 5
+     },
+     "examples": [
+      "2025, en puestos de descenso a Primera RFEF, y lo devolvió a Primera División apenas",
+      "al entrenador que los regresó a Primera , Juanfran Funes. Los de Flick tendrán un",
+      "y Ïu Martínez (min. 90+5). Incidencias: Primera semifinal del Mundial sub-17 de fútbol disputada en"
+     ]
+    },
+    {
+     "term": "Liga (bare, capital)",
+     "count": 115,
+     "docs": 66,
+     "sources": {
+      "mundodeportivo.com": 8,
+      "elpais.com": 23,
+      "elmundo.es": 24,
+      "estadiodeportivo.com": 12,
+      "as.com": 8,
+      "marca.com": 7,
+      "cadenaser.com": 7,
+      "relevo.com": 17,
+      "cope.es": 4,
+      "eldesmarque.com": 1,
+      "abc.es": 4
+     },
+     "examples": [
+      "pleno de victorias en la fase Liga de la Champions y convertirse en el primer",
+      "Jornada 16 de la Liga : horarios, resultados de los partidos y resumen LaLiga prosigue",
+      "grandes de la historia de la Liga La oda al gol que resultó ser el"
+     ]
+    },
+    {
+     "term": "Champions",
+     "count": 132,
+     "docs": 60,
+     "sources": {
+      "mundodeportivo.com": 14,
+      "elpais.com": 14,
+      "abc.es": 11,
+      "cope.es": 6,
+      "elmundo.es": 11,
+      "as.com": 1,
+      "cadenaser.com": 25,
+      "estadiodeportivo.com": 17,
+      "marca.com": 28,
+      "relevo.com": 5
+     },
+     "examples": [
+      "en la fase Liga de la Champions y convertirse en el primer equipo en clasificarse",
+      "Arsenal de Mikel Arteta en la Champions League . El Espanyol de Eder Sarabia recibe",
+      "al Getafe Tras una jornada de Champions inapelable , en la que ninguno de los"
+     ]
+    },
+    {
+     "term": "Copa (del Rey)",
+     "count": 12,
+     "docs": 12,
+     "sources": {
+      "eldesmarque.com": 3,
+      "mundodeportivo.com": 2,
+      "as.com": 1,
+      "estadiodeportivo.com": 2,
+      "elmundo.es": 1,
+      "relevo.com": 1,
+      "cadenaser.com": 2
+     },
+     "examples": [
+      "tras haber caído eliminado de la Copa del Rey y también frente al Deportivo de",
+      "la continuidad del Cholo o la Copa del Rey . Sorprendentemente, el resultado acaba 7-1.",
+      "El mérito es de ellos. En Copa del Rey , los menos habituales jugaron, pero"
+     ]
+    }
+   ]
+  }
+ ],
+ "decimal": {
+  "comma": {
+   "count": 13,
+   "docs": 6,
+   "examples": [
+    "[marca.com] de liga. La estimación le concede 22,63 puntos finales, más que a cualquier otro",
+    "[mundodeportivo.com] tantos en 18 encuentros oficiales - 0,78 por partido - a tres de media",
+    "[mundodeportivo.com] en torno a un 17% los 11,69 remates que el Atlético concede por partido",
+    "[as.com] dentro, el conjunto de Bordalás firma 4,3 por partido , también el 20º de",
+    "[as.com] el 18º de la categoría, con 1,2 por partido . Los envíos en largo"
+   ]
+  },
+  "point": {
+   "count": 1,
+   "docs": 1,
+   "examples": [
+    "[relevo.com] van en la misma línea. Promedia 1.5 remates por partido, con 19 disparos en"
+   ]
+  },
+  "general": {
+   "comma": {
+    "count": 87,
+    "examples": [
+     "[eldesmarque.com] que se adhirieron representaban solo un 2,84 % del capital social. Caída la opción",
+     "[eldesmarque.com] puntos se aprobaron con alrededor un 86,5 % de votos afirmativos de todos los",
+     "[eldesmarque.com] en aproximadamente diez puntos hasta un 78,33 %. Una vez más, y van decenas,",
+     "[eldesmarque.com] presupuesto en el que se contemplan 3,7 millones de pérdidas para la temporada 2026/27,",
+     "[marca.com] el conjunto azulgrana cuenta con un 18,55 % de probabilidades de conquistar la competición,"
+    ]
+   },
+   "point": {
+    "count": 4,
+    "examples": [
+     "[eldesmarque.com] puedes ver El Chiringuito, a las 00.00 los domingos en Cuatro y de lunes",
+     "[elpais.com] Venezuela este viernes en Riazor ( 21.00 ; Teledeporte) para despedir el año. La",
+     "[relevo.com] van en la misma línea. Promedia 1.5 remates por partido, con 19 disparos en",
+     "[elmundo.es] llevarse los tres puntos. La versión 15.0 de Simeone ya empieza a dejar de"
+    ]
+   }
+  },
+  "note": "comma/point = decimals in football-stat context (number followed by goles/tiros/tarjetas/córners/puntos/por partido, or 'promedio de X'); general = any 1-3 digit number with 1-2 fractional digits (includes ratings like 7.5, money, percentages)"
+ },
+ "percent": {
+  "space": {
+   "count": 24,
+   "docs": 5,
+   "sources": {
+    "eldesmarque.com": 1,
+    "relevo.com": 12,
+    "as.com": 10,
+    "marca.com": 1
+   },
+   "examples": [
+    "[eldesmarque.com] para ello. El domingo juega al 100 % . Yo siempre seré un defensor",
+    "[relevo.com] en esas decisiones subió hasta el 96,92 % con la ayuda del vídeo. De",
+    "[as.com] El medio del Getafe acierta el 79 % de sus pases, de nuevo el"
+   ]
+  },
+  "nospace": {
+   "count": 32,
+   "docs": 16,
+   "sources": {
+    "elpais.com": 2,
+    "eldesmarque.com": 5,
+    "marca.com": 11,
+    "cope.es": 1,
+    "mundodeportivo.com": 1,
+    "as.com": 1,
+    "relevo.com": 2,
+    "elmundo.es": 8,
+    "abc.es": 1
+   },
+   "examples": [
+    "[elpais.com] que hoy no estará feliz al 100% al no haber jugado. Si hubiéramos ido",
+    "[elpais.com] peligro. La escuadra local tuvo un 65% la posesión de balón, pero no pudo",
+    "[eldesmarque.com] que se adhirieron representaban solo un 2,84% del capital social. Caída la opción de"
+   ]
+  },
+  "note": "number immediately followed by % (nospace) vs separated by space/NBSP/NNBSP (space)"
+ },
+ "thousands": {
+  "comma": 1,
+  "point": 26,
+  "space": 0
+ },
+ "thousands_examples": {
+  "comma": [
+   "[abc.es] la tabla, seguida por Portugal, con 10,100 . Hoy por hoy, ambas selecciones de clubes"
+  ],
+  "point": [
+   "[estadiodeportivo.com] Liga Europa disputado en Anoeta ante 20.126 espectadores.",
+   "[elmundo.es] pistola con un botín estimado de 150.000 euros de relojes de lujo. La investigación policial",
+   "[cope.es] X (antes Twitter) ha alcanzado las 70.000 reproducciones. En los comentarios de dicho vídeo se",
+   "[cope.es] Madrid tras llegar en 2013, por 900.000 euros, proveniente del Danubio uruguayo. El defensor, cedido"
+  ],
+  "space": [],
+  "comma_3dp_decimal_not_thousands": [
+   "este año, arrojan un promedio de 9,625 puntos, lejos de la cabeza Inglaterra, con 10,722",
+   "lejos de la cabeza Inglaterra, con 10,722 puntos, vuelve a liderar la tabla, seguida por",
+   "plaza adicional Por detrás, Alemania ( 9,714 ), Turquía (9,700) e Italia (9,642) también aventajan",
+   "Por detrás, Alemania (9,714), Turquía ( 9,700 ) e Italia (9,642) también aventajan ligeramente a",
+   "(9,714), Turquía (9,700) e Italia ( 9,642 ) también aventajan ligeramente a España, obligada a"
+  ]
+ },
+ "betting": [
+  {
+   "term": "apuesta(s)/apostar",
+   "count": 18,
+   "docs": 15,
+   "sources": {
+    "as.com": 2,
+    "relevo.com": 2,
+    "eldesmarque.com": 3,
+    "elmundo.es": 2,
+    "elpais.com": 2,
+    "cope.es": 1,
+    "estadiodeportivo.com": 5,
+    "marca.com": 1
+   }
+  },
+  {
+   "term": "casa(s) de apuestas",
+   "count": 2,
+   "docs": 2,
+   "sources": {
+    "relevo.com": 2
+   }
+  },
+  {
+   "term": "cuota(s)",
+   "count": 2,
+   "docs": 2,
+   "sources": {
+    "relevo.com": 1,
+    "abc.es": 1
+   }
+  },
+  {
+   "term": "pronóstico(s)",
+   "count": 8,
+   "docs": 8,
+   "sources": {
+    "marca.com": 3,
+    "cadenaser.com": 1,
+    "relevo.com": 1,
+    "elmundo.es": 2,
+    "as.com": 1
+   }
+  },
+  {
+   "term": "quiniela",
+   "count": 0,
+   "docs": 0,
+   "sources": {}
+  },
+  {
+   "term": "momio [MX]",
+   "count": 0,
+   "docs": 0,
+   "sources": {}
+  },
+  {
+   "term": "hándicap",
+   "count": 0,
+   "docs": 0,
+   "sources": {}
+  },
+  {
+   "term": "ambos marcan (market)",
+   "count": 0,
+   "docs": 0,
+   "sources": {}
+  },
+  {
+   "term": "más/menos de X,5 goles",
+   "count": 0,
+   "docs": 0,
+   "sources": {}
+  },
+  {
+   "term": "over/under",
+   "count": 0,
+   "docs": 0,
+   "sources": {}
+  },
+  {
+   "term": "tipster/tipo de apuesta",
+   "count": 0,
+   "docs": 0,
+   "sources": {}
+  },
+  {
+   "term": "bono/freebet",
+   "count": 0,
+   "docs": 0,
+   "sources": {}
+  },
+  {
+   "term": "sportsbook brands",
+   "count": 0,
+   "docs": 0,
+   "sources": {}
+  },
+  {
+   "term": "juego responsable / +18",
+   "count": 0,
+   "docs": 0,
+   "sources": {}
+  }
+ ],
+ "latam_markers": [
+  {
+   "term": "penal/penales (football sense; legal 'lo penal' excluded)",
+   "count": 0,
+   "docs": 0,
+   "sources": {},
+   "examples": []
+  },
+  {
+   "term": "tiro de esquina",
+   "count": 1,
+   "docs": 1,
+   "sources": {
+    "relevo.com": 1
+   },
+   "examples": [
+    "El primer tanto llegó en un tiro de esquina y el segundo en una jugada"
+   ]
+  },
+  {
+   "term": "cancha",
+   "count": 1,
+   "docs": 1,
+   "sources": {
+    "elpais.com": 1
+   },
+   "examples": [
+    "juego que han mostrado en la cancha . El Levante enfrenta a un Alavés que"
+   ]
+  },
+  {
+   "term": "arquero",
+   "count": 2,
+   "docs": 2,
+   "sources": {
+    "elpais.com": 1,
+    "estadiodeportivo.com": 1
+   },
+   "examples": [
+    "el cuerpo a cuerpo con el arquero , y después sacó un cabezazo en el",
+    "de Madrid\" Soria siguió señalando al arquero del Atlético de Madrid, a quien cataloga como"
+   ]
+  },
+  {
+   "term": "arco (goal)",
+   "count": 1,
+   "docs": 1,
+   "sources": {
+    "eldesmarque.com": 1
+   },
+   "examples": [
+    "de equipos que siempre miran hacia el arco rival. El espectáculo está servido. Manuel Pellegrini"
+   ]
+  },
+  {
+   "term": "anotar (any form)",
+   "count": 26,
+   "docs": 22,
+   "sources": {
+    "cope.es": 2,
+    "estadiodeportivo.com": 2,
+    "elpais.com": 2,
+    "mundodeportivo.com": 5,
+    "cadenaser.com": 3,
+    "elmundo.es": 5,
+    "abc.es": 2,
+    "as.com": 3,
+    "marca.com": 2
+   },
+   "examples": [
+    "fuera cuando lo más sencillo era anotar . Senegal se estiró algo más y dio",
+    "sus grandes protagonistas. El delantero francés anotó el tercero antes del descanso y volvió a",
+    "tiempo. Jon Martín, Zajarían y Guedes anotaron los tantos de la victoria para los donostiarras."
+   ]
+  },
+  {
+   "term": "ustedes",
+   "count": 1,
+   "docs": 1,
+   "sources": {
+    "cope.es": 1
+   },
+   "examples": [
+    "Hablo rápido, hablo mal, lo que ustedes quiera... pero de ahí... no se confundan\". Lo"
+   ]
+  },
+  {
+   "term": "fecha (round sense: N.ª fecha / la fecha N)",
+   "count": 0,
+   "docs": 0,
+   "sources": {},
+   "examples": []
+  },
+  {
+   "term": "director técnico / DT",
+   "count": 0,
+   "docs": 0,
+   "sources": {},
+   "examples": []
+  },
+  {
+   "term": "fuera de lugar",
+   "count": 0,
+   "docs": 0,
+   "sources": {},
+   "examples": []
+  },
+  {
+   "term": "plantel",
+   "count": 3,
+   "docs": 3,
+   "sources": {
+    "elpais.com": 2,
+    "estadiodeportivo.com": 1
+   },
+   "examples": [
+    "a los errores individuales de un plantel dependiente del timing de Pedri. El Deportivo no",
+    "la última jornada de trabajo del plantel nervionense y qué sensaciones tenía Luis García Plaza",
+    "no había manera de reconocer al plantel barcelonista, muy distraído y desorientado, únicamente redimido por"
+   ]
+  },
+  {
+   "term": "hinchada",
+   "count": 4,
+   "docs": 4,
+   "sources": {
+    "elpais.com": 2,
+    "eldesmarque.com": 1,
+    "mundodeportivo.com": 1
+   },
+   "examples": [
+    "por sus compañeros y por la hinchada del Barça. Gavi enganchó un disparo desde fuera",
+    "por la gran mayoría de la hinchada , aunque sus últimas declaraciones sobre el Real",
+    "a poner 0-2 en Anoeta. La hinchada le hizo saber su cabreo a un equipo"
+   ]
+  },
+  {
+   "term": "de visita",
+   "count": 0,
+   "docs": 0,
+   "sources": {},
+   "examples": []
+  },
+  {
+   "term": "golero/guardavallas",
+   "count": 0,
+   "docs": 0,
+   "sources": {},
+   "examples": []
+  },
+  {
+   "term": "valla invicta / arco en cero",
+   "count": 0,
+   "docs": 0,
+   "sources": {},
+   "examples": []
+  },
+  {
+   "term": "tiro a gol / al arco",
+   "count": 0,
+   "docs": 0,
+   "sources": {},
+   "examples": []
+  },
+  {
+   "term": "silbante",
+   "count": 0,
+   "docs": 0,
+   "sources": {},
+   "examples": []
+  },
+  {
+   "term": "pasto/grama",
+   "count": 0,
+   "docs": 0,
+   "sources": {},
+   "examples": []
+  },
+  {
+   "term": "ahorita / recién (time)",
+   "count": 0,
+   "docs": 0,
+   "sources": {},
+   "examples": []
+  },
+  {
+   "term": "chance (f.)",
+   "count": 0,
+   "docs": 0,
+   "sources": {},
+   "examples": []
+  },
+  {
+   "term": "jugar de local",
+   "count": 1,
+   "docs": 1,
+   "sources": {
+    "elmundo.es": 1
+   },
+   "examples": [
+    "más goles como visitante, 17, que de local , 12, aunque ha jugado dos partidos"
+   ]
+  }
+ ],
+ "es_markers": [
+  {
+   "term": "vosotros/vuestro/os (2pl)",
+   "count": 5,
+   "docs": 4,
+   "sources": {
+    "elpais.com": 1,
+    "cope.es": 1,
+    "eldesmarque.com": 1,
+    "elmundo.es": 2
+   }
+  },
+  {
+   "term": "penalti",
+   "count": 91,
+   "docs": 47,
+   "sources": {
+    "relevo.com": 13,
+    "abc.es": 5,
+    "cope.es": 4,
+    "estadiodeportivo.com": 24,
+    "cadenaser.com": 4,
+    "elmundo.es": 11,
+    "elpais.com": 9,
+    "as.com": 13,
+    "eldesmarque.com": 1,
+    "marca.com": 3,
+    "mundodeportivo.com": 4
+   }
+  },
+  {
+   "term": "portero",
+   "count": 45,
+   "docs": 20,
+   "sources": {
+    "cope.es": 8,
+    "estadiodeportivo.com": 17,
+    "mundodeportivo.com": 5,
+    "elmundo.es": 4,
+    "eldesmarque.com": 6,
+    "marca.com": 1,
+    "elpais.com": 3,
+    "cadenaser.com": 1
+   }
+  },
+  {
+   "term": "fuera de juego",
+   "count": 23,
+   "docs": 12,
+   "sources": {
+    "relevo.com": 7,
+    "abc.es": 1,
+    "estadiodeportivo.com": 1,
+    "cadenaser.com": 1,
+    "elmundo.es": 2,
+    "elpais.com": 2,
+    "mundodeportivo.com": 4,
+    "as.com": 5
+   }
+  },
+  {
+   "term": "jornada",
+   "count": 172,
+   "docs": 87,
+   "sources": {
+    "marca.com": 20,
+    "as.com": 12,
+    "mundodeportivo.com": 24,
+    "elpais.com": 19,
+    "abc.es": 12,
+    "estadiodeportivo.com": 44,
+    "cadenaser.com": 12,
+    "eldesmarque.com": 4,
+    "relevo.com": 19,
+    "cope.es": 4,
+    "elmundo.es": 2
+   }
+  },
+  {
+   "term": "míster",
+   "count": 9,
+   "docs": 9,
+   "sources": {
+    "marca.com": 3,
+    "as.com": 1,
+    "estadiodeportivo.com": 4,
+    "relevo.com": 1
+   }
+  },
+  {
+   "term": "plantilla",
+   "count": 25,
+   "docs": 19,
+   "sources": {
+    "as.com": 7,
+    "marca.com": 2,
+    "relevo.com": 3,
+    "estadiodeportivo.com": 2,
+    "elpais.com": 2,
+    "elmundo.es": 4,
+    "eldesmarque.com": 2,
+    "abc.es": 2,
+    "mundodeportivo.com": 1
+   }
+  },
+  {
+   "term": "afición",
+   "count": 32,
+   "docs": 22,
+   "sources": {
+    "eldesmarque.com": 6,
+    "as.com": 6,
+    "cope.es": 1,
+    "mundodeportivo.com": 5,
+    "relevo.com": 3,
+    "elpais.com": 2,
+    "estadiodeportivo.com": 5,
+    "cadenaser.com": 2,
+    "marca.com": 1,
+    "abc.es": 1
+   }
+  },
+  {
+   "term": "encajar",
+   "count": 34,
+   "docs": 23,
+   "sources": {
+    "elpais.com": 4,
+    "as.com": 2,
+    "cadenaser.com": 5,
+    "marca.com": 2,
+    "mundodeportivo.com": 8,
+    "relevo.com": 7,
+    "elmundo.es": 3,
+    "abc.es": 2,
+    "estadiodeportivo.com": 1
+   }
+  },
+  {
+   "term": "colegiado",
+   "count": 22,
+   "docs": 17,
+   "sources": {
+    "estadiodeportivo.com": 4,
+    "cadenaser.com": 2,
+    "relevo.com": 1,
+    "elmundo.es": 3,
+    "as.com": 2,
+    "elpais.com": 4,
+    "mundodeportivo.com": 2,
+    "abc.es": 2,
+    "marca.com": 2
+   }
+  },
+  {
+   "term": "portería a cero",
+   "count": 4,
+   "docs": 4,
+   "sources": {
+    "elmundo.es": 2,
+    "relevo.com": 1,
+    "cadenaser.com": 1
+   }
+  },
+  {
+   "term": "a domicilio",
+   "count": 24,
+   "docs": 15,
+   "sources": {
+    "marca.com": 6,
+    "elpais.com": 2,
+    "elmundo.es": 7,
+    "estadiodeportivo.com": 2,
+    "eldesmarque.com": 4,
+    "abc.es": 1,
+    "relevo.com": 2
+   }
+  }
+ ],
+ "discovered": [
+  {
+   "ngram": "tres puntos",
+   "count": 56,
+   "docs": 37
+  },
+  {
+   "ngram": "dos goles",
+   "count": 40,
+   "docs": 30
+  },
+  {
+   "ngram": "seis goles",
+   "count": 24,
+   "docs": 14
+  },
+  {
+   "ngram": "cuatro goles",
+   "count": 17,
+   "docs": 14
+  },
+  {
+   "ngram": "sexta jornada",
+   "count": 16,
+   "docs": 11
+  },
+  {
+   "ngram": "dos partidos",
+   "count": 15,
+   "docs": 12
+  },
+  {
+   "ngram": "partido muy",
+   "count": 13,
+   "docs": 12
+  },
+  {
+   "ngram": "ocho puntos",
+   "count": 13,
+   "docs": 9
+  },
+  {
+   "ngram": "jornada 16",
+   "count": 13,
+   "docs": 7
+  },
+  {
+   "ngram": "saque de esquina",
+   "count": 11,
+   "docs": 11
+  },
+  {
+   "ngram": "partido contra",
+   "count": 11,
+   "docs": 10
+  },
+  {
+   "ngram": "última jornada",
+   "count": 11,
+   "docs": 9
+  },
+  {
+   "ngram": "dos jornadas",
+   "count": 10,
+   "docs": 10
+  },
+  {
+   "ngram": "incidencias partido",
+   "count": 10,
+   "docs": 10
+  },
+  {
+   "ngram": "partido correspondiente",
+   "count": 10,
+   "docs": 10
+  },
+  {
+   "ngram": "goles esperados",
+   "count": 10,
+   "docs": 4
+  },
+  {
+   "ngram": "jornada de la fase",
+   "count": 9,
+   "docs": 9
+  },
+  {
+   "ngram": "goles 0 1",
+   "count": 9,
+   "docs": 9
+  },
+  {
+   "ngram": "incidencias partido correspondiente",
+   "count": 9,
+   "docs": 9
+  },
+  {
+   "ngram": "media hora",
+   "count": 9,
+   "docs": 9
+  },
+  {
+   "ngram": "cinco puntos",
+   "count": 9,
+   "docs": 9
+  },
+  {
+   "ngram": "tres partidos",
+   "count": 9,
+   "docs": 8
+  },
+  {
+   "ngram": "cuatro puntos",
+   "count": 9,
+   "docs": 7
+  },
+  {
+   "ngram": "cinco goles",
+   "count": 9,
+   "docs": 7
+  },
+  {
+   "ngram": "dos puntos",
+   "count": 9,
+   "docs": 7
+  },
+  {
+   "ngram": "goles a favor",
+   "count": 8,
+   "docs": 8
+  },
+  {
+   "ngram": "tres goles",
+   "count": 8,
+   "docs": 8
+  },
+  {
+   "ngram": "13 puntos",
+   "count": 8,
+   "docs": 8
+  },
+  {
+   "ngram": "todo el partido",
+   "count": 8,
+   "docs": 7
+  },
+  {
+   "ngram": "siete partidos",
+   "count": 8,
+   "docs": 7
+  },
+  {
+   "ngram": "11 puntos",
+   "count": 8,
+   "docs": 7
+  },
+  {
+   "ngram": "desde el punto",
+   "count": 8,
+   "docs": 6
+  },
+  {
+   "ngram": "jornada 6",
+   "count": 8,
+   "docs": 5
+  },
+  {
+   "ngram": "15 jornadas",
+   "count": 7,
+   "docs": 7
+  },
+  {
+   "ngram": "partidos sin",
+   "count": 7,
+   "docs": 7
+  },
+  {
+   "ngram": "sin marcar",
+   "count": 7,
+   "docs": 7
+  },
+  {
+   "ngram": "primer partido",
+   "count": 7,
+   "docs": 7
+  },
+  {
+   "ngram": "goles del partido",
+   "count": 7,
+   "docs": 6
+  },
+  {
+   "ngram": "sin goles",
+   "count": 7,
+   "docs": 6
+  },
+  {
+   "ngram": "primer gol",
+   "count": 7,
+   "docs": 6
+  },
+  {
+   "ngram": "últimas jornadas",
+   "count": 7,
+   "docs": 6
+  },
+  {
+   "ngram": "cinco partidos",
+   "count": 7,
+   "docs": 6
+  },
+  {
+   "ngram": "jornada 16 de laliga",
+   "count": 7,
+   "docs": 4
+  },
+  {
+   "ngram": "tanda de penaltis",
+   "count": 7,
+   "docs": 3
+  },
+  {
+   "ngram": "resumen resultado y goles",
+   "count": 6,
+   "docs": 6
+  },
+  {
+   "ngram": "gol de abde",
+   "count": 6,
+   "docs": 6
+  },
+  {
+   "ngram": "tarjeta amarilla",
+   "count": 6,
+   "docs": 6
+  },
+  {
+   "ngram": "cada partido",
+   "count": 6,
+   "docs": 6
+  },
+  {
+   "ngram": "jornada de laliga ea",
+   "count": 6,
+   "docs": 5
+  },
+  {
+   "ngram": "gracias a un gol",
+   "count": 6,
+   "docs": 5
+  },
+  {
+   "ngram": "punto de penalti",
+   "count": 6,
+   "docs": 5
+  },
+  {
+   "ngram": "hasta el punto",
+   "count": 6,
+   "docs": 5
+  },
+  {
+   "ngram": "todos los partidos",
+   "count": 6,
+   "docs": 5
+  },
+  {
+   "ngram": "partido ante",
+   "count": 6,
+   "docs": 5
+  },
+  {
+   "ngram": "jornada 15",
+   "count": 6,
+   "docs": 5
+  },
+  {
+   "ngram": "seis puntos",
+   "count": 6,
+   "docs": 5
+  },
+  {
+   "ngram": "partidos consecutivos",
+   "count": 6,
+   "docs": 5
+  },
+  {
+   "ngram": "goles ante",
+   "count": 6,
+   "docs": 5
+  },
+  {
+   "ngram": "última jugada del partido",
+   "count": 6,
+   "docs": 4
+  },
+  {
+   "ngram": "partido de la fase",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "partido de la jornada",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "correspondiente a la jornada",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "vuelta al marcador",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "volvió a marcar",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "partidos de liga",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "máximo goleador",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "ha marcado",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "segundo gol",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "últimos partidos",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "partidos oficiales",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "marcó dos",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "seis jornadas",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "ocho goles",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "15 partidos",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "11 goles",
+   "count": 5,
+   "docs": 5
+  },
+  {
+   "ngram": "remate de cabeza",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "18 goles",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "once goles",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "último gol",
+   "count": 5,
+   "docs": 4
+  },
+  {
+   "ngram": "siguiente partido",
+   "count": 5,
+   "docs": 3
+  },
+  {
+   "ngram": "resultados de la jornada",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "detrás en el marcador",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "llevarse los tres puntos",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "punto de inflexión",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "ganar el partido",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "abrió el marcador",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "últimos tres partidos",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "estuvo a punto",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "goles en liga",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "puntos del barça",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "portería a cero",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "partidos sin ganar",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "pasada jornada",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "jornada ante",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "18 puntos",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "había encajado",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "disparo desde",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "siete puntos",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "muchos partidos",
+   "count": 4,
+   "docs": 4
+  },
+  {
+   "ngram": "este partido",
+   "count": 4,
+   "docs": 4
+  }
+ ],
+ "excluded_feed_text": {
+  "docs": 2,
+  "words": 70,
+  "saque de esquina": 0,
+  "tiro de esquina": 0,
+  "córner": 0,
+  "fuera de juego": 0,
+  "fuera de lugar": 0,
+  "tarjeta amarilla": 0,
+  "note": "auto-generated play-by-play sentences (data-feed templates such as 'Saque de esquina, <equipo>.' / 'Falta de X (Equipo).') removed from author text before counting"
+ },
+ "excluded_boilerplate_sentences": 42,
+ "note": "Draft for a native speaker. Counts from public articles of local sports writers (robots.txt respected); only frequencies and snippets of at most 15 words are kept, the texts are not stored here or published."
+}
