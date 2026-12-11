@@ -92,6 +92,10 @@ def cmd_check(a: argparse.Namespace) -> int:
     rep = engine.run(segs, profile, facts=facts, use_lt=not a.no_lt, lt_url=a.lt_url, judge_names=judges,
                      judge_by_shape=not a.judge_all)
     engine.write_reports(rep, a.out, a.md, a.title)
+    if a.native_queue:
+        Path(a.native_queue).parent.mkdir(parents=True, exist_ok=True)
+        Path(a.native_queue).write_text(engine.native_queue(rep, a.sample_rate), encoding="utf-8")
+        log.info("native speaker's sheet: %s", a.native_queue)
     if not a.out and not a.md:
         print(engine.to_markdown(rep, a.title))
     v = rep["verdicts"]
@@ -174,6 +178,8 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--out", help="JSON report path")
     c.add_argument("--md", help="Markdown report path")
     c.add_argument("--title", default="")
+    c.add_argument("--native-queue", help="Markdown sheet for the native speaker: flagged + a random sample of passed")
+    c.add_argument("--sample-rate", type=float, default=0.1, help="share of passed shapes in the native sheet")
     c.set_defaults(fn=cmd_check)
     f = sub.add_parser("lt-files", help="write spelling_custom.txt and grammar_custom.xml for our LanguageTool")
     f.add_argument("--lang", action="append", required=True, choices=list(LT_DIR))

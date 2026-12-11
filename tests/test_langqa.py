@@ -246,3 +246,11 @@ def test_accuracy_errors_do_not_carry_over_shapes(tmp_path, pt, monkeypatch):
     monkeypatch.setattr(judges, "CALLERS", {"openai": caller, "claude": caller})
     rep = engine.run(segs, pt, use_lt=False, judge_cfg={"state_dir": str(tmp_path)})
     assert [s["verdict"] for s in rep["segments"]] == ["rewrite", "pass"]
+
+
+def test_native_queue_has_flagged_and_sample(tmp_path, pt, monkeypatch):
+    segs = extract.from_text("\n\n".join(["O mercado gosta."] + [f"Frase limpa número {w}." for w in "abcdefghijklmnopqrst"]))
+    monkeypatch.setattr(judges, "CALLERS", {"openai": _fake([])[0], "claude": _fake([])[0]})
+    rep = engine.run(segs, pt, use_lt=False, judge_cfg={"state_dir": str(tmp_path)})
+    sheet = engine.native_queue(rep, 0.1)
+    assert "O mercado gosta." in sheet and sheet.count("falante nativo: ") == 3     # 1 flagged + 2 of 20 passed

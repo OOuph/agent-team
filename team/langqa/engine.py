@@ -186,6 +186,38 @@ def to_markdown(rep: dict[str, Any], title: str = "") -> str:
     return "\n".join(lines) + "\n"
 
 
+def native_queue(rep: dict[str, Any], rate: float = 0.1, seed: int = 11) -> str:
+    """The native speaker's sheet (research 11.12, step 7): everything judges or code sent to `native`/`rewrite`, plus a
+    random `rate` of what passed, one line per template shape, with the machines' notes as a head start."""
+    import random
+    seen, flagged, passed = set(), [], []
+    for s in rep["segments"]:
+        key = s.get("judged_as") or s["id"]
+        if key in seen:
+            continue
+        seen.add(key)
+        if s["verdict"] in ("native", "rewrite"):
+            flagged.append(s)
+        elif s["verdict"] in ("pass", "fix", "one-judge"):
+            passed.append(s)
+    rnd = random.Random(seed)
+    sample = rnd.sample(passed, min(len(passed), max(1, round(len(passed) * rate)))) if passed else []
+    lines = [f"# Revisão do falante nativo — {rep['locale']}", "",
+             f"{len(flagged)} frases marcadas pelas máquinas + {len(sample)} sorteadas entre as aprovadas ({rate:.0%}).",
+             "Para cada frase: OK / corrigir (escreva a frase certa) / comentário.", ""]
+    for title, segs in (("Marcadas", flagged), ("Amostra aleatória das aprovadas", sample)):
+        lines += [f"## {title}", ""]
+        for i, s in enumerate(segs, 1):
+            notes = [f"{f['check']}: «{f['span']}» {('→ ' + f['fix']) if f.get('fix') else ''}".strip() for f in s["code"]]
+            notes += [f"{n}: «{e.get('span', '')}» → {e.get('fix', '')} ({e.get('why') or e.get('category', '')})"
+                      for n, es in (s.get("judges") or {}).items() for e in (es or [])]
+            lines.append(f"{i}. `{s['where']}` — {s['text'][:400]}")
+            lines += [f"   - máquina: {x}" for x in notes]
+            lines.append("   - falante nativo: ")
+        lines.append("")
+    return "\n".join(lines) + "\n"
+
+
 def write_reports(rep: dict[str, Any], json_path: str | None, md_path: str | None, title: str = "") -> None:
     for path, content in ((json_path, lambda: json.dumps(rep, ensure_ascii=False, indent=1)),
                           (md_path, lambda: to_markdown(rep, title))):
